@@ -33,11 +33,11 @@ test('each provider button shows its own logo, hidden from screen readers', asyn
   const google = page.getByRole('button', { name: 'Continue with Google' })
   await expect(google.locator('svg[aria-hidden="true"]')).toHaveCount(1)
   await expect(google.locator('svg path')).toHaveCount(4)
-  for (const [name, colour] of [['Apple', '#000000'], ['Facebook', '#0866FF']] as const) {
-    const button = page.getByRole('button', { name: `Continue with ${name}` })
-    await expect(button.locator('svg[aria-hidden="true"]')).toHaveCount(1)
-    await expect(button.locator('svg path')).toHaveAttribute('fill', colour)
-  }
+  const apple = page.getByRole('button', { name: 'Continue with Apple' })
+  await expect(apple.locator('svg[aria-hidden="true"]')).toHaveCount(1)
+  await expect(apple.locator('svg path')).toHaveAttribute('fill', '#000000')
+  // LinkedIn (1 Dec 2026, replaces Facebook): no logo until LinkedIn's official asset is added; the text names it
+  await expect(page.getByRole('button', { name: 'Continue with LinkedIn' }).locator('svg')).toHaveCount(0)
   // The email option is not a provider: no logo
   await expect(page.getByRole('button', { name: 'Sign in with Email' }).locator('svg')).toHaveCount(0)
 })

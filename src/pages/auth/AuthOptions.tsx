@@ -10,7 +10,6 @@ import {
   newPasswordError,
 } from '../../lib/auth-validation'
 import { AppleMark } from './AppleMark'
-import { FacebookMark } from './FacebookMark'
 import { GoogleMark } from './GoogleMark'
 import styles from './AuthOptions.module.css'
 
@@ -60,15 +59,16 @@ export function ProviderButtons({ methods, onProvider, busyProvider = null, disa
   )
 }
 
-const PROVIDER_MARKS: Record<OAuthProviderId, ComponentType> = {
+// LinkedIn has no mark yet: it must be LinkedIn's official logo asset, used under LinkedIn's brand
+// guidelines (Franco adds it). Until then its button shows the text only, which already names it.
+const PROVIDER_MARKS: Partial<Record<OAuthProviderId, ComponentType>> = {
   google: GoogleMark,
   apple: AppleMark,
-  facebook: FacebookMark,
 }
 
 function ProviderMark({ provider }: { provider: OAuthProviderId }) {
   const Mark = PROVIDER_MARKS[provider]
-  return <Mark />
+  return Mark ? <Mark /> : null
 }
 
 /**

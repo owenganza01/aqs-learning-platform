@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { API, USER, mockSupabase, sessionTables } from './mock-supabase.js'
 
-// D42 (12 November 2026): live sign-in and sign-up with Google, Apple, Facebook and email, against a
+// D42 (12 November 2026): live sign-in and sign-up with Google, Apple, LinkedIn and email, against a
 // mocked Supabase Auth API (playwright.live.config.ts switches every method on). These tests prove
 // the controls call the real auth actions with the right provider, return path and form values;
 // they are not evidence that a hosted provider is configured (docs/auth-providers.md).
@@ -43,13 +43,13 @@ async function answerAuth(page: Page, path: string, answer: (body: Record<string
 }
 
 test.describe('sign-in page', () => {
-  test('offers Google, Apple, Facebook and email, and links to sign-up keeping the return path', async ({ page }) => {
+  test('offers Google, Apple, LinkedIn and email, and links to sign-up keeping the return path', async ({ page }) => {
     await mockSupabase(page)
     await page.goto('/sign-in?next=%2Fmy-courses')
     await expect(page.getByRole('list', { name: 'Sign-in options' }).getByRole('button')).toHaveText([
       'Continue with Google',
       'Continue with Apple',
-      'Continue with Facebook',
+      'Continue with LinkedIn',
     ])
     // The email form comes first and starts open (integration 275f12a, 14 Nov); the providers follow it
     // Phase A (A.1): the form is the one email option, shown without a separate "Sign in with Email" button
@@ -60,7 +60,7 @@ test.describe('sign-in page', () => {
     await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/sign-up?next=%2Fmy-courses')
   })
 
-  for (const [label, provider] of [['Google', 'google'], ['Apple', 'apple'], ['Facebook', 'facebook']] as const) {
+  for (const [label, provider] of [['Google', 'google'], ['Apple', 'apple'], ['LinkedIn', 'linkedin_oidc']] as const) {
     test(`Continue with ${label} opens ${label} sign-in and returns to the callback with the next page`, async ({ page }) => {
       await mockSupabase(page)
       const seen = await captureAuthorize(page)
@@ -129,7 +129,7 @@ test.describe('sign-in page', () => {
 })
 
 test.describe('sign-up page', () => {
-  test('offers Google, Apple, Facebook and Sign up with Email; reached from sign-in', async ({ page }) => {
+  test('offers Google, Apple, LinkedIn and Sign up with Email; reached from sign-in', async ({ page }) => {
     await mockSupabase(page, { tables: { courses: () => ({ json: [] }) } })
     // Get started opens the Get Started page (task 2-5); sign-up is reached from sign-in.
     await page.goto('/')
@@ -142,7 +142,7 @@ test.describe('sign-up page', () => {
     await expect(page.getByRole('list', { name: 'Sign-in options' }).getByRole('button')).toHaveText([
       'Continue with Google',
       'Continue with Apple',
-      'Continue with Facebook',
+      'Continue with LinkedIn',
     ])
     // Phase A (A.1): the form is the one email option, shown without a separate "Sign up with Email" button
     await expect(page.getByRole('form', { name: 'Sign up with email' })).toBeVisible()
@@ -151,14 +151,14 @@ test.describe('sign-up page', () => {
     await expect(page.getByRole('link', { name: 'See how organizations get started' })).toHaveAttribute('href', '/request-workspace')
   })
 
-  test('Continue with Facebook on sign-up opens Facebook with the callback', async ({ page }) => {
+  test('Continue with LinkedIn on sign-up opens LinkedIn with the callback', async ({ page }) => {
     await mockSupabase(page)
     const seen = await captureAuthorize(page)
     await page.goto('/sign-up?next=%2Fcatalog')
-    await page.getByRole('button', { name: 'Continue with Facebook' }).click()
+    await page.getByRole('button', { name: 'Continue with LinkedIn' }).click()
     await expect.poll(() => seen.length).toBe(1)
     const url = new URL(seen[0])
-    expect(url.searchParams.get('provider')).toBe('facebook')
+    expect(url.searchParams.get('provider')).toBe('linkedin_oidc')
     expect(new URL(url.searchParams.get('redirect_to') ?? '').searchParams.get('next')).toBe('/catalog')
   })
 
@@ -224,7 +224,7 @@ test('the invitation page still offers Google only (staff access needs a Google 
   await mockSupabase(page)
   await page.goto(`/invite#t=${'z'.repeat(43)}`)
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
-  for (const name of ['Continue with Apple', 'Continue with Facebook', 'Sign in with Email']) {
+  for (const name of ['Continue with Apple', 'Continue with LinkedIn', 'Sign in with Email']) {
     await expect(page.getByRole('button', { name })).toHaveCount(0)
   }
 })

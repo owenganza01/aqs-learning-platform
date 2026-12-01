@@ -70,7 +70,7 @@ test.describe('sign-up screen (development only)', () => {
     await expect(page.getByRole('list', { name: 'Sign-in options' }).getByRole('button')).toHaveText([
       'Continue with Google (not available yet)',
       'Continue with Apple (not available yet)',
-      'Continue with Facebook (not available yet)',
+      'Continue with LinkedIn (not available yet)',
     ])
     // Phase A (A.1): the email form is the one email option and is always shown (no "Sign up with Email" toggle)
     await expect(page.getByRole('form', { name: 'Sign up with email' })).toBeVisible()
@@ -88,7 +88,7 @@ test.describe('sign-up screen (development only)', () => {
     const urlBefore = page.url()
     const { requests, storage, current } = await captureSideEffects(page)
 
-    for (const name of ['Continue with Google', 'Continue with Apple', 'Continue with Facebook']) {
+    for (const name of ['Continue with Google', 'Continue with Apple', 'Continue with LinkedIn']) {
       // A8 (changed assertion): each option is disabled; a forced click still does nothing
       const option = page.getByRole('button', { name: `${name} (not available yet)` })
       await expect(option).toBeDisabled()
@@ -125,7 +125,7 @@ test.describe('sign-up screen (development only)', () => {
     // Phase A (A.1): "Sign up with Email" no longer exists; the inert preview's email form is disabled, so it is not a stop.
     // A8 (changed assertion): the inert provider options are disabled too, so the sign-in link is the stop.
     expect(focused).toContain('Sign in')
-    for (const item of ['Continue with Google', 'Continue with Apple', 'Continue with Facebook']) {
+    for (const item of ['Continue with Google', 'Continue with Apple', 'Continue with LinkedIn']) {
       expect(focused.some((text) => text.startsWith(item))).toBe(false)
     }
     for (const item of ['Privacy Policy', 'Terms', 'Learn about teaching.']) {

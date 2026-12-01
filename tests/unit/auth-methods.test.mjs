@@ -13,7 +13,7 @@ test('Google only when nothing is switched on, and Google is always offered', ()
 })
 
 test('methods come back in display order, de-duplicated, case and spaces ignored, unknown names dropped', () => {
-  assert.deepEqual(parseAuthMethods(' Email, facebook ,APPLE,google,email,twitter'), ['google', 'apple', 'facebook', 'email'])
+  assert.deepEqual(parseAuthMethods(' Email, linkedin_oidc ,APPLE,google,email,facebook,linkedin,twitter'), ['google', 'apple', 'linkedin_oidc', 'email'])
 })
 
 test('email addresses', () => {
