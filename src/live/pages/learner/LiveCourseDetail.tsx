@@ -14,15 +14,18 @@ import { LessonText } from '../../components/LessonText'
 import {
   enrol,
   getCourseDetail,
+  getCourseDocuments,
   myCompletedLessons,
   myEnrollmentFor,
   publicThumbnailUrl,
   type CourseDetail,
+  type LessonContent,
   type Enrollment,
   type OutlineModule,
 } from '../../data/learning'
 import { LESSON_TYPE_LABEL, lessonHref, progressOf } from '../../learner-model'
 import { useAction, useResource } from '../../useResource'
+import { Attachments } from './Attachments'
 
 /*
  * Course detail at /courses/:courseId, from frame 1 of the course detail design
@@ -37,13 +40,15 @@ type DetailData = {
   enrollment: Enrollment | null
   done: Set<string>
   previews: Map<string, string>
+  /** A10: course documents the database lets this person see (none when signed out or not enrolled). */
+  documents: LessonContent['resources']
 }
 
 async function loadDetail(courseId: string, userId: string | null): Promise<DetailData | null> {
   const detail = await getCourseDetail(courseId)
   if (!detail) return null
   const previewIds = detail.outline.flatMap((m) => m.lessons).filter((l) => l.isPreview).map((l) => l.id)
-  const [enrollment, done, previews] = await Promise.all([
+  const [enrollment, done, previews, documents] = await Promise.all([
     userId ? myEnrollmentFor(userId, courseId) : Promise.resolve(null),
     userId ? myCompletedLessons(userId, [courseId]) : Promise.resolve(new Map<string, Set<string>>()),
     previewIds.length
@@ -51,12 +56,14 @@ async function loadDetail(courseId: string, userId: string | null): Promise<Deta
           db.from('lesson_contents').select('lesson_id, body').in('lesson_id', previewIds),
         )
       : Promise.resolve([]),
+    userId ? getCourseDocuments(courseId) : Promise.resolve([]),
   ])
   return {
     detail,
     enrollment,
     done: done.get(courseId) ?? new Set(),
     previews: new Map(previews.map((p) => [p.lesson_id, p.body])),
+    documents,
   }
 }
 
@@ -144,6 +151,7 @@ function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signed
               done={data.done}
               previews={data.previews}
             />
+            {enrolled ? <Attachments resources={data.documents} title="Course documents" /> : null}
           </section>
 
           <aside className={styles.sidebar} aria-label="About this course">
