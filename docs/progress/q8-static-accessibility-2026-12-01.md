@@ -22,3 +22,11 @@ checked one by one and are intended or are false alarms.
 
 **Not covered by a static check:** colour contrast in context, focus order, screen-reader announcements,
 zoom and reflow. These stay in the Q-8 browser pass.
+
+## Addendum, 1 December 2026 (later): new A10 screens
+
+Same static check (scratch copy of `eslint-plugin-jsx-a11y`, recommended rules) on the files added or
+changed later on `fe/a10-course-documents` (`6199efe`, `1f0ddc5`): `CourseDocumentsPanel.tsx`,
+`learner/Attachments.tsx`, `LiveCourseDetail.tsx`, `LiveLessonPage.tsx`, `LessonPanel.tsx`,
+`LiveCourseEditor.tsx`. **Result: 0 findings in 6 files.** The password pages on `fe/p7-password-reset`
+show only the `autoFocus` finding reviewed above. Still static only: no browser was run.
