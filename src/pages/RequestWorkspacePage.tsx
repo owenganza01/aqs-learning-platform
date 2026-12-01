@@ -283,17 +283,18 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
 
                   <Group title="Joining by company email">
                     <fieldset className={styles.choice} aria-describedby="req-domain-hint req-domain-error">
-                      <legend className={styles.legend}>Would you like staff with your company email to join automatically later?</legend>
+                      <legend className={styles.legend} id="req-domain-legend">Would you like staff with your company email to join automatically later?</legend>
                       <p className={styles.hint} id="req-domain-hint">
                         This only tells AQS what you need. It switches nothing on: AQS first checks that your organisation owns the domain.
                       </p>
-                      <div className={styles.radios}>
+                      {/* Q-8: aria-invalid belongs on the group, not on each radio (the radio role does not support it). */}
+                      <div className={styles.radios} role="radiogroup" aria-labelledby="req-domain-legend" aria-invalid={errors.wants_domain_admission ? true : undefined}>
                         <label className={styles.radio}>
-                          <input type="radio" name="wants-domain" id="req-domain-no" checked={form.wants_domain_admission === 'no'} onChange={() => set('wants_domain_admission', 'no')} aria-invalid={errors.wants_domain_admission ? true : undefined} />
+                          <input type="radio" name="wants-domain" id="req-domain-no" checked={form.wants_domain_admission === 'no'} onChange={() => set('wants_domain_admission', 'no')} />
                           No
                         </label>
                         <label className={styles.radio}>
-                          <input type="radio" name="wants-domain" id="req-domain-yes" checked={form.wants_domain_admission === 'yes'} onChange={() => set('wants_domain_admission', 'yes')} aria-invalid={errors.wants_domain_admission ? true : undefined} />
+                          <input type="radio" name="wants-domain" id="req-domain-yes" checked={form.wants_domain_admission === 'yes'} onChange={() => set('wants_domain_admission', 'yes')} />
                           Yes
                         </label>
                       </div>
