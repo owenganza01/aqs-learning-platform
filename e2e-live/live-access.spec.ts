@@ -141,3 +141,17 @@ test('invitation sign-in asks Google for its account chooser, so a different acc
   await expect.poll(() => authorizeUrl).toContain('provider=google')
   expect(new URL(authorizeUrl).searchParams.get('prompt')).toBe('select_account')
 })
+
+// P7 / D33 R1: an invitation can be accepted with any verified sign-in for the invited address, so the
+// invitation page also offers the other methods switched on here (google,apple,linkedin_oidc,email in
+// playwright.live.config.ts). The token waits in session storage while the person signs in.
+test('the invitation page offers the other sign-in methods and keeps the invitation for the way back', async ({ page }) => {
+  await mockSupabase(page)
+  const token = 'y'.repeat(43)
+  await page.goto(`/invite#t=${token}`)
+  await expect(page.getByText('Sign in with an account that uses the address this invitation was sent to.')).toBeVisible()
+  await page.getByRole('button', { name: 'Sign in another way' }).click()
+  await expect(page).toHaveURL('/sign-in?next=%2Finvite')
+  expect(await page.evaluate(() => sessionStorage.getItem('aqs.invite-token'))).toBe(token)
+  await expect(page.getByRole('button', { name: 'Continue with LinkedIn' })).toBeVisible()
+})

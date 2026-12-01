@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Banner, Button } from '../../components/ui'
+import { parseAuthMethods } from '../../lib/auth-methods'
 import { useAuth } from '../../lib/auth-context'
 import styles from '../../pages/NoticePages.module.css'
 import { rpc } from '../api'
@@ -14,11 +15,19 @@ import { formatDate } from '../../lib/format-date'
  * Invitation acceptance at /invite (states from the accept-invitation draft, InvitePage.tsx).
  * The link carries the token in the URL fragment (#t=...), which browsers never send to a
  * server, so it stays out of hosting logs. It is kept in this tab's session storage while the
- * person signs in with Google, and removed from the address bar at once.
+ * person signs in, and removed from the address bar at once.
  *
- * The database decides everything (D18, P15): the preview answers only to the invited,
- * verified Google address; anyone else learns nothing about the invitation.
+ * The database decides everything (D18, P15; D33 R1): the preview answers only to an account with a
+ * verified sign-in for the invited address (Google, Apple, LinkedIn or email); anyone else learns
+ * nothing about the invitation. Google keeps its account chooser here. Where other methods are switched
+ * on (VITE_AUTH_PROVIDERS), "Sign in another way" uses the normal sign-in page and comes back to /invite;
+ * the token waits in this tab's session storage.
  */
+
+/** Methods switched on for this deployment (as on the sign-in page). */
+const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS)
+const OTHER_METHODS = METHODS.some((m) => m !== 'google')
+const SIGN_IN_ELSEWHERE = `/sign-in?next=${encodeURIComponent('/invite')}`
 
 const STORAGE_KEY = 'aqs.invite-token'
 const ROLE_LABEL: Record<string, string> = { org_admin: 'an Organization Admin', instructor: 'an Instructor', learner: 'a Learner' }
@@ -107,8 +116,17 @@ function InviteFlow({ token }: { token: string | null }) {
     content = (
       <>
         <h1 id="invite-heading" className={styles.heading}>You've been invited to AQS E-Learning</h1>
-        <p>Sign in with the Google account for the address this invitation was sent to.</p>
+        <p>
+          {OTHER_METHODS
+            ? 'Sign in with an account that uses the address this invitation was sent to.'
+            : 'Sign in with the Google account for the address this invitation was sent to.'}
+        </p>
         <Button onClick={signIn}>Continue with Google</Button>
+        {OTHER_METHODS ? (
+          <Button variant="neutral" onClick={() => navigate(SIGN_IN_ELSEWHERE)}>
+            Sign in another way
+          </Button>
+        ) : null}
       </>
     )
   } else if (joined) {
@@ -144,6 +162,18 @@ function InviteFlow({ token }: { token: string | null }) {
         >
           Use a different Google account
         </Button>
+        {OTHER_METHODS ? (
+          <Button
+            variant="neutral"
+            needsConnection
+            onClick={async () => {
+              await signOut()
+              navigate(SIGN_IN_ELSEWHERE)
+            }}
+          >
+            Sign in another way
+          </Button>
+        ) : null}
       </>
     )
   } else if (preview.state === 'ready') {
