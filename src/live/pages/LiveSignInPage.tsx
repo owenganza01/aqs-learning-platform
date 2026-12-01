@@ -36,6 +36,7 @@ export default function LiveSignInPage() {
       methods={METHODS}
       busy={busy}
       signUpTo={`/sign-up${query}`}
+      forgotPasswordTo={`/forgot-password${query}`}
       notice={
         !authAvailable ? (
           <Banner tone="warning">{SIGN_IN_NOT_CONFIGURED}</Banner>

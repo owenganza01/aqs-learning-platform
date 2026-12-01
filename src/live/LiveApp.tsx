@@ -17,6 +17,8 @@ import { LiveAccessDenied, LiveSignInRequired } from './pages/LiveNotices'
 const LiveSignInPage = lazy(() => import('./pages/LiveSignInPage'))
 const LiveSignUpPage = lazy(() => import('./pages/LiveSignUpPage'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
+const LiveForgotPasswordPage = lazy(() => import('./pages/LiveForgotPasswordPage'))
+const LiveResetPasswordPage = lazy(() => import('./pages/LiveResetPasswordPage'))
 const LiveInvitePage = lazy(() => import('./pages/LiveInvitePage'))
 const LiveLearnerDashboard = lazy(() => import('./pages/learner/LiveLearnerDashboard'))
 const LiveCatalog = lazy(() => import('./pages/learner/LiveCatalog'))
@@ -88,6 +90,8 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
         <Route path="/sign-in" element={<Page><LiveSignInPage /></Page>} />
         <Route path="/sign-up" element={<Page><LiveSignUpPage /></Page>} />
         <Route path="/auth/callback" element={<Page><AuthCallbackPage /></Page>} />
+        <Route path="/forgot-password" element={<Page><LiveForgotPasswordPage /></Page>} />
+        <Route path="/reset-password" element={<Page><LiveResetPasswordPage /></Page>} />
         <Route path="/invite" element={<Page><LiveInvitePage /></Page>} />
         <Route path="/invite/:token" element={<Page><LiveInvitePage /></Page>} />
         <Route path="/catalog" element={<Page><LiveCatalog /></Page>} />
