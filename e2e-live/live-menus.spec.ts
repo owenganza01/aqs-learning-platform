@@ -45,7 +45,7 @@ const CASES = [
     who: 'learner',
     path: '/learn',
     admin: false,
-    items: ['Dashboard', 'My courses', 'Catalog', 'Certificates', 'Profile'],  // A11 (0026): Certificates is built
+    items: ['Dashboard', 'My courses', 'Courses', 'Certificates', 'Profile'],  // A11 (0026): Certificates is built
   },
   {
     who: 'instructor',
