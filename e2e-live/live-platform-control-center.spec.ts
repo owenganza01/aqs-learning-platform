@@ -185,7 +185,8 @@ test('approve and decline use the pattern; Cancel sends nothing', async ({ page 
   await page.goto(`/admin/requests/${REQ_ID}`)
   await ready(page, /ZZ Test Training Co/)
   await page.getByRole('form', { name: 'Approve' }).getByLabel('What you checked').fill('Website checked.')
-  await page.getByRole('form', { name: 'Decline' }).getByLabel('Reason (seen only by AQS)').fill('Could not confirm the organisation.')
+  await page.getByRole('form', { name: 'Decline' }).getByLabel('Reason sent to the applicant').fill('We could not confirm the organisation.')
+  await page.getByRole('form', { name: 'Decline' }).getByLabel('Internal note (seen only by AQS)').fill('Could not confirm the organisation.')
   await confirmsThroughPattern(page, mock, page.getByRole('form', { name: 'Decline' }).getByRole('button', { name: 'Decline request' }), {
     title: 'Decline the request from ZZ Test Training Co?', confirmLabel: 'Decline request', rpc: 'decline_organization_request', canUndo: false, tone: 'danger',
   })
@@ -371,7 +372,8 @@ for (const width of [1440, 768, 390]) {
       await page.goto(`/admin/requests/${REQ_ID}`)
       await ready(page, /ZZ Test Training Co/)
       await page.getByRole('form', { name: 'Approve' }).getByLabel('What you checked').fill('Website checked.')
-      await page.getByRole('form', { name: 'Decline' }).getByLabel('Reason (seen only by AQS)').fill('Not confirmed.')
+      await page.getByRole('form', { name: 'Decline' }).getByLabel('Reason sent to the applicant').fill('Not confirmed.')
+      await page.getByRole('form', { name: 'Decline' }).getByLabel('Internal note (seen only by AQS)').fill('Not confirmed.')
       await open('Approve and activate')
       await page.getByRole('form', { name: 'Decline' }).getByRole('button', { name: 'Decline request' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
