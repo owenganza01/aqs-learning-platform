@@ -96,7 +96,7 @@ type MockCatalogCourse = {
 
 const MOCK_LEARNER: CurrentUser & { firstName: string } = {
   name: 'Aline Mukamana',
-  firstName: 'Owen',
+  firstName: 'Aline',
   roleLabel: 'Learner',
 }
 
@@ -213,9 +213,10 @@ const MOCK_NEW_COURSES: MockCatalogCourse[] = [
     category: 'Data & analytics',
     title: 'Introduction to Regression',
     description: 'Learn the basics of regression modeling and how to apply it to real-world problems.',
-    structure: '4 modules · 12 lessons',
+    // The same course as the course page (src/dev/sample-course.ts SAMPLE_MODULES): 4 modules, 11 lessons, 1h 58m.
+    structure: '4 modules · 11 lessons',
     level: 'Beginner',
-    duration: '2h 10m',
+    duration: '1h 58m',
   },
 ]
 // --------------------------------------------------------------------------- end mock data

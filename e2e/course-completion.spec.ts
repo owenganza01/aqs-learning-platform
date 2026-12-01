@@ -69,7 +69,7 @@ test.describe('learner course completion preview (development only)', () => {
     await back.click()
 
     await expect(page).toHaveURL(/\/learn$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back, Owen' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back, Aline' })).toBeVisible()
   })
 
   test('the back link shows a visible keyboard focus state', async ({ page }) => {
