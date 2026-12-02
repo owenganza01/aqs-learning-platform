@@ -5,7 +5,8 @@
 -- history and the document records are lost with their columns and tables: take an export first.
 -- The bucket is removed only when it is empty (Storage refuses otherwise): delete its objects first
 -- through the Storage API if the owner decides so. Requests waiting for information go back to review.
--- Run in one transaction:  psql --single-transaction -f supabase/rollbacks/0025_onboarding_activation.rollback.sql
+-- Runs as one transaction (begin/commit below), like the other rollbacks.
+begin;
 
 -- 1. Functions added by 0025.
 drop function if exists public.request_more_information(uuid, text);
@@ -301,7 +302,13 @@ drop function if exists private.valid_phone(text);
 drop function if exists private.request_history(uuid, text, text, text, text);
 
 -- 3. Documents, bucket, history.
+-- Hosted Supabase Storage refuses direct deletes from its tables (trigger storage.protect_delete, present
+-- on staging, verified 2 Dec 2026) unless storage.allow_delete_query is 'true' for the transaction. The
+-- bucket must already be empty: remove its files through the Storage API first (runbook), or the
+-- delete below fails on the objects' foreign key and the whole rollback stops unchanged.
+set local storage.allow_delete_query = 'true';
 delete from storage.buckets where id = 'organisation-request-documents';
+set local storage.allow_delete_query = 'false';
 drop trigger if exists organization_request_documents_guard_truncate on private.organization_request_documents;
 drop trigger if exists organization_request_documents_guard_delete on private.organization_request_documents;
 drop trigger if exists organization_request_documents_guard_update on private.organization_request_documents;
@@ -356,3 +363,4 @@ begin
     delete from supabase_migrations.schema_migrations where version = '20261123130000';
   end if;
 end $$;
+commit;

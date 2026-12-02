@@ -289,6 +289,9 @@ select is(pg_temp.row_for($$ select 1 / (select count(*)::integer from storage.o
   'ains=ok aadm=22012 pa=22012 alrn=22012 asus=22012 arem=22012 badm=22012 out=22012',
   'storage.objects: only active course staff see a course''s objects (others see none: division by zero)');
 select pg_temp.act_as('badm');
+-- As the Storage API deletes (it sets storage.allow_delete_query; real Supabase Storage refuses other
+-- direct deletes). The row rules still decide which rows go.
+select set_config('storage.allow_delete_query', 'true', true);
 delete from storage.objects where name like pg_temp.id('ca')::text || '/%';
 reset role;
 select is((select count(*)::integer from storage.objects where name like pg_temp.id('ca')::text || '/%'), 1,
@@ -313,6 +316,8 @@ select set_eq(
 select is_empty(
   $$ select c.oid::regclass::text from pg_class c
       where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v')
+        -- App objects only: the real-Storage run installs pgTAP's own views in public (2 Dec 2026).
+        and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e')
         and (has_table_privilege('service_role', c.oid, 'SELECT') or has_table_privilege('service_role', c.oid, 'INSERT')
              or has_table_privilege('service_role', c.oid, 'UPDATE') or has_table_privilege('service_role', c.oid, 'DELETE')) $$,
   'P10 L4: service_role has no table right on any app table or view (hosted defaults)');
