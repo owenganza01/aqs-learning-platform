@@ -48,8 +48,8 @@ serve(async (req, body) => {
       const { error } = await db.storage.from('certificates').upload(path, pdf, { contentType: 'application/pdf', upsert: true })
       if (error) throw new Error(error.message)
     },
-    record: async (id, ok, reason) => {
-      const { data, error } = await db.rpc('record_certificate_result', { p_certificate: id, p_ok: ok, p_error: reason })
+    record: async (id, ok, reason, attempt) => {
+      const { data, error } = await db.rpc('record_certificate_result', { p_certificate: id, p_ok: ok, p_error: reason, p_attempt: attempt })
       if (error) throw fromDbError(error)
       return data as string
     },

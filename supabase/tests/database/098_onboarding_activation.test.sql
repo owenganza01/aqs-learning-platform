@@ -75,7 +75,7 @@ create function pg_temp.count_of(p_sql text) returns int language plpgsql securi
 declare v int; begin execute p_sql into v; return v; end $$;
 grant execute on all functions in schema pg_temp to anon, authenticated, service_role;
 
-select plan(120);
+select plan(122);
 
 -- Setup ------------------------------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -230,10 +230,24 @@ select ok(pg_get_functiondef('private.submit_organization_request(jsonb, text, j
 insert into private.organization_request_attempts (ip_hash, outcome)
 select pg_temp.hash('ip-crowd-' || g), 'stored' from generate_series(1, 30) g;
 set local role service_role;
-select throws_ok($$ select public.submit_organization_request(pg_temp.req('ZZ Crowd', '{"contact_email": "c@zz-crowd.example.test"}'), pg_temp.hash('ip-fresh')) $$,
-  '54000', 'AQS: the request service is busy; try again later', 'thirty stored requests an hour across all callers is the global cap');
+-- Changed by 0032 (P10 review 2 Dec, L1): beyond thirty stored requests an hour the request is still
+-- stored, but its emails are held; only 300 an hour refuses (the 0025 behaviour refused at thirty, which
+-- let one sender block every applicant).
+select lives_ok($$ select set_config('t.crowd', public.submit_organization_request(pg_temp.req('ZZ Crowd', '{"contact_email": "c@zz-crowd.example.test"}'), pg_temp.hash('ip-fresh')), true) $$,
+  'beyond thirty stored requests an hour across all callers, a request is still stored');
 reset role;
-delete from private.organization_request_attempts where ip_hash in (select pg_temp.hash('ip-crowd-' || g) from generate_series(1, 30) g);
+select is((select (r.emails_held_at is not null)::text || '|' ||
+                  (select count(*) from private.email_outbox o where o.dedupe_key like 'org_request_received%:' || r.id::text)::text
+             from private.organization_requests r where private.organization_request_reference(r.id) = current_setting('t.crowd')),
+  'true|0', 'but its emails are held: none to the typed address, none to operations');
+insert into private.organization_request_attempts (ip_hash, outcome)
+select pg_temp.hash('ip-crowd-' || g), 'stored' from generate_series(31, 300) g;
+set local role service_role;
+select throws_ok($$ select public.submit_organization_request(pg_temp.req('ZZ Flood', '{"contact_email": "f@zz-crowd.example.test"}'), pg_temp.hash('ip-fresh-2')) $$,
+  '54000', 'AQS: the request service is busy; try again later', 'only 300 stored requests an hour refuses');
+reset role;
+delete from private.organization_request_attempts where ip_hash in (select pg_temp.hash('ip-crowd-' || g) from generate_series(1, 300) g)
+   or ip_hash = pg_temp.hash('ip-fresh');
 
 -- 6. Platform Admin views: detail, history, documents, signed-URL check ------------------------------------------
 set local role authenticated;

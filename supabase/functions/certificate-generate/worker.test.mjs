@@ -15,7 +15,7 @@ test('a batch renders, uploads and records each certificate; a failure is record
     download: async (path) => { if (path === 'org/b.png') throw new Error('Object not found'); return new Uint8Array([1]) },
     render: async (t, d) => { assert.equal(t.pageWidth, 842); assert.equal(d.certificateCode, 'K7QM-3XPA-9RTD-W2HF'); return new Uint8Array([37, 80, 68, 70]) },
     upload: async (path) => { if (path === 'org/c.pdf') throw new Error('bucket full'); uploads.push(path) },
-    record: async (id, ok, error) => { records.push([id, ok, error]); return ok ? 'emailed' : 'failed' },
+    record: async (id, ok, error, attempt) => { assert.equal(attempt, 1); records.push([id, ok, error]); return ok ? 'emailed' : 'failed' },
   })
   assert.deepEqual(result, { claimed: 3, generated: 1, failed: 2 })
   assert.deepEqual(uploads, ['org/a.pdf'])

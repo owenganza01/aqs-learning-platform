@@ -239,7 +239,9 @@ export function callerAddress(headers: { get(name: string): string | null }): st
 
 /**
  * Security review 25 Nov (M1): the key the rate limits count by. One IPv4 address is one key, but one IPv6
- * user normally holds a whole /64 (2^64 addresses), so IPv6 addresses are counted by their /64 prefix.
+ * user normally holds a whole /64 (2^64 addresses), and one site often a whole /48 (65,536 /64s). Since the
+ * P10 review of 2 Dec (L1), IPv6 addresses are counted by their /48 prefix, so one site cannot rotate /64s
+ * past the per-address limits and use up the global hourly ceiling.
  * IPv4-mapped IPv6 addresses (::ffff:1.2.3.4) count as the IPv4 address. Anything unparseable is kept as is.
  */
 export function rateLimitKey(address: string): string {
@@ -256,7 +258,7 @@ export function rateLimitKey(address: string): string {
   if ((halves.length === 1 && missing !== 0) || missing < 0) return a
   const groups = [...head, ...Array(halves.length === 2 ? missing : 0).fill('0'), ...tail]
   if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return a
-  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`
+  return `${groups.slice(0, 3).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/48`
 }
 
 /** Salted SHA-256 of the address, as 64 lower-case hex characters. */

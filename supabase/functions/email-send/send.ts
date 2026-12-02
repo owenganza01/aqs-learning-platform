@@ -130,10 +130,17 @@ export async function runSend(deps: SendDeps): Promise<SendReport> {
   const seen = new Set<string>()
 
   const fail = async (row: OutboxRow, reason: string, permanent: boolean) => {
-    const { data, error } = await rpc('email_mark_failed', { p_id: row.id, p_error: reason, p_permanent: permanent })
+    // 0032 (review 2 Dec, L2): p_attempt proves this run still holds the claim; a run whose claim was
+    // taken over by a later run gets 'stale' and changes nothing.
+    const { data, error } = await rpc('email_mark_failed', { p_id: row.id, p_error: reason, p_permanent: permanent, p_attempt: row.attempts })
     if (error) {
       report.unrecorded++
       log(`email ${row.id}: could not record the failure`)
+      return
+    }
+    if (data === 'stale') {
+      report.unrecorded++
+      log(`email ${row.id}: claim lost to a later run; result not recorded`)
       return
     }
     if (data === 'failed') report.failed++
@@ -154,7 +161,7 @@ export async function runSend(deps: SendDeps): Promise<SendReport> {
     const ctx: RenderContext = { siteUrl: config.siteUrl }
     if (INVITATION_KINDS.has(row.kind)) {
       const token = deps.newToken()
-      const issued = await rpc('issue_invitation_token_for_email', { p_outbox: row.id, p_token_hash: await deps.hashToken(token) })
+      const issued = await rpc('issue_invitation_token_for_email', { p_outbox: row.id, p_token_hash: await deps.hashToken(token), p_attempt: row.attempts })
       if (issued.error) {
         const permanent = ['P0001', '22023', '42501'].includes(issued.error.code ?? '')
         log(`email ${row.id}: invitation link not issued (${permanent ? 'refused' : 'database error'})`)

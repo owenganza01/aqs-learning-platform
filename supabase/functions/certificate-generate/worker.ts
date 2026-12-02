@@ -37,7 +37,8 @@ export type WorkerDeps = {
   download: (path: string) => Promise<Uint8Array>
   render: (template: TemplateInput, data: CertificateData) => Promise<Uint8Array>
   upload: (path: string, pdf: Uint8Array) => Promise<void>
-  record: (id: string, ok: boolean, error: string | null) => Promise<string>
+  /** 0032 (review 2 Dec, L2): attempt = the claim's attempts value; a lost claim gets 'stale'. */
+  record: (id: string, ok: boolean, error: string | null, attempt: number) => Promise<string>
 }
 
 /** Constant-time comparison of the presented secret with the configured one (at least 32 characters). */
@@ -106,12 +107,12 @@ export async function runBatch(limit: number, deps: WorkerDeps) {
       } catch (error) {
         throw new Error(`upload failed: ${failureReason(error)}`, { cause: error })
       }
-      await deps.record(c.certificate_id, true, null)
+      await deps.record(c.certificate_id, true, null, c.attempts)
       counts.generated++
     } catch (error) {
       counts.failed++
       try {
-        await deps.record(c.certificate_id, false, failureReason(error))
+        await deps.record(c.certificate_id, false, failureReason(error), c.attempts)
       } catch {
         // The lease expires after 10 minutes and the certificate is claimed again.
       }

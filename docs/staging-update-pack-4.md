@@ -27,7 +27,7 @@
 - 0025: `decline_organization_request(uuid, text, text)` replaces the two-argument version (the old two-argument call still works through the default and sends no reason); new column `applicant_reason`; `organization_request_detail` returns it (A4).
 - 0026: `claim_certificates` caps attempts for every status, moves a claimed row back in the queue and gives up after 5 claims without a result; the certificate email refers to its PDF for attachment (review M2, A11).
 - 0027: course-level documents (A10), see `docs/progress/session-2026-11-25/WS-COURSE-DOCS.md`.
-- `email-send` attaches certificate PDFs; `certificate-generate` claims one certificate at a time and checks template bytes; `organisation-request` rate-limits IPv6 callers by /64 and its "received" email repeats no typed text; `media-url` serves course documents.
+- `email-send` attaches certificate PDFs; `certificate-generate` claims one certificate at a time and checks template bytes; `organisation-request` rate-limits IPv6 callers by /48 (review of 2 December; it was /64) and its "received" email repeats no typed text; `media-url` serves course documents.
 - Order unchanged. One addition: the **new frontend's decline form needs 0025** (it sends the applicant reason), which step 9 after step 2 already guarantees.
 
 ## 2. Steps

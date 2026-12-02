@@ -60,7 +60,7 @@ begin
   return n;
 end $$;
 
-select plan(92);
+select plan(99);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (pg_temp.u('e00'), 'zz.mail.pa@example.test',   '{"full_name": "ZZ Pat Platform"}'),
@@ -126,7 +126,7 @@ select throws_ok($$ select * from public.issue_invitation_token_for_email(gen_ra
 reset role;
 select ok(has_function_privilege('service_role', 'public.email_claim_batch(integer)', 'execute')
           and has_function_privilege('service_role', 'public.email_record_event(text, text, text, timestamp with time zone, jsonb)', 'execute')
-          and has_function_privilege('service_role', 'public.issue_invitation_token_for_email(uuid, bytea)', 'execute'),
+          and has_function_privilege('service_role', 'public.issue_invitation_token_for_email(uuid, bytea, integer)', 'execute'),
   'the sender functions are executable by service_role');
 
 -- 20-31. The contract validates its input ----------------------------------------------------------------
@@ -334,6 +334,37 @@ select ok(pg_temp.hash_of(pg_temp.id('rinv')) = sha256(convert_to('seed-token-cc
 -- 88. History is append-only ---------------------------------------------------------------------------
 select throws_ok($$ update private.email_events set event = 'accepted' where outbox_id = pg_temp.id('r2') $$, 'P0001', null,
   'the email history cannot be changed');
+
+-- 0032 (review 2 Dec, L2): a run that lost its claim can neither mint a link nor record a result.
+reset role;
+update private.email_outbox set status = 'accepted', provider_message_id = coalesce(provider_message_id, 'zz-done-' || id::text),
+       accepted_at = coalesce(accepted_at, now()) where status in ('queued', 'sending');
+set local role authenticated;
+select pg_temp.act_as(pg_temp.u('e00'));
+select set_config('t.sinv', public.create_invitation(pg_temp.id('org'), 'zz.stale@example.test', 'learner',
+  sha256(convert_to('seed-token-stale-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'UTF8')))::text, true);
+reset role;
+select set_config('t.smail', private.enqueue_email('invitation', 'zz.stale@example.test',
+  jsonb_build_object('invitation_id', current_setting('t.sinv'), 'organization_name', 'ZZ Mail Org'), 'zz-stale-claim', pg_temp.id('org'))::text, true);
+set local role service_role;
+select is((select attempts from public.email_claim_batch(10) where id = pg_temp.id('smail')), 1, 'L2: run 1 claims the email (attempt 1)');
+reset role;
+update private.email_outbox set claimed_at = now() - interval '20 minutes' where id = pg_temp.id('smail');
+set local role service_role;
+select is((select attempts from public.email_claim_batch(10) where id = pg_temp.id('smail')), 2,
+  'L2: run 1 stalls; run 2 reclaims the stale email (attempt 2)');
+select throws_ok($$ select * from public.issue_invitation_token_for_email(pg_temp.id('smail'), sha256('zz-late'::bytea), 1) $$,
+  '22023', 'AQS: this email is not being sent', 'L2: run 1 can no longer mint an invitation link');
+select is(public.email_mark_failed(pg_temp.id('smail'), 'ZZ late failure from run 1', false, 1), 'stale',
+  'L2: nor record a failure over run 2''s claim');
+reset role;
+select ok((select status = 'sending' and attempts = 2 and last_error = 'the sender stopped before reporting a result'
+             from private.email_outbox where id = pg_temp.id('smail')), 'L2: run 2 still holds the email');
+set local role service_role;
+select is((select count(*)::int from public.issue_invitation_token_for_email(pg_temp.id('smail'), sha256('zz-run2'::bytea), 2)), 1,
+  'L2: run 2 mints the link');
+select is(public.email_mark_failed(pg_temp.id('smail'), 'ZZ run 2 failed', false, 2), 'queued', 'L2: and records its result');
+reset role;
 
 select * from finish();
 rollback;

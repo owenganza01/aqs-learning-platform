@@ -430,14 +430,14 @@ select set_eq(
             ('public.certificate_file_access(text, uuid)'),  -- 0026 (A11)
             ('authz.can_upload_certificate_template(text)'),  -- 0026 (A11)
             ('public.claim_certificates(integer)'),  -- 0026 (A11), service_role only
-            ('public.record_certificate_result(uuid, boolean, text)'),  -- 0026 (A11), service_role only
+            ('public.record_certificate_result(uuid, boolean, text, integer)'),  -- 0026 (A11), replaced by 0032, service_role only
             ('public.verify_certificate(text)'),  -- 0026 (A11), service_role only
             ('private.enqueue_email(text, text, jsonb, text, uuid)'),  -- 0024 (email outbox contract), no client role
             ('public.email_claim_batch(integer)'),  -- 0024, service_role only (email-send)
             ('public.email_mark_accepted(uuid, text)'),  -- 0024, service_role only (email-send)
-            ('public.email_mark_failed(uuid, text, boolean)'),  -- 0024, service_role only (email-send)
+            ('public.email_mark_failed(uuid, text, boolean, integer)'),  -- 0024, replaced by 0032, service_role only (email-send)
             ('public.email_release(uuid[])'),  -- 0024, service_role only (email-send)
-            ('public.issue_invitation_token_for_email(uuid, bytea)'),  -- 0024, service_role only (email-send)
+            ('public.issue_invitation_token_for_email(uuid, bytea, integer)'),  -- 0024, replaced by 0032, service_role only (email-send)
             ('public.email_record_event(text, text, text, timestamp with time zone, jsonb)'),  -- 0024, service_role only (email-webhook)
             ('public.email_reconcile_held_events(interval)'),  -- 0024 (review finding 1), service_role only (email-send)
             ('public.queue_invitation_email(uuid)'),  -- 0024 (review finding 5), the inviter only

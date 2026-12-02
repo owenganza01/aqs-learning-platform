@@ -350,17 +350,19 @@ test('readSubmission: multipart with documents is parsed from the limited bytes;
   assert.ok(sent <= 8, `reading stopped soon after the limit (read ${sent} pieces of 8 MB)`)
 })
 
-// Security review 25 Nov (M1): IPv6 callers are counted by their /64, so one user cannot rotate addresses past the limits.
-test('M1: the rate-limit key is the IPv4 address or the IPv6 /64 prefix', async () => {
+// Security review 25 Nov (M1), CHANGED 2 Dec (P10 review L1): IPv6 callers are counted by their /48 (was /64),
+// so one site cannot rotate addresses or /64s past the limits.
+test('M1/L1: the rate-limit key is the IPv4 address or the IPv6 /48 prefix', async () => {
   const { rateLimitKey } = await import('./request.ts')
   assert.equal(rateLimitKey('203.0.113.7'), '203.0.113.7')
-  assert.equal(rateLimitKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd'), '2001:db8:1:2::/64')
-  assert.equal(rateLimitKey('2001:0db8:0001:0002:1::1'), '2001:db8:1:2::/64')
+  assert.equal(rateLimitKey('2001:db8:1:2:aaaa:bbbb:cccc:dddd'), '2001:db8:1::/48')
+  assert.equal(rateLimitKey('2001:0db8:0001:0002:1::1'), '2001:db8:1::/48')
   assert.equal(rateLimitKey('2001:db8:1:2::ffff'), rateLimitKey('2001:db8:1:2:9:8:7:6'))
-  assert.notEqual(rateLimitKey('2001:db8:1:2::1'), rateLimitKey('2001:db8:1:3::1'))
-  assert.equal(rateLimitKey('[2001:DB8:1:2::1]'), '2001:db8:1:2::/64')
-  assert.equal(rateLimitKey('fe80::1%eth0'), 'fe80:0:0:0::/64')
-  assert.equal(rateLimitKey('::1'), '0:0:0:0::/64')
+  assert.equal(rateLimitKey('2001:db8:1:2::1'), rateLimitKey('2001:db8:1:3::1'), 'two /64s of one /48 share a key')
+  assert.notEqual(rateLimitKey('2001:db8:1:2::1'), rateLimitKey('2001:db8:2:2::1'))
+  assert.equal(rateLimitKey('[2001:DB8:1:2::1]'), '2001:db8:1::/48')
+  assert.equal(rateLimitKey('fe80::1%eth0'), 'fe80:0:0::/48')
+  assert.equal(rateLimitKey('::1'), '0:0:0::/48')
   assert.equal(rateLimitKey('::ffff:198.51.100.4'), '198.51.100.4')
   assert.equal(rateLimitKey('unknown'), 'unknown')
   assert.equal(rateLimitKey('1:2:3'), '1:2:3')

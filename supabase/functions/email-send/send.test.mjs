@@ -88,7 +88,8 @@ test('provider 422: permanent failure, no retry, the run continues', async () =>
   assert.equal(report.failed, 1)
   assert.equal(report.accepted, 1)
   const failed = db.calls.find((c) => c.fn === 'email_mark_failed')
-  assert.deepEqual(failed.args, { p_id: row().id, p_error: 'provider rejected the message (422)', p_permanent: true })
+  // CHANGED ASSERTION (0032, review 2 Dec L2): the failure now carries the claimed attempt.
+  assert.deepEqual(failed.args, { p_id: row().id, p_error: 'provider rejected the message (422)', p_permanent: true, p_attempt: 1 })
 })
 
 test('provider 5xx and network errors: retried with backoff (not permanent)', async () => {
@@ -131,7 +132,8 @@ test('an unknown kind is refused permanently and nothing is sent', async () => {
   const report = await s.runSend(deps(db, fetch))
   assert.equal(fetch.requests.length, 0)
   assert.equal(report.failed, 1)
-  assert.deepEqual(db.calls.at(-1).args, { p_id: row().id, p_error: 'unsupported email kind', p_permanent: true })
+  // CHANGED ASSERTION (0032, review 2 Dec L2): the call now carries the claimed attempt.
+  assert.deepEqual(db.calls.at(-1).args, { p_id: row().id, p_error: 'unsupported email kind', p_permanent: true, p_attempt: 1 })
 })
 
 test('incomplete data is refused permanently and nothing is sent', async () => {
@@ -162,7 +164,8 @@ test('invitation kinds: a fresh token is minted, only its hash goes to the datab
   const report = await s.runSend(deps(db, fetch, { log: (m) => logs.push(m) }))
   assert.equal(report.accepted, 1)
   const issue = db.calls.find((c) => c.fn === 'issue_invitation_token_for_email')
-  assert.deepEqual(issue.args, { p_outbox: row().id, p_token_hash: '\\x' + 'ab'.repeat(32) })
+  // CHANGED ASSERTION (0032, review 2 Dec L2): the call now carries the claimed attempt.
+  assert.deepEqual(issue.args, { p_outbox: row().id, p_token_hash: '\\x' + 'ab'.repeat(32), p_attempt: 1 })
   assert.ok(!JSON.stringify(db.calls).includes('T'.repeat(43)), 'the token never reaches the database')
   assert.ok(fetch.requests[0].body.html.includes(`${SITE}/invite#t=${'T'.repeat(43)}`))
   assert.match(fetch.requests[0].body.subject, /manage ZZ Mail Org/)
@@ -178,7 +181,8 @@ test('invitation kinds: a refused invitation (revoked, expired, accepted) fails 
   const report = await s.runSend(deps(db, fetch))
   assert.equal(fetch.requests.length, 0)
   assert.equal(report.failed, 1)
-  assert.deepEqual(db.calls.at(-1).args, { p_id: row().id, p_error: 'the invitation is revoked; no link was issued', p_permanent: true })
+  // CHANGED ASSERTION (0032, review 2 Dec L2): the call now carries the claimed attempt.
+  assert.deepEqual(db.calls.at(-1).args, { p_id: row().id, p_error: 'the invitation is revoked; no link was issued', p_permanent: true, p_attempt: 1 })
 })
 
 test('a claim error is reported without sending anything', async () => {
@@ -320,7 +324,8 @@ test('A11: an attachment that cannot be read yet is retried, and the email is no
   const report = await s.runSend(deps(db, fetch, { downloadAttachment: async () => { throw new Error('Object not found') } }))
   assert.equal(fetch.requests.length, 0)
   assert.equal(report.retrying, 1)
-  assert.deepEqual(db.calls.find((c) => c.fn === 'email_mark_failed').args, { p_id: row().id, p_error: 'the attachment could not be read', p_permanent: false })
+  // CHANGED ASSERTION (0032, review 2 Dec L2): the failure now carries the claimed attempt.
+  assert.deepEqual(db.calls.find((c) => c.fn === 'email_mark_failed').args, { p_id: row().id, p_error: 'the attachment could not be read', p_permanent: false, p_attempt: 1 })
 })
 
 test('A11: only the organisation\'s own certificate file can be attached', async () => {
@@ -380,4 +385,16 @@ test('I8: no line break or control character reaches a subject', () => {
   const m = renderEmail('org_workspace_activated', { ...SAMPLE.org_workspace_activated, organization_name: 'ZZ\r\nBcc: x@example.test\u0007' }, CTX)
   assert.ok(!/[\r\n\u0000-\u001f]/.test(m.subject))
   assert.ok(m.subject.includes('ZZ Bcc: x@example.test'))
+})
+
+// ---- Review 2 Dec (L2): a run that lost its claim --------------------------------------------------------
+test('L2: the claimed attempt goes with the link and the failure; a lost claim is not counted as a result', async () => {
+  const db = fakeDb([row({ kind: 'invitation', recipient: 'zz.new@example.test', data: { invitation_id: '00000000-0000-4000-8000-0000000000a1', organization_name: 'ZZ Mail Org' }, attempts: 3 })],
+    { email_mark_failed: async () => ({ data: 'stale', error: null }) })
+  const report = await s.runSend(deps(db, fakeFetch([{ status: 422 }])))
+  assert.equal(db.calls.find((c) => c.fn === 'issue_invitation_token_for_email').args.p_attempt, 3)
+  assert.equal(db.calls.find((c) => c.fn === 'email_mark_failed').args.p_attempt, 3)
+  assert.equal(report.failed, 0)
+  assert.equal(report.retrying, 0)
+  assert.equal(report.unrecorded, 1)
 })

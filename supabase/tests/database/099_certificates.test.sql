@@ -60,7 +60,7 @@ create function pg_temp.placements(p_size int) returns jsonb language sql securi
 $$;
 grant execute on function pg_temp.placements(int) to authenticated;
 
-select plan(81);
+select plan(87);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (pg_temp.u('c90'), 'ct-pa@example.test',   '{"full_name": "ZZ Pat Platform"}'),
@@ -133,10 +133,10 @@ select ok(not has_table_privilege('authenticated', 'public.certificates', 'selec
           and not has_table_privilege('service_role', 'public.certificate_templates', 'select'),
   'nobody reads the certificate tables directly; only checked functions do');
 select ok(    has_function_privilege('service_role', 'public.claim_certificates(integer)', 'execute')
-          and has_function_privilege('service_role', 'public.record_certificate_result(uuid, boolean, text)', 'execute')
+          and has_function_privilege('service_role', 'public.record_certificate_result(uuid, boolean, text, integer)', 'execute')
           and has_function_privilege('service_role', 'public.verify_certificate(text)', 'execute')
           and not has_function_privilege('authenticated', 'public.claim_certificates(integer)', 'execute')
-          and not has_function_privilege('authenticated', 'public.record_certificate_result(uuid, boolean, text)', 'execute')
+          and not has_function_privilege('authenticated', 'public.record_certificate_result(uuid, boolean, text, integer)', 'execute')
           and not has_function_privilege('authenticated', 'public.verify_certificate(text)', 'execute')
           and not has_function_privilege('anon', 'public.verify_certificate(text)', 'execute')
           and not has_function_privilege('service_role', 'public.my_certificates()', 'execute')
@@ -441,6 +441,40 @@ select throws_ok($$ select pg_temp.upload('certificate-templates', pg_temp.id('o
 select pg_temp.act_as(pg_temp.u('c97'));
 select is((select count(*)::int from public.my_certificates()), 1,
   'the learner of a suspended organisation keeps reading their own certificate (P11)');
+
+-- 0032 (review 2 Dec, L2): a run that lost its claim cannot record a failure over a later run's claim.
+reset role;
+update public.certificates set status = 'pending', attempts = 2, last_error = null,
+       locked_until = now() + interval '10 minutes', next_attempt_at = now() + interval '10 minutes'
+ where id = pg_temp.id('c2');
+set local role service_role;
+select is(public.record_certificate_result(pg_temp.id('c2'), false, 'ZZ late report from run 1', 1), 'stale',
+  'L2: a failure reported by attempt 1 after attempt 2 claimed the certificate is ignored');
+reset role;
+select ok((select status = 'pending' and locked_until > now() and last_error is null from public.certificates where id = pg_temp.id('c2')),
+  'L2: and attempt 2 keeps its lease');
+set local role service_role;
+select is(public.record_certificate_result(pg_temp.id('c2'), false, 'ZZ attempt 2 failed', 2), 'failed',
+  'L2: the run that holds the claim records its result');
+reset role;
+
+-- 0032 (review 2 Dec, L3): template files uploaded but never registered are cleaned up like other orphans.
+insert into storage.objects (bucket_id, name, metadata, created_at)
+values ('certificate-templates', pg_temp.id('org_a')::text || '/' || gen_random_uuid()::text || '.pdf', '{"size": 1024}', now() - interval '8 days'),
+       ('certificate-templates', pg_temp.id('org_a')::text || '/' || gen_random_uuid()::text || '.png', '{"size": 1024}', now() - interval '1 hour');
+update storage.objects o set created_at = now() - interval '8 days'
+  from public.certificate_templates t where o.bucket_id = 'certificate-templates' and o.name = t.file_path;
+-- (read as the test owner: the candidate list is compared with the template rows, which no role can read)
+select is((select count(*)::int from public.storage_cleanup_candidates(168, 1000) c where c.bucket_id = 'certificate-templates'
+            and c.created_at < now() - interval '7 days'
+            and not exists (select 1 from public.certificate_templates t where t.file_path = c.object_name)), 1,
+  'L3: an old certificate-template file that no template uses is a cleanup candidate');
+select is((select count(*)::int from public.storage_cleanup_candidates(168, 1000) c
+             join public.certificate_templates t on t.file_path = c.object_name where c.bucket_id = 'certificate-templates'), 0,
+  'L3: a file a template uses never is');
+select is((select count(*)::int from public.storage_cleanup_candidates(168, 1000) c where c.bucket_id = 'certificate-templates'
+            and c.created_at > now() - interval '1 day'), 0,
+  'L3: nor is a recent upload (it may still be registered)');
 
 select * from finish();
 rollback;
