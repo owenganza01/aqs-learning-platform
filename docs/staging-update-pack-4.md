@@ -3,6 +3,7 @@
 **Status:** prepared 23 November 2026, updated 25 November 2026 (A4 decline reason, A11 PDF attachment, course-level documents, security review fixes), not run. Every step is an owner operation and needs Owen's explicit go. Nothing in this pack has been applied, deployed or configured.
 **Target:** `aqs-staging` (ref `txpaszokduxewyojrnmq`) only. Never `eeoofujuouquhnxkpffs`.
 **Prerequisite:** update 3 is complete and its checks have passed (migrations 0001–0023 on staging; `domain-verify` deployed).
+**Checked on staging, 2 December 2026 (read-only):** migration history ends at **0021**, and `domain-verify` is **not** deployed (functions: `invitations`, `media-url`, `organisation-request`, `youtube-verify`). So update 3 (`docs/staging-update-pack-3.md`: 0022, 0023, `domain-verify`, frontend) has **not** been applied, although earlier records say it ran on 20 November. Run pack 3 first. The schema of 0001–0021 on staging matches the migration files exactly (742 functions, rights, policies, columns, RLS flags and buckets compared with a sandbox).
 **What it carries:** the 23 November parallel session (D43): migrations 0024–0028, three new Edge Function groups, two redeployed functions, the matching frontend.
 **Detailed procedures:** email delivery `docs/runbooks/email-delivery.md`; certificates `docs/runbooks/certificates.md`. This pack sets the order and the checks; it does not repeat them.
 
