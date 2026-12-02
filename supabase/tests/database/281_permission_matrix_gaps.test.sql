@@ -81,7 +81,7 @@ create function pg_temp.only_staff() returns text language sql as $$
 $$;
 grant execute on function pg_temp.only_staff() to authenticated;
 
-select plan(47);
+select plan(50);
 
 -- Fixture ----------------------------------------------------------------------------------------
 do $$
@@ -325,6 +325,20 @@ select ok(not has_function_privilege('anon', 'public.course_learning_summary(uui
           and not has_function_privilege('anon', 'public.remove_course_staff(uuid, uuid)', 'execute')
           and not has_function_privilege('anon', 'public.update_quiz_option(uuid, text, boolean)', 'execute'),
   'signed-out visitors execute none of the functions above (all of them: 900_api_exposure)');
+
+-- Advisor 0010 (security_definer_view) on staging, 2 Dec 2026: course_instructor_names is the one view
+-- that runs with its owner's rights. Deliberate: anon may execute no function (900, test 5), so a
+-- caller-rights view could not show public instructor names. Pin what it may expose, so it never widens.
+select set_eq($$ select column_name::text from information_schema.columns
+                 where table_schema = 'public' and table_name = 'course_instructor_names' $$,
+  array['course_id', 'display_name'], 'advisor 0010 exception: course_instructor_names exposes only course_id and display_name');
+select ok((select 'security_barrier=true' = any(c.reloptions) from pg_class c where c.oid = 'public.course_instructor_names'::regclass),
+  'advisor 0010 exception: the view keeps security_barrier');
+select set_eq($$ select c.relname::text from pg_class c
+                 where c.relnamespace = 'public'::regnamespace and c.relkind = 'v'
+                   and not coalesce('security_invoker=true' = any(c.reloptions), false)
+                   and not exists (select 1 from pg_depend d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e') $$,
+  array['course_instructor_names'], 'advisor 0010 exception: it is the only owner-rights view in public');
 
 select * from finish();
 rollback;

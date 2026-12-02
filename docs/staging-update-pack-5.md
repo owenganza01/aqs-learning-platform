@@ -44,6 +44,7 @@ transaction). 0031 drops stored applicant reasons; 0030 deletes course-level doc
 - Known, safe gaps (they refuse, never admit): users created by an admin with `email_confirm: true`
   (supabase/auth#1577) and addresses confirmed only through a password-recovery link keep the flag false,
   so they cannot accept invitations until they confirm their address.
+- Leaked-password protection (Auth → Password security) is off on staging (advisor, 2 Dec 2026): turn it on before email-and-password sign-in is offered, if the plan allows it.
 - Provider set-up for Apple and LinkedIn (`linkedin_oidc`) and the email sender: `docs/auth-providers.md`.
 
 ## 4. Checks on the test website
