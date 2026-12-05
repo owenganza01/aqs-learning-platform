@@ -33,7 +33,7 @@ test('each provider button shows its own logo, hidden from screen readers', asyn
   const google = page.getByRole('button', { name: 'Continue with Google' })
   await expect(google.locator('svg[aria-hidden="true"]')).toHaveCount(1)
   await expect(google.locator('svg path')).toHaveCount(4)
-  for (const [name, colour] of [['Apple', '#000000'], ['Facebook', '#0866FF']] as const) {
+  for (const [name, colour] of [['Apple', '#000000'], ['LinkedIn', '#0A66C2']] as const) {
     const button = page.getByRole('button', { name: `Continue with ${name}` })
     await expect(button.locator('svg[aria-hidden="true"]')).toHaveCount(1)
     await expect(button.locator('svg path')).toHaveAttribute('fill', colour)

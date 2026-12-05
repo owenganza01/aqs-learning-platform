@@ -10,8 +10,8 @@ import {
   newPasswordError,
 } from '../../lib/auth-validation'
 import { AppleMark } from './AppleMark'
-import { FacebookMark } from './FacebookMark'
 import { GoogleMark } from './GoogleMark'
+import { LinkedInMark } from './LinkedInMark'
 import styles from './AuthOptions.module.css'
 
 /*
@@ -63,7 +63,7 @@ export function ProviderButtons({ methods, onProvider, busyProvider = null, disa
 const PROVIDER_MARKS: Record<OAuthProviderId, ComponentType> = {
   google: GoogleMark,
   apple: AppleMark,
-  facebook: FacebookMark,
+  linkedin_oidc: LinkedInMark,
 }
 
 function ProviderMark({ provider }: { provider: OAuthProviderId }) {

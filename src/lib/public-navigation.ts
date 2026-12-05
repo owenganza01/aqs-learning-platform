@@ -15,7 +15,7 @@ import {
 
 /**
  * Where "Get started" leads: the Get Started page once it exists (2-1), the sign-up page until then
- * (D42, 12 November 2026: sign-up with Google, Apple, Facebook or email).
+ * (D42, 12 November 2026: sign-up with Google, Apple, LinkedIn or email).
  */
 export const GET_STARTED_PATH = GET_STARTED_PAGE_AVAILABLE ? '/get-started' : '/sign-up'
 

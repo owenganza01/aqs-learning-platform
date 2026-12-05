@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 // D27 / D42: /sign-in is a development-only mock. It shows every sign-in method (Google, Apple,
-// Facebook, email), all inert: the page makes no sign-in, provider, API, session or storage call.
+// LinkedIn, email), all inert: the page makes no sign-in, provider, API, session or storage call.
 // A8 (23 November 2026, changed assertions): an inert option is disabled and named "(not available
 // yet)", so nothing that cannot work is presented as available; it is no longer clickable or a Tab stop.
 
@@ -30,7 +30,7 @@ test.describe('sign-in demo route (development only)', () => {
     await expect(options).toHaveText([
       'Continue with Google (not available yet)',
       'Continue with Apple (not available yet)',
-      'Continue with Facebook (not available yet)',
+      'Continue with LinkedIn (not available yet)',
     ])
     for (const option of await options.all()) await expect(option).toBeDisabled()
     // Phase A (A.1): the email form itself is the email option
@@ -62,7 +62,7 @@ test.describe('sign-in demo route (development only)', () => {
     await page.waitForLoadState('networkidle')
     const requests: string[] = []
     page.on('request', (request) => requests.push(request.url()))
-    for (const name of ['Continue with Apple', 'Continue with Facebook']) {
+    for (const name of ['Continue with Apple', 'Continue with LinkedIn']) {
       const option = page.getByRole('button', { name: `${name} (not available yet)` })
       await expect(option).toBeDisabled()
       await option.click({ force: true })
@@ -111,7 +111,7 @@ test.describe('sign-in demo route (development only)', () => {
 
     // A8: the disabled options are skipped; Tab reaches the "Create an account" link instead.
     const focused = await tabThrough(page, 8)
-    for (const item of ['Continue with Google', 'Continue with Apple', 'Continue with Facebook', ...FOOTER_ITEMS]) {
+    for (const item of ['Continue with Google', 'Continue with Apple', 'Continue with LinkedIn', ...FOOTER_ITEMS]) {
       expect(focused.some((text) => text.startsWith(item))).toBe(false)
     }
     expect(focused).toContain('Create an account')

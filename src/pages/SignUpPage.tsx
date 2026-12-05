@@ -12,7 +12,7 @@ import styles from './MockAuth.module.css'
  * Sign-up layout (D42, 12 November 2026), shared by the live sign-up page
  * (live/pages/LiveSignUpPage.tsx) and the mock sign-up screen — DEVELOPMENT ONLY, registered at
  * /sign-up under import.meta.env.DEV (decision D27). Options: Continue with Google, Apple or
- * Facebook (the first sign-in creates the learner account), or Sign up with Email. The mock shows
+ * LinkedIn (the first sign-in creates the learner account), or Sign up with Email. The mock shows
  * every option but calls no provider, creates no account and writes nothing.
  *
  * Every new account is a learner account with no organization (F1). Organizations get a workspace

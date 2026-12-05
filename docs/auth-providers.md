@@ -13,7 +13,7 @@ the owner's authorisation (CLAUDE.md). Never paste secrets into the repository, 
 | Google | Built and in use | Done earlier (staging) | Working on staging (earlier evidence) |
 | Email and password | Built; tested with a mocked Supabase API | Not done | Not verified |
 | Apple | Built; tested with a mocked Supabase API | Not done | Not verified |
-| LinkedIn | Built on Franco's P7 branch `fe/p7-sign-in-options` (not merged; reported tested with a mocked Supabase API) | Not done | Not verified |
+| LinkedIn | Built on `fe/d42-linkedin-provider` (`linkedin_oidc`), in the pull request into PR #61's branch `be/integrate-p1-p11-backend`; pending Owen's review and merge; tested with a mocked Supabase API only | Not done | Not verified |
 
 ## Shared settings (Supabase dashboard → Authentication → URL configuration)
 
@@ -68,8 +68,8 @@ Needs a LinkedIn developer app (owner). LinkedIn asks for a LinkedIn Company Pag
    Note the **Client ID** and **Client Secret**.
 4. Supabase dashboard → Authentication → Providers → **LinkedIn (OIDC)**: enable; enter the Client ID
    and Client Secret. Do not use the old "LinkedIn" provider; it is deprecated.
-5. In the app, the provider name is `linkedin_oidc` (for example in `VITE_AUTH_PROVIDERS`, once the
-   frontend supports it).
+5. In the app, the provider name is `linkedin_oidc`. Add it to `VITE_AUTH_PROVIDERS` only after LinkedIn
+   has been configured and verified in Supabase Auth.
 
 Notes: LinkedIn sends the person's name and their primary email address. People often use their work
 address on LinkedIn. That does **not** give them staff access: invitations and company-email joining
