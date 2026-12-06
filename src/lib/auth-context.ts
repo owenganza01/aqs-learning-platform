@@ -36,7 +36,7 @@ export interface AuthContextValue {
    */
   signInWithGoogle: (options?: { redirectTo?: string; selectAccount?: boolean }) => Promise<AuthActionResult>
   /**
-   * D42: Google, Apple or Facebook through Supabase Auth (OAuth with PKCE). The browser leaves for
+   * D42: Google, Apple or LinkedIn through Supabase Auth (OAuth with PKCE). The browser leaves for
    * the provider and comes back to `redirectTo` (/auth/callback). Each provider must be enabled
    * and configured in Supabase Auth first (docs/auth-providers.md).
    */

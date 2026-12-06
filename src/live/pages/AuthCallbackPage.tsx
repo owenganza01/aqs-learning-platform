@@ -5,7 +5,7 @@ import { LoadingBlock } from '../components/States'
 import { safeNext } from '../safe-next'
 
 /*
- * Return point of every sign-in (Google, Apple, Facebook, email confirmation links). The Supabase
+ * Return point of every sign-in (Google, Apple, LinkedIn, email confirmation links). The Supabase
  * client exchanges the one-time code in the URL for a session by itself (PKCE); this page only
  * waits for that and moves on. Errors go back to the sign-in page with their reason only
  * (cancelled, expired or failed; task 2-4), never with technical detail.

@@ -2,6 +2,20 @@
 
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
+## Current position (update at every task boundary)
+- Governing reference since 1 December 2026: the AQS Parallel Implementation & Integration
+  Agreement v1.2 (approved by Owen). Rules for agents: `CLAUDE.md`.
+- Shared baseline: GitHub `integration` at `5be29c6` (1 Dec 2026). The 23 Nov work is on
+  `recovery/d43-combined-v2` (`e111522`), never merged whole; it lands as PR-1 to PR-6
+  (agreement A-18).
+- Local working copy: `C:\Dev\aqs-work`. Other `C:\Dev\aqs-*` folders are archives.
+- Plan: P1–P11 and A1–A15 in progress; P12 drafted, waiting for gate G-B.
+- Staging: the 20 Nov backup is missing; a new verified backup is required before the next
+  staging operation (agreement A-27).
+- Next action: (filled in by whoever finishes the last task)
+
+## History (before 1 December 2026)
+
 ## Current position: completion programme, CM1 Prompt 1 done locally (3 November 2026)
 The owner approved the completion programme CM1–CM5 (ten prompts; rules in `CLAUDE.md`).
 CM1 is complete (CM1 Prompt 2, 3 November 2026) and published on GitHub `integration`
