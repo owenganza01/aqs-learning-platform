@@ -13,20 +13,22 @@ test('Google only when nothing is switched on, and Google is always offered', ()
 })
 
 test('methods come back in display order, de-duplicated, case and spaces ignored, unknown names dropped', () => {
-  assert.deepEqual(parseAuthMethods(' Email, linkedin_oidc ,APPLE,google,email,twitter'), ['google', 'apple', 'linkedin_oidc', 'email'])
+  assert.deepEqual(parseAuthMethods(' Email, linkedin_oidc ,APPLE,google,email,twitter'), ['google', 'linkedin_oidc', 'email'])
 })
 
-test('D42 as amended 1 December 2026: Google, Apple, LinkedIn, email, in that order, with their labels', () => {
-  assert.deepEqual(AUTH_METHOD_ORDER, ['google', 'apple', 'linkedin_oidc', 'email'])
-  assert.deepEqual(OAUTH_PROVIDER_LABELS, { google: 'Google', apple: 'Apple', linkedin_oidc: 'LinkedIn' })
-  assert.deepEqual(parseAuthMethods('google,apple,linkedin_oidc,email'), ['google', 'apple', 'linkedin_oidc', 'email'])
+test('D42 final (7 December 2026): Google, LinkedIn, email, in that order, with their labels', () => {
+  assert.deepEqual(AUTH_METHOD_ORDER, ['google', 'linkedin_oidc', 'email'])
+  assert.deepEqual(OAUTH_PROVIDER_LABELS, { google: 'Google', linkedin_oidc: 'LinkedIn' })
+  assert.deepEqual(parseAuthMethods('google,linkedin_oidc,email'), ['google', 'linkedin_oidc', 'email'])
   assert.equal(isOAuthProvider('linkedin_oidc'), true)
   assert.equal(isOAuthProvider('email'), false)
 })
 
-test('Facebook and the deprecated linkedin id are never offered, even when a deployment still lists them', () => {
+test('Apple, Facebook and the deprecated linkedin id are never offered, even when a deployment still lists them', () => {
   assert.deepEqual(parseAuthMethods('facebook'), ['google'])
-  assert.deepEqual(parseAuthMethods('google,apple,facebook,email'), ['google', 'apple', 'email'])
+  assert.deepEqual(parseAuthMethods('apple'), ['google'])
+  assert.deepEqual(parseAuthMethods('google,apple,facebook,email'), ['google', 'email'])
+  assert.deepEqual(parseAuthMethods('google,apple,linkedin_oidc,email'), ['google', 'linkedin_oidc', 'email'])
   assert.deepEqual(parseAuthMethods('linkedin'), ['google'])
   assert.deepEqual(parseAuthMethods('LinkedIn_OIDC'), ['google', 'linkedin_oidc'])
 })

@@ -5,7 +5,7 @@ import { AuthContext, type AuthContextValue } from './auth-context'
 
 /*
  * Authentication session provider (decision D15, clarified 23 October 2026; D42, 12 November 2026:
- * as amended 1 December 2026: Google, Apple, LinkedIn and email with a password). State and actions only; the pages are in
+ * as amended 1 December 2026: Google, LinkedIn and email with a password; Apple excluded 7 December 2026). State and actions only; the pages are in
  * live/pages. The Supabase SDK handles tokens and passwords; this file never reads, logs or stores
  * them.
  */

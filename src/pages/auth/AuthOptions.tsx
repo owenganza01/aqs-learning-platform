@@ -9,7 +9,6 @@ import {
   fullNameError,
   newPasswordError,
 } from '../../lib/auth-validation'
-import { AppleMark } from './AppleMark'
 import { GoogleMark } from './GoogleMark'
 import { LinkedInMark } from './LinkedInMark'
 import styles from './AuthOptions.module.css'
@@ -62,7 +61,6 @@ export function ProviderButtons({ methods, onProvider, busyProvider = null, disa
 
 const PROVIDER_MARKS: Record<OAuthProviderId, ComponentType> = {
   google: GoogleMark,
-  apple: AppleMark,
   linkedin_oidc: LinkedInMark,
 }
 
