@@ -4,7 +4,7 @@ import { AuthLayout, AuthPhotoImage } from '../../components/layout/AuthLayout'
 import { AUTH_PHOTOS } from '../../components/layout/auth-photos'
 import { Banner, Button, TextField } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
-import { SIGN_IN_NOT_CONFIGURED, friendlyAuthError } from '../../lib/auth-errors'
+import { RESET_LINK_PROBLEM, SIGN_IN_NOT_CONFIGURED, friendlyAuthError } from '../../lib/auth-errors'
 import { emailError } from '../../lib/auth-validation'
 import { cx } from '../../lib/cx'
 import formStyles from '../../pages/auth/AuthOptions.module.css'
@@ -28,7 +28,7 @@ export default function LiveForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [fieldError, setFieldError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(params.get('error') ? RESET_LINK_PROBLEM : null)
   const [sentTo, setSentTo] = useState<string | null>(null)
   const sentRef = useRef<HTMLHeadingElement>(null)
   const query = next === '/home' ? '' : `?next=${encodeURIComponent(next)}`
@@ -115,7 +115,7 @@ export default function LiveForgotPasswordPage() {
             </fieldset>
           </form>
           <p className={cx('text-caption', styles.note)}>
-            Signed up with Google, Apple or LinkedIn?{' '}
+            Signed up with Google or LinkedIn?{' '}
             <Link to={`/sign-in${query}`} className={styles.textLink}>
               Sign in with that option instead
             </Link>

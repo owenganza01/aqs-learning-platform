@@ -5,7 +5,7 @@ import { AUTH_PHOTOS } from '../../components/layout/auth-photos'
 import { Banner, Button, TextField } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { friendlyAuthError } from '../../lib/auth-errors'
-import { PASSWORD_MIN_LENGTH, confirmPasswordError, newPasswordError } from '../../lib/auth-validation'
+import { NEW_PASSWORD_HINT, confirmPasswordError, newPasswordError } from '../../lib/auth-validation'
 import { cx } from '../../lib/cx'
 import { LoadingBlock } from '../components/States'
 import formStyles from '../../pages/auth/AuthOptions.module.css'
@@ -91,7 +91,7 @@ export default function LiveResetPasswordPage() {
     body = (
       <>
         <h1 className={cx('text-h2', styles.heading)}>Choose a new password</h1>
-        <p className={cx('text-body', styles.lead)}>Use at least {PASSWORD_MIN_LENGTH} characters.</p>
+        <p className={cx('text-body', styles.lead)}>{NEW_PASSWORD_HINT}</p>
         <form className={formStyles.form} onSubmit={submit} noValidate aria-label="Choose a new password">
           <fieldset className={formStyles.fieldset}>
             <TextField

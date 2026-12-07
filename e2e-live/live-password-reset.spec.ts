@@ -56,7 +56,7 @@ test.describe('forgot password', () => {
 
   test('a rate limit is explained', async ({ page }) => {
     await mockSupabase(page)
-    await answerAuth(page, 'recover', () => ({ status: 429, json: { code: 'over_email_send_rate_limit', msg: 'rate limit' } }))
+    await answerAuth(page, 'recover', () => ({ status: 429, json: { code: 429, error_code: 'over_email_send_rate_limit', msg: 'For security purposes, you can only request this after 33 seconds.' } }))
     await page.goto('/forgot-password')
     await page.getByLabel('Email address').fill('ada@example.test')
     await page.getByRole('button', { name: 'Send reset link' }).click()
@@ -79,15 +79,48 @@ test.describe('choose a new password', () => {
     const logouts = await answerAuth(page, 'logout', () => ({ status: 204, json: {} }))
     await page.goto('/reset-password?next=%2Fmy-courses')
     const form = page.getByRole('form', { name: 'Choose a new password' })
+    await expect(page.getByText('At least 8 characters, with upper-case and lower-case letters and a number.')).toBeVisible()
     await form.getByLabel('New password', { exact: true }).fill('short')
     await form.getByRole('button', { name: 'Save new password' }).click()
     expect(updates.filter((c) => c.method === 'PUT')).toHaveLength(0)
-    await form.getByLabel('New password', { exact: true }).fill('a-long-new-password')
-    await form.getByLabel('Confirm new password').fill('a-long-new-password')
+    // Long enough but without the required character mix (the staging policy): refused before sending.
+    await form.getByLabel('New password', { exact: true }).fill('alllowercase')
+    await form.getByRole('button', { name: 'Save new password' }).click()
+    await expect(form.getByText('Use upper-case and lower-case letters and at least one number.')).toBeVisible()
+    expect(updates.filter((c) => c.method === 'PUT')).toHaveLength(0)
+    await form.getByLabel('New password', { exact: true }).fill('A-long-new-password1')
+    await form.getByLabel('Confirm new password').fill('A-long-new-password1')
     await form.getByRole('button', { name: 'Save new password' }).click()
     await expect(page.getByRole('heading', { name: 'Your password is changed' })).toBeFocused()
-    expect(updates.find((c) => c.method === 'PUT')?.body).toMatchObject({ password: 'a-long-new-password' })
+    expect(updates.find((c) => c.method === 'PUT')?.body).toMatchObject({ password: 'A-long-new-password1' })
     expect(logouts.map((c) => new URL(c.url).searchParams.get('scope'))).toContain('others')
     await expect(page.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '/my-courses')
+  })
+})
+
+test.describe('links from emails that cannot be finished here', () => {
+  test('an expired or used password link offers a new link on the forgot-password page', async ({ page }) => {
+    await mockSupabase(page)
+    await page.goto('/auth/callback?next=%2Freset-password&error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')
+    await expect(page).toHaveURL(/\/forgot-password\?error=expired$/)
+    await expect(page.getByRole('alert')).toContainText('That password link has expired or was already used.')
+    await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible()
+  })
+
+  test('a password link opened in another browser explains that it only works where it was asked for', async ({ page }) => {
+    await mockSupabase(page)
+    // A code with no matching verifier in this browser: the client refuses it before any request.
+    await page.goto('/auth/callback?next=%2Freset-password&code=11111111-2222-4333-8444-555555555555')
+    await expect(page).toHaveURL(/\/reset-password$/)
+    await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible()
+    await expect(page.getByText('only work in the browser where you asked for them')).toBeVisible()
+  })
+
+  test('a confirmation link opened on another device says the address is confirmed and asks to sign in', async ({ page }) => {
+    await mockSupabase(page)
+    await page.goto('/auth/callback?next=%2Fmy-courses&code=11111111-2222-4333-8444-555555555555')
+    await expect(page).toHaveURL(/\/sign-in\?error=other-device&next=%2Fmy-courses$/)
+    await expect(page.getByText('If you opened a confirmation link from your email, your address is now confirmed: sign in below.')).toBeVisible()
+    await expect(page.getByText('We couldn’t sign you in. Please try again.')).toHaveCount(0)
   })
 })

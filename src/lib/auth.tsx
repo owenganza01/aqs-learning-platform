@@ -93,9 +93,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!supabase) return { error: NOT_CONFIGURED_MESSAGE }
         const { error } = await supabase.auth.updateUser({ password })
         if (error) return { error: error.message, code: error.code ?? null }
-        // End every other session of this person; this one stays signed in.
-        const { error: others } = await supabase.auth.signOut({ scope: 'others' })
-        return { error: others ? others.message : null, code: others?.code ?? null }
+        // End every other session of this person; this one stays signed in. The password is already
+        // changed at this point, so a failure here is not shown as a failed change.
+        await supabase.auth.signOut({ scope: 'others' }).catch(() => undefined)
+        return { error: null, code: null }
       },
       signOut: async () => {
         if (!supabase) return { error: NOT_CONFIGURED_MESSAGE }
