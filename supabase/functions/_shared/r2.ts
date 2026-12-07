@@ -10,7 +10,8 @@
  *   - The bucket stays private: no r2.dev URL and no custom domain are enabled.
  *   - A presigned URL is issued only by an Edge Function after the database has authorised the caller for that
  *     exact object key, and it expires quickly (uploads 15 minutes per part, previews 15 minutes).
- *   - Object keys never contain user-supplied text: videos/<organisation id>/<submission id>/v<version>.
+ *   - Object keys never contain user-supplied text: videos/<course id>/<submission id>/v<version>. The key is
+ *     always read from the database (public.r2_upload_target / r2_preview_target), never taken from a browser.
  *   - The R2 secret key lives only in Edge Function secrets; it is never sent to a browser or logged.
  */
 
@@ -25,14 +26,14 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 export const VIDEO_KEY = new RegExp(`^videos/(${UUID})/(${UUID})/v([1-9][0-9]{0,3})$`)
 
 /** The only object key AQS uses for a submitted video. Built from ids the database issued, never from a file name. */
-export function videoKey(orgId: string, submissionId: string, version: number): string {
-  const key = `videos/${orgId.toLowerCase()}/${submissionId.toLowerCase()}/v${version}`
+export function videoKey(courseId: string, submissionId: string, version: number): string {
+  const key = `videos/${courseId.toLowerCase()}/${submissionId.toLowerCase()}/v${version}`
   if (!VIDEO_KEY.test(key)) throw new Error('invalid video key')
   return key
 }
 
-/** The organisation that owns a key (or null for anything that is not a valid AQS video key). */
-export function keyOrg(key: string): string | null {
+/** The course a key belongs to (or null for anything that is not a valid AQS video key). */
+export function keyCourse(key: string): string | null {
   return VIDEO_KEY.exec(key)?.[1] ?? null
 }
 

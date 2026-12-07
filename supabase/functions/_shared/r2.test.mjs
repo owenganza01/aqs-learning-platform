@@ -2,7 +2,7 @@
 // node --experimental-strip-types --test supabase/functions/_shared/r2.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { keyOrg, presignPreview, presignUploadPart, presignUrl, signObjectRequest, signRequest, VIDEO_KEY, videoKey } from './r2.ts'
+import { keyCourse, presignPreview, presignUploadPart, presignUrl, signObjectRequest, signRequest, VIDEO_KEY, videoKey } from './r2.ts'
 
 const AWS = { accessKeyId: 'AKIAIOSFODNN7EXAMPLE', secretAccessKey: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY' }
 const DAY = new Date('2013-05-24T00:00:00Z')
@@ -23,13 +23,13 @@ const ORG = '11111111-1111-4111-8111-111111111111'
 const SUB = '22222222-2222-4222-8222-222222222222'
 const CFG = { accountId: 'a'.repeat(32), accessKeyId: 'k', secretAccessKey: 's', bucket: 'aqs-staging-videos' }
 
-test('object keys are built only from ids and carry the owning organisation', () => {
+test('object keys are built only from ids and carry the owning course', () => {
   const key = videoKey(ORG, SUB, 3)
   assert.equal(key, `videos/${ORG}/${SUB}/v3`)
-  assert.equal(keyOrg(key), ORG)
+  assert.equal(keyCourse(key), ORG)
   for (const bad of ['../etc/passwd', `videos/${ORG}/${SUB}/v3/../x`, `videos/${ORG}/${SUB}/my video.mp4`, `videos/${ORG}/${SUB}/v0`, '']) {
     assert.equal(VIDEO_KEY.test(bad), false, bad)
-    assert.equal(keyOrg(bad), null)
+    assert.equal(keyCourse(bad), null)
   }
   assert.throws(() => videoKey('not-a-uuid', SUB, 1))
 })

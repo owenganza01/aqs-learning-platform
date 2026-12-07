@@ -102,10 +102,23 @@ export type Outcome =
   | { kind: 'cleaned' }
   | { kind: 'failed'; retryable: boolean; reason: string; stopRun: boolean }
 
+/**
+ * Error text that may be stored and shown to people: no links (a YouTube resumable session address is a
+ * credential), no token-like runs, one line, at most 300 characters. The database cleans it again.
+ */
+export function cleanReason(text: string): string {
+  return text
+    .replace(/https?:\/\/\S+/g, '[link removed]')
+    .replace(/[A-Za-z0-9_-]{32,}/g, '[removed]')
+    .replace(/\p{Cc}+/gu, ' ')
+    .trim()
+    .slice(0, 300)
+}
+
 function failure(error: unknown, attempts: number): { retryable: boolean; reason: string; retryAfterMinutes: number | null; stopRun: boolean } {
   if (error instanceof QuotaError) return { retryable: true, reason: 'YouTube daily upload limit reached; AQS retries tomorrow', retryAfterMinutes: 24 * 60, stopRun: true }
   if (error instanceof AuthError) return { retryable: true, reason: 'The AQS YouTube channel connection needs to be renewed by a Platform Admin', retryAfterMinutes: 60, stopRun: true }
-  if (error instanceof PermanentError) return { retryable: false, reason: `YouTube refused the video: ${error.message}`.slice(0, 300), retryAfterMinutes: null, stopRun: false }
+  if (error instanceof PermanentError) return { retryable: false, reason: cleanReason(`YouTube refused the video: ${error.message}`), retryAfterMinutes: null, stopRun: false }
   return { retryable: true, reason: 'Temporary problem; AQS will retry automatically', retryAfterMinutes: backoffMinutes(attempts), stopRun: false }
 }
 

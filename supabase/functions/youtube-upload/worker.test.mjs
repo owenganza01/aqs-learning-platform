@@ -2,7 +2,7 @@
 // Run: node --experimental-strip-types --test supabase/functions/youtube-upload/worker.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { AuthError, CHUNK_UNIT, DEFAULT_CHUNK_BYTES, marker, QuotaError, runJob, TransientError } from './worker.ts'
+import { AuthError, CHUNK_UNIT, cleanReason, DEFAULT_CHUNK_BYTES, marker, PermanentError, QuotaError, runJob, TransientError } from './worker.ts'
 
 const MB = 1024 * 1024
 const CHANNEL = 'UC_AQS_CHANNEL_ID_000000'
@@ -184,4 +184,15 @@ test('a failed job is never retried or cleaned automatically', async () => {
   w.job.state = 'failed'
   const r = await runJob(w.job, w.deps)
   assert.equal(r.kind, 'failed'); assert.equal(w.yt.created, 0); assert.equal(w.r2.size, 1)
+})
+
+test('error text never carries the session address or a token', async () => {
+  const dirty = 'bad request at https://www.googleapis.com/upload/youtube/v3/videos?upload_id=SECRETSESSION with ya29AbCdEfGhIjKlMnOpQrStUvWxYz0123456789\nline two'
+  const clean = cleanReason(dirty)
+  assert.ok(!/googleapis|SECRETSESSION|ya29/.test(clean), clean)
+  assert.ok(!clean.includes('\n'))
+  const w = world()
+  w.deps.youtube.createSession = async () => { throw new PermanentError(dirty) }
+  const r = await runJob(w.job, w.deps)
+  assert.equal(r.kind, 'failed'); assert.ok(!/googleapis|SECRETSESSION/.test(w.db.failures[0].reason))
 })
