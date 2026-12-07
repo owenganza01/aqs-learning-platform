@@ -1,11 +1,13 @@
 /* Certificates (0026, A11): Organization Admin page, template editor and learner list. */
 .stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the page on phones */
   gap: var(--space-24);
 }
 
 .form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-16);
   margin-top: var(--space-16);
 }
@@ -20,9 +22,15 @@
 
 .fileLabel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   font-weight: 600;
   color: var(--color-text);
+}
+
+/* The browser's file chooser has a fixed minimum width (about 360 px); let it shrink on phones. */
+.fileLabel input[type='file'] {
+  max-width: 100%;
 }
 
 .fileHint,

@@ -70,6 +70,11 @@
   color: var(--color-danger);
 }
 
+/* WCAG 2.2 target size: stacked error links stay at least 24px apart whatever the font metrics. */
+.summary li + li {
+  margin-top: var(--space-4);
+}
+
 .form {
   display: flex;
   flex-direction: column;

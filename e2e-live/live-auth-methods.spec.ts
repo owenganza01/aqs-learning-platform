@@ -168,6 +168,8 @@ test.describe('sign-up page', () => {
     await page.goto('/sign-up')
     const form = page.getByRole('form', { name: 'Sign up with email' })
     await expect(form.getByLabel('Full name')).toBeFocused()
+    // The hint states the whole password rule before anyone submits (PR #67 audit).
+    await expect(form.getByText('At least 8 characters, with upper-case and lower-case letters and a number.')).toBeVisible()
     await form.getByLabel('Email address').fill('zz-test@example.test')
     await form.getByLabel('Password', { exact: true }).fill('short')
     await form.getByLabel('Confirm password').fill('different')
