@@ -185,6 +185,19 @@ test.describe('About and Contact (approved content)', () => {
   })
 })
 
+// Owner decision, 7 December 2026: no placeholder support address on Help; the other Help content stays.
+test('Help shows "Contact details coming soon." instead of a support email', async ({ page }) => {
+  await page.goto('/help')
+  await expect(page.getByRole('heading', { level: 1, name: 'Help & Support' })).toBeVisible()
+  await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
+  await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+  await expect(page.getByRole('main')).not.toContainText('support@aqs-learning.com')
+  for (const title of ['Getting Started as a Learner', 'Organization Workspaces & Invitations', 'Account & Sign-In Support']) {
+    await expect(page.getByText(title, { exact: true })).toBeVisible()
+  }
+  await expect(page.getByRole('main').getByRole('link', { name: 'request a workspace', exact: true })).toHaveAttribute('href', '/request-workspace')
+})
+
 test.describe('instructor sections (development draft)', () => {
   test('Messages: choosing a conversation opens it, and replying is disabled', async ({ page }) => {
     await page.goto('/o/sample-org/teach/messages')

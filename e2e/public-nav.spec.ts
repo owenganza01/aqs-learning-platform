@@ -138,6 +138,7 @@ test.describe('header and footer destinations', () => {
     await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
     await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 2, name: 'Address' })).toBeVisible()
+    await expect(page.getByText('Kigali, Rwanda', { exact: true })).toBeVisible() // owner-confirmed address
     await expect(page.locator('form')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Training for your organization', 'Help with an assigned course', 'Privacy questions'])
   })

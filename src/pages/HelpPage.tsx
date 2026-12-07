@@ -32,10 +32,9 @@ export default function HelpPage() {
           <Card padding="md">
             <CardHeader title="Account & Sign-In Support" size="sm" />
             <p style={{ color: 'var(--color-text)', margin: '0 0 var(--space-12)' }}>
-              Sign in using your email address and password or Google authentication. If you need further assistance or need to report an issue, please reach out to our team at{' '}
-              <a href="mailto:support@aqs-learning.com" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>
-                support@aqs-learning.com
-              </a>.
+              Sign in using your email address and password or Google authentication. If you need further assistance or need to report an issue, please reach out to our team.{' '}
+              {/* Owner decision, 7 December 2026: no placeholder support address until real details are approved. */}
+              <strong>Contact details coming soon.</strong>
             </p>
           </Card>
         </div>
