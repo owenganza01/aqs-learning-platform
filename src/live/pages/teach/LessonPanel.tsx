@@ -6,7 +6,7 @@ import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../dat
 import { formatBytes, LESSON_TYPE_LABEL } from '../../learner-model'
 import { DocumentUpload } from '../../components/DocumentUpload/DocumentUpload'
 import { previewKind, typeLabel } from '../../components/DocumentUpload/document-files'
-import { mediaUrl, resourceViewUrl } from '../../data/learning'
+import { openFile } from './open-file'
 import { useAction } from '../../useResource'
 import styles from './CourseEditor.module.css'
 import { VideoSection } from './VideoSection'
@@ -19,28 +19,6 @@ import { VideoSection } from './VideoSection'
  * (VideoSection.tsx) follows D39: AQS review and YouTube for public courses, stored video with
  * confirmed captions for organisation-only courses.
  */
-
-/**
- * A10: open a lesson file for course staff, as a learner would get it (a 15-minute URL from
- * media-url). "Preview" shows a PDF or image in a new tab; "Download" saves it. The tab is opened
- * before the URL is fetched, so pop-up blockers allow it, and it cannot reach back to this page.
- */
-async function openFile(id: string, view: boolean): Promise<void> {
-  if (!view) {
-    window.location.assign((await mediaUrl('resource', id)).url)
-    return
-  }
-  const tab = window.open('', '_blank')
-  if (tab) tab.opener = null
-  try {
-    const { url } = await resourceViewUrl(id)
-    if (tab) tab.location.href = url
-    else window.location.assign(url)
-  } catch (error) {
-    tab?.close()
-    throw error
-  }
-}
 
 export function LessonPanel({
   course,

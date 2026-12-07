@@ -408,6 +408,39 @@ export const authoring = {
       throw error
     }
   },
+  /**
+   * A10 (course-level documents, migration 0030 reference): files that belong to the whole course, not to
+   * one lesson. Same checks and flow as lesson files (begin -> upload -> finish); edit and delete reuse
+   * updateResource and deleteResource. Reference for Franco; needs 0030 applied.
+   */
+  async courseDocuments(courseId: string) {
+    return query<Array<{ id: string; file_name: string; content_type: string; size_bytes: number; downloadable: boolean; storage_path: string }>>((db) =>
+      db
+        .from('lesson_resources')
+        .select('id, file_name, content_type, size_bytes, downloadable, storage_path')
+        .eq('course_id', courseId)
+        .is('lesson_id', null)
+        .order('file_name'),
+    )
+  },
+  async uploadCourseDocument(courseId: string, file: File, downloadable: boolean, onProgress: (fraction: number) => void = () => undefined): Promise<void> {
+    const check = checkDocument(file)
+    if (!check.ok) throw new AppError('invalid', check.message)
+    const body = file.slice(0, file.size, check.contentType)
+    const path = await rpc<string>('begin_course_resource_upload', {
+      p_course: courseId,
+      p_file_name: file.name,
+      p_content_type: check.contentType,
+      p_size_bytes: file.size,
+    })
+    try {
+      await uploadWithProgress('course-files', path, body, onProgress)
+      await rpc('finish_course_resource_upload', { p_course: courseId, p_path: path, p_downloadable: downloadable })
+    } catch (error) {
+      await rpc('cancel_pending_upload', { p_path: path }).catch(() => undefined)
+      throw error
+    }
+  },
   updateResource: (resourceId: string, fileName: string, downloadable: boolean) =>
     rpc('update_lesson_resource', { p_resource: resourceId, p_file_name: fileName, p_downloadable: downloadable }),
   async deleteResource(resourceId: string, storagePath: string) {
