@@ -43,7 +43,7 @@ test.describe('learner sidebar drawer at mobile width', () => {
     const myCourses = drawer(page).getByRole('link', { name: 'My courses' })
     // The last focusable link in the learner sidebar is Messages (Certificates is unavailable, not a
     // link; Profile moved to the account menu in the header, presentation snapshot of 21 November 2026).
-    const catalog = drawer(page).getByRole('link', { name: 'Courses' })
+    const catalog = drawer(page).getByRole('link', { name: 'Courses', exact: true })
     const messages = drawer(page).getByRole('link', { name: 'Messages' })
 
     await expect(closeButton).toBeFocused()
