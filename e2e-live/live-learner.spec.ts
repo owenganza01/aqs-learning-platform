@@ -176,7 +176,7 @@ test.describe('live mode, signed-in learner', () => {
     await page.goto('/learn')
     // Sign out is in the header account menu (presentation snapshot, 21 November 2026).
     await page.getByRole('button', { name: /^Account menu for/ }).click()
-    await page.getByRole('menuitem', { name: 'Sign out' }).click()
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
     await expect(page).toHaveURL('/')
     // The session ends just after the page changes: wait for the stored token to go
     await expect.poll(() => page.evaluate(() => localStorage.getItem('sb-127-auth-token'))).toBeNull()

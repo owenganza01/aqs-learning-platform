@@ -8,7 +8,7 @@ export default function HelpPage() {
     <PublicLayout navItems={publicHeaderNav()}>
       <div style={{ maxWidth: 880, margin: '0 auto', padding: 'var(--space-48) var(--space-24)' }}>
         <header style={{ marginBottom: 'var(--space-32)' }}>
-          <h1 style={{ fontSize: 'var(--text-h1)', margin: '0 0 var(--space-8)' }}>Help & Support</h1>
+          <h1 className="text-h1" style={{ margin: '0 0 var(--space-8)' }}>Help & Support</h1>
           <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-body-lg)', margin: 0 }}>
             Find answers to common questions about courses, accounts, workspaces, and certificates.
           </p>

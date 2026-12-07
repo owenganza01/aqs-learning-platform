@@ -218,7 +218,7 @@ test.describe('navigation to the new pages', () => {
   test('the profile shows sign-out as unavailable, not as a working control', async ({ page }) => {
     await page.goto('/profile')
     await page.getByRole('button', { name: /^Account menu/ }).click()
-    await expect(page.getByRole('menuitem', { name: /Sign out/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /Sign out/ })).toBeDisabled()
   })
 
   test('the organization list opens the create page', async ({ page }) => {

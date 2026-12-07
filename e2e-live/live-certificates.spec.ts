@@ -215,3 +215,12 @@ for (const [name, open] of [
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
   })
 }
+
+// PR #67 audit (7 December 2026): the template form stayed wider than a phone screen.
+test('org admin certificates: no horizontal scrolling at 390 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await asOrgAdmin(page)
+  await page.goto(`/o/${ORG.slug}/manage/certificates`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Certificates' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})

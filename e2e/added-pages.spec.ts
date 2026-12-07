@@ -188,7 +188,11 @@ test.describe('About and Contact (approved content)', () => {
 // Owner decision, 7 December 2026: no placeholder support address on Help; the other Help content stays.
 test('Help shows "Contact details coming soon." instead of a support email', async ({ page }) => {
   await page.goto('/help')
-  await expect(page.getByRole('heading', { level: 1, name: 'Help & Support' })).toBeVisible()
+  const heading = page.getByRole('heading', { level: 1, name: 'Help & Support' })
+  await expect(heading).toBeVisible()
+  // The heading does not overlap the line under it (PR #67 audit).
+  const [h1, intro] = [await heading.boundingBox(), await heading.locator('xpath=following-sibling::p[1]').boundingBox()]
+  expect(h1!.y + h1!.height).toBeLessThanOrEqual(intro!.y + 1)
   await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
   await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
   await expect(page.getByRole('main')).not.toContainText('support@aqs-learning.com')
