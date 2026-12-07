@@ -49,13 +49,13 @@ test('email addresses', () => {
 
 test('new passwords: 8 to 72 bytes', () => {
   assert.equal(newPasswordError(''), 'Enter a password.')
-  assert.equal(newPasswordError('1234567'), 'Use at least 8 characters.')
-  assert.equal(newPasswordError('12345678'), null)
-  assert.equal(newPasswordError('a'.repeat(72)), null)
+  assert.equal(newPasswordError('Abcdef1'), 'Use at least 8 characters.')
+  assert.equal(newPasswordError('Abcdefg1'), null)
+  assert.equal(newPasswordError('Aa1' + 'a'.repeat(69)), null)
   assert.equal(newPasswordError('a'.repeat(73)), 'Use at most 72 characters.')
   // 36 two-byte characters are 72 bytes; 37 are too many for bcrypt
-  assert.equal(newPasswordError('é'.repeat(36)), null)
-  assert.equal(newPasswordError('é'.repeat(37)), 'Use at most 72 characters.')
+  assert.equal(newPasswordError('Aa1' + 'é'.repeat(34)), null)
+  assert.equal(newPasswordError('Aa1' + 'é'.repeat(35)), 'Use at most 72 characters.')
 })
 
 test('confirmation, name and sign-in password', () => {
@@ -79,3 +79,11 @@ test('error messages are plain and never confirm that an address has an account'
   assert.match(friendlyAuthError('provider_disabled', 'provider'), /not available right now/)
   assert.match(friendlyAuthError(null, 'provider'), /couldn’t open that sign-in option/)
 })
+
+test('new passwords follow the free Supabase policy: lower-case, upper-case and a digit (7 December 2026)', () => {
+  for (const weak of ['12345678', 'abcdefgh', 'ABCDEFGH', 'abcdefg1', 'ABCDEFG1', 'Abcdefgh']) {
+    assert.equal(newPasswordError(weak), 'Use upper-case and lower-case letters and at least one number.', weak)
+  }
+  assert.equal(newPasswordError('Learning2026'), null)
+})
+
