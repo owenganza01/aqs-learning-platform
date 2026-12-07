@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 /*
- * Supabase client (decision D15, clarified 23 October 2026; D42: Google, Apple, Facebook and email).
+ * Supabase client (decision D15, clarified 23 October 2026; D42: Google, LinkedIn and email).
  * Only the public project URL and the publishable key are read here. Provider client secrets stay
  * in the Auth service and must never appear in frontend code.
  *

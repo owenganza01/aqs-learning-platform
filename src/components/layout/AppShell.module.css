@@ -56,8 +56,7 @@
   font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--shell-fg);
-  opacity: 0.65;
+  color: var(--shell-fg); /* full strength: 0.65 opacity failed WCAG AA contrast (axe) */
 }
 
 .navSectionHeader:first-child {
@@ -505,6 +504,13 @@
 .dropdownSignOut:hover {
   background: #fef2f2;
   color: #b91c1c;
+}
+
+.dropdownItem:disabled,
+.dropdownItem:disabled:hover {
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: not-allowed;
 }
 
 .content {

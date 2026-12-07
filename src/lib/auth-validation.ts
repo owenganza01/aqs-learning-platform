@@ -22,6 +22,11 @@ export function newPasswordError(value: string): string | null {
   if (!value) return 'Enter a password.'
   if (value.length < PASSWORD_MIN_LENGTH) return `Use at least ${PASSWORD_MIN_LENGTH} characters.`
   if (new TextEncoder().encode(value).length > PASSWORD_MAX_LENGTH) return `Use at most ${PASSWORD_MAX_LENGTH} characters.`
+  // Same rule as Supabase Auth's free password policy on staging (7 December 2026): lower-case and upper-case
+  // letters and digits ("lower_upper_letters_digits"), so the form explains it before the server refuses.
+  if (!/[a-z]/.test(value) || !/[A-Z]/.test(value) || !/[0-9]/.test(value)) {
+    return 'Use upper-case and lower-case letters and at least one number.'
+  }
   return null
 }
 

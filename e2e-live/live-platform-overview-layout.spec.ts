@@ -36,10 +36,10 @@ async function boxes(page: Page) {
 }
 
 for (const width of [1440, 768, 390]) {
-  test(`V1 at ${width} px: the chart row is 16 px below the stat cards`, async ({ page }) => {
+  test(`V1 at ${width} px: the chart row is 24 px below the stat cards (presentation snapshot, 21 November 2026)`, async ({ page }) => {
     await openOverview(page, width)
     const { stats, charts } = await boxes(page)
-    expect(Math.round(charts.top - stats.bottom)).toBe(16)
+    expect(Math.round(charts.top - stats.bottom)).toBe(24)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 }

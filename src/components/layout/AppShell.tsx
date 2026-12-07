@@ -77,12 +77,17 @@ export function AppShell({
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
   const userMenuRef = useRef<HTMLDivElement>(null)
+  const userButtonRef = useRef<HTMLButtonElement>(null)
+  const userMenuId = useId()
+  const settingsTo = navItems.find((item) => !item.unavailable && /\/settings$/.test(item.to))?.to
   const wasOpenRef = useRef(false)
 
   // Close user profile dropdown on click outside or Escape
   useEffect(() => {
     if (!userMenuOpen) return
-    const onDocClick = (e: MouseEvent) => {
+    // Same pattern as the approved public account menu (PublicAccountMenu): a disclosure, not an ARIA
+    // menu. Escape closes it and returns focus to its button; a click outside closes it.
+    const onPointer = (e: PointerEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false)
       }
@@ -90,12 +95,13 @@ export function AppShell({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setUserMenuOpen(false)
+        userButtonRef.current?.focus()
       }
     }
-    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('pointerdown', onPointer)
     document.addEventListener('keydown', onKey)
     return () => {
-      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('pointerdown', onPointer)
       document.removeEventListener('keydown', onKey)
     }
   }, [userMenuOpen])
@@ -300,10 +306,12 @@ export function AppShell({
             )}
             <div className={styles.userMenuContainer} ref={userMenuRef}>
               <button
+                ref={userButtonRef}
                 type="button"
                 className={styles.userMenuButton}
+                aria-label={`Account menu for ${user.name}${user.roleLabel ? `, ${user.roleLabel}` : ''}`}
                 aria-expanded={userMenuOpen}
-                aria-haspopup="menu"
+                aria-controls={userMenuId}
                 onClick={() => setUserMenuOpen((open) => !open)}
               >
                 <Avatar name={user.name} decorative />
@@ -319,51 +327,43 @@ export function AppShell({
               </button>
 
               {userMenuOpen ? (
-                <div className={styles.userDropdown} role="menu" aria-label="User profile menu">
+                <div id={userMenuId} className={styles.userDropdown}>
                   <div className={styles.dropdownHeader}>
                     <p className={styles.dropdownUserName}>{user.name}</p>
                     <p className={styles.dropdownUserRole}>{user.roleLabel}</p>
                     {user.email ? <p className={styles.dropdownUserEmail}>{user.email}</p> : null}
                   </div>
-                  <div className={styles.dropdownDivider} role="separator" />
+                  <div className={styles.dropdownDivider} aria-hidden="true" />
                   <Link
                     to="/profile"
-                    role="menuitem"
                     className={styles.dropdownItem}
                     onClick={() => setUserMenuOpen(false)}
                   >
                     <Icon name="user" size={16} />
                     <span>Profile</span>
                   </Link>
-                  <Link
-                    to={
-                      workspaceKind === 'platform'
-                        ? '/admin/settings'
-                        : workspaceKind === 'organization'
-                          ? pathname
-                          : '/profile'
-                    }
-                    role="menuitem"
-                    className={styles.dropdownItem}
-                    onClick={() => setUserMenuOpen(false)}
-                  >
-                    <Icon name="settings" size={16} />
-                    <span>Settings</span>
-                  </Link>
+                  {/* Settings only where this workspace has a working settings page (its own sidebar link):
+                      no menu item may lead nowhere (refinement plan, Phase 3). */}
+                  {settingsTo ? (
+                    <Link to={settingsTo} className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}>
+                      <Icon name="settings" size={16} />
+                      <span>Settings</span>
+                    </Link>
+                  ) : null}
                   <Link
                     to="/help"
-                    role="menuitem"
                     className={styles.dropdownItem}
                     onClick={() => setUserMenuOpen(false)}
                   >
                     <Icon name="help" size={16} />
                     <span>Help & Support</span>
                   </Link>
-                  <div className={styles.dropdownDivider} role="separator" />
+                  <div className={styles.dropdownDivider} aria-hidden="true" />
+                  {/* D24: without a sign-out action (design previews) Sign out is shown, but unavailable. */}
                   <button
                     type="button"
-                    role="menuitem"
                     className={cx(styles.dropdownItem, styles.dropdownSignOut)}
+                    disabled={!onSignOut}
                     onClick={() => {
                       setUserMenuOpen(false)
                       onSignOut?.()
@@ -371,6 +371,7 @@ export function AppShell({
                   >
                     <Icon name="logOut" size={16} />
                     <span>Sign out</span>
+                    {onSignOut ? null : <span className="visually-hidden"> (not available yet)</span>}
                   </button>
                 </div>
               ) : null}

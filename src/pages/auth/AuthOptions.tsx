@@ -9,9 +9,8 @@ import {
   fullNameError,
   newPasswordError,
 } from '../../lib/auth-validation'
-import { AppleMark } from './AppleMark'
-import { FacebookMark } from './FacebookMark'
 import { GoogleMark } from './GoogleMark'
+import { LinkedInMark } from './LinkedInMark'
 import styles from './AuthOptions.module.css'
 
 /*
@@ -20,7 +19,8 @@ import styles from './AuthOptions.module.css'
  * under "Or continue with" (Revision 2 Phase 7, A.1: one email entry point, no second email control).
  * Presentation only (amendment 4): which methods appear still comes from the page (VITE_AUTH_PROVIDERS).
  * The pages decide what each action does; in the development previews (D27) nothing is wired and
- * every control is inert.
+ * every control is inert. A8 (23 November 2026): an inert control is also disabled and named "(not
+ * available yet)", like the inert email form, so no option that cannot work is presented as available.
  */
 
 type ProviderButtonsProps = {
@@ -45,12 +45,13 @@ export function ProviderButtons({ methods, onProvider, busyProvider = null, disa
             fullWidth
             aria-describedby={describedBy}
             onClick={onProvider ? () => onProvider(provider) : undefined}
-            disabled={disabled}
+            disabled={disabled || !onProvider}
             loading={busyProvider === provider}
           >
             {/* Task 2-2: each provider's own logo on its button (the spinner takes its place while opening). */}
             {busyProvider !== provider ? <ProviderMark provider={provider} /> : null}
             {busyProvider === provider ? `Opening ${OAUTH_PROVIDER_LABELS[provider]}…` : `Continue with ${OAUTH_PROVIDER_LABELS[provider]}`}
+            {onProvider ? null : <span className="visually-hidden"> (not available yet)</span>}
           </Button>
         </li>
       ))}
@@ -60,8 +61,7 @@ export function ProviderButtons({ methods, onProvider, busyProvider = null, disa
 
 const PROVIDER_MARKS: Record<OAuthProviderId, ComponentType> = {
   google: GoogleMark,
-  apple: AppleMark,
-  facebook: FacebookMark,
+  linkedin_oidc: LinkedInMark,
 }
 
 function ProviderMark({ provider }: { provider: OAuthProviderId }) {
@@ -202,7 +202,7 @@ export function EmailSignUpForm({
           type="password"
           name="new-password"
           autoComplete="new-password"
-          hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+          hint={`At least ${PASSWORD_MIN_LENGTH} characters, with upper-case and lower-case letters and a number.`}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}

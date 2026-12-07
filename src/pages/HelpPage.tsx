@@ -8,7 +8,7 @@ export default function HelpPage() {
     <PublicLayout navItems={publicHeaderNav()}>
       <div style={{ maxWidth: 880, margin: '0 auto', padding: 'var(--space-48) var(--space-24)' }}>
         <header style={{ marginBottom: 'var(--space-32)' }}>
-          <h1 style={{ fontSize: 'var(--text-h1)', margin: '0 0 var(--space-8)' }}>Help & Support</h1>
+          <h1 className="text-h1" style={{ margin: '0 0 var(--space-8)' }}>Help & Support</h1>
           <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-body-lg)', margin: 0 }}>
             Find answers to common questions about courses, accounts, workspaces, and certificates.
           </p>
@@ -32,10 +32,9 @@ export default function HelpPage() {
           <Card padding="md">
             <CardHeader title="Account & Sign-In Support" size="sm" />
             <p style={{ color: 'var(--color-text)', margin: '0 0 var(--space-12)' }}>
-              Sign in using your email address and password or Google authentication. If you need further assistance or need to report an issue, please reach out to our team at{' '}
-              <a href="mailto:support@aqs-learning.com" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>
-                support@aqs-learning.com
-              </a>.
+              Sign in using your email address and password or Google authentication. If you need further assistance or need to report an issue, please reach out to our team.{' '}
+              {/* Owner decision, 7 December 2026: no placeholder support address until real details are approved. */}
+              <strong>Contact details coming soon.</strong>
             </p>
           </Card>
         </div>

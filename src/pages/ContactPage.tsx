@@ -42,6 +42,13 @@ export default function ContactPage() {
       <section className={styles.section} aria-label="Contact details">
         <div className={styles.container}>
           <div className={styles.contactGrid}>
+            {email || phone ? null : (
+              // Owner decision, 7 December 2026: no placeholder email or phone; a plain notice instead.
+              <div className={styles.contactCard}>
+                <h2 className={styles.cardTitle}>Email and phone</h2>
+                <p className={styles.contactValue}>Contact details coming soon.</p>
+              </div>
+            )}
             <ContactCard
               title="Email"
               value={email}

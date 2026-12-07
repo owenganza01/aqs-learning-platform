@@ -22,7 +22,7 @@ export default defineConfig({
       VITE_SUPABASE_PUBLISHABLE_KEY: 'test-publishable-key',
       VITE_DATA_MODE: 'live',
       // D42: every sign-in method on, so the tests cover each flow against the mocked Auth API.
-      VITE_AUTH_PROVIDERS: 'google,apple,facebook,email',
+      VITE_AUTH_PROVIDERS: 'google,linkedin_oidc,email',
     },
   },
 })

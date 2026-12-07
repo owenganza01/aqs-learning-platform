@@ -3,16 +3,16 @@ import { Navigate, useSearchParams } from 'react-router'
 import { Banner } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { SIGN_IN_NOT_CONFIGURED, SIGN_IN_PROBLEM_MESSAGES, friendlyAuthError, signInProblemFromQuery } from '../../lib/auth-errors'
-import { OAUTH_PROVIDER_LABELS, parseAuthMethods, type AuthMethodId } from '../../lib/auth-methods'
+import { parseAuthMethods, type AuthMethodId } from '../../lib/auth-methods'
 import { SignInView } from '../../pages/SignInPage'
 import { safeNext } from '../safe-next'
 import { LegalFooter } from '../components/LegalFooter'
 
 /** Methods switched on for this deployment (VITE_AUTH_PROVIDERS; Google is always on). */
-const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,apple,facebook,email')
+const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,email')
 
 /*
- * Live sign-in (D15, D42): Google, and Apple, Facebook and email where switched on. New people get
+ * Live sign-in (D15, D42): Google, and LinkedIn and email where switched on. New people get
  * a learner account on their first OAuth sign-in (F1, P13); email accounts are created on the
  * sign-up page. After sign-in the person returns to `next` (same-site paths only).
  */
@@ -45,13 +45,6 @@ export default function LiveSignInPage() {
         ) : undefined
       }
       onProvider={async (provider) => {
-        if (provider === 'apple' || provider === 'facebook') {
-          setError({
-            tone: 'info',
-            text: `${OAUTH_PROVIDER_LABELS[provider]} sign-in is coming soon. Please continue with Email or Google.`,
-          })
-          return
-        }
         setBusy(provider)
         setError(null)
         const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`

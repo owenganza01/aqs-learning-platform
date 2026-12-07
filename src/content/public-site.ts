@@ -112,8 +112,10 @@ export const CONTACT_CONTENT: {
   /** When AQS replies, only if AQS wants it published. */
   replyTimes: string | null
 } = {
-  email: 'info@aqs.rw',
-  phone: '+250 788 000 000',
+  // Owner decision, 7 December 2026: no email or phone until real details are approved; the
+  // Contact page shows "Contact details coming soon." instead.
+  email: null,
+  phone: null,
   address: 'Kigali, Rwanda',
   replyTimes: 'We reply on working days, Monday to Friday, 08:00 to 17:00 (Kigali time).',
 }

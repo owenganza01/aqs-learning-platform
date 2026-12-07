@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseAuthMethods } from '../../src/lib/auth-methods.ts'
+import { AUTH_METHOD_ORDER, OAUTH_PROVIDER_LABELS, isOAuthProvider, parseAuthMethods } from '../../src/lib/auth-methods.ts'
 import { confirmPasswordError, emailError, existingPasswordError, fullNameError, newPasswordError } from '../../src/lib/auth-validation.ts'
 import { friendlyAuthError } from '../../src/lib/auth-errors.ts'
 
@@ -13,7 +13,31 @@ test('Google only when nothing is switched on, and Google is always offered', ()
 })
 
 test('methods come back in display order, de-duplicated, case and spaces ignored, unknown names dropped', () => {
-  assert.deepEqual(parseAuthMethods(' Email, facebook ,APPLE,google,email,twitter'), ['google', 'apple', 'facebook', 'email'])
+  assert.deepEqual(parseAuthMethods(' Email, linkedin_oidc ,APPLE,google,email,twitter'), ['google', 'linkedin_oidc', 'email'])
+})
+
+test('D42 final (7 December 2026): Google, LinkedIn, email, in that order, with their labels', () => {
+  assert.deepEqual(AUTH_METHOD_ORDER, ['google', 'linkedin_oidc', 'email'])
+  assert.deepEqual(OAUTH_PROVIDER_LABELS, { google: 'Google', linkedin_oidc: 'LinkedIn' })
+  assert.deepEqual(parseAuthMethods('google,linkedin_oidc,email'), ['google', 'linkedin_oidc', 'email'])
+  assert.equal(isOAuthProvider('linkedin_oidc'), true)
+  assert.equal(isOAuthProvider('email'), false)
+})
+
+test('Apple, Facebook and the deprecated linkedin id are never offered, even when a deployment still lists them', () => {
+  assert.deepEqual(parseAuthMethods('facebook'), ['google'])
+  assert.deepEqual(parseAuthMethods('apple'), ['google'])
+  assert.deepEqual(parseAuthMethods('google,apple,facebook,email'), ['google', 'email'])
+  assert.deepEqual(parseAuthMethods('google,apple,linkedin_oidc,email'), ['google', 'linkedin_oidc', 'email'])
+  assert.deepEqual(parseAuthMethods('linkedin'), ['google'])
+  assert.deepEqual(parseAuthMethods('LinkedIn_OIDC'), ['google', 'linkedin_oidc'])
+})
+
+test('malformed settings fall back safely to the methods that are named correctly, never to none', () => {
+  assert.deepEqual(parseAuthMethods(null), ['google'])
+  assert.deepEqual(parseAuthMethods(' , ,, '), ['google'])
+  assert.deepEqual(parseAuthMethods('apple;email'), ['google'])
+  assert.deepEqual(parseAuthMethods('"apple","email"'), ['google'])
 })
 
 test('email addresses', () => {
@@ -25,13 +49,13 @@ test('email addresses', () => {
 
 test('new passwords: 8 to 72 bytes', () => {
   assert.equal(newPasswordError(''), 'Enter a password.')
-  assert.equal(newPasswordError('1234567'), 'Use at least 8 characters.')
-  assert.equal(newPasswordError('12345678'), null)
-  assert.equal(newPasswordError('a'.repeat(72)), null)
+  assert.equal(newPasswordError('Abcdef1'), 'Use at least 8 characters.')
+  assert.equal(newPasswordError('Abcdefg1'), null)
+  assert.equal(newPasswordError('Aa1' + 'a'.repeat(69)), null)
   assert.equal(newPasswordError('a'.repeat(73)), 'Use at most 72 characters.')
   // 36 two-byte characters are 72 bytes; 37 are too many for bcrypt
-  assert.equal(newPasswordError('é'.repeat(36)), null)
-  assert.equal(newPasswordError('é'.repeat(37)), 'Use at most 72 characters.')
+  assert.equal(newPasswordError('Aa1' + 'é'.repeat(34)), null)
+  assert.equal(newPasswordError('Aa1' + 'é'.repeat(35)), 'Use at most 72 characters.')
 })
 
 test('confirmation, name and sign-in password', () => {
@@ -55,3 +79,11 @@ test('error messages are plain and never confirm that an address has an account'
   assert.match(friendlyAuthError('provider_disabled', 'provider'), /not available right now/)
   assert.match(friendlyAuthError(null, 'provider'), /couldn’t open that sign-in option/)
 })
+
+test('new passwords follow the free Supabase policy: lower-case, upper-case and a digit (7 December 2026)', () => {
+  for (const weak of ['12345678', 'abcdefgh', 'ABCDEFGH', 'abcdefg1', 'ABCDEFG1', 'Abcdefgh']) {
+    assert.equal(newPasswordError(weak), 'Use upper-case and lower-case letters and at least one number.', weak)
+  }
+  assert.equal(newPasswordError('Learning2026'), null)
+})
+
