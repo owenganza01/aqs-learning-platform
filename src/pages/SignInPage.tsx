@@ -43,6 +43,8 @@ type SignInViewProps = {
   signUpTo?: string
   /** Footer: legal links (live) or unavailable placeholders (demo). */
   footer?: ReactNode
+  /** Where "Forgot your password?" leads (live only, when email sign-in is offered). */
+  forgotPasswordTo?: string
 }
 
 /** The approved sign-in layout, shared by the demo page and the live page. */
@@ -55,6 +57,7 @@ export function SignInView({
   inert = false,
   signUpTo = '/sign-up',
   footer,
+  forgotPasswordTo,
 }: SignInViewProps) {
   const noticeId = useId()
   const emailFormId = useId()
@@ -90,6 +93,13 @@ export function SignInView({
       {offersEmail ? (
         <>
           <EmailSignInForm id={emailFormId} inert={inert} busy={busy === 'email'} autoFocus onSubmit={onEmailSignIn} />
+          {forgotPasswordTo && !inert ? (
+            <p className={cx('text-caption', styles.forgot)}>
+              <Link to={forgotPasswordTo} className={styles.textLink}>
+                Forgot your password?
+              </Link>
+            </p>
+          ) : null}
           <ProviderGroup>{providers}</ProviderGroup>
         </>
       ) : (
