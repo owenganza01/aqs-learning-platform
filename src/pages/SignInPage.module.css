@@ -80,7 +80,7 @@
 
 /* WP-C (P7): "Forgot your password?" under the email form, before the provider group. */
 .forgot {
-  margin: calc(var(--space-8) * -1) 0 var(--space-16);
+  margin: var(--space-4) 0 var(--space-16);
   text-align: right;
 }
 
