@@ -45,7 +45,8 @@ const CASES = [
     who: 'learner',
     path: '/learn',
     admin: false,
-    items: ['Dashboard', 'My courses', 'Catalog', 'Certificates', 'Profile'],  // A11 (0026): Certificates is built
+    // A11 (0026): Certificates is built. Profile is in the header account menu (presentation snapshot, 21 November 2026).
+    items: ['Dashboard', 'My courses', 'Catalog', 'Certificates'],
   },
   {
     who: 'instructor',
@@ -115,3 +116,32 @@ test('a progress bar in a learners table keeps its width on phones and tablets',
     expect((await bar.boundingBox())!.width, `progress bar width at ${width} px`).toBeGreaterThan(80)
   }
 })
+
+// PR #67 audit (7 December 2026): the header account menu is a disclosure like the public one, Escape
+// returns focus to its button, and Settings appears only where a settings page exists.
+test('account menu: keyboard, Escape and Settings only where it leads somewhere', async ({ page }) => {
+  const nav = await open(page, `/o/${ORG.slug}/manage`)
+  await expect(nav).toBeVisible()
+  const button = page.getByRole('button', { name: /^Account menu for/ })
+  await expect(button).not.toHaveAttribute('aria-haspopup', /.+/)
+  await button.focus()
+  await page.keyboard.press('Enter')
+  await expect(button).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('[role="menu"], [role="menuitem"]')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('href', `/o/${ORG.slug}/manage/settings`)
+  await page.keyboard.press('Escape')
+  await expect(button).toHaveAttribute('aria-expanded', 'false')
+  await expect(button).toBeFocused()
+})
+
+for (const { who, path, admin } of [
+  { who: 'learner', path: '/learn', admin: false },
+  { who: 'platform admin', path: '/admin', admin: true },
+]) {
+  test(`account menu: ${who} sees no Settings item, because there is no settings page`, async ({ page }) => {
+    await open(page, path, admin)
+    await page.getByRole('button', { name: /^Account menu for/ }).click()
+    await expect(page.getByRole('link', { name: 'Profile', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0)
+  })
+}

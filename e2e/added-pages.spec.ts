@@ -157,23 +157,49 @@ test.describe('organization admin dashboard (development only)', () => {
 })
 
 // Rebuilt to the approved Concept C layouts on 10 November 2026 (see also public-nav.spec.ts).
-test.describe('About and Contact (development only)', () => {
-  test('About shows sample content, marked as sample', async ({ page }) => {
+// Presentation snapshot (21 November 2026): ABOUT_AND_CONTACT_APPROVED is true, so the pages show the
+// text in src/content/public-site.ts with no Sample marks, and Contact links work. Still no form.
+test.describe('About and Contact (approved content)', () => {
+  test('About shows the approved content, with no Sample marks', async ({ page }) => {
     await page.goto('/about')
-    await expect(page.getByText('Sample content · not approved.')).toBeVisible()
-    await expect(page.locator('[data-sample-content="true"]')).toHaveCount(3)
+    await expect(page.getByText('Sample content · not approved.')).toHaveCount(0)
+    await expect(page.locator('[data-sample-content]')).toHaveCount(0)
+    for (const heading of ['Our mission', 'Why we built AQS E-Learning']) {
+      // Each block has its approved paragraph under the heading.
+      await expect(page.getByRole('heading', { level: 2, name: heading }).locator('xpath=following-sibling::p[1]')).not.toBeEmpty()
+    }
     await page.getByRole('link', { name: 'Contact AQS' }).click()
     await expect(page).toHaveURL(/\/contact$/)
   })
 
-  test('Contact shows sample details, marked as sample, with no working links and no form', async ({ page }) => {
+  // Owner decision, 7 December 2026: no placeholder email or phone; "Contact details coming soon." instead.
+  test('Contact shows "Contact details coming soon." instead of email and phone, with no Sample marks and no form', async ({ page }) => {
     await page.goto('/contact')
-    await expect(page.getByText('Sample content · not approved.')).toBeVisible()
-    await expect(page.locator('[data-sample-content="true"]')).toHaveCount(4)
+    await expect(page.getByText('Sample content · not approved.')).toHaveCount(0)
+    await expect(page.locator('[data-sample-content]')).toHaveCount(0)
+    await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
+    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+    await expect(page.getByRole('main')).not.toContainText(/info@aqs\.rw|788 000 000/)
     await expect(page.getByRole('textbox')).toHaveCount(0)
     await expect(page.locator('form')).toHaveCount(0)
-    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
   })
+})
+
+// Owner decision, 7 December 2026: no placeholder support address on Help; the other Help content stays.
+test('Help shows "Contact details coming soon." instead of a support email', async ({ page }) => {
+  await page.goto('/help')
+  const heading = page.getByRole('heading', { level: 1, name: 'Help & Support' })
+  await expect(heading).toBeVisible()
+  // The heading does not overlap the line under it (PR #67 audit).
+  const [h1, intro] = [await heading.boundingBox(), await heading.locator('xpath=following-sibling::p[1]').boundingBox()]
+  expect(h1!.y + h1!.height).toBeLessThanOrEqual(intro!.y + 1)
+  await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
+  await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+  await expect(page.getByRole('main')).not.toContainText('support@aqs-learning.com')
+  for (const title of ['Getting Started as a Learner', 'Organization Workspaces & Invitations', 'Account & Sign-In Support']) {
+    await expect(page.getByText(title, { exact: true })).toBeVisible()
+  }
+  await expect(page.getByRole('main').getByRole('link', { name: 'request a workspace', exact: true })).toHaveAttribute('href', '/request-workspace')
 })
 
 test.describe('instructor sections (development draft)', () => {

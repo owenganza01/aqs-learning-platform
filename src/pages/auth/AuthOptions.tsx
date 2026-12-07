@@ -202,7 +202,7 @@ export function EmailSignUpForm({
           type="password"
           name="new-password"
           autoComplete="new-password"
-          hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+          hint={`At least ${PASSWORD_MIN_LENGTH} characters, with upper-case and lower-case letters and a number.`}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}
