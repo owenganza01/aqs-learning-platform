@@ -9,7 +9,7 @@ import { safeNext } from '../safe-next'
 import { LegalFooter } from '../components/LegalFooter'
 
 /** Methods switched on for this deployment (VITE_AUTH_PROVIDERS; Google is always on). */
-const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS)
+const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,email')
 
 /*
  * Live sign-in (D15, D42): Google, and LinkedIn and email where switched on. New people get
