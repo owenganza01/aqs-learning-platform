@@ -172,14 +172,14 @@ test.describe('About and Contact (approved content)', () => {
     await expect(page).toHaveURL(/\/contact$/)
   })
 
-  test('Contact shows the approved details as working links, with no Sample marks and no form', async ({ page }) => {
+  // Owner decision, 7 December 2026: no placeholder email or phone; "Contact details coming soon." instead.
+  test('Contact shows "Contact details coming soon." instead of email and phone, with no Sample marks and no form', async ({ page }) => {
     await page.goto('/contact')
     await expect(page.getByText('Sample content · not approved.')).toHaveCount(0)
     await expect(page.locator('[data-sample-content]')).toHaveCount(0)
-    const email = page.locator('a[href^="mailto:"]')
-    await expect(email).toHaveCount(1)
-    expect(await email.getAttribute('href')).toBe(`mailto:${await email.innerText()}`)
-    await expect(page.locator('a[href^="tel:"]')).toHaveAttribute('href', /^tel:\+?\d+$/)
+    await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
+    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+    await expect(page.getByRole('main')).not.toContainText(/info@aqs\.rw|788 000 000/)
     await expect(page.getByRole('textbox')).toHaveCount(0)
     await expect(page.locator('form')).toHaveCount(0)
   })

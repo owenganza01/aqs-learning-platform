@@ -126,14 +126,17 @@ test.describe('header and footer destinations', () => {
     await expect(page.getByText('African Quantitative Sciences (AQS)', { exact: true })).toBeVisible()
     await expect(page.getByText(/founded|award/i)).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Contact AQS' })).toHaveAttribute('href', '/contact')
+    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+    await expect(page.getByRole('main')).not.toContainText(/info@aqs\.rw|788 000 000/)
   })
 
-  test('Contact shows the approved details, no Sample marks and no form', async ({ page }) => {
+  test('Contact shows "Contact details coming soon." and the approved address, no Sample marks and no form', async ({ page }) => {
     await page.goto('/contact')
     await expect(page.getByRole('heading', { level: 1, name: 'Contact AQS' })).toBeVisible()
     await expect(page.locator('[data-sample-content]')).toHaveCount(0)
-    const email = page.locator('a[href^="mailto:"]')
-    expect(await email.getAttribute('href')).toBe(`mailto:${await email.innerText()}`)
+    // Owner decision, 7 December 2026: no placeholder email or phone.
+    await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
+    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 2, name: 'Address' })).toBeVisible()
     await expect(page.locator('form')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Training for your organization', 'Help with an assigned course', 'Privacy questions'])
