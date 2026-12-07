@@ -89,9 +89,9 @@ for (const { path, submit, form } of [
     await expect(page.getByRole('button', { name: /with email/i })).toHaveCount(0)
     await expect(page.locator('main button[type="submit"]')).toHaveCount(1)
     await expect(emailForm.getByRole('button', { name: submit })).toBeVisible()
-    // Google, Apple and LinkedIn in one group, named by its visible heading
+    // Google and LinkedIn in one group (Apple excluded, D42 final), named by its visible heading
     const group = page.getByRole('group', { name: 'Or continue with' })
-    await expect(group.getByRole('button')).toHaveText(['Continue with Google', 'Continue with Apple', 'Continue with LinkedIn'])
+    await expect(group.getByRole('button')).toHaveText(['Continue with Google', 'Continue with LinkedIn'])
     await settleAnimations(page) // the form slides in by 4 px
     const [formBox, groupBox] = [await emailForm.boundingBox(), await group.boundingBox()]
     expect(formBox!.y + formBox!.height).toBeLessThanOrEqual(groupBox!.y + 1)
@@ -107,7 +107,7 @@ test('A.1 keyboard order on sign-in: email form first, then the providers', asyn
     await page.keyboard.press('Tab')
     order.push(await page.evaluate(() => (document.activeElement as HTMLElement).innerText || (document.activeElement as HTMLInputElement).name))
   }
-  expect(order).toEqual(['password', 'Sign in', 'Continue with Google', 'Continue with Apple'])
+  expect(order).toEqual(['password', 'Sign in', 'Continue with Google', 'Continue with LinkedIn'])
 })
 
 test.describe('A.1 with VITE_AUTH_PROVIDERS=google', () => {
