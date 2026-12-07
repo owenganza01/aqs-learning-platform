@@ -24,6 +24,40 @@ Provider limits (daily/monthly sends, rate per second, number of domains) depend
 **check Resend's current plan page** before go-live. A rate or quota refusal (HTTP 429) is retried
 automatically; nothing is lost, but email is delayed.
 
+## Gmail as the temporary sender (owner decision, 7 December 2026)
+
+AQS has no domain yet, so development and staging send **from the owner's personal Gmail account**. Resend and
+the old `hindaruton.com` domain are not used. Two separate pathways must both be set up; configuring one does
+not configure the other.
+
+| Pathway | Emails | Where it is configured |
+|---|---|---|
+| A. Supabase Auth | sign-up confirmation, password reset, email change, re-authentication | Supabase dashboard -> Authentication -> Emails -> SMTP Settings |
+| B. AQS application | workspace request emails, approval/activation, Org Admin and staff/learner invitations, certificates | `email-send` Edge Function with `EMAIL_PROVIDER=gmail_smtp` |
+
+**Why SMTP with an App Password, not the Gmail API:** both pathways can use it; it needs no Google Cloud project;
+an App Password does not expire on a timer. (A Gmail API refresh token for an app left in "Testing" expires after
+7 days.) Supabase Edge Functions block outgoing ports 25 and 587, so pathway B uses **port 465** (TLS from the
+start); pathway A can use 465 too.
+
+**Limits:** about 500 recipients per day for a personal Gmail account; no delivery webhooks (an email ends as
+"accepted" = sent; bounces arrive in the Gmail inbox); the App Password is revoked when the Google password
+changes; recipients see the Gmail address as the sender. Fine for staging, not for production.
+
+### Owner steps (secrets are typed only into Google and Supabase fields, never into a chat or a file)
+1. Google account: turn on 2-Step Verification; create an App Password (Google Account -> Security -> App passwords).
+2. Pathway A, Supabase dashboard -> Authentication -> Emails -> SMTP Settings -> Enable custom SMTP:
+   host `smtp.gmail.com`, port `465`, username = the Gmail address, password = the App Password,
+   sender email = the same Gmail address, sender name `AQS E-Learning`. Save.
+3. Pathway B, Supabase dashboard -> Edge Functions -> Secrets, add:
+   `EMAIL_PROVIDER` = `gmail_smtp`; `GMAIL_SMTP_USER` = the Gmail address; `GMAIL_SMTP_APP_PASSWORD` = the App Password;
+   `EMAIL_FROM` = `AQS E-Learning <the same Gmail address>`; `EMAIL_REPLY_TO` (optional); `SITE_URL` (if not set).
+   `email-send` refuses to send (503, names only) when the From address is not the Gmail address.
+4. Claude then schedules `email-send` (step 7 above), sets the operations inbox (step 8) and runs the delivery
+   tests: one message per pathway to a real test inbox, checked as received.
+
+Steps 6 (Resend webhook) and the `email-webhook` function are not used with Gmail.
+
 ## Secrets and settings (names only)
 | Name | Where | What |
 |---|---|---|

@@ -19,7 +19,8 @@ export type OutboxRow = { id: string; kind: string; recipient: string; data: unk
 export type RpcResult = { data: unknown; error: { code?: string; message?: string } | null }
 export type Rpc = (fn: string, args: Record<string, unknown>) => Promise<RpcResult>
 
-export type SendConfig = { apiKey: string; from: string; siteUrl: string; replyTo?: string }
+/** apiKey is the chosen provider's credential (Resend API key or Gmail App Password); credentialName names it. */
+export type SendConfig = { apiKey: string; from: string; siteUrl: string; replyTo?: string; credentialName?: string; problems?: string[] }
 export type SendDeps = {
   config: SendConfig
   rpc: Rpc
@@ -51,8 +52,12 @@ export const MAX_BATCH = 50
 /** Names of the missing settings (environment variable names only; never values). */
 export function missingConfig(config: Partial<SendConfig>): string[] {
   const missing: string[] = []
-  if (!config.apiKey) missing.push('RESEND_API_KEY')
-  if (!config.from) missing.push('EMAIL_FROM')
+  if (config.problems) {
+    missing.push(...config.problems)
+  } else {
+    if (!config.apiKey) missing.push(config.credentialName ?? 'RESEND_API_KEY')
+    if (!config.from) missing.push('EMAIL_FROM')
+  }
   if (!config.siteUrl || !/^https?:\/\/\S+$/i.test(config.siteUrl)) missing.push('SITE_URL')
   return missing
 }
