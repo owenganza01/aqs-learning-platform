@@ -45,7 +45,8 @@ const CASES = [
     who: 'learner',
     path: '/learn',
     admin: false,
-    items: ['Dashboard', 'My courses', 'Catalog', 'Certificates', 'Profile'],  // A11 (0026): Certificates is built
+    // A11 (0026): Certificates is built. Profile is in the header account menu (presentation snapshot, 21 November 2026).
+    items: ['Dashboard', 'My courses', 'Catalog', 'Certificates'],
   },
   {
     who: 'instructor',

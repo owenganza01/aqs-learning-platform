@@ -214,9 +214,11 @@ test.describe('navigation to the new pages', () => {
     await expect(page).toHaveURL(/\/o\/sample-org\/manage\/invitations$/)
   })
 
+  // Sign out lives in the header account menu (presentation snapshot, 21 November 2026); D24 still holds.
   test('the profile shows sign-out as unavailable, not as a working control', async ({ page }) => {
     await page.goto('/profile')
-    await expect(page.getByRole('button', { name: /Sign out/ })).toBeDisabled()
+    await page.getByRole('button', { name: /^Account menu/ }).click()
+    await expect(page.getByRole('menuitem', { name: /Sign out/ })).toBeDisabled()
   })
 
   test('the organization list opens the create page', async ({ page }) => {

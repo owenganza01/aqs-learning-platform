@@ -25,7 +25,8 @@ test('A9: a learner has no admin navigation and every admin address shows the no
   await page.goto('/home')
   await expect(page).toHaveURL('/learn')
   const nav = page.getByRole('navigation', { name: /workspace|main|primary/i }).first()
-  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'My courses', 'Catalog', 'Certificates', 'Profile'])
+  // Profile is in the header account menu (presentation snapshot, 21 November 2026); still no admin links.
+  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'My courses', 'Catalog', 'Certificates'])
   const switcher = page.getByRole('button', { name: /Switch workspace/ })
   if (await switcher.count()) {
     await switcher.click()

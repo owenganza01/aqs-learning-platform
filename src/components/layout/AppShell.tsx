@@ -302,6 +302,7 @@ export function AppShell({
               <button
                 type="button"
                 className={styles.userMenuButton}
+                aria-label={`Account menu for ${user.name}`}
                 aria-expanded={userMenuOpen}
                 aria-haspopup="menu"
                 onClick={() => setUserMenuOpen((open) => !open)}
@@ -360,10 +361,12 @@ export function AppShell({
                     <span>Help & Support</span>
                   </Link>
                   <div className={styles.dropdownDivider} role="separator" />
+                  {/* D24: without a sign-out action (design previews) Sign out is shown, but unavailable. */}
                   <button
                     type="button"
                     role="menuitem"
                     className={cx(styles.dropdownItem, styles.dropdownSignOut)}
+                    disabled={!onSignOut}
                     onClick={() => {
                       setUserMenuOpen(false)
                       onSignOut?.()
@@ -371,6 +374,7 @@ export function AppShell({
                   >
                     <Icon name="logOut" size={16} />
                     <span>Sign out</span>
+                    {onSignOut ? null : <span className="visually-hidden"> (not available yet)</span>}
                   </button>
                 </div>
               ) : null}

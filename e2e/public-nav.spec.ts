@@ -118,26 +118,23 @@ test.describe('header and footer destinations', () => {
     await expect(page.locator('#organizations')).toBeFocused()
   })
 
-  test('development build: About AQS shows sample content under a Sample mark, with no ownership or history claims', async ({ page }) => {
+  // Presentation snapshot (21 November 2026): About and Contact are approved (src/content/public-site.ts).
+  test('About AQS shows the approved content, no Sample marks and no history or award claims', async ({ page }) => {
     await page.goto('/about')
     await expect(page.getByRole('heading', { level: 1, name: 'About AQS' })).toBeVisible()
-    await expect(page.locator('[data-sample-content="notice"]')).toContainText('Sample content · not approved.')
-    const samples = page.locator('[data-sample-content="true"]')
-    await expect(samples).toHaveCount(3)
-    for (const sample of await samples.all()) await expect(sample).toContainText(/^Sample /)
-    await expect(page.getByText(/owned and operated|founded|award/i)).toHaveCount(0)
+    await expect(page.locator('[data-sample-content]')).toHaveCount(0)
+    await expect(page.getByText('African Quantitative Sciences (AQS)', { exact: true })).toBeVisible()
+    await expect(page.getByText(/founded|award/i)).toHaveCount(0)
     await expect(page.getByRole('link', { name: 'Contact AQS' })).toHaveAttribute('href', '/contact')
   })
 
-  test('development build: Contact shows sample details under a Sample mark, no working contact links and no form', async ({ page }) => {
+  test('Contact shows the approved details, no Sample marks and no form', async ({ page }) => {
     await page.goto('/contact')
     await expect(page.getByRole('heading', { level: 1, name: 'Contact AQS' })).toBeVisible()
-    await expect(page.locator('[data-sample-content="notice"]')).toContainText('Sample content · not approved.')
-    const samples = page.locator('[data-sample-content="true"]')
-    await expect(samples).toHaveCount(4)
-    for (const sample of await samples.all()) await expect(sample).toContainText(/^Sample /)
-    await expect(page.getByRole('link', { name: /@|mailto|tel:/ })).toHaveCount(0)
-    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+    await expect(page.locator('[data-sample-content]')).toHaveCount(0)
+    const email = page.locator('a[href^="mailto:"]')
+    expect(await email.getAttribute('href')).toBe(`mailto:${await email.innerText()}`)
+    await expect(page.getByRole('heading', { level: 2, name: 'Address' })).toBeVisible()
     await expect(page.locator('form')).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Training for your organization', 'Help with an assigned course', 'Privacy questions'])
   })

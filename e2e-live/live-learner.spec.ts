@@ -174,7 +174,9 @@ test.describe('live mode, signed-in learner', () => {
     await signIn(page)
     await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
     await page.goto('/learn')
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    // Sign out is in the header account menu (presentation snapshot, 21 November 2026).
+    await page.getByRole('button', { name: /^Account menu for/ }).click()
+    await page.getByRole('menuitem', { name: 'Sign out' }).click()
     await expect(page).toHaveURL('/')
     // The session ends just after the page changes: wait for the stored token to go
     await expect.poll(() => page.evaluate(() => localStorage.getItem('sb-127-auth-token'))).toBeNull()
