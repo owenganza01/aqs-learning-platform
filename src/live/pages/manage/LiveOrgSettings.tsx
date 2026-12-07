@@ -44,7 +44,7 @@ export default function LiveOrgSettings() {
               </dd>
             </div>
           </dl>
-          <p className={styles.signInNote}>To change these details, contact AQS support.</p>
+          <p className={styles.signInNote}>To change these details, ask AQS through your usual AQS contact.</p>
         </Card>
         <Card as="section" padding="lg" aria-label="Organization profile" className={styles.card}>
           <CardHeader title="Organization profile" subtitle="What AQS holds about your organization." headingLevel="h2" size="md" />
@@ -76,7 +76,7 @@ export default function LiveOrgSettings() {
               )
             }
           </Loaded>
-          <p className={styles.signInNote}>To change these details, contact AQS support.</p>
+          <p className={styles.signInNote}>To change these details, ask AQS through your usual AQS contact.</p>
         </Card>
       </div>
     </LiveShell>

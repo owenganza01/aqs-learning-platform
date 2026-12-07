@@ -86,7 +86,7 @@ export function SignInView({
         <span className={styles.headingMobile}>Welcome back</span>
       </h1>
       <p className={cx('text-body', styles.lead)}>
-        Sign in to continue your courses and pick up right where you left off.
+        Sign in to your training and your organization's workspace.
       </p>
 
       {/* A.1: one email entry point. The form is the email option; the providers follow in one group. */}
