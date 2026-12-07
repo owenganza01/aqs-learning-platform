@@ -8,8 +8,10 @@
 -- What changes (owner requirements of 1 December 2026, decisions D42):
 --   1. New helper private.caller_verified_email(p_purpose):
 --        'invitation'       -> the account email when one identity of the account proves it:
---                              Google (D33 Gmail/Workspace rules, unchanged), or Apple, LinkedIn (OIDC)
+--                              Google (D33 Gmail/Workspace rules, unchanged), or LinkedIn (OIDC)
 --                              or email, each with email_verified = JSON true and the same address.
+--        'staff_invitation' -> Google only (D33 Gmail/Workspace rules): staff invitations are Google-only
+--                              (D42 final decision, 7 December 2026). 'invitation' is used for learner invitations.
 --        'domain_admission' -> D40 rule unchanged: a verified Google Workspace identity with matching hd.
 --      Owen's two R1 security amendments (approved 1 December 2026):
 --        (a) an unverified secondary identity does not, by itself, block an otherwise independently
@@ -34,7 +36,7 @@ as $$
   select lower(u.email)
     from auth.users u
    where u.id = (select auth.uid())
-     and p_purpose in ('invitation', 'domain_admission')
+     and p_purpose in ('invitation', 'staff_invitation', 'domain_admission')
      and coalesce(u.email, '') <> ''
      -- At least one identity proves the account email for this purpose.
      and exists (
@@ -46,7 +48,7 @@ as $$
           and (
             -- Google: unchanged D33 rules (0006, 0015). Gmail, or Workspace with a matching hd.
             (i.provider = 'google' and (
-               (p_purpose = 'invitation' and split_part(lower(u.email), '@', 2) = 'gmail.com')
+               (p_purpose in ('invitation', 'staff_invitation') and split_part(lower(u.email), '@', 2) = 'gmail.com')
                or (
                  jsonb_typeof(coalesce(i.identity_data -> 'hd', 'null'::jsonb)) in ('string', 'null')
                  and jsonb_typeof(coalesce(i.identity_data -> 'custom_claims' -> 'hd', 'null'::jsonb)) in ('string', 'null')
@@ -60,8 +62,11 @@ as $$
                      = split_part(lower(u.email), '@', 2)
                )
             ))
-            -- Other approved providers: invitations only (the token was delivered to that mailbox).
-            or (p_purpose = 'invitation' and i.provider in ('apple', 'linkedin_oidc', 'email'))
+            -- Other approved providers: learner invitations only (the token was delivered to that mailbox).
+            -- Staff invitations ('staff_invitation': instructor, org_admin) stay Google-only (D42 final).
+            -- Apple is permanently excluded from AQS (D42, final decision 7 December 2026): an Apple
+            -- identity proves nothing.
+            or (p_purpose = 'invitation' and i.provider in ('linkedin_oidc', 'email'))
           )
      )
      -- Owen's R1 amendments (1 December 2026): an unverified secondary identity does not block an
@@ -112,7 +117,9 @@ begin
   -- approved provider whose email matches the invitation. Checked before any
   -- status or expiry message, so the invitation's state is not revealed to anyone
   -- else who holds the token. Fail closed.
-  if private.caller_verified_email('invitation') is distinct from lower(v_inv.email::text) then
+  -- D42 final (7 December 2026): staff invitations (any role but learner) are Google-only.
+  if private.caller_verified_email(case when v_inv.role = 'learner' then 'invitation' else 'staff_invitation' end)
+     is distinct from lower(v_inv.email::text) then
     raise exception 'AQS: this invitation needs a verified account with the invited email' using errcode = '42501';
   end if;
 
@@ -204,7 +211,8 @@ begin
        and i.expires_at > now()
        and o.status <> 'suspended'
        -- D18: no row (no name, role or expiry) unless the verified-identity rule passes.
-       and lower(i.email::text) = private.caller_verified_email('invitation');
+       and lower(i.email::text) = private.caller_verified_email(
+             case when i.role = 'learner' then 'invitation' else 'staff_invitation' end);
 end;
 $$;
 

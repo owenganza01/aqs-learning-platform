@@ -1,7 +1,8 @@
 -- =============================================================================
 -- pgTAP tests for migration 0029 (D33 redesign R1, identity linking). Synthetic data only.
--- Proves the rules in a throwaway database; Apple and email identity_data must still be checked
--- on staging (P7). Replaces 037 (which recorded the pre-R1 rule) and keeps its still-valid checks.
+-- Proves the rules in a throwaway database; email identity_data must still be checked on staging (P7). Apple is
+-- permanently excluded (D42 final, 7 December 2026): the Apple fixture proves an Apple identity is never accepted.
+-- Replaces 037 (which recorded the pre-R1 rule) and keeps its still-valid checks.
 -- =============================================================================
 
 begin;
@@ -20,12 +21,12 @@ begin
   end loop;
 end $$;
 
-select plan(28);
+select plan(32);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000008a0', 'pa8@example.test', '{}'),
   ('00000000-0000-4000-8000-0000000008a1', 'li.person@northgate.test', '{"name":"LinkedIn Person","full_name":"LinkedIn Person"}'),   -- LinkedIn only
-  ('00000000-0000-4000-8000-0000000008a2', 'apple.person@example.test', '{}'),  -- Apple only
+  ('00000000-0000-4000-8000-0000000008a2', 'apple.person@example.test', '{}'),  -- Apple only (excluded provider, D42 final: must prove nothing)
   ('00000000-0000-4000-8000-0000000008a3', 'pw.person@example.test', '{"full_name":"Email Person"}'),     -- email only, confirmed
   ('00000000-0000-4000-8000-0000000008a4', 'pw.unconfirmed@example.test', '{}'),-- email only, NOT confirmed
   ('00000000-0000-4000-8000-0000000008a5', 'staff@northgate.test', '{}'),       -- Workspace + LinkedIn
@@ -74,7 +75,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000
 select is((select count(*)::int from public.preview_invitation('token-r1-lnkd-0123456789abcdefghijklmnopq')), 1, 'a verified LinkedIn account previews its own invitation');
 select lives_ok($$ select public.accept_invitation('token-r1-lnkd-0123456789abcdefghijklmnopq') $$, 'a verified LinkedIn account accepts its own invitation');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a2","role":"authenticated"}', true);
-select lives_ok($$ select public.accept_invitation('token-r1-appl-0123456789abcdefghijklmnopq') $$, 'a verified Apple account accepts its own invitation');
+select throws_ok($$ select public.accept_invitation('token-r1-appl-0123456789abcdefghijklmnopq') $$, '42501', null, 'Apple is excluded (D42 final): an Apple identity cannot accept, even for its own address');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a3","role":"authenticated"}', true);
 select lives_ok($$ select public.accept_invitation('token-r1-pwok-0123456789abcdefghijklmnopq') $$, 'a confirmed email account accepts its own invitation');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a4","role":"authenticated"}', true);
@@ -97,7 +98,7 @@ select is(public.claim_domain_membership() ->> 'status', 'not_eligible', 'a Link
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a3","role":"authenticated"}', true);
 select is(public.claim_domain_membership() ->> 'status', 'not_eligible', 'an email-only account is never admitted by domain');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a2","role":"authenticated"}', true);
-select is(public.claim_domain_membership() ->> 'status', 'not_eligible', 'an Apple account is never admitted by domain');
+select is(public.claim_domain_membership() ->> 'status', 'not_eligible', 'an Apple (excluded) identity is never admitted by domain');
 
 -- 16-18. An existing membership is not removed or changed when a provider is added
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a8","role":"authenticated"}', true);
@@ -125,7 +126,7 @@ select is((select full_name from public.profiles where id = '00000000-0000-4000-
 select is((select full_name from public.profiles where id = '00000000-0000-4000-8000-0000000008a3'), 'Email Person',
   'an email/password account gets a profile with its name');
 select is((select full_name from public.profiles where id = '00000000-0000-4000-8000-0000000008a2'), '',
-  'an Apple account without a name gets a profile with an empty name');
+  'an account without a name gets a profile with an empty name');
 select throws_ok($$ insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000008a9', null) $$, '23502', null,
   'an account without an email address is still refused (0002, unchanged)');
 select is((select count(*)::int from public.profiles where id = '00000000-0000-4000-8000-0000000008a9'), 0,
@@ -142,6 +143,21 @@ select throws_ok($$ select public.accept_invitation('token-r1-diff-0123456789abc
 reset role;
 select is((select status::text from public.invitations where email = 'someone.else@corp.test'), 'pending',
   'amendment (b): the invitation stays pending');
+
+-- D42 final (7 December 2026): staff invitations are Google-only; LinkedIn and email are learner-only.
+reset role;
+insert into public.invitations (org_id, email, role, token_hash, invited_by) values
+  ('00000000-0000-4000-8000-0000000008f0', 'pw.person@example.test', 'instructor', sha256(convert_to('token-r1-pwst-0123456789abcdefghijklmnopq', 'UTF8')), '00000000-0000-4000-8000-0000000008a0'),
+  ('00000000-0000-4000-8000-0000000008f0', 'staff@northgate.test', 'instructor', sha256(convert_to('token-r1-gwst-0123456789abcdefghijklmnopq', 'UTF8')), '00000000-0000-4000-8000-0000000008a0');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a1","role":"authenticated"}', true);
+select is((select count(*)::int from public.preview_invitation('token-r1-wrng-0123456789abcdefghijklmnopq')), 0, 'D42 final: a LinkedIn-only account cannot even preview a staff invitation');
+select throws_ok($$ select public.accept_invitation('token-r1-wrng-0123456789abcdefghijklmnopq') $$, '42501', null, 'D42 final: a LinkedIn-only account cannot accept a staff (instructor) invitation');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a3","role":"authenticated"}', true);
+select throws_ok($$ select public.accept_invitation('token-r1-pwst-0123456789abcdefghijklmnopq') $$, '42501', null, 'D42 final: an email/password account cannot accept a staff invitation');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a5","role":"authenticated"}', true);
+select lives_ok($$ select public.accept_invitation('token-r1-gwst-0123456789abcdefghijklmnopq') $$, 'D42 final: a verified Google Workspace account accepts its staff invitation');
+reset role;
 
 select * from finish();
 rollback;

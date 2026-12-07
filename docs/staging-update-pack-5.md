@@ -42,7 +42,7 @@ transaction). 0031 drops stored applicant reasons; 0030 deletes course-level doc
   (supabase/auth#1577) and addresses confirmed only through a password-recovery link keep the flag false,
   so they cannot accept invitations until they confirm their address.
 - Leaked-password protection (Auth → Password security) is off on staging (advisor, 2 Dec 2026): it needs the Pro plan or above (the organization is on the free plan), so decide before email-and-password sign-in is offered.
-- Provider set-up for Apple and LinkedIn (`linkedin_oidc`) and the email sender: `docs/auth-providers.md`.
+- Provider set-up for LinkedIn (`linkedin_oidc`; Apple is permanently excluded, D42 final) and the email sender: `docs/auth-providers.md`.
 
 ## 4. Checks on the test website
 

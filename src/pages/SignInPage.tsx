@@ -11,7 +11,7 @@ import styles from './SignInPage.module.css'
 /*
  * Sign-in layout shared by the live sign-in page (live/pages/LiveSignInPage.tsx) and the mock
  * sign-in screen — DEVELOPMENT ONLY, registered at /sign-in under import.meta.env.DEV (decision
- * D27). The mock shows every method of D42 (Google, Apple, LinkedIn, email).
+ * D27). The mock shows every method of D42 (Google, LinkedIn, email).
  */
 
 const DEMO_NOTICE = 'Demo only. Sign-in is not available yet. This page makes no sign-in or provider calls.'

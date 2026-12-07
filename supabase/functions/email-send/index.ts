@@ -1,5 +1,7 @@
 import { FunctionError, newInvitationToken, tokenHashLiteral } from '../_shared/core.ts'
-import { resendProvider, secretMatches } from '../_shared/email-provider.ts'
+import { Buffer } from 'node:buffer'
+import nodemailer from 'npm:nodemailer@6.9.16'
+import { GMAIL_SMTP, gmailSmtpProvider, providerSettings, resendProvider, secretMatches } from '../_shared/email-provider.ts'
 import { adminClient, serve } from '../_shared/http.ts'
 import { batchSize, runSend } from './send.ts'
 
@@ -16,8 +18,8 @@ import { batchSize, runSend } from './send.ts'
  * refused. When RESEND_API_KEY, EMAIL_FROM or SITE_URL is missing the function answers 503 naming the
  * missing settings and claims nothing, so queued emails stay queued.
  *
- * Environment variables read (names only): EMAIL_SEND_SECRET, RESEND_API_KEY, EMAIL_FROM, EMAIL_REPLY_TO
- * (optional), SITE_URL, SUPABASE_URL, SUPABASE_SECRET_KEYS or SUPABASE_SERVICE_ROLE_KEY.
+ * Environment variables read (names only): EMAIL_SEND_SECRET, EMAIL_PROVIDER ('resend' default, or 'gmail_smtp'),
+ * RESEND_API_KEY or GMAIL_SMTP_USER + GMAIL_SMTP_APP_PASSWORD, EMAIL_FROM, EMAIL_REPLY_TO (optional), SITE_URL, SUPABASE_URL, SUPABASE_SECRET_KEYS or SUPABASE_SERVICE_ROLE_KEY.
  * The database functions it calls accept only the service (secret) key, which never leaves this function.
  * Logs carry email ids and statuses only: never a recipient, a token or a link.
  */
@@ -27,11 +29,34 @@ serve(async (req, body) => {
   if (secret.length < 32) throw new FunctionError('unavailable', 'This service is not configured.')
   if (!(await secretMatches(req.headers.get('x-email-secret'), secret))) throw new FunctionError('forbidden', 'Not permitted.', 401)
 
-  const apiKey = Deno.env.get('RESEND_API_KEY') ?? ''
+  const settings = providerSettings((name) => Deno.env.get(name))
   const db = adminClient()
+  const provider =
+    settings.name === 'gmail_smtp'
+      ? gmailSmtpProvider(async (message) => {
+          const transport = nodemailer.createTransport({
+            ...GMAIL_SMTP,
+            auth: { user: (Deno.env.get('GMAIL_SMTP_USER') ?? '').trim(), pass: settings.credential },
+            connectionTimeout: 15_000,
+            greetingTimeout: 15_000,
+            socketTimeout: 30_000,
+          })
+          try {
+            const info: { messageId?: unknown } = await transport.sendMail({
+              ...message,
+              attachments: message.attachments?.map((a) => ({ ...a, content: Buffer.from(a.content) })),
+            })
+            return info
+          } finally {
+            transport.close()
+          }
+        })
+      : resendProvider(settings.credential)
   return runSend({
     config: {
-      apiKey,
+      apiKey: settings.credential,
+      credentialName: settings.credentialName,
+      problems: settings.problems,
       from: Deno.env.get('EMAIL_FROM') ?? '',
       siteUrl: Deno.env.get('SITE_URL') ?? '',
       replyTo: Deno.env.get('EMAIL_REPLY_TO') ?? '',
@@ -40,7 +65,7 @@ serve(async (req, body) => {
       const { data, error } = await db.rpc(fn, args)
       return { data, error }
     },
-    provider: resendProvider(apiKey),
+    provider,
     newToken: newInvitationToken,
     hashToken: tokenHashLiteral,
     // A11: the certificate PDF, read with the service key from the private bucket (send.ts checks which

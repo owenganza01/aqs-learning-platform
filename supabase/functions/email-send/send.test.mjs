@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { FunctionError } from '../_shared/core.ts'
 import { classifyResendStatus, resendProvider, secretMatches } from '../_shared/email-provider.ts'
 import { EMAIL_FIELDS, renderEmail, TemplateError } from '../_shared/email-templates.ts'
+import { classifySmtpError, fromAddress, GMAIL_SMTP, gmailSmtpProvider, providerSettings } from '../_shared/email-provider.ts'
 import * as s from './send.ts'
 
 const SITE = 'https://aqs.example.test'
@@ -380,4 +381,64 @@ test('I8: no line break or control character reaches a subject', () => {
   const m = renderEmail('org_workspace_activated', { ...SAMPLE.org_workspace_activated, organization_name: 'ZZ\r\nBcc: x@example.test\u0007' }, CTX)
   assert.ok(!/[\r\n\u0000-\u001f]/.test(m.subject))
   assert.ok(m.subject.includes('ZZ Bcc: x@example.test'))
+})
+
+/* ------------------------------------------------------------- Gmail SMTP provider (owner decision, 7 December 2026) */
+
+const envOf = (vars) => (name) => vars[name]
+
+test('provider choice: Resend stays the default; gmail_smtp needs user, App Password and a matching From', () => {
+  const r = providerSettings(envOf({ RESEND_API_KEY: 'k', EMAIL_FROM: 'AQS <no-reply@aqs.example.test>' }))
+  assert.equal(r.name, 'resend'); assert.equal(r.configured, true); assert.equal(r.credentialName, 'RESEND_API_KEY')
+  const g = providerSettings(envOf({ EMAIL_PROVIDER: 'gmail_smtp', GMAIL_SMTP_USER: 'ZZ.Owner@gmail.com', GMAIL_SMTP_APP_PASSWORD: 'abcd efgh ijkl mnop', EMAIL_FROM: 'AQS E-Learning <zz.owner@gmail.com>' }))
+  assert.equal(g.name, 'gmail_smtp'); assert.equal(g.configured, true); assert.deepEqual(g.problems, [])
+  assert.deepEqual(providerSettings(envOf({ EMAIL_PROVIDER: 'gmail_smtp' })).problems, ['GMAIL_SMTP_USER', 'GMAIL_SMTP_APP_PASSWORD', 'EMAIL_FROM'])
+  assert.deepEqual(
+    providerSettings(envOf({ EMAIL_PROVIDER: 'gmail_smtp', GMAIL_SMTP_USER: 'zz.owner@gmail.com', GMAIL_SMTP_APP_PASSWORD: 'x', EMAIL_FROM: 'AQS <someone.else@gmail.com>' })).problems,
+    ['EMAIL_FROM (must use the GMAIL_SMTP_USER address)'],
+  )
+  assert.deepEqual(providerSettings(envOf({ EMAIL_PROVIDER: 'sendgrid', RESEND_API_KEY: 'k', EMAIL_FROM: 'a@b.test' })).problems, ['EMAIL_PROVIDER (use resend or gmail_smtp)'])
+  assert.equal(fromAddress('AQS E-Learning <Me@Gmail.com>'), 'me@gmail.com')
+  assert.equal(fromAddress('me@gmail.com'), 'me@gmail.com')
+  assert.equal(fromAddress('not an address'), '')
+})
+
+test('Gmail SMTP uses port 465 with TLS from the start (Edge Functions block 25 and 587)', () => {
+  assert.deepEqual(GMAIL_SMTP, { host: 'smtp.gmail.com', port: 465, secure: true })
+})
+
+test('missing Gmail settings: nothing is claimed and the names (never values) are reported', async () => {
+  const db = fakeDb([row()])
+  const config = { apiKey: '', from: '', siteUrl: SITE, problems: ['GMAIL_SMTP_USER', 'GMAIL_SMTP_APP_PASSWORD', 'EMAIL_FROM'] }
+  await assert.rejects(() => s.runSend(deps(db, fakeFetch([{ status: 200 }]), { config })), (e) => e instanceof FunctionError && /GMAIL_SMTP_APP_PASSWORD/.test(e.message))
+  assert.deepEqual(db.names(), [])
+  assert.deepEqual(s.missingConfig({ apiKey: 'x', from: 'f', siteUrl: SITE, credentialName: 'GMAIL_SMTP_APP_PASSWORD' }), [])
+  assert.deepEqual(s.missingConfig({ apiKey: '', from: 'f', siteUrl: SITE, credentialName: 'GMAIL_SMTP_APP_PASSWORD' }), ['GMAIL_SMTP_APP_PASSWORD'])
+})
+
+test('Gmail SMTP: success returns the message id; the PDF attachment and reply-to are passed through', async () => {
+  const seen = []
+  const p = gmailSmtpProvider(async (m) => { seen.push(m); return { messageId: '<abc@gmail.com>' } })
+  const r = await p.send({ from: 'AQS <zz.owner@gmail.com>', to: 'zz.learner@example.test', subject: 'S', text: 't', html: 'h', replyTo: 'zz.ops@example.test', attachments: [{ filename: 'c.pdf', content: new Uint8Array([37, 80]) }] })
+  assert.deepEqual(r, { ok: true, id: '<abc@gmail.com>' })
+  assert.equal(seen[0].replyTo, 'zz.ops@example.test')
+  assert.equal(seen[0].attachments[0].contentType, 'application/pdf')
+  assert.equal(p.name, 'gmail_smtp')
+})
+
+test('Gmail SMTP failures: sign-in and quota stop the run; temporary ones retry; permanent ones do not', async () => {
+  const fail = (err) => gmailSmtpProvider(async () => { throw err }).send({ from: 'a@gmail.com', to: 'b@example.test', subject: 's', text: 't', html: 'h' })
+  assert.deepEqual(await fail({ code: 'EAUTH', responseCode: 535 }), { ok: false, retry: true, stopBatch: true, reason: 'SMTP refused the sign-in (App Password) (535)', status: 535 })
+  const quota = await fail({ code: 'EMESSAGE', responseCode: 550, response: '550 5.4.5 Daily user sending limit exceeded' })
+  assert.equal(quota.retry, true); assert.equal(quota.stopBatch, true)
+  const temp = await fail({ responseCode: 451, response: '451 4.3.0 try again' })
+  assert.equal(temp.retry, true); assert.equal(temp.stopBatch, false)
+  const perm = await fail({ responseCode: 550, response: '550 5.1.1 The email account that you tried to reach does not exist zz@example.test' })
+  assert.deepEqual(perm, { ok: false, retry: false, stopBatch: false, reason: 'SMTP rejected the message (550)', status: 550 })
+  assert.ok(!perm.reason.includes('@'), 'the recipient never appears in the reason')
+  const net = await fail({ code: 'ETIMEDOUT' })
+  assert.equal(net.retry, true); assert.equal(net.stopBatch, false)
+  assert.deepEqual(await gmailSmtpProvider(async () => ({})).send({ from: 'a@gmail.com', to: 'b@x.test', subject: 's', text: 't', html: 'h' }),
+    { ok: false, retry: true, stopBatch: false, reason: 'SMTP accepted without a message id' })
+  assert.equal(classifySmtpError(undefined).retry, true)
 })

@@ -1,6 +1,7 @@
 import { fromDbError, FunctionError, isUuid, normalizeEmail, parseRole, type OrgRole } from '../_shared/core.ts'
 import { callerClient, env, serve } from '../_shared/http.ts'
 import { createInvitation } from './invite.ts'
+import { providerSettings } from '../_shared/email-provider.ts'
 
 /*
  * invitations (T6): creates an invitation token, stores only its SHA-256 through
@@ -27,7 +28,7 @@ function create(db: Db, orgId: string, email: string, role: OrgRole) {
         return { data, error }
       },
       siteUrl: env('SITE_URL'),
-      emailConfigured: Boolean(Deno.env.get('RESEND_API_KEY')) && Boolean(Deno.env.get('EMAIL_FROM')),
+      emailConfigured: providerSettings((name) => Deno.env.get(name)).configured,
       log: (message) => console.log(message),
     },
     orgId,
