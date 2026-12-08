@@ -45,6 +45,8 @@ test('the list stays exact: other keys are refused', () => {
     'sb-txpaszokduxewyojrnmq-auth-token-extra',
     'sb-txpaszokduxewyojrnmq-auth-token-flow-a.b-code-verifier',
     'sb-txpaszokduxewyojrnmq-auth-token-flow--code-verifier-x',
+    'sb-txpaszokduxewyojrnmq-auth-token-flow-abc-code-verifier', // shorter than the library allows
+    `sb-txpaszokduxewyojrnmq-auth-token-flow-${'a'.repeat(65)}-code-verifier`, // longer than the library allows
     'aqs.video-position',
     'video-position:lesson-1',
     'analytics_id',
