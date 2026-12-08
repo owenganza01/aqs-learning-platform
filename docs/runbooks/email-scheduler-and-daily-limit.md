@@ -15,13 +15,16 @@ The limit lives in the database (0033), so no scheduler setting, retry or second
 
 | Setting (`private.email_settings`) | Default | Meaning |
 |---|---|---|
-| `daily_recipient_limit` | 250 | Most application emails claimed in any rolling 24 hours (each has one recipient) |
-| `certificate_daily_limit` | 100 | Part of the 250 that certificate emails may use, so they cannot crowd out invitations |
+| `daily_recipient_limit` | 150 | Most application emails claimed in any rolling 24 hours (each has one recipient) |
+| `certificate_daily_limit` | 50 | Part of the 150 that certificate emails may use, so they cannot crowd out invitations |
 
-Plan for the shared account:
-- **Auth emails:** set Supabase's "Rate limit for sending emails" to **10 per hour**, at most 240 a day (step 1). It is 30 per hour today, which allows up to 720 a day.
-- **Application emails:** at most 250 a day.
-- **Together:** at most 490 a day, under Gmail's 500.
+Plan for the shared account (revised after review on 8 December 2026):
+- **Auth emails:** set Supabase's "Rate limit for sending emails" to **5 per hour** (step 1).
+  - Supabase counts this per hour, project-wide, across sign-up, password reset and email-change requests ("Sum of combined requests project-wide", Supabase Auth rate-limit documentation), so 5 an hour is at most 120 a day.
+  - It is 30 per hour today, which allows up to 720 a day.
+- **Application emails:** at most 150 a day (0033's default).
+- **Together:** at most about 270 a day. That leaves about 230 for the owner's own use of the same Gmail account and for Gmail's limit being approximate. The first proposal (10 an hour + 250, up to 490) left almost no room.
+- **Staging needs far less than this.** If Auth refuses a request (429 `over_email_send_rate_limit`), the person simply asks again later.
 
 What happens when the limit is reached:
 - The rest stays `queued`. No attempt is used and nothing is failed.
@@ -29,8 +32,8 @@ What happens when the limit is reached:
 - An email that fails 8 times (backoff up to 6 hours) becomes `failed`. It stays in `private.email_outbox` with its history in `private.email_events`, so nothing loops for ever and nothing disappears.
 
 Tested in the sandbox (8 Dec 2026):
-- pgTAP `101_email_daily_limit` (40 tests);
-- `scripts/db-sandbox/email-quota-concurrency-check.sh`: 20 simultaneous claimers never exceed the limit. Without the lock they claimed 30 against a limit of 12;
+- pgTAP `101_email_daily_limit` (45 tests, including outbox clean-up that cannot erase recent history);
+- `scripts/db-sandbox/email-quota-concurrency-check.sh`: 20 simultaneous claimers never exceed the limit, and clean-up attempted during claims deletes nothing. Without the lock they claimed 30 against a limit of 12;
 - the rollback check for 0033.
 
 ## Steps
@@ -40,14 +43,15 @@ Tested in the sandbox (8 Dec 2026):
 - Apply migration 0033 with the guarded wrapper, after its pull request is merged. Approval gate.
 
 ### 1. Lower the Auth email rate (dashboard)
-Supabase → Authentication → **Rate Limits** → "Rate limit for sending emails": **10** per hour → Save.
-- **Check:** the field shows 10.
+Supabase → Authentication → **Rate Limits** → "Rate limit for sending emails": **5** per hour → Save.
+- **Check:** the field shows 5.
 - **Undo:** set it back to 30.
 
 ### 2. Turn on pg_cron (dashboard)
 Supabase → Database → **Extensions** → `pg_cron` → Enable.
 - **Check:** `select extversion from pg_extension where extname = 'pg_cron';` returns a version.
-- **Undo:** only after step 4's undo: disable `pg_cron` on the same page.
+- **Undo:** only after step 4's undo, and only if `select count(*) from cron.job;` returns 0 (no other job
+  uses it): disable `pg_cron` on the same page.
 
 ### 3. Create the two secrets in Vault (SQL editor, as postgres)
 The values are generated inside the database: nobody types them, and they never appear in chat. Safe to run
@@ -95,8 +99,8 @@ $job$);
 select jobname, schedule from cron.job where jobname in ('aqs-email-send', 'aqs-certificate-generate') order by jobname;
 ```
 What this allows:
-- **email-send:** every 5 minutes, at most 10 a run, so at most 120 an hour. The database still stops it at 250 a day.
-- **certificate-generate:** every 15 minutes, at most 5 certificates a run (PDFs). Their emails go through the same queue and stay within the 100 a day.
+- **email-send:** every 5 minutes, at most 10 a run, so at most 120 an hour. The database still stops it at 150 a day.
+- **certificate-generate:** every 15 minutes, at most 5 certificates a run (PDFs). Their emails go through the same queue and stay within the 50 a day.
 
 - **Check:** after 5 minutes, look at the responses:
   ```sql
@@ -130,9 +134,18 @@ delete from vault.secrets where name in ('aqs_email_send_secret', 'aqs_cert_gene
   gives 0, and the same count on `vault.secrets` for the two names gives 0. No other job or secret is touched.
 - Then remove the Edge secrets `EMAIL_SEND_SECRET` and `CERT_GENERATE_SECRET` in the dashboard, if wanted.
 
+### Names used (exact; nothing else is created or removed)
+| Kind | Names |
+|---|---|
+| pg_cron jobs | `aqs-email-send`, `aqs-certificate-generate` |
+| Vault secrets | `aqs_email_send_secret`, `aqs_cert_generate_secret` |
+| Edge Function secrets (dashboard) | `EMAIL_SEND_SECRET`, `CERT_GENERATE_SECRET` (plus the email settings in `email-delivery.md`) |
+
+Neither the setup nor the undo uses a pattern (`like`, wildcards), so no other job or secret can be touched.
+
 ### Changing the limits later (SQL editor)
 ```sql
-update private.email_settings set daily_recipient_limit = 250, certificate_daily_limit = 100;
+update private.email_settings set daily_recipient_limit = 150, certificate_daily_limit = 50;
 ```
 - The certificate limit can never be above the daily limit.
 - Each change is recorded in `private.organization_audit` (`email.settings_change`), with the numbers and without any address.

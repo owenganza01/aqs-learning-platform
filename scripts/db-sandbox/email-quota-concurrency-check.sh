@@ -16,6 +16,8 @@
 #   3. The limit raised to 40 (as after a pause, or as the 24-hour window moves): the backlog is claimed oldest
 #      first in one go (18 requests + 4 certificates), never more than the new limit, and certificate emails
 #      stay within their share (the other 6 wait, queued, with no attempt used).
+#   4. (after 3) Outbox and quota-log clean-up attempted while 10 more claimers run: every deletion is refused,
+#      the 24-hour count never drops, and the total stays within the limit.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
@@ -95,5 +97,34 @@ check "request emails all claimed (oldest first)" "$(q "select count(*) from pri
 check "certificates still waiting, not lost" "$(q "select count(*) from private.email_outbox where status = 'queued' and kind = 'certificate_issued' and attempts = 0")" 6
 check "the oldest certificate emails were the ones claimed" \
   "$(q "select bool_and(o.next_attempt_at <= (select min(next_attempt_at) from private.email_outbox where status = 'queued' and kind = 'certificate_issued')) from private.email_outbox o where o.status = 'sending' and o.kind = 'certificate_issued'")" t
+
+echo "4. Clean-up attempted while claimers run (limit raised to 45; 6 certificates still queued)"
+q "update private.email_settings set daily_recipient_limit = 45, certificate_daily_limit = 10" >/dev/null
+BEFORE=$(q "select count(*) from private.email_quota_log where refunded_at is null")
+OUT4="$SANDBOX/cleanup"; mkdir -p "$OUT4"
+psql -qAtX -c "select pg_advisory_lock(616161); select pg_sleep(2)" >/dev/null &
+sleep 0.5
+for i in $(seq 1 10); do
+  psql -qAtX -v ON_ERROR_STOP=1 >"$OUT4/claim$i" 2>&1 <<'SQL' &
+select pg_advisory_lock_shared(616161);
+begin;
+set local role service_role;
+select id from public.email_claim_batch(3);
+commit;
+SQL
+done
+for i in 1 2 3; do
+  psql -qAtX >"$OUT4/del$i" 2>&1 <<'SQL' &
+select pg_advisory_lock_shared(616161);
+delete from private.email_outbox;
+delete from private.email_quota_log;
+SQL
+done
+wait
+check "outbox deletions refused" "$(grep -l 'violates foreign key constraint' "$OUT4"/del* | wc -l)" 3
+check "quota rows still present (none deleted)" "$(q "select count(*) >= $BEFORE from private.email_quota_log where refunded_at is null")" t
+check "claimed during clean-up (the 6 queued certificates, within limits)" "$(cat "$OUT4"/claim* | grep -cE '^[0-9a-f-]{36}$')" 6
+check "total counted never above the limit" "$(q "select count(*) <= 45 from private.email_quota_log where refunded_at is null")" t
+check "outbox rows still all present" "$(q "select count(*) from private.email_outbox")" 40
 
 if [ "$FAIL" = 0 ]; then echo "RESULT: ALL PASS"; else echo "RESULT: FAILED"; exit 1; fi

@@ -7,11 +7,16 @@
 -- email-send could claim: a scheduler that runs every minute could try thousands a day.
 --
 -- What it does:
---   * private.email_settings gains daily_recipient_limit (default 250) and certificate_daily_limit
---     (default 100, never more than the daily limit). Both are set only by the owner in SQL.
+--   * private.email_settings gains daily_recipient_limit (default 150) and certificate_daily_limit
+--     (default 50, never more than the daily limit). Both are set only by the owner in SQL. With the
+--     Supabase Auth email rate at 5 an hour (at most 120 a day), the shared Gmail account sends at most
+--     about 270 a day, leaving room for the owner's own mail under Gmail's ~500 (review of 8 December 2026).
 --   * private.email_quota_log: one row per claimed email (every email has exactly one recipient).
 --     A row released before any send attempt (public.email_release) is marked refunded and stops counting.
 --     Stale claims keep their row: the sender may have sent before it stopped, so the count stays safe.
+--     Retention: rows from the last 25 hours can never be deleted, and an outbox row that still has a
+--     quota row cannot be deleted (on delete restrict, as for 0024's event history), so no clean-up of
+--     the outbox can shrink the 24-hour count. Older rows may be pruned later, log first, then outbox.
 --   * public.email_claim_batch (same signature and result as 0024) now:
 --       - takes one transaction-scoped advisory lock, so two runs can never both spend the same quota;
 --       - counts the recipients claimed in the last 24 hours (rolling, like Gmail);
@@ -31,8 +36,8 @@
 
 -- 1. Settings ---------------------------------------------------------------------------------------
 alter table private.email_settings
-  add column daily_recipient_limit   integer not null default 250 check (daily_recipient_limit between 1 and 2000),
-  add column certificate_daily_limit integer not null default 100 check (certificate_daily_limit between 0 and 2000),
+  add column daily_recipient_limit   integer not null default 150 check (daily_recipient_limit between 1 and 2000),
+  add column certificate_daily_limit integer not null default 50 check (certificate_daily_limit between 0 and 2000),
   add constraint email_settings_certificate_within_daily check (certificate_daily_limit <= daily_recipient_limit);
 
 comment on column private.email_settings.daily_recipient_limit is
@@ -68,18 +73,19 @@ $$;
 -- 2. The quota log ----------------------------------------------------------------------------------
 create table private.email_quota_log (
   id           bigint generated always as identity primary key,
-  outbox_id    uuid not null references private.email_outbox (id) on delete cascade,
+  outbox_id    uuid not null references private.email_outbox (id) on delete restrict,
   kind         text not null,
   claimed_at   timestamptz not null default now(),
   refunded_at  timestamptz
 );
 comment on table private.email_quota_log is
-  '0033: one row per claimed email (one recipient each). Counts toward the rolling 24-hour limit unless refunded (released before any send attempt). No client role can reach it.';
+  '0033: one row per claimed email (one recipient each). Counts toward the rolling 24-hour limit unless refunded (released before any send attempt). Rows from the last 25 hours cannot be deleted; the outbox row cannot be deleted while a quota row points to it. No client role can reach it.';
 create index email_quota_log_window on private.email_quota_log (claimed_at) where refunded_at is null;
 create index email_quota_log_outbox on private.email_quota_log (outbox_id, claimed_at desc);
 revoke all on table private.email_quota_log from public, anon, authenticated, service_role;
 
--- Only refunded_at may change, and only once; rows are never deleted except with their outbox row.
+-- Only refunded_at may change, and only once. A row may be deleted only when it is older than 25 hours
+-- (outside the rolling window, with an hour's margin), so retention can never shrink the current count.
 create function private.email_quota_log_guard()
 returns trigger
 language plpgsql
@@ -92,12 +98,17 @@ begin
       return new;
     end if;
     raise exception 'AQS: the email quota log only records a refund once';
+  elsif tg_op = 'DELETE' then
+    if old.claimed_at > now() - interval '25 hours' then
+      raise exception 'AQS: quota rows from the last 25 hours cannot be deleted';
+    end if;
+    return old;
   end if;
   raise exception 'AQS: the email quota log cannot be truncated';
 end;
 $$;
-create trigger email_quota_log_update   before update   on private.email_quota_log for each row       execute function private.email_quota_log_guard();
-create trigger email_quota_log_truncate before truncate on private.email_quota_log for each statement execute function private.email_quota_log_guard();
+create trigger email_quota_log_update   before update or delete on private.email_quota_log for each row       execute function private.email_quota_log_guard();
+create trigger email_quota_log_truncate before truncate          on private.email_quota_log for each statement execute function private.email_quota_log_guard();
 
 -- Recipients counted now (rolling 24 hours), in total and for certificate emails.
 create function private.email_quota_used(out total integer, out certificates integer)

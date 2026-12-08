@@ -7,7 +7,8 @@
 -- used (no loss, no failure); the certificate share; request and invitation emails before certificates;
 -- oldest first after a pause (backlog); a retry counts again; release refunds; stale claims stay counted;
 -- the attempts cap still ends in 'failed'; the log only records a refund once; no client role reaches the
--- log, the settings or the status; the settings change is audited without the address.
+-- log, the settings or the status; the settings change is audited without the address; outbox clean-up
+-- cannot erase quota history inside the window (review of 8 December 2026).
 -- Two claimers at the same time: scripts/db-sandbox/email-quota-concurrency-check.sh.
 -- now() is constant inside the test transaction.
 -- =============================================================================
@@ -57,12 +58,12 @@ create function pg_temp.only_due(p_ids uuid[]) returns void language sql as $$
    where status = 'queued';
 $$;
 
-select plan(40);
+select plan(45);
 
 -- 1-6. Settings ---------------------------------------------------------------------------------------
-select is((select daily_recipient_limit from private.email_settings), 250, 'the daily recipient limit defaults to 250');
-select is((select certificate_daily_limit from private.email_settings), 100, 'the certificate limit defaults to 100');
-select throws_ok($$ update private.email_settings set certificate_daily_limit = 300 $$, '23514', null,
+select is((select daily_recipient_limit from private.email_settings), 150, 'the daily recipient limit defaults to 150');
+select is((select certificate_daily_limit from private.email_settings), 50, 'the certificate limit defaults to 50');
+select throws_ok($$ update private.email_settings set certificate_daily_limit = 151 $$, '23514', null,
   'the certificate limit cannot exceed the daily limit');
 select throws_ok($$ update private.email_settings set daily_recipient_limit = 0 $$, '23514', null,
   'the daily limit cannot be zero');
@@ -184,6 +185,21 @@ select is(private.enqueue_email('org_request_received', 'zz.req1@example.test',
             jsonb_build_object('organization_name', 'ZZ Org', 'contact_name', 'ZZ Contact', 'reference', 'REQ-1'),
             'zz-quota-req-1'),
           current_setting('t.r1')::uuid, 'the same dedupe key returns the existing email, not a new one');
+
+-- 41-45. Retention: clean-up cannot shrink the 24-hour count (review of 8 December 2026) ------------
+-- An outbox row with no event history (inserted directly), so only the quota log can hold it.
+insert into private.email_outbox (id, kind, recipient, dedupe_key)
+values ('00000000-0000-4000-8000-0000000000aa', 'org_request_received', 'zz.ret@example.test', 'zz-quota-retention');
+insert into private.email_quota_log (outbox_id, kind) values ('00000000-0000-4000-8000-0000000000aa', 'org_request_received');
+select set_config('t.before', pg_temp.used()::text, true);
+select throws_ok($$ delete from private.email_outbox where id = '00000000-0000-4000-8000-0000000000aa' $$, '23503', null,
+  'an outbox row with recent quota history cannot be deleted (no cascade)');
+select throws_ok($$ delete from private.email_quota_log where outbox_id = '00000000-0000-4000-8000-0000000000aa' $$, 'P0001', null,
+  'a quota row from the last 25 hours cannot be deleted');
+select lives_ok($$ delete from private.email_quota_log where claimed_at <= now() - interval '25 hours' $$,
+  'a quota row older than 25 hours may be pruned (retention outside the window)');
+select throws_ok($$ delete from private.email_outbox $$, '23503', null, 'a bulk outbox clean-up is refused while recent history exists');
+select is(pg_temp.used(), current_setting('t.before')::int, 'after the clean-up attempts the 24-hour count is unchanged');
 
 select * from finish();
 rollback;
