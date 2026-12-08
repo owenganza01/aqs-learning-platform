@@ -1,5 +1,10 @@
 # Developer handoff: CM2, CM3 and CM5
 
+> **History (CM2, CM3, CM5).** Since 1 December 2026 the working rules are in `CLAUDE.md`
+> and the AQS Parallel Implementation & Integration Agreement. Two rules below no longer apply:
+> the `cm2/`, `cm3/`, `cm5/` branch names, and developers writing migrations (Owen is now the
+> only migration author). The fork workflow in section 5 and the restrictions in section 7 still apply.
+
 **Prepared 3 November 2026 by Claude for the owner (Ornella Imena, AQS) and the human developer.**
 This is one AQS project, not a separate implementation. You follow exactly the same project
 instructions, product decisions, technical standards, security restrictions, priorities and

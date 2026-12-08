@@ -41,14 +41,14 @@ test.describe('learner sidebar drawer at mobile width', () => {
     const closeButton = drawer(page).getByRole('button', { name: 'Close menu' })
     const dashboard = drawer(page).getByRole('link', { name: 'Dashboard' })
     const myCourses = drawer(page).getByRole('link', { name: 'My courses' })
-    // The last focusable link in the learner sidebar is Profile (Certificates is unavailable, not a link).
-    const profile = drawer(page).getByRole('link', { name: 'Profile' })
-    const catalog = drawer(page).getByRole('link', { name: 'Catalog' })
+    // The last focusable link in the learner sidebar is Messages (Certificates is unavailable, not a
+    // link; Profile moved to the account menu in the header, presentation snapshot of 21 November 2026).
+    const catalog = drawer(page).getByRole('link', { name: 'Courses', exact: true })
     const messages = drawer(page).getByRole('link', { name: 'Messages' })
 
     await expect(closeButton).toBeFocused()
 
-    // Forward: close -> Dashboard -> My courses -> Catalog -> Messages -> Profile (last) -> wraps to the wordmark (first)
+    // Forward: close -> Dashboard -> My courses -> Catalog -> Messages (last) -> wraps to the wordmark (first)
     await page.keyboard.press('Tab')
     await expect(dashboard).toBeFocused()
     await page.keyboard.press('Tab')
@@ -58,13 +58,9 @@ test.describe('learner sidebar drawer at mobile width', () => {
     await page.keyboard.press('Tab')
     await expect(messages).toBeFocused()
     await page.keyboard.press('Tab')
-    await expect(profile).toBeFocused()
-    await page.keyboard.press('Tab')
     await expect(wordmark).toBeFocused()
 
-    // Backward: wordmark (first) -> wraps to Profile (last)
-    await page.keyboard.press('Shift+Tab')
-    await expect(profile).toBeFocused()
+    // Backward: wordmark (first) -> wraps to Messages (last)
     await page.keyboard.press('Shift+Tab')
     await expect(messages).toBeFocused()
     await page.keyboard.press('Shift+Tab')

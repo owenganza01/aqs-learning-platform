@@ -3,9 +3,9 @@
 A multi-tenant learning platform owned by African Quantitative Sciences (AQS): private
 organisation learning environments and public courses in one system.
 
-**Status (3 November 2026):** staging release candidate with synthetic data only. Not approved
-for real personal data or production. The remaining work runs as the completion programme
-CM1–CM5 (see `CLAUDE.md`).
+**Status (1 December 2026):** staging release candidate with synthetic data only. Not approved
+for real personal data or production. The remaining work follows the approved implementation
+plan (P1–P22) under the AQS Parallel Implementation & Integration Agreement v1.2 (see `CLAUDE.md`).
 
 ## Stack
 
@@ -21,12 +21,13 @@ every read through row rules. Frontend route guards only shape what is shown.
 
 | What | File |
 | --- | --- |
-| Agent rules, commands and the completion programme | `CLAUDE.md` |
+| Agent rules, commands, ownership and Git rules | `CLAUDE.md` |
 | Current state and next action | `docs/agent-handoff.md` |
 | Product and architecture decisions (authoritative) | `docs/decisions.md` |
 | Staging operations | `docs/staging-runbook.md` |
 | Pending restricted actions (owner authorisation) | `docs/cm1-authorisation-packages.md` |
-| Human developer: packages, ownership, Git workflow (CM2, CM3, CM5) | `docs/developer-handoff.md` |
+| Backend–frontend contract notes | `docs/contracts/` |
+| Fork workflow and restrictions (CM-era history) | `docs/developer-handoff.md` |
 | Accessibility testing | `docs/accessibility-testing.md` |
 
 ## Local development

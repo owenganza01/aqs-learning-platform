@@ -17,6 +17,8 @@ import { LiveAccessDenied, LiveSignInRequired } from './pages/LiveNotices'
 const LiveSignInPage = lazy(() => import('./pages/LiveSignInPage'))
 const LiveSignUpPage = lazy(() => import('./pages/LiveSignUpPage'))
 const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
+const LiveForgotPasswordPage = lazy(() => import('./pages/LiveForgotPasswordPage'))
+const LiveResetPasswordPage = lazy(() => import('./pages/LiveResetPasswordPage'))
 const LiveInvitePage = lazy(() => import('./pages/LiveInvitePage'))
 const LiveLearnerDashboard = lazy(() => import('./pages/learner/LiveLearnerDashboard'))
 const LiveCatalog = lazy(() => import('./pages/learner/LiveCatalog'))
@@ -26,6 +28,10 @@ const LiveLessonPage = lazy(() => import('./pages/learner/LiveLessonPage'))
 const LiveQuizPage = lazy(() => import('./pages/learner/LiveQuizPage'))
 const LiveCompletion = lazy(() => import('./pages/learner/LiveCompletion'))
 const LiveProfile = lazy(() => import('./pages/learner/LiveProfile'))
+// A11 (0026, 23 November 2026): certificates for learners and Organization Admins, and the public check.
+const LiveMyCertificates = lazy(() => import('./pages/learner/LiveMyCertificates'))
+const LiveOrgCertificates = lazy(() => import('./pages/manage/LiveOrgCertificates'))
+const LiveVerifyCertificatePage = lazy(() => import('./pages/LiveVerifyCertificatePage'))
 const LiveInstructorDashboard = lazy(() => import('./pages/teach/LiveInstructorDashboard'))
 const LiveInstructorCourses = lazy(() => import('./pages/teach/LiveInstructorCourses'))
 const LiveCourseEditor = lazy(() => import('./pages/teach/LiveCourseEditor'))
@@ -58,8 +64,9 @@ const LiveRequestWorkspacePage = lazy(() => import('./pages/LiveRequestWorkspace
 // Terms of Use, Privacy Policy and Cookie Policy (tasks 5-3 and 5-5, 15 November 2026): the owner's
 // documents, word for word. Their content is provisional until the owner replaces it (content/legal).
 const LegalPage = lazy(() => import('../pages/legal/LegalPage'))
-const AboutPage = import.meta.env.DEV ? lazy(() => import('../pages/AboutPage')) : null
-const ContactPage = import.meta.env.DEV ? lazy(() => import('../pages/ContactPage')) : null
+const HelpPage = lazy(() => import('../pages/HelpPage'))
+const AboutPage = lazy(() => import('../pages/AboutPage'))
+const ContactPage = lazy(() => import('../pages/ContactPage'))
 
 function Page({ children }: { children: ReactNode }) {
   return (
@@ -84,17 +91,21 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
         <Route path="/sign-in" element={<Page><LiveSignInPage /></Page>} />
         <Route path="/sign-up" element={<Page><LiveSignUpPage /></Page>} />
         <Route path="/auth/callback" element={<Page><AuthCallbackPage /></Page>} />
+        <Route path="/forgot-password" element={<Page><LiveForgotPasswordPage /></Page>} />
+        <Route path="/reset-password" element={<Page><LiveResetPasswordPage /></Page>} />
         <Route path="/invite" element={<Page><LiveInvitePage /></Page>} />
         <Route path="/invite/:token" element={<Page><LiveInvitePage /></Page>} />
         <Route path="/catalog" element={<Page><LiveCatalog /></Page>} />
         <Route path="/get-started" element={<Page><GetStartedPage /></Page>} />
         <Route path="/request-workspace" element={<Page><LiveRequestWorkspacePage /></Page>} />
         <Route path="/courses/:courseId" element={<Page><LiveCourseDetail /></Page>} />
+        <Route path="/verify-certificate" element={<Page><LiveVerifyCertificatePage /></Page>} />
         <Route path="/access-denied" element={<LiveAccessDenied />} />
         <Route path="/session-expired" element={<LiveSignInRequired />} />
         <Route path="/terms" element={<Page><LegalPage document="terms" /></Page>} />
         <Route path="/privacy" element={<Page><LegalPage document="privacy" /></Page>} />
         <Route path="/cookies" element={<Page><LegalPage document="cookies" /></Page>} />
+        <Route path="/help" element={<Page><HelpPage /></Page>} />
         {AboutPage ? <Route path="/about" element={<Page><AboutPage /></Page>} /> : null}
         {ContactPage ? <Route path="/contact" element={<Page><ContactPage /></Page>} /> : null}
 
@@ -103,6 +114,8 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
           <Route path="/learn" element={<Page><LiveLearnerDashboard /></Page>} />
           <Route path="/my-courses" element={<Page><LiveMyCourses /></Page>} />
           <Route path="/profile" element={<Page><LiveProfile /></Page>} />
+          <Route path="/certificates" element={<Page><LiveMyCertificates /></Page>} />
+          <Route path="/certificates/:certificateId" element={<Page><LiveMyCertificates /></Page>} />
           <Route path="/learn/courses/:courseId/lessons/:lessonId" element={<Page><LiveLessonPage /></Page>} />
           <Route path="/learn/courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizPage /></Page>} />
           <Route path="/learn/courses/:courseId/complete" element={<Page><LiveCompletion /></Page>} />
@@ -121,6 +134,7 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
             <Route path="members" element={<Page><LiveOrgMembers /></Page>} />
             <Route path="invitations" element={<Page><LiveOrgInvitations /></Page>} />
             <Route path="settings" element={<Page><LiveOrgSettings /></Page>} />
+            <Route path="certificates" element={<Page><LiveOrgCertificates /></Page>} />
           </Route>
           <Route path="/admin" element={<RequirePlatformAdmin />}>
             <Route index element={<Page><LivePlatformOverview /></Page>} />

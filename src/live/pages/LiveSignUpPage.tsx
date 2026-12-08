@@ -8,10 +8,10 @@ import { SignUpView } from '../../pages/SignUpPage'
 import { safeNext } from '../safe-next'
 import { LegalFooter } from '../components/LegalFooter'
 
-const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS)
+const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,email')
 
 /*
- * Live sign-up (D42, 12 November 2026). Google, Apple and Facebook create the learner account on
+ * Live sign-up (D42, 12 November 2026). Google and LinkedIn create the learner account on
  * the first sign-in, exactly as on the sign-in page. "Sign up with Email" creates an email and
  * password account through Supabase Auth; when the project asks for email confirmation, the person
  * confirms through the link sent to them, which returns to /auth/callback and then to `next`.

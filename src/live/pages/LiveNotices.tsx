@@ -29,7 +29,7 @@ export function LiveOrganizationUnavailable() {
       title="This organization isn't available right now"
       action={<ButtonLink to="/home">Go to my dashboard</ButtonLink>}
     >
-      <p>Its learning space is closed for the moment. Your own records are kept.</p>
+      <p>Its workspace is closed for the moment. Your own records are kept.</p>
       <p>Contact your organization administrator if you need help.</p>
     </NoticeFrame>
   )
@@ -48,7 +48,7 @@ export function LiveInactiveAccount() {
 
 export function LiveSignInRequired() {
   return (
-    <NoticeFrame sample={false} title="Please sign in again" action={<ButtonLink to="/sign-in">Sign in with Google</ButtonLink>}>
+    <NoticeFrame sample={false} title="Please sign in again" action={<ButtonLink to="/sign-in">Sign in</ButtonLink>}>
       <p>Your session ended. Your work on this page wasn't saved.</p>
     </NoticeFrame>
   )

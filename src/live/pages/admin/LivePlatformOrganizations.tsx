@@ -36,7 +36,7 @@ function orgColumns(): Array<TableColumn<ReportRow>> {
       ),
     },
     { key: 'status', header: 'Status', render: (r) => (r.orgStatus ? <Badge tone={ORG_STATUS[r.orgStatus].tone}>{ORG_STATUS[r.orgStatus].label}</Badge> : null) },
-    { key: 'admins', header: 'Org admins', align: 'right', render: (r) => r.activeOrgAdmins },
+    { key: 'admins', header: 'Organization Admins', align: 'right', render: (r) => r.activeOrgAdmins },
     { key: 'instructors', header: 'Instructors', align: 'right', render: (r) => r.activeInstructors },
     { key: 'learners', header: 'Learners', align: 'right', render: (r) => r.activeLearners },
     { key: 'courses', header: 'Published courses', align: 'right', render: (r) => r.coursesPublished },
@@ -85,7 +85,7 @@ export function LivePlatformOverview() {
                   <BarChart title="Learners and courses" description="Current counts from the platform report." labelHeading="Count of" valueHeading="Number" data={platformTotals(rows)} />
                 </Card>
               </section>
-              <Card padding="none" as="section" aria-label="Organizations">
+              <Card padding="none" as="section" aria-label="Organizations" className={sectionStyles.tableSection}>
                 <div className={sectionStyles.cardPad}>
                   <CardHeader
                     title="Organizations"
@@ -202,7 +202,7 @@ export function LivePlatformReports() {
     { key: 'status', header: 'Status', render: (r) => (r.orgStatus ? ORG_STATUS[r.orgStatus].label : '—') },
     { key: 'created', header: 'Created', render: (r) => formatDate(r.createdAt) },
     { key: 'activated', header: 'Activated', render: (r) => formatDate(r.activatedAt) },
-    { key: 'admins', header: 'Org admins', align: 'right', render: (r) => r.activeOrgAdmins ?? '—' },
+    { key: 'admins', header: 'Organization Admins', align: 'right', render: (r) => r.activeOrgAdmins ?? '—' },
     { key: 'instructors', header: 'Instructors', align: 'right', render: (r) => r.activeInstructors ?? '—' },
     { key: 'learners', header: 'Learners', align: 'right', render: (r) => r.activeLearners ?? '—' },
     { key: 'invites', header: 'Pending invitations (admin / instructor / learner)', render: (r) => (r.orgId ? `${r.pendingOrgAdminInvites} / ${r.pendingInstructorInvites} / ${r.pendingLearnerInvites}` : '—') },

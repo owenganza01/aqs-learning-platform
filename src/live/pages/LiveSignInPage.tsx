@@ -9,10 +9,10 @@ import { safeNext } from '../safe-next'
 import { LegalFooter } from '../components/LegalFooter'
 
 /** Methods switched on for this deployment (VITE_AUTH_PROVIDERS; Google is always on). */
-const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS)
+const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,email')
 
 /*
- * Live sign-in (D15, D42): Google, and Apple, Facebook and email where switched on. New people get
+ * Live sign-in (D15, D42): Google, and LinkedIn and email where switched on. New people get
  * a learner account on their first OAuth sign-in (F1, P13); email accounts are created on the
  * sign-up page. After sign-in the person returns to `next` (same-site paths only).
  */
@@ -36,6 +36,7 @@ export default function LiveSignInPage() {
       methods={METHODS}
       busy={busy}
       signUpTo={`/sign-up${query}`}
+      forgotPasswordTo={`/forgot-password${query}`}
       notice={
         !authAvailable ? (
           <Banner tone="warning">{SIGN_IN_NOT_CONFIGURED}</Banner>

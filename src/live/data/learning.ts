@@ -1,4 +1,4 @@
-import { callFunction, client, query, rpc, toAppError } from '../api'
+import { AppError, callFunction, client, query, rpc, toAppError } from '../api'
 
 /*
  * Learner data: catalog, course outline, enrolment, lessons, files and progress. Every query
@@ -283,9 +283,40 @@ export async function getLessonContent(lessonId: string): Promise<LessonContent>
   }
 }
 
+/**
+ * A10: documents for the whole course (no lesson), for an enrolled learner. The database decides who
+ * sees them (the same rule as lesson files: enrolled learners of a published or archived course, course
+ * staff and the organisation's admins); a learner can open only the downloadable ones (media-url).
+ */
+export async function getCourseDocuments(courseId: string): Promise<LessonContent['resources']> {
+  const rows = await query<Array<{ id: string; file_name: string; content_type: string; size_bytes: number; downloadable: boolean }>>((db) =>
+    db
+      .from('lesson_resources')
+      .select('id, file_name, content_type, size_bytes, downloadable')
+      .eq('course_id', courseId)
+      .is('lesson_id', null)
+      .order('file_name'),
+  )
+  return rows.map((r) => ({ id: r.id, fileName: r.file_name, contentType: r.content_type, sizeBytes: r.size_bytes, downloadable: r.downloadable }))
+}
+
 /** A 15-minute signed URL from the media-url Edge Function (P16). */
 export async function mediaUrl(kind: 'resource' | 'video' | 'thumbnail', id: string): Promise<{ url: string; expiresAt: string }> {
   return callFunction('media-url', { kind, id })
+}
+
+/**
+ * A10: a 15-minute URL that shows a lesson file (PDF, image) in the browser instead of saving it.
+ * Same access rule as a download (media_access: staff, or learners when downloadable, L7(a)). A
+ * media-url deployed before A10 refuses the flag; the file is then opened as a download.
+ */
+export async function resourceViewUrl(id: string): Promise<{ url: string; expiresAt: string }> {
+  try {
+    return await callFunction('media-url', { kind: 'resource', id, download: false })
+  } catch (error) {
+    if (error instanceof AppError && error.kind === 'invalid') return mediaUrl('resource', id)
+    throw error
+  }
 }
 
 /** Public URL of a thumbnail in the public bucket, or null when it is private. */

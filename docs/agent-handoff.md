@@ -2,6 +2,24 @@
 
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
+## Current position (update at every task boundary)
+Updated 7 December 2026 by Claude (for Owen).
+- Working arrangement: Franco is no longer involved; Claude works directly for Owen (`CLAUDE.md`).
+- `integration` = `3103d9b` (PR #68). Staging (`aqs-staging`): migrations 0001–0031 applied; frontend
+  `feature/first-release` at PR #67 (`7b390c2`); Edge Functions: 10 deployed (not `storage-cleanup`;
+  `youtube-verify` last deployed 21 Nov).
+- Staging Auth: Gmail SMTP sends sign-up confirmation and password-reset emails (receipt verified in
+  Gmail on 7 Dec); password policy 8+ with upper, lower and digit (server refusal verified).
+- Not configured on staging (owner actions): `email-send` and `certificate-generate` secrets, Vault
+  entries, `pg_cron`, the operations inbox. Until then no application email or certificate is sent.
+- Open draft pull requests: #66 (0032 YouTube + R2, approval-gated), #69 (password reset), #70 (decline
+  reason, A4), #71 (course documents, A10), #72 (A12 copy edits, Q-8 fix), and this one.
+- Plan: 83 tasks (P1–P11) and A1–A15. P12–P22 (N-1 to N-42) stay proposed until gate G-B.
+- Next action: owner review of #69–#72; the email and scheduler set-up; a staging deploy of the merged
+  frontend, then the signed-in staging checks per role.
+
+## History (before 1 December 2026)
+
 ## Current position: completion programme, CM1 Prompt 1 done locally (3 November 2026)
 The owner approved the completion programme CM1–CM5 (ten prompts; rules in `CLAUDE.md`).
 CM1 is complete (CM1 Prompt 2, 3 November 2026) and published on GitHub `integration`

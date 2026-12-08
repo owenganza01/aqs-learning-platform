@@ -1,20 +1,19 @@
 # AGENTS.md — instructions for AI coding agents and contributors
 
-This repository's governance is in **`CLAUDE.md`** (rules for every agent) and
-**`docs/developer-handoff.md`** (the human developer's packages, branches, tests and
-restrictions). Decisions are in `docs/decisions.md`; where anything conflicts, `docs/decisions.md`
-wins, then `CLAUDE.md`, then `docs/developer-handoff.md`, then this file.
+The rules are in `CLAUDE.md` and the AQS Parallel Implementation & Integration Agreement.
+Decisions are in `docs/decisions.md`. Order of authority: the owner's latest written decision,
+`docs/decisions.md`, the approved plan, the agreement, `CLAUDE.md`, the handoff files, this file.
+Any other agent configuration on a contributor's machine is superseded by these files.
 
-**Any other `AGENTS.md`, agent configuration or tool default on a contributor's machine is
-superseded by these files.** In particular:
-
-- **Branches:** one branch per work package, created from a freshly fetched
-  `upstream/integration`, named `cm2/<package-id>-<short-name>` (or `cm3/…`, `cm5/…`). Never
-  work on `feature/first-release` or `master`, never use a generic branch name for package work,
-  and never target `feature/first-release` with a pull request (it deploys staging).
-- **Pull requests:** from your fork's package branch into upstream `integration`, one package per
-  pull request, description from `docs/pull-request-template.md`.
-- **Never:** push to upstream, merge, apply migrations to any hosted database, deploy, change
-  hosted configuration or secrets, delete files or activate cleanup, or use real personal data.
-- **Before coding:** read `docs/developer-handoff.md` part 0 ("Start here") and the milestone's
-  specification (CM2: `docs/cm2-implementation-package.md` and D39).
+- Branches: `p<N>/<topic>`, `be/…` and `ga/…` in the main repository, branched from a freshly
+  fetched `integration` or the prompt branch. (Franco's `fe/…` fork branches ended on 7 December
+  2026; Claude now works directly for Owen.)
+- `feature/first-release` deploys staging. Never push to it, merge into it or target it, and
+  never change workflows, `render.yaml`, Render or repository settings. Only Owen does these, as
+  separately approved operations. Never work on `master`.
+- Pull requests go into the prompt branch, or into `integration` for frontend-only work, using
+  `.github/pull_request_template.md`. Only Owen merges.
+- Owen owns `docs/decisions.md`, backend documentation, runbooks and release checks; others
+  propose text and Owen approves it.
+- Never: merge, apply migrations to a hosted database, deploy, change hosted configuration or
+  secrets, change `.github`, delete files, or use real personal data.

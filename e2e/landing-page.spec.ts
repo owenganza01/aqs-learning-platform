@@ -39,44 +39,45 @@ test.describe('landing page content', () => {
 
   test('tells invited staff which address to sign in with', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText(/Invited by your organization\? Sign in with the email address the invitation was sent to\./)).toBeVisible()
+    await expect(page.getByText(/Invited by your organization\? Sign in with the Google account for the email address the invitation was sent to\./)).toBeVisible()
   })
 
-  test('the hero shows the office team photo, with alternative text, cropped to the hero frame', async ({ page }) => {
+  // Presentation snapshot (21 November 2026): the photo sits in a framed card with rounded corners,
+  // replacing the edge-to-edge, square-cornered photo of 12 November 2026.
+  test('the hero shows the office team photo, with alternative text, in a rounded frame', async ({ page }) => {
     await page.goto('/')
     const image = page.getByRole('img', { name: 'Four colleagues wearing headsets work together at laptops and a monitor in an office.' })
     await expect(image).toBeVisible()
     await expect(image).toHaveAttribute('src', '/images/landing/team-working-office.jpg')
     expect(await image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1600)
     await expect(image).toHaveCSS('object-fit', 'cover')
-    await expect(image).toHaveCSS('border-radius', '0px')
+    await expect(image).toHaveCSS('border-radius', '16px')
     await expect(page.getByText('The learner dashboard, shown with sample data.')).toHaveCount(0)
   })
 
   for (const width of [1440, 1920]) {
-    test(`at ${width}px the photo runs from the header to the screen's right edge, beside the text`, async ({ page }) => {
+    test(`at ${width}px the framed photo sits beside the text, at most 580px wide, in a 4 : 3 frame`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/')
       const image = page.locator('img[src="/images/landing/team-working-office.jpg"]')
       const text = page.getByRole('heading', { level: 1 }).locator('xpath=..')
-      const [photo, column, header] = [await image.boundingBox(), await text.boundingBox(), await page.getByRole('banner').boundingBox()]
-      const pageWidth = await page.evaluate(() => document.documentElement.clientWidth)
-      expect(Math.abs(photo!.y - (header!.y + header!.height))).toBeLessThanOrEqual(1)
-      expect(Math.abs(photo!.x + photo!.width - pageWidth)).toBeLessThanOrEqual(1)
+      const [photo, column] = [await image.boundingBox(), await text.boundingBox()]
       expect(photo!.x).toBeGreaterThan(column!.x + column!.width)
-      // The photo reaches at least the bottom of the text, and the page never scrolls sideways
-      expect(photo!.y + photo!.height).toBeGreaterThanOrEqual(column!.y + column!.height - 1)
+      expect(photo!.width).toBeLessThanOrEqual(580)
+      expect(Math.abs(photo!.width / photo!.height - 4 / 3)).toBeLessThan(0.02)
       expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
     })
   }
 
-  test('below 1024px the photo keeps the wide 1200 : 505 frame under the text', async ({ page }) => {
+  test('below 1024px the framed photo keeps a 16 : 11 frame under the text', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     const image = page.locator('img[src="/images/landing/team-working-office.jpg"]')
-    const box = await image.boundingBox()
-    expect(box && Math.abs(box.width / box.height - 1200 / 505)).toBeLessThan(0.02)
-    await expect(image).toHaveCSS('border-radius', '0px')
+    const text = page.getByRole('heading', { level: 1 }).locator('xpath=..')
+    const [box, column] = [await image.boundingBox(), await text.boundingBox()]
+    expect(box && Math.abs(box.width / box.height - 16 / 11)).toBeLessThan(0.02)
+    expect(box!.y).toBeGreaterThanOrEqual(column!.y + column!.height - 1)
+    await expect(image).toHaveCSS('border-radius', '16px')
   })
 
   test('without published public courses the Courses block shows a neutral empty state', async ({ page }) => {

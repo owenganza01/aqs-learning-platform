@@ -156,18 +156,20 @@ export function LandingPage() {
             </ul>
             <p className={styles.invited}>
               Invited by your organization?{' '}
-              <Link to="/sign-in">Sign in</Link> with the email address the invitation was sent to.
+              <Link to="/sign-in">Sign in</Link> with the Google account for the email address the invitation was sent to.
             </p>
           </div>
           <figure className={styles.heroMedia}>
             {/* Photo: Pexels 7689856, "People working in the office" (client request, 12 November 2026). */}
-            <img
-              src="/images/landing/team-working-office.jpg"
-              width={1600}
-              height={1066}
-              alt="Four colleagues wearing headsets work together at laptops and a monitor in an office."
-              className={styles.heroImage}
-            />
+            <div className={styles.heroFrame}>
+              <img
+                src="/images/landing/team-working-office.jpg"
+                width={1600}
+                height={1066}
+                alt="Four colleagues wearing headsets work together at laptops and a monitor in an office."
+                className={styles.heroImage}
+              />
+            </div>
           </figure>
         </div>
       </section>
@@ -215,7 +217,7 @@ export function LandingPage() {
               </p>
               <p style={{ marginTop: 'var(--space-16)' }}>
                 <ButtonLink to="/catalog" variant="secondary">
-                  Browse sample course catalog
+                  Browse courses
                 </ButtonLink>
               </p>
             </div>

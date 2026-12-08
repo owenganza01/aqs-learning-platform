@@ -985,6 +985,67 @@ No approval decision has changed. D1 colours, D24 unavailable navigation and the
 
 **Open:** the owner's written confirmation; Apple and Facebook developer accounts (owner); whether email confirmation is required (recommended: yes); the password policy in Supabase Auth; password reset (not built; needs its own design and approval); the sign-in and sign-up designs for the new options (built in the existing layout and components).
 
+**Final decision (owner, 7 December 2026, settled; not to be reopened).** The approved sign-in methods are
+**Google, email with a password, and LinkedIn OIDC (`linkedin_oidc`, learners only)**. **Apple and Facebook are
+permanently excluded from AQS.** This is a settled exclusion, not a deferred feature: no Apple Developer
+account or membership is created or bought, and Apple is not raised with the owner again.
+- Staff invitations (instructor, Org Admin) and company-domain admission stay **Google-only**. Migration 0029
+  (not yet applied anywhere hosted) was corrected before its first application: a LinkedIn or email identity
+  proves the address for **learner** invitations only (`caller_verified_email('invitation')`); staff
+  invitations use `'staff_invitation'` (Google, D33 Gmail/Workspace rules); an Apple identity proves nothing.
+  pgTAP `038_identity_redesign` covers each case (sandbox evidence, 7 December 2026).
+- Removed: the Apple button, logo and provider id from the frontend (`AUTH_METHOD_ORDER` is
+  `google, linkedin_oidc, email`; a deployment that still lists `apple` or `facebook` in `VITE_AUTH_PROVIDERS`
+  shows neither), the `[auth.external.apple]` block in `supabase/config.toml`, Apple set-up steps and tests.
+- Hosted: the Apple provider must stay disabled in Supabase Auth on staging and production.
+
+**Amended 1 December 2026 (owner decision, scope clarification; superseded for Apple by the final decision above).** Owen replaced Facebook with LinkedIn.
+The approved sign-in and sign-up methods are now: **email (with a password), Google, Apple and LinkedIn**.
+Facebook is removed from scope. Task IDs and their order are unchanged (CFI-8 and P7 now mean LinkedIn
+where they say Facebook). Everything else in D42 still applies to LinkedIn in the same way:
+- LinkedIn uses Supabase Auth's **LinkedIn (OIDC)** provider (provider name `linkedin_oidc`, scopes
+  `openid`, `profile`, `email`). The older `linkedin` provider is deprecated and must not be used.
+- A LinkedIn account is a learner account only. Staff access stays Google-only (D33, D40): a LinkedIn
+  account cannot accept an invitation or be admitted by company email, even with a work address.
+- Not authorised by this amendment: creating the LinkedIn developer app, secrets or any hosted Auth
+  setting. These need Owen's separate approval.
+- Open: the D33 redesign below.
+
+**Authentication design requirements (owner, 1 December 2026).** Owen approved these as design
+requirements, not as implementation changes. Nothing in code, migrations, provider settings or hosted
+Auth settings changes until Owen separately approves each design and change.
+- *Identity linking.* People may use any available sign-in method. Several securely linked methods lead
+  to one AQS account. Linking must prove ownership of both the existing account and the new identity.
+  Adding a method must not, by itself, remove organisation eligibility or membership. Organisation
+  access, invitations, domain verification, approval, roles and permissions stay independently enforced.
+  D33 must be reviewed and a safe redesign proposed; D33 itself is unchanged until Owen approves the
+  design and its migration.
+- *Sessions.* Standard session: 30 minutes of inactivity, 12 hours at most. Remember Me: kept for
+  30 days, ends after 30 days of inactivity. A warning 2 minutes before a session ends. Standard and
+  Remember Me have separate policies, and Remember Me works with all four methods. Sessions are
+  server-controlled. Signing out, a password change, account recovery and removed access end the
+  sessions they affect. Sensitive actions may ask the person to sign in again. Platform Admin accounts
+  get stronger protection. Central or per-organisation session policies may come later.
+- These requirements belong to the existing tasks CFI-8 (P7) and N-9 / N-10 (P15). No task is added.
+- *Approved later the same day (owner):* the D33 redesign R1 with two security amendments ((a) an
+  unverified secondary identity does not block an otherwise independently verified identity; (b) an
+  identity with a different email is not assumed to be the same person and needs secure linking or
+  account recovery), and the S1 initial session design. Exact Platform Admin session limits are not
+  yet approved. Implementation still goes through Owen's authorship, SQL approval and hosted-settings
+  gates.
+
+## D43 — Owner decisions C1–C4 and the approved brief scope (owner, 23 November 2026)
+
+*Source: the owner's "Confirmed owner decisions and implementation authority" and "Maximum parallel implementation directive" (23 November 2026), and the comprehensive brief Parts 1–18. Settled requirements, not proposals.*
+
+- **C1 — Design reference.** The current implemented interface is the authoritative design baseline. Figma is a historical reference only. The interface is not reverted to Figma or redesigned to match older screens. *Amends* D14 and the Figma-fidelity rule of the project instructions for all later work; 8-5's comparison is kept as a record.
+- **C2 — Organisation approval activates the workspace.** When a Platform Admin approves an organisation application, the organisation is created **active** in the same transaction, and the Org Admin activation and access workflow completes automatically: an organisation-scoped Org Admin invitation for each proposed administrator, sent by email. The admin's role is still granted only on accepting that invitation with a verified Google identity (D33); domain matching never grants it (D40). Security checks, transaction safety (all or nothing), idempotent retries, failure handling and audit rows are required. *Supersedes* 0021's "approving creates a draft organisation; sends no invitation, activates nothing" (tasks 3-4 and 3-6) and, for approved applications only, F4's separate activation step. Organisations created directly by a Platform Admin keep the existing lifecycle.
+- **C3 — Platform administration role.** "Global Admin" and "Platform Admin" are the same AQS-side role. No separate roles are created. The distinction between AQS platform staff and customer-organisation roles is kept. No external instructional designer role is introduced unless separately approved; its future requirements are documented only.
+- **C4 — Charts.** The hand-made chart component (task 7-2) is replaced by one library, Chart.js or Recharts, chosen on visual quality, responsiveness, accessibility and maintainability after comparing both in this codebase, and applied to every dashboard and report chart. The table alternative and reduced-motion behaviour stay (D1, Q-8).
+- **Scope.** Every requirement in Parts 1–18 is approved implementation scope. Requirements no P1–P11 task covers are recorded as additions **A1–A15** (decision and requirements register, Claude Doc of 23 November 2026): A1 this record; A2 chart library; A3 email delivery foundation (outbox, templates, retries, delivery states; reuses the existing Resend integration); A4 form and workflow notifications; A5 organisation request upgrades (documents, review step, statuses, history); A6 automatic activation (C2); A7 content visibility and dashboard consistency; A8 sign-up options check; A9 permission matrix and gap tests (C3); A10 multi-document upload and optional thumbnail; A11 organisation certificate templates and automatic certificates (this supersedes "certificates deferred" in D7, D27's 23 October clarification, D30 and L9); A12 research, page audit and terminology; A13 performance; A14 realistic development sample data; A15 staging update 4 runbook. P1–P11 keep their task IDs, boundaries and acceptance criteria; the additions are sequenced by real dependencies, in parallel, before the release-candidate checks.
+- **Execution (owner, 23 November 2026).** The owner directs implementation personally; Franco is no longer involved. Work runs in parallel across phases wherever dependencies allow.
+- **Not authorised by this entry:** applying migrations, deploying functions or the frontend, setting secrets, creating or paying for external accounts, changing hosted configuration, changing staging or real data, and commits, pushes or merges. Each needs its own explicit owner authorisation.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
@@ -1033,7 +1094,9 @@ The older entries listed here keep their original text. This index records how l
 | D19, D20, D32, D34, D37 | D38 | D38 confirms the working defaults built into migrations 0006–0011 and their review answers (Q-06…Q-10, Q-P4, Q-P12-1), with two changes (Q-07-12, Q-08-1) to be implemented in M2 and M3. Earlier entries' text is unchanged. |
 | D5, D20, D34 (P5, P16, L11 P3), D38 (Q-07-2, Q-07-5, #6) | D39 | Public-course video through the AQS-owned YouTube channel after two-gate AQS review; organisation-only video stays in private Storage with required, confirmed timed captions; narrow audited exceptions to L11 P3 (review of public-course submissions) and P5 (re-attaching the same reviewed master); retention periods deferred to R4. P16's boundary and D20 stand. Earlier entries' text is unchanged. |
 | D34 (P14) | D40 | Superseded 8 November 2026: domain verification and automatic domain admission are in the first release under D4 and D31's rules. Organisation Admins view, pause and resume admission for their own verified domains; Platform Admins add, verify and remove domains. P14's text is unchanged as the historical record. |
+| D42 | D42 final (7 December 2026) | Google, email/password and LinkedIn OIDC (learners only); Apple and Facebook permanently excluded; staff invitations and domain admission Google-only. |
 | D15, D26 | D42 | Reported owner approval, 12 November 2026: Google, Apple, Facebook and email with a password for sign-up and sign-in; staff access (invitations, domain admission) stays Google-only through D33; no hosted setting changed. Owner's written confirmation pending. D15's and D26's text is unchanged. |
+| D7, D14, D27, D30, D34 (F4), D32 (L9), 0021 (3-4, 3-6), 7-2 | D43 | Owner decisions of 23 November 2026: the implemented interface is the design baseline (C1); approving an organisation application activates it and sends the Org Admin invitations, still accepted only through D33 (C2); Global Admin = Platform Admin, no new roles (C3); charts move to one library (C4); certificates with organisation templates are in scope (A11). Earlier entries' text is unchanged. |
 
 ### Owner confirmations — 22 October 2026
 

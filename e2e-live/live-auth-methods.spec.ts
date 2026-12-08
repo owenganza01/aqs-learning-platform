@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { API, USER, mockSupabase, sessionTables } from './mock-supabase.js'
 
-// D42 (12 November 2026): live sign-in and sign-up with Google, Apple, Facebook and email, against a
+// D42 (12 November 2026): live sign-in and sign-up with Google, LinkedIn and email (Apple excluded, D42 final 7 Dec 2026), against a
 // mocked Supabase Auth API (playwright.live.config.ts switches every method on). These tests prove
 // the controls call the real auth actions with the right provider, return path and form values;
 // they are not evidence that a hosted provider is configured (docs/auth-providers.md).
@@ -43,14 +43,14 @@ async function answerAuth(page: Page, path: string, answer: (body: Record<string
 }
 
 test.describe('sign-in page', () => {
-  test('offers Google, Apple, Facebook and email, and links to sign-up keeping the return path', async ({ page }) => {
+  test('offers Google, LinkedIn and email (never Apple), and links to sign-up keeping the return path', async ({ page }) => {
     await mockSupabase(page)
     await page.goto('/sign-in?next=%2Fmy-courses')
     await expect(page.getByRole('list', { name: 'Sign-in options' }).getByRole('button')).toHaveText([
       'Continue with Google',
-      'Continue with Apple',
-      'Continue with Facebook',
+      'Continue with LinkedIn',
     ])
+    await expect(page.getByRole('button', { name: /Apple/ })).toHaveCount(0)
     // The email form comes first and starts open (integration 275f12a, 14 Nov); the providers follow it
     // Phase A (A.1): the form is the one email option, shown without a separate "Sign in with Email" button
     await expect(page.getByRole('form', { name: 'Sign in with email' })).toBeVisible()
@@ -60,7 +60,7 @@ test.describe('sign-in page', () => {
     await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/sign-up?next=%2Fmy-courses')
   })
 
-  for (const [label, provider] of [['Google', 'google'], ['Apple', 'apple'], ['Facebook', 'facebook']] as const) {
+  for (const [label, provider] of [['Google', 'google'], ['LinkedIn', 'linkedin_oidc']] as const) {
     test(`Continue with ${label} opens ${label} sign-in and returns to the callback with the next page`, async ({ page }) => {
       await mockSupabase(page)
       const seen = await captureAuthorize(page)
@@ -121,7 +121,7 @@ test.describe('sign-in page', () => {
     await mockSupabase(page)
     const seen = await captureAuthorize(page)
     await page.goto('/sign-in?next=https%3A%2F%2Fevil.example%2F')
-    await page.getByRole('button', { name: 'Continue with Apple' }).click()
+    await page.getByRole('button', { name: 'Continue with LinkedIn' }).click()
     await expect.poll(() => seen.length).toBe(1)
     const back = new URL(new URL(seen[0]).searchParams.get('redirect_to') ?? '')
     expect(back.searchParams.get('next')).toBe('/home')
@@ -129,7 +129,7 @@ test.describe('sign-in page', () => {
 })
 
 test.describe('sign-up page', () => {
-  test('offers Google, Apple, Facebook and Sign up with Email; reached from sign-in', async ({ page }) => {
+  test('offers Google, LinkedIn and Sign up with Email (never Apple); reached from sign-in', async ({ page }) => {
     await mockSupabase(page, { tables: { courses: () => ({ json: [] }) } })
     // Get started opens the Get Started page (task 2-5); sign-up is reached from sign-in.
     await page.goto('/')
@@ -141,9 +141,9 @@ test.describe('sign-up page', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Create your learner account' })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Sign-in options' }).getByRole('button')).toHaveText([
       'Continue with Google',
-      'Continue with Apple',
-      'Continue with Facebook',
+      'Continue with LinkedIn',
     ])
+    await expect(page.getByRole('button', { name: /Apple/ })).toHaveCount(0)
     // Phase A (A.1): the form is the one email option, shown without a separate "Sign up with Email" button
     await expect(page.getByRole('form', { name: 'Sign up with email' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toHaveAttribute('href', '/sign-in')
@@ -151,14 +151,14 @@ test.describe('sign-up page', () => {
     await expect(page.getByRole('link', { name: 'See how organizations get started' })).toHaveAttribute('href', '/request-workspace')
   })
 
-  test('Continue with Facebook on sign-up opens Facebook with the callback', async ({ page }) => {
+  test('Continue with LinkedIn on sign-up opens LinkedIn with the callback', async ({ page }) => {
     await mockSupabase(page)
     const seen = await captureAuthorize(page)
     await page.goto('/sign-up?next=%2Fcatalog')
-    await page.getByRole('button', { name: 'Continue with Facebook' }).click()
+    await page.getByRole('button', { name: 'Continue with LinkedIn' }).click()
     await expect.poll(() => seen.length).toBe(1)
     const url = new URL(seen[0])
-    expect(url.searchParams.get('provider')).toBe('facebook')
+    expect(url.searchParams.get('provider')).toBe('linkedin_oidc')
     expect(new URL(url.searchParams.get('redirect_to') ?? '').searchParams.get('next')).toBe('/catalog')
   })
 
@@ -168,6 +168,8 @@ test.describe('sign-up page', () => {
     await page.goto('/sign-up')
     const form = page.getByRole('form', { name: 'Sign up with email' })
     await expect(form.getByLabel('Full name')).toBeFocused()
+    // The hint states the whole password rule before anyone submits (PR #67 audit).
+    await expect(form.getByText('At least 8 characters, with upper-case and lower-case letters and a number.')).toBeVisible()
     await form.getByLabel('Email address').fill('zz-test@example.test')
     await form.getByLabel('Password', { exact: true }).fill('short')
     await form.getByLabel('Confirm password').fill('different')
@@ -189,20 +191,20 @@ test.describe('sign-up page', () => {
     const form = page.getByRole('form', { name: 'Sign up with email' })
     await form.getByLabel('Full name').fill('ZZ Test Learner')
     await form.getByLabel('Email address').fill('zz-test-learner@example.test')
-    await form.getByLabel('Password', { exact: true }).fill('a-long-test-password')
-    await form.getByLabel('Confirm password').fill('a-long-test-password')
+    await form.getByLabel('Password', { exact: true }).fill('A-long-test-Passw0rd')
+    await form.getByLabel('Confirm password').fill('A-long-test-Passw0rd')
     await form.getByRole('button', { name: 'Create account' }).click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeFocused()
     await expect(page.getByRole('status')).toContainText('We sent a link to zz-test-learner@example.test.')
     expect(calls).toHaveLength(1)
-    expect(calls[0].body).toMatchObject({ email: 'zz-test-learner@example.test', password: 'a-long-test-password', data: { full_name: 'ZZ Test Learner' } })
+    expect(calls[0].body).toMatchObject({ email: 'zz-test-learner@example.test', password: 'A-long-test-Passw0rd', data: { full_name: 'ZZ Test Learner' } })
     const back = new URL(new URL(calls[0].url).searchParams.get('redirect_to') ?? '')
     expect(back.pathname).toBe('/auth/callback')
     expect(back.searchParams.get('next')).toBe('/catalog')
     // The password never appears on the page or in the address bar
-    await expect(page.getByText('a-long-test-password')).toHaveCount(0)
-    expect(page.url()).not.toContain('a-long-test-password')
+    await expect(page.getByText('A-long-test-Passw0rd')).toHaveCount(0)
+    expect(page.url()).not.toContain('A-long-test-Passw0rd')
   })
 
   test('an Auth error during sign-up shows a plain message', async ({ page }) => {
@@ -212,8 +214,8 @@ test.describe('sign-up page', () => {
     const form = page.getByRole('form', { name: 'Sign up with email' })
     await form.getByLabel('Full name').fill('ZZ Test Learner')
     await form.getByLabel('Email address').fill('zz-test-learner@example.test')
-    await form.getByLabel('Password', { exact: true }).fill('a-long-test-password')
-    await form.getByLabel('Confirm password').fill('a-long-test-password')
+    await form.getByLabel('Password', { exact: true }).fill('A-long-test-Passw0rd')
+    await form.getByLabel('Confirm password').fill('A-long-test-Passw0rd')
     await form.getByRole('button', { name: 'Create account' }).click()
     await expect(page.getByRole('alert')).toHaveText('Too many attempts. Wait a few minutes and try again.')
     await expect(page.getByRole('heading', { level: 1, name: 'Create your learner account' })).toBeVisible()
@@ -224,7 +226,49 @@ test('the invitation page still offers Google only (staff access needs a Google 
   await mockSupabase(page)
   await page.goto(`/invite#t=${'z'.repeat(43)}`)
   await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
-  for (const name of ['Continue with Apple', 'Continue with Facebook', 'Sign in with Email']) {
+  for (const name of ['Continue with Apple', 'Continue with LinkedIn', 'Sign in with Email']) {
     await expect(page.getByRole('button', { name })).toHaveCount(0)
+  }
+})
+
+// A8 (23 November 2026): every sign-in and sign-up option shown in live mode works end to end against the
+// mocked Auth API, and every entry point reaches it. Which options are shown is the deployment's
+// VITE_AUTH_PROVIDERS (Google alone until the other providers are configured, docs/auth-providers.md;
+// the Google-only pages are checked in live-phase-a.spec.ts).
+test('A8: every entry point reaches sign-in, and every option shown on sign-in and sign-up starts its own flow', async ({ page }) => {
+  await mockSupabase(page)
+  for (const [path, name] of [['/', 'Sign in'], ['/get-started', 'Sign in']] as const) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
+    const links = page.getByRole('link', { name, exact: true })
+    expect(await links.count(), path).toBeGreaterThan(0)
+    for (const link of await links.all()) await expect(link).toHaveAttribute('href', '/sign-in')
+  }
+  for (const path of ['/sign-in', '/sign-up']) {
+    await page.goto(path)
+    const options = page.getByRole('list', { name: 'Sign-in options' }).getByRole('button')
+    await expect(options.first()).toBeVisible()
+    const labels = await options.allTextContents()
+    expect(labels.length, path).toBeGreaterThan(0)
+    // Nothing on a live page is offered as "not available yet"; each option is enabled and wired.
+    await expect(page.getByText(/not available yet/)).toHaveCount(0)
+    for (const label of labels) {
+      const seen = await captureAuthorize(page)
+      await page.goto(path)
+      const button = page.getByRole('button', { name: label, exact: true })
+      await expect(button).toBeEnabled()
+      await button.click()
+      await expect.poll(() => seen.length, `${path}: ${label}`).toBeGreaterThan(0)
+      // P7: the provider id is not always the label in lower case (LinkedIn is linkedin_oidc), so name each one.
+      const PROVIDER_IDS: Record<string, string> = { 'Continue with Google': 'google', 'Continue with LinkedIn': 'linkedin_oidc' }
+      expect(PROVIDER_IDS[label], `${path}: unexpected option ${label}`).toBeDefined()
+      expect(new URL(seen[0]).searchParams.get('provider')).toBe(PROVIDER_IDS[label])
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      await mockSupabase(page)
+    }
+    // The email form, when shown, is enabled and submits to Auth (its flows are tested above).
+    await page.goto(path)
+    const form = page.getByRole('form')
+    if (await form.count()) await expect(form.getByRole('button', { name: path === '/sign-in' ? 'Sign in' : 'Create account' })).toBeEnabled()
   }
 })
