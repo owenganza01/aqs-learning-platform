@@ -5,20 +5,33 @@ approved plan (P1–P22) and of the AQS Parallel Implementation & Integration Ag
 task touches. Order of authority: the owner's latest written decision, `docs/decisions.md`, the
 approved plan, the agreement, this file, the handoff files, `AGENTS.md`.
 
-## Who does what (owner decision, 1 December 2026)
-- Owen: project owner, sole approver, the only person who merges; backend owner; the only author
-  of migrations; owner of `docs/decisions.md`, backend and database documentation, runbooks and
-  release checks; runs every hosted operation.
-- Franco: frontend owner. Works from his fork and opens pull requests into the main repository.
-  May propose text for Owen-owned documents; Owen approves it.
-- Claude: Franco's frontend implementation assistant (implementation, investigation, reviews,
-  troubleshooting). Claude writes no SQL, Edge Functions or `.github` changes for Franco and does
-  not edit Owen-owned documents. In Franco's environment it may make local commits on his `fe/`
-  branch when he asks; it never pushes, merges or deploys. Other work only when Owen authorises it.
+## Who does what (owner instruction, 7 December 2026)
+- Owen: project owner, sole approver, the only person who merges; runs or approves every hosted
+  operation; owner of `docs/decisions.md`.
+- Franco is no longer involved (owner instruction, 7 December 2026). Claude works directly for Owen
+  on frontend and backend (Owen's authorisation of 2 December 2026 to author backend files still
+  applies). Claude may create `p<N>/…` and `be/…` branches in the main repository, push them and open
+  **draft** pull requests into `integration`. It never merges, deploys, applies migrations to a
+  hosted database or changes hosted settings without Owen's separate approval (see the rules below).
+- Claude may propose text for Owen-owned documents in a pull request; Owen approves it by merging.
+- Earlier arrangement (owner decision, 1 December 2026, kept as history): Franco owned the frontend
+  and worked from his fork; Claude was his frontend assistant and wrote no SQL or Edge Functions for
+  him. Branches `handover/fe-*` hold the work prepared for him.
 - Backend owns `supabase/`, `scripts/db-sandbox/`, `tests/api/` and the generated types file.
   Frontend owns `src/`, `e2e/`, `e2e-live/`, `public/`. Shared files and documents: agreement A-12.
 - No frontend work merges against a function, column or Edge Function that is not in an agreed
   contract note in `docs/contracts/`. Mock results never count as proof of backend behaviour.
+
+## Current product decisions (check `docs/decisions.md` for the full record)
+- Sign-in (D42 final, 7 December 2026): Google, email with password, and LinkedIn OIDC for learners.
+  Apple and Facebook are permanently excluded. Staff invitations and company-domain admission stay
+  Google-only.
+- Roles: Platform Admin, Organization Admin, Instructor, Learner. Each client organisation has an
+  isolated workspace; the database and RLS are the security boundary.
+- Video: AQS owns one YouTube channel; approved organisation videos are uploaded Unlisted to it.
+  Cloudflare R2 is private, temporary storage. Migration 0032 and any Cloudflare resource need Owen's
+  explicit approval first.
+- Email: Gmail SMTP for development and staging (owner decision, 7 December 2026).
 
 ## Stack and layout
 React 19 + TypeScript + Vite (`src/`, live app in `src/live/`), Supabase (Postgres, RLS, Auth,
@@ -34,8 +47,8 @@ Migrations: `supabase/migrations/`. Tests: `supabase/tests/database/` (pgTAP), f
 - Report counts (passed/failed), not full logs.
 
 ## Git
-- Branches: `p<N>/<topic>` (prompt branch, Owen), `be/p<N>-<topic>` and `ga/pr<k>-<topic>`
-  (Owen), `fe/<prompt>-<topic>` on Franco's fork. Branch from a freshly fetched `integration`
+- Branches: `p<N>/<topic>` (prompt branch), `be/p<N>-<topic>` and `ga/pr<k>-<topic>` in the main
+  repository (`fe/<prompt>-<topic>` on Franco's fork until 7 December 2026). Branch from a freshly fetched `integration`
   or the prompt branch. Explicit paths only (never `git add .` or `-A`).
 - Never push to `integration`, `master` or `recovery/*`. Never force-push, rewrite history or
   delete a branch someone else uses.
@@ -70,8 +83,7 @@ Label results as repository, sandbox, mocked, staging or production evidence. "R
 
 ## Tracking
 Record progress in the AQS Task List (working detail) on Google Drive as the work happens
-(agreement A-38): Owen for backend work, Franco for frontend work. Claude writes the entry text
-for its own contributions for Franco to record. Never change task IDs, wording, scope or order,
+(agreement A-38). Owen records it; Claude writes the entry text for its own contributions. Never change task IDs, wording, scope or order,
 and never mark a task Complete: only Owen signs off.
 
 ## History

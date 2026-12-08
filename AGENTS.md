@@ -5,8 +5,9 @@ Decisions are in `docs/decisions.md`. Order of authority: the owner's latest wri
 `docs/decisions.md`, the approved plan, the agreement, `CLAUDE.md`, the handoff files, this file.
 Any other agent configuration on a contributor's machine is superseded by these files.
 
-- Branches: `p<N>/<topic>`, `be/…` and `ga/…` (Owen, main repository); `fe/…` on Franco's
-  fork, branched from a freshly fetched `upstream/integration` or the prompt branch.
+- Branches: `p<N>/<topic>`, `be/…` and `ga/…` in the main repository, branched from a freshly
+  fetched `integration` or the prompt branch. (Franco's `fe/…` fork branches ended on 7 December
+  2026; Claude now works directly for Owen.)
 - `feature/first-release` deploys staging. Never push to it, merge into it or target it, and
   never change workflows, `render.yaml`, Render or repository settings. Only Owen does these, as
   separately approved operations. Never work on `master`.

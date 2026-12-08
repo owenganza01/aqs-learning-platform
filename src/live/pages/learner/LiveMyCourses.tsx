@@ -148,7 +148,7 @@ export default function LiveMyCourses() {
             ) : (
               <EmptyState
                 title="Start your first course"
-                description="Choose a course from the catalog to start building your skills."
+                description="Courses your organization assigns to you appear here. You can also join an open course."
                 action={<ButtonLink to="/catalog">Browse courses</ButtonLink>}
               />
             )

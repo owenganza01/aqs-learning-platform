@@ -103,11 +103,12 @@ test('A.1 keyboard order on sign-in: email form first, then the providers', asyn
   await page.goto('/sign-in')
   await page.getByLabel('Email address').focus()
   const order: string[] = []
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     await page.keyboard.press('Tab')
     order.push(await page.evaluate(() => (document.activeElement as HTMLElement).innerText || (document.activeElement as HTMLInputElement).name))
   }
-  expect(order).toEqual(['password', 'Sign in', 'Continue with Google', 'Continue with LinkedIn'])
+  // P7 (#69): "Forgot your password?" belongs to the email form, so it comes before the providers.
+  expect(order).toEqual(['password', 'Sign in', 'Forgot your password?', 'Continue with Google', 'Continue with LinkedIn'])
 })
 
 test.describe('A.1 with VITE_AUTH_PROVIDERS=google', () => {

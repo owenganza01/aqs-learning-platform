@@ -34,11 +34,13 @@ Supabase dashboard → Authentication → Providers → Email:
    set up custom SMTP (Authentication → Emails → SMTP) with an AQS sending address, and review the
    "Confirm signup" template text.
 
-Password reset ("Forgot your password?", `/forgot-password`, `/reset-password`): built on Franco's P7
-branch (not merged). Identity note: today Supabase saves the password without adding an `email` identity
-(supabase/auth issue #2472; fixes #2425 and #2509 are open). If a future version adds one, a Google staff
-member keeps existing access but, until 0029 is applied, loses new invitations and company-email joining
-(sandbox evidence, 1 Dec 2026). Release it with or after 0029 (Owen decides).
+Password reset ("Forgot your password?", `/forgot-password`, `/reset-password`): pull request #69 (7 December
+2026), built from the prepared P7 branch `handover/fe-p7-password-reset`. The reset link returns through
+`/auth/callback?next=/reset-password` (PKCE). Staging evidence on 7 December 2026: the reset email arrives from
+the Gmail sender and its link signs the user in; the screens themselves are verified only with a mocked API until
+#69 is deployed. A reset or confirmation link works only in the browser that asked for it (PKCE); the app now
+explains this instead of showing a sign-in error. Identity note: 0029 is applied, so the earlier warning about an
+`email` identity no longer applies; staff invitations still need Google (D42 final).
 
 ## Apple (excluded)
 
