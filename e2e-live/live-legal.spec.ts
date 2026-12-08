@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
+import { isAllowedLocalKey, isAllowedSessionKey } from './storage-allowlist.js'
 
 // Legal pages and browser storage in the live app, against the MOCKED Supabase API (tasks 2-3, 5-5 and
 // 5-7, 15 November 2026). The legal content and the sign-in notice wording are PROVISIONAL.
@@ -35,11 +36,8 @@ for (const path of ['/terms', '/privacy', '/cookies']) {
 }
 
 // Task 5-7: what the site keeps in the browser, compared with the Cookie Policy ("essential cookies"
-// only). Every key must be on this list. Since task 5-6 (19 November 2026) the video position is kept
-// in memory for the visit only, so the list holds essential keys alone.
-const ALLOWED_LOCAL = [/^sb-[a-z0-9]+-auth-token(?:-code-verifier)?$/ /* the sign-in session (essential) */]
-const ALLOWED_SESSION = [/^aqs\.invite-token$/ /* a pending invitation, for this tab only (essential) */]
-
+// only). Every key must be on the list in storage-allowlist.ts. Since task 5-6 (19 November 2026) the video
+// position is kept in memory for the visit only, so the list holds essential keys alone.
 async function inventory(page: Page) {
   return page.evaluate(() => ({ local: Object.keys(localStorage), session: Object.keys(sessionStorage) }))
 }
@@ -66,8 +64,8 @@ test('browser storage inventory: only listed keys, and no cookies, after public 
   expect([...seen.local], 'signed out: nothing is kept in local storage').toEqual([])
   await signIn(page)
   for (const path of ['/learn', '/my-courses', '/profile']) await visit(path)
-  const unknownLocal = [...seen.local].filter((key) => !ALLOWED_LOCAL.some((allowed) => allowed.test(key)))
-  const unknownSession = [...seen.session].filter((key) => !ALLOWED_SESSION.some((allowed) => allowed.test(key)))
+  const unknownLocal = [...seen.local].filter((key) => !isAllowedLocalKey(key))
+  const unknownSession = [...seen.session].filter((key) => !isAllowedSessionKey(key))
   expect(unknownLocal, 'local storage keys not covered by the list').toEqual([])
   expect(unknownSession, 'session storage keys not covered by the list').toEqual([])
   expect(await context.cookies(), 'the site sets no cookies of its own').toEqual([])
