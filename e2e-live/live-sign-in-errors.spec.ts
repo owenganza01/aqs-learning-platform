@@ -20,6 +20,30 @@ for (const [label, query, text] of [
   })
 }
 
+// Found on staging, 8 Dec 2026: when the sign-in state has expired, Supabase cannot tell where the
+// sign-in started and returns the person to the site's base address with the error. They must still
+// get the plain message, on the sign-in page, and no technical words.
+for (const [where, url] of [
+  ['query', '/?error=invalid_request&error_code=bad_oauth_state&error_description=OAuth+state+has+expired'],
+  ['fragment', '/#error=invalid_request&error_code=bad_oauth_state&error_description=OAuth+state+has+expired'],
+] as const) {
+  test(`an expired sign-in returned to the home page (error in the ${where}) goes to sign-in with the expired message`, async ({ page }) => {
+    await mockSupabase(page)
+    await page.goto(url)
+    await expect(page).toHaveURL(/\/sign-in\?error=expired$/)
+    await expect(page.getByText('That sign-in link has expired or was already used. Sign in again to get a new one.', { exact: true })).toBeVisible()
+    await expect(page.getByText(/oauth|state has expired|invalid_request|bad_oauth/i)).toHaveCount(0)
+  })
+}
+
+test("the site's own ?error= links are not taken over", async ({ page }) => {
+  await mockSupabase(page)
+  await page.goto('/forgot-password?error=expired')
+  await expect(page).toHaveURL(/\/forgot-password\?error=expired$/)
+  await page.goto('/catalog?error=expired')
+  await expect(page).toHaveURL(/\/catalog\?error=expired$/)
+})
+
 test('a cancelled sign-in is information, not an alert', async ({ page }) => {
   await mockSupabase(page)
   await page.goto('/sign-in?error=cancelled')
