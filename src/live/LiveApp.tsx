@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { Route, Routes } from 'react-router'
+import { AuthErrorRedirect } from './AuthErrorRedirect'
 import { LandingPage } from '../pages/LandingPage'
 import { NotFound } from '../pages/NotFound'
 import { LoadingBlock } from './components/States'
@@ -86,6 +87,7 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
   return (
     <SessionProvider>
       <ConnectionProvider>
+      <AuthErrorRedirect />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/sign-in" element={<Page><LiveSignInPage /></Page>} />

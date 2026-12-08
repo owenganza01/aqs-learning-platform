@@ -46,11 +46,30 @@ export function callbackProblem(params: { get(name: string): string | null }): S
   const error = params.get('error')
   const code = params.get('error_code')
   if (!error && !code && !params.get('error_description')) return null
-  if (code === 'otp_expired' || code === 'flow_state_expired' || code === 'flow_state_not_found') return 'expired'
+  // bad_oauth_state: the provider's screen was left open too long, so Supabase no longer knows the sign-in.
+  if (code === 'otp_expired' || code === 'flow_state_expired' || code === 'flow_state_not_found' || code === 'bad_oauth_state') {
+    return 'expired'
+  }
   // The person closed or declined the provider's consent screen.
   if (error === 'access_denied' && !code) return 'cancelled'
   if (error === 'access_denied' && (code === 'access_denied' || code === 'user_cancelled')) return 'cancelled'
   return 'failed'
+}
+
+/**
+ * A Supabase Auth error that arrived on any page other than /auth/callback. When Supabase can no longer
+ * tell where a sign-in started (for example an expired sign-in state, `bad_oauth_state`), it returns the
+ * person to the site's base address with the error in the query or after `#`. Only Supabase-shaped errors
+ * count (an `error_code` or `error_description`), so the site's own `?error=` links are left alone.
+ */
+export function strayAuthProblem(search: string, hash: string): SignInProblem | null {
+  for (const raw of [search, hash.startsWith('#') ? hash.slice(1) : hash]) {
+    const params = new URLSearchParams(raw.startsWith('?') ? raw.slice(1) : raw)
+    if (!params.get('error_code') && !params.get('error_description')) continue
+    const problem = callbackProblem(params)
+    if (problem) return problem
+  }
+  return null
 }
 
 /** The sign-in page's `?error=` value back to a reason; older links used `error=1`. */
