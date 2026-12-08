@@ -147,6 +147,7 @@ export default function LiveMyCourses() {
               <Unavailable items={unavailable} />
             ) : (
               <EmptyState
+                headingLevel="h2"
                 title="Start your first course"
                 description="Courses your organization assigns to you appear here. You can also join an open course."
                 action={<ButtonLink to="/catalog">Browse courses</ButtonLink>}
@@ -164,7 +165,7 @@ export default function LiveMyCourses() {
               count: matching.length,
               content:
                 matching.length === 0 ? (
-                  <EmptyState title="Nothing here" description="No courses match this filter." />
+                  <EmptyState headingLevel="h2" title="Nothing here" description="No courses match this filter." />
                 ) : (
                   <CourseList items={matching} now={now} />
                 ),
