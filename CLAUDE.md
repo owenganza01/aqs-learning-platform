@@ -5,18 +5,21 @@ approved plan (P1–P22) and of the AQS Parallel Implementation & Integration Ag
 task touches. Order of authority: the owner's latest written decision, `docs/decisions.md`, the
 approved plan, the agreement, this file, the handoff files, `AGENTS.md`.
 
-## Who does what (owner instruction, 7 December 2026)
-- Owen: project owner, sole approver, the only person who merges; runs or approves every hosted
-  operation; owner of `docs/decisions.md`.
-- Franco is no longer involved (owner instruction, 7 December 2026). Claude works directly for Owen
-  on frontend and backend (Owen's authorisation of 2 December 2026 to author backend files still
-  applies). Claude may create `p<N>/…` and `be/…` branches in the main repository, push them and open
-  **draft** pull requests into `integration`. It never merges, deploys, applies migrations to a
-  hosted database or changes hosted settings without Owen's separate approval (see the rules below).
-- Claude may propose text for Owen-owned documents in a pull request; Owen approves it by merging.
-- Earlier arrangement (owner decision, 1 December 2026, kept as history): Franco owned the frontend
-  and worked from his fork; Claude was his frontend assistant and wrote no SQL or Edge Functions for
-  him. Branches `handover/fe-*` hold the work prepared for him.
+## Who does what (latest owner instruction, 9 December 2026)
+- Owen is the project owner and sets product requirements. The remaining implementation and delivery
+  are assigned to Franco and Franco's Claude.
+- Franco's Claude makes routine technical and architectural decisions within the approved scope; commits
+  and pushes implementation branches; opens, updates and merges PRs when CI and required checks pass;
+  and completes authorised staging operations without seeking routine owner approval.
+- This 9 December instruction supersedes the 7 December instruction that Franco was no longer involved,
+  that only Owen merges, and that every hosted staging operation needs separate approval.
+- Staging authority includes verified-backup migrations (with tested rollback), Edge Function deployments,
+  pg_cron/Vault and staging Auth/configuration, synthetic test data, and free test infrastructure.
+- No production changes, paid purchases/subscriptions/resources, legal commitments, or migration 0032 /
+  Cloudflare R2. Do not bypass branch protection, required reviews or CI.
+- Owen's Claude is no longer the implementation owner; it may provide independent review when requested.
+- Owen retains ownership of product decisions and `docs/decisions.md`. Do not ask him routine technical
+  questions or ask him to repeat settled decisions.
 - Backend owns `supabase/`, `scripts/db-sandbox/`, `tests/api/` and the generated types file.
   Frontend owns `src/`, `e2e/`, `e2e-live/`, `public/`. Shared files and documents: agreement A-12.
 - No frontend work merges against a function, column or Edge Function that is not in an agreed
@@ -54,18 +57,18 @@ Migrations: `supabase/migrations/`. Tests: `supabase/tests/database/` (pgTAP), f
   delete a branch someone else uses.
 - Every pull request uses `.github/pull_request_template.md` and needs CI fully green.
 
-## Staging deployment protection
-- `feature/first-release` deploys staging automatically. No push or merge into it without
-  Owen's separate, explicit approval of that staging operation. Approval of the agreement, a
-  commit, a pull request or a merge into `integration` is never permission to deploy.
-- Never change branch targets, `.github` workflows, `render.yaml`, Render settings or GitHub
-  repository settings (including branch protection) to get around this. Those changes need
-  Owen's separate, explicit approval too.
+## Staging deployment authority
+- `feature/first-release` deploys staging automatically. Franco's Claude may promote tested,
+  CI-green integration changes to this staging branch and deploy the approved application to staging.
+- Staging migrations require a verified backup, a tested rollback, a reviewed migration diff and
+  post-apply verification. Edge Function, scheduler, Vault and Auth/configuration changes are in scope.
+- Do not change branch protection, bypass required checks, or weaken CI/security controls to force a deploy.
 
-## Hard rules (owner approval required for each)
-- No migration applied to any hosted database; never run `supabase link`, `supabase db push`,
-  `supabase config push` or `supabase functions deploy`. No hosted Auth, configuration or secret
-  change; no Edge Function or Render deploy; no `.github` change. Prepare a runbook step instead.
+## Hard rules
+- No production database, Auth, configuration, secrets or deployments. No paid purchases/subscriptions,
+  paid resources or legal commitments. Migration 0032 and Cloudflare R2 remain gated and are not authorised.
+- Never print or expose secret values, tokens, invitation links or personal data. Use secure secret fields
+  and existing approved staging credentials; do not put secrets in chat, source, logs or docs.
 - Staging (`aqs-staging`): synthetic "ZZ Test" data only, and only after a verified backup.
   Never touch the legacy project `eeoofujuouquhnxkpffs` or the owner's local containers
   (`supabase_db_aqs-platform`, `aqs-postgres`, `aqs-migration-rehearsal-20261029`). Never start
