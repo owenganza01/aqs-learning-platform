@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { Banner, Button, ButtonLink, Card, Select, TextArea, TextField } from '../components/ui'
@@ -89,6 +89,16 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
   const summaryRef = useRef<HTMLDivElement>(null)
   const reviewRef = useRef<HTMLHeadingElement>(null)
   const doneRef = useRef<HTMLHeadingElement>(null)
+  // Where keyboard and screen-reader focus goes next. It moves in an effect, after React has drawn the step:
+  // a requestAnimationFrame callback could run before the new heading existed, so focus sometimes stayed
+  // on the old button (Q-8; found as an intermittent browser test, 8 December 2026).
+  const [focusRequest, setFocusRequest] = useState<{ target: 'summary' | 'review' | 'done'; n: number } | null>(null)
+  const requestFocus = (target: 'summary' | 'review' | 'done') => setFocusRequest((r) => ({ target, n: (r?.n ?? 0) + 1 }))
+  useEffect(() => {
+    if (!focusRequest) return
+    const ref = focusRequest.target === 'summary' ? summaryRef : focusRequest.target === 'review' ? reviewRef : doneRef
+    ref.current?.focus()
+  }, [focusRequest])
 
   const set = <K extends keyof WorkspaceRequestForm>(field: K, value: WorkspaceRequestForm[K]) => setForm((f) => ({ ...f, [field]: value }))
   const setAdmin = (index: 0 | 1 | 2, key: 'name' | 'email', value: string) =>
@@ -107,7 +117,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
   function showErrors(found: Partial<Record<FieldName, string>>) {
     setErrors(found)
     setStep('form')
-    requestAnimationFrame(() => summaryRef.current?.focus())
+    requestFocus('summary')
   }
 
   function onReview(event: FormEvent) {
@@ -121,7 +131,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
     setErrors({})
     honeypotValue.current = honeypot.current?.value ?? ''
     setStep('review')
-    requestAnimationFrame(() => reviewRef.current?.focus())
+    requestFocus('review')
   }
 
   async function onSend() {
@@ -132,7 +142,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
     try {
       const answer = await submit(requestBody(form, startedAt, honeypotValue.current), files)
       setResult(answer)
-      requestAnimationFrame(() => doneRef.current?.focus())
+      requestFocus('done')
     } catch (caught) {
       const error = toAppError(caught)
       const { field, text } = splitFieldMessage(error.message)

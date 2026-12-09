@@ -21,7 +21,9 @@ while [ $# -gt 0 ]; do
 done
 [ ${#TESTS[@]} -eq 0 ] && TESTS=("$ROOT"/supabase/tests/database/*.sql)
 SANDBOX="$(mktemp -d /tmp/aqs-db-sandbox.XXXXXX)"
-cleanup() { "$PGBIN/pg_ctl" -D "$SANDBOX/data" -m immediate stop >/dev/null 2>&1 || true; [ $KEEP = 1 ] || rm -rf "$SANDBOX"; }
+# Keep the script's own exit status: on some shells (macOS bash 3.2) the status of the last
+# command in this handler would otherwise replace it, turning a failed run into a success.
+cleanup() { local rc=$?; "$PGBIN/pg_ctl" -D "$SANDBOX/data" -m immediate stop >/dev/null 2>&1 || true; [ $KEEP = 1 ] || rm -rf "$SANDBOX"; exit "$rc"; }
 trap cleanup EXIT
 "$PGBIN/initdb" -D "$SANDBOX/data" -U postgres --auth=trust >/dev/null
 "$PGBIN/pg_ctl" -D "$SANDBOX/data" -l "$SANDBOX/log" \
@@ -30,7 +32,8 @@ export PGHOST="$SANDBOX" PGUSER=postgres PGDATABASE=postgres
 echo "sandbox cluster: $SANDBOX/data (socket only, no TCP); server $("$PGBIN/postgres" --version)"
 psql -qAt -c "select 'fresh cluster, databases: ' || string_agg(datname, ',') from pg_database" 
 psql -q -v ON_ERROR_STOP=1 -f "$ROOT/scripts/db-sandbox/supabase-shim.sql"
-for m in "$ROOT"/supabase/migrations/*.sql "${DRAFTS[@]}"; do
+# ${DRAFTS[@]+"${DRAFTS[@]}"}: an empty array is "unbound" under set -u in bash before 4.4 (macOS).
+for m in "$ROOT"/supabase/migrations/*.sql ${DRAFTS[@]+"${DRAFTS[@]}"}; do
   echo "apply $(basename "$m")"
   psql -q -v ON_ERROR_STOP=1 --single-transaction -f "$m"
 done
