@@ -126,6 +126,9 @@ export default function LiveOrgInvitations() {
   const create = useAction(() => invitationActions.create(org.id, email.trim().toLowerCase(), role))
   const { confirm, dialog } = useConfirm()
   const act = useAction(async (work: () => Promise<InvitationSent | unknown>, done: string, address?: string) => {
+    // A new action replaces any earlier notice: otherwise an old "on its way" banner hides this action's result.
+    setSent(null)
+    setMessage(null)
     const result = await work()
     if (result && typeof result === 'object' && 'link' in result) setSent({ result: result as InvitationSent, email: address ?? '' })
     setMessage(done)
