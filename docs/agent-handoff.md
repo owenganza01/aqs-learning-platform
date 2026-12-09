@@ -3,20 +3,30 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
-Updated 7 December 2026 by Claude (for Owen).
+Updated 8 December 2026 by Claude (for Owen).
 - Working arrangement: Franco is no longer involved; Claude works directly for Owen (`CLAUDE.md`).
-- `integration` = `3103d9b` (PR #68). Staging (`aqs-staging`): migrations 0001–0031 applied; frontend
-  `feature/first-release` at PR #67 (`7b390c2`); Edge Functions: 10 deployed (not `storage-cleanup`;
-  `youtube-verify` last deployed 21 Nov).
-- Staging Auth: Gmail SMTP sends sign-up confirmation and password-reset emails (receipt verified in
-  Gmail on 7 Dec); password policy 8+ with upper, lower and digit (server refusal verified).
-- Not configured on staging (owner actions): `email-send` and `certificate-generate` secrets, Vault
-  entries, `pg_cron`, the operations inbox. Until then no application email or certificate is sent.
-- Open draft pull requests: #66 (0032 YouTube + R2, approval-gated), #69 (password reset), #70 (decline
-  reason, A4), #71 (course documents, A10), #72 (A12 copy edits, Q-8 fix), and this one.
-- Plan: 83 tasks (P1–P11) and A1–A15. P12–P22 (N-1 to N-42) stay proposed until gate G-B.
-- Next action: owner review of #69–#72; the email and scheduler set-up; a staging deploy of the merged
-  frontend, then the signed-in staging checks per role.
+- `integration` = `3380d3e` (#69–#73 merged). Staging frontend `feature/first-release` = `1c2b7ae` (#74),
+  Render deploy `dep-dcblcr4s728c739rb8o0`, live since 01:00 UTC on 8 Dec.
+- Staging database: migrations 0001–0031 (no 0032, no 0033). Edge Functions: 10 deployed; `youtube-verify`
+  should be redeployed with the next function deploy (shared request-size limit); `storage-cleanup` not deployed.
+- Verified on staging (real services):
+  - password reset end to end (Gmail receipt, new password saved, sign-in with it, used link refused);
+  - a workspace request with two documents through the public form (private bucket, anonymous access refused);
+  - the onboarding chain in the database (rolled back);
+  - outsider isolation in a real browser.
+- Not configured on staging (owner actions): application email and certificates. That means migration
+  0033 (#75), `pg_cron`, the Vault secrets, the Edge secrets and the operations inbox
+  (`docs/runbooks/email-scheduler-and-daily-limit.md`).
+- Open pull requests:
+  - #75: 0033 email daily limit + runbook;
+  - #76: Q-8 focus fix, which also fixes the intermittent test O-6;
+  - #58: Q-7 role-boundary tests; passes on today's schema; your decision;
+  - #66: 0032 YouTube + R2 draft, approval-gated.
+- Synthetic data on staging:
+  - ZZ Test Org A and B;
+  - learner `…+aqs-zz-learner@gmail.com`, kept until the tests are finished;
+  - request "ZZ Test Kestrel Training Ltd", status new, waiting for a Platform Admin approval through the screens.
+- Next action: Owen reviews #75 and #76, then the email set-up and one Google sign-in for the signed-in checks.
 
 ## History (before 1 December 2026)
 
