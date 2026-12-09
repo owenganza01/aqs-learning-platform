@@ -70,3 +70,18 @@ test('with email not set up, the link is offered once, as before', async ({ page
   await page.getByRole('button', { name: 'Send invitation' }).click()
   await expect(page.getByLabel('Invitation link', { exact: true })).toHaveValue(LINK)
 })
+
+// Regression (staging check, 9 December 2026): after sending an invitation, revoking another one showed the old
+// "The email is on its way" notice and never confirmed the revocation.
+test('revoking after sending shows the revocation, not the earlier sent notice', async ({ page }) => {
+  await setup(page)
+  await page.route('**/rest/v1/rpc/revoke_invitation*', (r) => r.fulfill({ json: null }))
+  await page.goto('/o/abc/manage/invitations')
+  await page.getByLabel('Email address').fill('sam@example.test')
+  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await expect(page.getByText(/The email is on its way/)).toBeVisible()
+  await page.getByRole('button', { name: 'Revoke new.person@example.test' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Revoke invitation' }).click()
+  await expect(page.getByText('The invitation for new.person@example.test was revoked.')).toBeVisible()
+  await expect(page.getByText(/The email is on its way/)).toHaveCount(0)
+})
