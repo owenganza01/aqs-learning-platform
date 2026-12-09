@@ -23,9 +23,14 @@ export function DomainsCard({ orgId, mode, className }: { orgId: string; mode: M
   const [message, setMessage] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
   const act = useAction(async (work: () => Promise<unknown>, done: string) => {
-    await work()
+    setMessage(null)
+    try {
+      await work()
+    } finally {
+      // Reload even when the action fails: a failed DNS check is still recorded ("Last checked").
+      list.reload()
+    }
     setMessage(done)
-    list.reload()
   })
   const platform = mode === 'platform'
 
@@ -71,7 +76,10 @@ export function DomainsCard({ orgId, mode, className }: { orgId: string; mode: M
               undo: "This can't be undone, but the domain can be added again (with a new DNS record).",
               confirmLabel: 'Remove domain',
             }))
-            if (ok) await act.run(() => domainActions.remove(d.id), `${d.domain} was removed.`)
+            if (!ok) return
+            const result = await act.run(() => domainActions.remove(d.id), `${d.domain} was removed.`)
+            // The row and its buttons are gone: keep keyboard focus in this card.
+            if (result.ok) document.getElementById(`add-domain-${orgId}`)?.focus()
           }}>
             Remove<span className="visually-hidden"> {d.domain}</span>
           </Button>
