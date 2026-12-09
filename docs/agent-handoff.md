@@ -3,6 +3,112 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
+Updated 9 December 2026, 05:15 SAST, by Claude (Owen's assistant), for **Franco and Franco's Claude**.
+
+### Who does what now (owner instruction, 9 December 2026)
+- Owen hands the remaining AQS implementation to **Franco and his Claude**. This file is the handover.
+- Owen's Claude stops implementing. It stays available for independent technical review only.
+- On 9 Dec, Owen gave a written standing authorisation for **staging** operations: merges, tested
+  migrations after a backup, Edge Function deploys, pg_cron and Vault, staging Auth settings, synthetic
+  data and free test infrastructure. Production, purchases and legal commitments stay with Owen.
+  Whether that authorisation passes to Franco's Claude is Owen's call; ask him.
+- `CLAUDE.md` still says Franco is not involved (7 Dec text). Owen changes it; it was not edited here.
+
+### Repository and deploys (repository evidence)
+- `integration` = `c2951af` (#76-#81, #58 and #75 merged on 8-9 Dec). CI passes on all three checks.
+- `feature/first-release` = `3c51ead` (release PR #82, merged 9 Dec). Render deploy
+  `dep-dccbftek1f9s73a7h1dg` is **live** on staging. Staging runs integration `c2951af`.
+- Open pull requests:
+  - #83 `p9/q8-invitation-message-after-revoke`: after a revoke, the invitations page kept the old "on its
+    way" banner. Fix and a regression test; CI was running at handover. Not merged, not deployed.
+  - #66 (draft): migration 0032, YouTube + R2. Gated: needs Owen's explicit approval. Untouched.
+
+### Staging (`txpaszokduxewyojrnmq`, aqs-staging) - state on 9 Dec (staging evidence)
+- Migrations 0001-0031 and **0033** (applied 9 Dec 01:4x UTC, recorded as version `20261208120000`).
+  Function bodies match the repository exactly (md5 checked). Rollback:
+  `supabase/rollbacks/0033_email_daily_limit.rollback.sql` (sandbox-tested). **0032 not applied.**
+- Application email is **on**:
+  - Edge secrets set (names only): `EMAIL_PROVIDER` (`gmail_smtp`), `GMAIL_SMTP_USER`, `EMAIL_FROM`,
+    `GMAIL_SMTP_APP_PASSWORD`, `EMAIL_SEND_SECRET`, `CERT_GENERATE_SECRET`. They are in addition to the
+    existing `SITE_URL`, `ALLOWED_ORIGINS` and `AQS_REQUEST_HASH_SALT`.
+  - Vault secrets: `aqs_email_send_secret`, `aqs_cert_generate_secret`. Their SHA-256 matches the Edge
+    secrets.
+  - `pg_cron` enabled. Jobs: `aqs-email-send` every 5 minutes (limit 10) and `aqs-certificate-generate`
+    every 15 minutes (limit 5). Undo steps: `docs/runbooks/email-scheduler-and-daily-limit.md`.
+  - `private.email_settings.operations_inbox` = the Platform Admin's Gmail (staging choice, audited).
+  - **Not done:** runbook step 1, the Auth email rate of 5 an hour (still 30). Dashboard only.
+- Synthetic data added on 9 Dec (all "ZZ"):
+  - ZZ Test Org B: active template "ZZ TEST TEMPLATE - dummy (Org B)";
+  - course "ZZ Certificate Check Course" (published; Org B's instructor proposed it, Org B's admin
+    approved it);
+  - one completed enrolment and certificate `8CM9-3B9W-EE2V-P2FA`;
+  - two revoked learner invitations to `ganzaowen23+aqs-zz-learner2@gmail.com`;
+  - a retry-test email `REQ-ZZRETRY1`.
+- ZZ Test Kestrel Training Ltd (approved by Owen on 8 Dec) is active and has no members yet. Its
+  Organization Admin invitation goes to a Gmail **plus-address**. Staff invitations are Google-only and a
+  plus-address is not its own Google account, so **that invitation cannot be accepted**. To test
+  acceptance, invite a real separate Google account instead.
+
+### Verified on staging on 8-9 Dec (real services; not mocked)
+- Organisation request to approval to active workspace, through the Platform Admin screens: the queue, the
+  detail page, private document link (15 minutes, audited) and the approval.
+- Platform Admin dashboard figures and charts match the database.
+- Domain screens: add, verify ("not found") and remove a made-up domain, each audited. Fixed in #81.
+- Email: the 4 queued emails (request received, admin alert, admin invitation, workspace activated)
+  **arrived in the inbox**. Also tested:
+  - crash recovery: a stale claim was reclaimed and sent once;
+  - duplicate prevention: the same dedupe key gives back the same email;
+  - a revoked invitation's email failed safely with no link;
+  - the daily quota counts correctly.
+- Invitations (Org B admin, in the app): send (arrived), send again (the old one is revoked), revoke.
+- Certificates, end to end:
+  - Org B's admin uploaded a template, placed the fields, previewed it (server PDF) and activated it;
+  - publication was refused for its own proposer (P22);
+  - the learner marked the lesson done in the app;
+  - the certificate was generated (PDF in Org B's folder) and emailed with the PDF attached;
+  - it is listed for the learner and the admin; download works;
+  - the public check accepts the real code and refuses a fake one;
+  - the audit chain is complete;
+  - the file and list are refused for Org A's admin, the Platform Admin, Org B's instructor and an
+    outside learner.
+- Role boundaries in the database with real roles: an Org Admin is refused platform functions and other
+  organisations' data; a Platform Admin is refused organisation learning data. The hidden rows exist.
+- An expired Google sign-in now shows the "expired" message on the sign-in page (#80).
+
+### Still open (what remains; no plan, just facts)
+- **Real company-domain admission (4-1 to 4-8)** needs a domain with DNS we control:
+  - Suggested free route: deSEC (`aqs-zz-test.dedyn.io`; sign-up has a CAPTCHA and needs a person).
+  - Admission requires a Google sign-in whose `hd` claim matches the domain
+    (`private.caller_verified_email`). That means Google Workspace (paid) or **Cloud Identity Free** on
+    the same domain.
+- **Email delivery tracking** stops at "accepted": Gmail SMTP sends no delivery or bounce events. Full
+  tracking needs a provider with webhooks (Resend is already supported by `email-send`). That is Owen's
+  account decision.
+- Not yet checked signed in on staging:
+  - Org Admin and Instructor dashboards (7-3, 7-4, 7-6);
+  - document and video uploads (A10, Q-4);
+  - a public course in the catalogue (CFI-6; none published);
+  - the four-role walkthrough (PRES-4);
+  - the Instructor role in the browser.
+- LinkedIn sign-in is switched off and untested (CFI-8; needs a LinkedIn developer app).
+- Legal pages use provisional documents (5-1 to 5-7, 2-3).
+- An independent human review of the release (Q-7).
+- The task-by-task status: Task List sheet (98 approved tasks, as of 9 Dec: 21 Complete, 35 In review,
+  36 Blocked, 3 In progress, 3 Closed). Only Owen marks tasks Complete.
+
+### Practical notes
+- The staging sign-in in Owen's built-in browser is currently Org B's admin (`orn...`).
+- Run database checks as a real role inside a transaction:
+  `set local role authenticated; select set_config('request.jwt.claims', '{"sub":"<user id>","role":"authenticated"}', true);`
+- The Supabase connector's `execute_sql` works for staging. Record migrations in
+  `supabase_migrations.schema_migrations` under their file timestamp, as was done for 0033.
+- Never print secret values. The Vault values were moved into Edge secrets inside the browser only.
+- Fuller history: the Claude Project documents (`claude/AQS_*`), if you have access.
+
+
+## History
+
+### Position on 8 December 2026 (superseded)
 Updated 8 December 2026 by Claude (for Owen).
 - Working arrangement: Franco is no longer involved; Claude works directly for Owen (`CLAUDE.md`).
 - `integration` = `3380d3e` (#69–#73 merged). Staging frontend `feature/first-release` = `1c2b7ae` (#74),
@@ -28,7 +134,7 @@ Updated 8 December 2026 by Claude (for Owen).
   - request "ZZ Test Kestrel Training Ltd", status new, waiting for a Platform Admin approval through the screens.
 - Next action: Owen reviews #75 and #76, then the email set-up and one Google sign-in for the signed-in checks.
 
-## History (before 1 December 2026)
+### Before 1 December 2026
 
 ## Current position: completion programme, CM1 Prompt 1 done locally (3 November 2026)
 The owner approved the completion programme CM1–CM5 (ten prompts; rules in `CLAUDE.md`).
