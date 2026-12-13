@@ -6,14 +6,15 @@ import base from '../../../pages/InstructorCoursePage.module.css'
 import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
-import { reviewMediaUrl, submissionDetail, videoReview, type SubmissionDetail, type TechnicalCheck } from '../../data/video'
+import { reviewMediaUrl, submissionDetail, uploadStatus, videoReview, type SubmissionDetail, type TechnicalCheck, type UploadStatus } from '../../data/video'
+import { r2PreviewUrl } from '../../data/r2-upload'
 import { formatBytes } from '../../learner-model'
 import { platformShell } from '../../navigation'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 import { CONFIRMATION_LABELS, confirmationKeys, confirmationsComplete, REQUIREMENT_KEYS, REQUIREMENT_LABELS, youtubeIdFrom, type Confirmations } from '../../video-captions'
 import styles from '../teach/CourseEditor.module.css'
-import { SUBMISSION_STATUS } from '../teach/video-status'
+import { SUBMISSION_STATUS, transferText } from '../teach/video-status'
 import { formatDateTime } from '../../../lib/format-date'
 
 /*
@@ -26,7 +27,18 @@ import { formatDateTime } from '../../../lib/format-date'
  *   Master re-attach (published course): the same verification with a required reason.
  * The database refuses the submitter at both gates and every step on a course that is no longer
  * public; the screen explains, it does not decide.
+ * R2 submissions (0032): the preview comes from the private R2 bucket (r2-upload), and after approval
+ * the youtube-upload worker uploads the file to the AQS channel as Unlisted; gate 2 then starts from
+ * the video id it reports. A failed transfer can be retried here while the R2 copy exists.
  */
+
+/** The automatic transfer of this submission, when it is stored in R2 (null otherwise or if unknown). */
+function useTransfer(detail: SubmissionDetail) {
+  return useResource(
+    () => uploadStatus(detail.course.id).then((rows) => rows.find((r) => r.submissionId === detail.submission.id && r.storageBackend === 'r2') ?? null).catch(() => null as UploadStatus | null),
+    `${detail.course.id}:${detail.submission.id}:transfer`,
+  )
+}
 
 export default function LiveVideoReviewDetail() {
   const { submissionId = '' } = useParams()
@@ -84,9 +96,11 @@ function Detail({ detail, onChanged }: { detail: SubmissionDetail; onChanged: ()
 
 function Facts({ detail }: { detail: SubmissionDetail }) {
   const s = detail.submission
+  const transfer = useTransfer(detail)
+  const inR2 = transfer.state === 'ready' && transfer.data !== null
   const [media, setMedia] = useState<{ video: string; captions: string | null } | null>(null)
   const open = useAction(async () => {
-    const video = await reviewMediaUrl('submission', s.id)
+    const video = inR2 ? await r2PreviewUrl(s.id) : await reviewMediaUrl('submission', s.id)
     const captions = s.captionSource === 'file' && s.captionPath ? (await reviewMediaUrl('submission-captions', s.id)).url : null
     setMedia({ video: video.url, captions })
   })
@@ -244,6 +258,8 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
     await work()
     if (message) setSaved(message)
   })
+  const transfer = useTransfer(detail)
+  const auto = !reattach && transfer.state === 'ready' ? transfer.data : null
   const blocking = detail.lookupMode === 'blocking'
   const checkOk = !!check && check.youtubeId === youtubeId && (!blocking || (check.outcome === 'found' && check.channelMatch !== false))
   const ready = !!youtubeId && !!check && check.youtubeId === youtubeId && checkOk && confirmationsComplete(values, reattach) && (!reattach || (downloaded && reason.trim().length > 0))
@@ -259,6 +275,8 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
         size="md"
       />
       <ActionFeedback error={act.error} success={saved} />
+      {auto ? <AutoTransfer transfer={auto} disabled={disabled} onRetried={() => transfer.reload()} onUse={(id) => setLink(id)} /> : null}
+      {auto ? null : (
       <ol className={sectionStyles.list}>
         <li>
           Download the {reattach ? 'master' : 'approved'} file:{' '}
@@ -288,6 +306,7 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
         </li>
         <li>Paste the video link below, run the technical check, then confirm each item with a note.</li>
       </ol>
+      )}
       <div className={styles.addForm}>
         <TextField
           id={`${headingId}-link`}
@@ -398,5 +417,39 @@ function History({ detail }: { detail: SubmissionDetail }) {
         </>
       ) : null}
     </Card>
+  )
+}
+
+/** Gate 2 for an R2 submission: the worker uploads; AQS reviews the result in YouTube Studio and attaches it. */
+function AutoTransfer({ transfer, disabled, onRetried, onUse }: { transfer: UploadStatus; disabled: boolean; onRetried: () => void; onUse: (youtubeId: string) => void }) {
+  const text = transferText(transfer)
+  const retry = useAction(async () => {
+    await videoReview.retryYouTube(transfer.submissionId)
+    onRetried()
+  })
+  return (
+    <div className={styles.stack}>
+      {text ? <Banner tone={text.tone}>{text.text}</Banner> : null}
+      <ActionFeedback error={retry.error} success={null} />
+      {transfer.state === 'upload_failed' ? (
+        <div>
+          <Button variant="secondary" size="sm" disabled={disabled} loading={retry.busy} onClick={() => void retry.run()}>
+            Try the YouTube transfer again
+          </Button>
+        </div>
+      ) : null}
+      {transfer.state === 'upload_ready' && transfer.youtubeId ? (
+        <ol className={sectionStyles.list}>
+          <li>
+            The worker confirmed video {transfer.youtubeId}: processed, Unlisted, on the AQS channel.{' '}
+            <Button variant="text" size="sm" disabled={disabled} onClick={() => onUse(transfer.youtubeId as string)}>
+              Use this video below
+            </Button>
+          </li>
+          <li>In YouTube Studio, check the video, its captions in the spoken language and the audience setting.</li>
+          <li>Run the technical check, then confirm each item with a note and attach it to the lesson.</li>
+        </ol>
+      ) : null}
+    </div>
   )
 }

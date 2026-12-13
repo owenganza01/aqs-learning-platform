@@ -88,7 +88,7 @@ const handlePost = async (req: Request, body: Record<string, unknown>) => {
 
 async function handleGet(req: Request): Promise<Response> {
   const site = (Deno.env.get('SITE_URL') ?? '').replace(/\/+$/, '')
-  let outcome = 'failed'
+  let outcome: string
   try {
     const cfg = config()
     const db = adminClient()
