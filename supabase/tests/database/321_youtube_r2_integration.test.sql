@@ -70,7 +70,7 @@ create function pg_temp.conf(p_lang text) returns jsonb language sql immutable a
 $$;
 grant execute on function pg_temp.req(), pg_temp.conf(text) to authenticated, service_role;
 
-select plan(58);
+select plan(62);
 
 -- Fixtures ----------------------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -130,6 +130,7 @@ select throws_ok($$ select public.r2_mark_uploaded(pg_temp.id('s1'), 300000000) 
   '42501', null, '11 a signed-in person cannot mark an upload complete (service role only)');
 reset role;
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select throws_ok($$ select public.r2_mark_uploaded(pg_temp.id('s1'), 299999999) $$,
   '22023', 'AQS: the stored file is not the size that was declared; upload it again', '12 a stored size that differs from the declared size is refused');
 select lives_ok($$ select public.r2_mark_uploaded(pg_temp.id('s1'), 300000000) $$, '13 the Edge Function records the confirmed upload');
@@ -166,6 +167,7 @@ select lives_ok($$ select public.youtube_connect_begin(sha256('state-3')) $$, '3
 select throws_ok($$ select * from public.youtube_worker_connection() $$, '42501', null, '31 a signed-in person can never read the refresh token');
 reset role;
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select count(*)::int from public.youtube_claim_job('w-1')), 0, '32 no job is handed out while the channel is not connected');
 select throws_ok($$ select public.youtube_connect_complete(sha256('state-1'), 'UCotherOTHERotherOTHER11', 'Other', 'refresh-token-value-1', 'UCaqsAQSaqsAQSaqsAQSaqs1') $$,
   '22023', 'AQS: this is not the AQS YouTube channel; sign in with the account that owns it', '33 another channel is refused');
@@ -182,6 +184,7 @@ select ok(pg_temp.conn('refresh_token_vault_id') <> '<none>' and not exists (
     select 1 from private.youtube_connection c where to_jsonb(c)::text like '%refresh-token-value%'),
   '38 the connection row holds only the Vault id, never the token');
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select refresh_token from public.youtube_worker_connection()), 'refresh-token-value-1', '39 the worker (service role) reads the token');
 select is(pg_temp.audits('youtube.connect'), 1, '40 the connection is audited');
 reset role;
@@ -193,6 +196,7 @@ select is((select status || ' ' || channel_title || ' ' || connected_by_name fro
 -- 5. The worker: lease, progress, confirmation ---------------------------------------------------
 reset role;
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select set_config('t.j1', (select job_id from public.youtube_claim_job('w-1'))::text, true);
 select is(pg_temp.job(pg_temp.id('s1'), 'id'), pg_temp.id('j1')::text, '42 the worker claims the queued job');
 select is((select r2_key from public.youtube_claim_job('w-2') where submission_id = pg_temp.id('s1')), null,
@@ -205,8 +209,8 @@ select throws_ok($$ select public.youtube_mark_r2_deleted(pg_temp.id('j1')) $$,
   '22023', null, '46 the R2 copy cannot be marked deleted before the video is ready');
 select lives_ok($$ select public.youtube_record_ready(pg_temp.id('j1'), 'w-1', 'abcdefghijk', 'UCaqsAQSaqsAQSaqsAQSaqs1', 'unlisted', 'processed', 'succeeded') $$,
   '47 a processed, Unlisted video on the AQS channel is accepted');
-select is(pg_temp.sf(pg_temp.id('s1'), 'technical_check')::jsonb ->> 'outcome', 'found', '48 the confirmation is recorded as the technical check');
-select is(pg_temp.sf(pg_temp.id('s1'), 'technical_check')::jsonb ->> 'channel_match', 'true', '49 ... on the AQS channel');
+select is(pg_temp.sf(pg_temp.id('s1'), 'technical_check'), '<none>', '48 the worker does not record the reviewer''s technical check (a person''s step, 0020)');
+select is(pg_temp.job(pg_temp.id('s1'), 'youtube_id'), 'abcdefghijk', '49 the job keeps the confirmed video id for gate 2');
 select is(pg_temp.yt(pg_temp.id('v1')), '<none>', '50 nothing is attached to the lesson before gate 2');
 select lives_ok($$ select public.youtube_mark_r2_deleted(pg_temp.id('j1')) $$, '51 the R2 copy may now be deleted');
 
@@ -217,6 +221,8 @@ select pg_temp.act_as(pg_temp.u('c04'));
 select throws_ok($$ select public.attach_verified_youtube(pg_temp.id('s1'), 'abcdefghijk', pg_temp.conf('en')) $$,
   '42501', null, '52 the instructor cannot attach the video');
 select pg_temp.act_as(pg_temp.u('c02'));
+-- The reviewing Platform Admin runs the technical check (youtube-verify records it), as at gate 2 today.
+select public.record_youtube_check(pg_temp.id('s1'), 'abcdefghijk', 'found', '{"channel_match": true}'::jsonb);
 select lives_ok($$ select public.attach_verified_youtube(pg_temp.id('s1'), 'abcdefghijk', pg_temp.conf('en')) $$,
   '53 a Platform Admin confirms the publication');
 select is(pg_temp.yt(pg_temp.id('v1')), 'abcdefghijk', '54 the YouTube video is attached to the lesson');
@@ -227,6 +233,7 @@ select pg_temp.act_as(pg_temp.u('c04'));
 select set_config('t.s2', public.begin_r2_video_submission(pg_temp.id('v2'), 'two.mp4', 'video/mp4', 1000, 'en', 'youtube_automatic')::text, true);
 reset role;
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select public.r2_mark_uploaded(pg_temp.id('s2'), 1000);
 reset role;
 set local role authenticated;
@@ -241,8 +248,41 @@ select is(pg_temp.job(pg_temp.id('s2'), 'state') || ' / ' || pg_temp.job(pg_temp
   'failed / Withdrawn by the course team', '57 its upload job stops');
 reset role;
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select count(*)::int from public.youtube_claim_job('w-3') where submission_id = pg_temp.id('s2')), 0,
   '58 the worker never uploads a withdrawn video');
+reset role;
+set local role authenticated;
+select pg_temp.act_as(pg_temp.u('c01'));
+select throws_ok($$ select public.retry_youtube_upload(pg_temp.id('s2')) $$, '22023',
+  'AQS: only a failed upload of an approved video, with its file still stored, can be retried',
+  '59 a withdrawn video''s stopped upload cannot be retried');
+
+-- 8. A completed upload that is not yet submitted is kept, and cannot be finished once removed --------
+select pg_temp.act_as(pg_temp.u('c04'));
+select set_config('t.s3', public.begin_r2_video_submission(pg_temp.id('v2'), 'three.mp4', 'video/mp4', 1000, 'en', 'youtube_automatic')::text, true);
+reset role;
+set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select public.r2_mark_uploaded(pg_temp.id('s3'), 1000);
+reset role;
+update public.video_submissions set created_at = now() - interval '2 days', r2_uploaded_at = now() - interval '2 days' where id = pg_temp.id('s3');
+set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select ok(not exists (select 1 from public.r2_cleanup_batch() where submission_id = pg_temp.id('s3')),
+  '60 a completed upload waiting to be submitted is not treated as abandoned after a day');
+reset role;
+update public.video_submissions set r2_uploaded_at = now() - interval '8 days' where id = pg_temp.id('s3');
+set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);
+select is((select reason from public.r2_cleanup_batch() where submission_id = pg_temp.id('s3')), 'abandoned',
+  '61 ... but is cleaned up when it was never submitted within the keep period');
+select public.r2_mark_deleted(pg_temp.id('s3'));
+reset role;
+set local role authenticated;
+select pg_temp.act_as(pg_temp.u('c04'));
+select throws_ok($$ select public.finish_video_submission(pg_temp.id('s3'), pg_temp.req(), true) $$, '22023',
+  'AQS: the video file did not arrive; upload it again', '62 a submission whose R2 file was removed cannot be finished');
 
 select * from finish();
 rollback;

@@ -167,6 +167,7 @@ reset role;
 
 -- Leases: one worker at a time ------------------------------------------------------------------
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select job_id from public.youtube_claim_job('worker-1', 120)), pg_temp.id('j1'), 'worker 1 claims the job');
 select is((select count(*)::int from public.youtube_claim_job('worker-2', 120)), 0, 'worker 2 gets nothing while worker 1 holds the lease');
 select throws_ok($$ select public.youtube_save_progress(pg_temp.id('j1'), 'worker-2', 'uploading', null, 10, null) $$,
@@ -201,6 +202,7 @@ select ok(pg_get_function_result('public.video_upload_status(uuid)'::regprocedur
 
 -- Interrupted upload: failure, back-off, resume with the same session ----------------------------
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select lives_ok($$ select public.youtube_record_failure(pg_temp.id('j1'), 'worker-1', true,
   'connection reset while sending to https://www.googleapis.com/upload/youtube/v3/videos?upload_id=SECRETSESSION token ya29AbCdEfGhIjKlMnOpQrStUvWxYz0123456789', 2) $$,
   'a temporary failure is recorded');
@@ -209,10 +211,12 @@ select ok(pg_temp.job(pg_temp.u('b01'), 'last_error') !~ '(googleapis|SECRETSESS
 select is(pg_temp.job(pg_temp.u('b01'), 'state'), 'uploading', 'a temporary failure keeps the job and its progress');
 select is(pg_temp.job(pg_temp.u('b01'), 'lease_owner'), null, 'the lease is released after a failure');
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select count(*)::int from public.youtube_claim_job('worker-2', 120)), 0, 'nothing is retried before the back-off time');
 reset role;
 select pg_temp.due_now(pg_temp.u('b01'));
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select session_uri from public.youtube_claim_job('worker-2', 120)),
   'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&upload_id=SECRETSESSION',
   'after the back-off, worker 2 resumes the same YouTube session (no second upload)');
@@ -231,6 +235,7 @@ select lives_ok($$ select public.youtube_record_ready(pg_temp.id('j1'), 'worker-
 reset role;
 select is(pg_temp.job(pg_temp.u('b01'), 'session_uri'), null, 'the session address is erased when the job is ready');
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select reason from public.r2_cleanup_batch() where submission_id = pg_temp.u('b01')), 'ready', 'a ready job''s file is due for deletion');
 select lives_ok($$ select public.youtube_mark_r2_deleted(pg_temp.id('j1')) $$, 'the worker records the R2 copy as deleted');
 reset role;
@@ -238,6 +243,7 @@ select ok(pg_temp.r2_deleted(pg_temp.u('b01')), 'the R2 copy is recorded as dele
 
 -- Cleanup of rejected, recent and abandoned files ------------------------------------------------
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select array_agg(reason || ':' || right(submission_id::text, 3) order by submission_id) from public.r2_cleanup_batch()),
   array['rejected:b02', 'abandoned:b04'], 'cleanup lists the old rejected file and the abandoned upload, not the recent rejection');
 
@@ -245,6 +251,7 @@ select is((select array_agg(reason || ':' || right(submission_id::text, 3) order
 reset role;
 select set_config('t.j6', private.youtube_enqueue(pg_temp.u('b06'))::text, true);
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select job_id from public.youtube_claim_job('worker-3', 120)), pg_temp.id('j6'), 'the Org B job is claimed');
 select lives_ok($$ select public.youtube_record_failure(pg_temp.id('j6'), 'worker-3', false, 'YouTube refused the video', null) $$, 'a permanent failure is recorded');
 select ok(not exists (select 1 from public.r2_cleanup_batch() where submission_id = pg_temp.u('b06')), 'a failed upload keeps its R2 file for a retry');
@@ -260,6 +267,7 @@ select is(pg_temp.job(pg_temp.u('b06'), 'state'), 'queued', 'the retried job is 
 -- A broken channel connection stops all claims -------------------------------------------------
 update private.youtube_connection set status = 'broken';
 set local role service_role;
+select set_config('request.jwt.claims', '{"role":"service_role"}', true);  -- as in production: no signed-in person
 select is((select count(*)::int from public.youtube_claim_job('worker-4', 120)), 0, 'no job is claimed while the channel connection is broken');
 reset role;
 

@@ -204,14 +204,8 @@ begin
      set state = 'ready', youtube_id = p_youtube_id, session_uri = null, bytes_sent = 0, last_error = null,
          lease_owner = null, lease_until = null, updated_at = now()
    where id = p_job;
-  -- The worker's confirmation is recorded as the submission's technical check (found, AQS channel), so
-  -- the gate 2 screen shows it. Gate 2 itself (a Platform Admin who is not the submitter) is unchanged.
-  if exists (select 1 from public.video_submissions s join public.courses c on c.id = s.course_id
-              where s.id = v_job.submission_id and s.status = 'approved_for_publication' and c.visibility = 'public') then
-    perform public.record_youtube_check(v_job.submission_id, p_youtube_id, 'found',
-      jsonb_build_object('channel_match', true, 'source', 'youtube-upload', 'privacy_status', p_privacy,
-                         'upload_status', p_upload_status, 'processing_status', p_processing));
-  end if;
+  -- The job keeps the confirmed video id (shown on the gate 2 screen). The submission's technical check stays
+  -- a person's step (0020): the reviewing Platform Admin runs it at gate 2, which also needs it fresh.
 end $$;
 
 create function public.youtube_record_failure(p_job uuid, p_worker text, p_retryable boolean, p_reason text,
@@ -246,9 +240,10 @@ end $$;
 -- R2 cleanup for files that will never be uploaded. Never returns a file whose upload job exists and is
 -- not ready (queued, uploading, processing or failed: a failed upload keeps its file for a retry).
 --   ready      : uploaded and processed; the worker's own delete was missed
---   rejected   : AQS rejected the video, decided at least p_keep_days ago
+--   rejected / changes_requested : decided at least p_keep_days ago (a replacement is a new upload)
 --   withdrawn / superseded : replaced or withdrawn, at least p_keep_days ago
---   abandoned  : the upload never finished (still 'uploading') after p_abandon_hours
+--   abandoned  : the upload never finished after p_abandon_hours, or finished but was not submitted
+--                within p_keep_days
 create function public.r2_cleanup_batch(p_limit integer default 50, p_keep_days integer default 7, p_abandon_hours integer default 24)
 returns table (submission_id uuid, r2_key text, reason text)
 language sql stable security definer set search_path = '' as $$
@@ -261,11 +256,13 @@ language sql stable security definer set search_path = '' as $$
    where s.storage_backend = 'r2' and s.r2_deleted_at is null
      and (j.id is null or j.state = 'ready'
           -- a stopped upload of a withdrawn, superseded or rejected video: nobody can retry it
-          or (j.state = 'failed' and s.status in ('withdrawn', 'superseded', 'rejected')))
+          or (j.state = 'failed' and s.status in ('withdrawn', 'superseded', 'rejected', 'changes_requested')))
      and (j.state = 'ready'
-          or (s.status = 'rejected' and s.content_decided_at < now() - make_interval(days => p_keep_days))
+          or (s.status in ('rejected', 'changes_requested') and s.content_decided_at < now() - make_interval(days => p_keep_days))
           or (s.status in ('withdrawn', 'superseded') and s.updated_at < now() - make_interval(days => p_keep_days))
-          or (s.status = 'uploading' and s.created_at < now() - make_interval(hours => p_abandon_hours)))
+          -- an upload that never completed; a completed one that was never submitted is kept p_keep_days
+          or (s.status = 'uploading' and s.r2_uploaded_at is null and s.created_at < now() - make_interval(hours => p_abandon_hours))
+          or (s.status = 'uploading' and s.r2_uploaded_at < now() - make_interval(days => p_keep_days)))
    order by s.updated_at
    limit greatest(1, least(p_limit, 500));
 $$;
@@ -351,8 +348,9 @@ begin
   update private.youtube_upload_jobs j
      set state = 'queued', attempts = 0, next_attempt_at = now(), last_error = null, session_uri = null, bytes_sent = 0, updated_at = now()
     from public.video_submissions s
-   where j.submission_id = p_submission and s.id = j.submission_id and j.state = 'failed' and s.r2_deleted_at is null;
-  if not found then raise exception 'AQS: only a failed upload with its file still stored can be retried' using errcode = '22023'; end if;
+   where j.submission_id = p_submission and s.id = j.submission_id and j.state = 'failed' and s.r2_deleted_at is null
+     and s.status = 'approved_for_publication';
+  if not found then raise exception 'AQS: only a failed upload of an approved video, with its file still stored, can be retried' using errcode = '22023'; end if;
 end $$;
 revoke all on function public.retry_youtube_upload(uuid) from public, anon, service_role;
 grant execute on function public.retry_youtube_upload(uuid) to authenticated;
@@ -541,7 +539,7 @@ begin
     raise exception 'AQS: this submission is not being uploaded' using errcode = '22023';
   end if;
   if v_s.storage_backend = 'r2' then
-    if v_s.r2_uploaded_at is null then
+    if v_s.r2_uploaded_at is null or v_s.r2_deleted_at is not null then
       raise exception 'AQS: the video file did not arrive; upload it again' using errcode = '22023';
     end if;
   elsif not private.storage_object_exists('course-video', v_s.object_path) then
