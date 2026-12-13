@@ -37,6 +37,8 @@ export type RequestDetail = RequestRow & {
   decidedBy: string | null
   decidedAt: string | null
   decisionNote: string | null
+  /** A4: the reason for a decline that was emailed to the applicant (null when none was sent). */
+  applicantReason: string | null
   /** 0025 fields; null on requests made before 0025. */
   organizationDescription: string | null
   address: string | null
@@ -140,6 +142,7 @@ export async function requestDetail(id: string): Promise<RequestDetail | null> {
         proposed_admins?: Array<{ name: string | null; email: string }> | null
         terms_version?: string | null
         terms_accepted_at?: string | null
+        applicant_reason?: string | null
       }
     >
   >('organization_request_detail', { p_id: id })
@@ -168,6 +171,7 @@ export async function requestDetail(id: string): Promise<RequestDetail | null> {
     proposedAdmins: r.proposed_admins?.length ? r.proposed_admins : (r.proposed_admin_emails ?? []).map((email) => ({ name: null, email })),
     termsVersion: r.terms_version ?? null,
     termsAcceptedAt: r.terms_accepted_at ?? null,
+    applicantReason: r.applicant_reason ?? null,
   }
 }
 
@@ -194,7 +198,9 @@ export function requestDocumentUrl(documentId: string): Promise<{ url: string; e
 export const requestActions = {
   startReview: (id: string) => rpc<void>('start_organization_request_review', { p_id: id }),
   requestMoreInformation: (id: string, message: string) => rpc<void>('request_more_information', { p_id: id, p_message: message }),
-  decline: (id: string, note: string) => rpc<void>('decline_organization_request', { p_id: id, p_note: note }),
+  /** A4: `note` stays internal to AQS; `applicantReason` is stored separately and emailed to the applicant. */
+  decline: (id: string, note: string, applicantReason: string) =>
+    rpc<void>('decline_organization_request', { p_id: id, p_note: note, p_applicant_reason: applicantReason }),
   approve: (id: string, name: string, slug: string, note: string) =>
     rpc<string>('approve_organization_request', { p_id: id, p_name: name, p_slug: slug, p_note: note }),
 }

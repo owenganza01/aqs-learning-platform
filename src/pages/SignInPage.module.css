@@ -77,3 +77,16 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* WP-C (P7): "Forgot your password?" under the email form, before the provider group. */
+.forgot {
+  margin: var(--space-4) 0 var(--space-16);
+  text-align: right;
+}
+
+/* WCAG 2.5.8: the link is at least 24 px tall, whatever the caption text size. */
+.forgot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}

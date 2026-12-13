@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { SIGN_IN_PROBLEM_MESSAGES, callbackProblem, signInProblemFromQuery } from '../../src/lib/auth-errors.ts'
+import { SIGN_IN_PROBLEM_MESSAGES, callbackProblem, signInProblemFromQuery, strayAuthProblem } from '../../src/lib/auth-errors.ts'
 
 // Task 2-4: the reason a sign-in came back without a session. Task 2-3: the approved notice.
 
@@ -18,6 +18,23 @@ test('a declined or closed provider screen is "cancelled"', () => {
 test('an expired or reused email link, or a lost sign-in attempt, is "expired"', () => {
   assert.equal(callbackProblem(params('error=access_denied&error_code=otp_expired')), 'expired')
   assert.equal(callbackProblem(params('error=invalid_request&error_code=flow_state_not_found')), 'expired')
+  // Seen on staging, 8 Dec 2026: Google's account chooser left open too long.
+  assert.equal(callbackProblem(params('error=invalid_request&error_code=bad_oauth_state&error_description=OAuth+state+has+expired')), 'expired')
+})
+
+test('a Supabase error on any other page is found in the query or after #', () => {
+  const expired = 'error=invalid_request&error_code=bad_oauth_state&error_description=OAuth+state+has+expired'
+  assert.equal(strayAuthProblem(`?${expired}`, ''), 'expired')
+  assert.equal(strayAuthProblem('', `#${expired}`), 'expired')
+  assert.equal(strayAuthProblem('?error=server_error&error_description=Unexpected', ''), 'failed')
+  assert.equal(strayAuthProblem('', '#error=access_denied&error_description=The+user+denied'), 'cancelled')
+})
+
+test("the site's own ?error= links and ordinary pages are left alone", () => {
+  assert.equal(strayAuthProblem('?error=expired', ''), null)
+  assert.equal(strayAuthProblem('?error=cancelled&next=%2Fhome', ''), null)
+  assert.equal(strayAuthProblem('', ''), null)
+  assert.equal(strayAuthProblem('?page=2', '#section-2'), null)
 })
 
 test('anything else is "failed"', () => {

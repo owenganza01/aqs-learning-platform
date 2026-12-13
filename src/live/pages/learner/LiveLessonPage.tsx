@@ -7,6 +7,7 @@ import { countOf } from '../../../lib/plural'
 import styles from '../../../pages/LessonPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ErrorBanner } from '../../components/States'
+import { Attachments } from './Attachments'
 import { LessonSheet } from '../../components/LessonSheet/LessonSheet'
 import sheetStyles from '../../components/LessonSheet/LessonSheet.module.css'
 import { VideoPlayer } from '../../components/VideoPlayer/VideoPlayer'
@@ -15,7 +16,6 @@ import {
   completeLesson,
   getCourseDetail,
   getLessonContent,
-  mediaUrl,
   myCompletedLessons,
   myEnrollmentFor,
   type CourseDetail,
@@ -23,7 +23,7 @@ import {
   type LessonContent,
   type OutlineModule,
 } from '../../data/learning'
-import { formatBytes, LESSON_TYPE_LABEL, lessonHref, orderedLessons } from '../../learner-model'
+import { LESSON_TYPE_LABEL, lessonHref, orderedLessons } from '../../learner-model'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 
@@ -247,49 +247,6 @@ function LessonContentView({
         </article>
       </div>
     </FocusLayout>
-  )
-}
-
-function Attachments({ resources }: { resources: LessonContent['resources'] }) {
-  const [error, setError] = useState<string | null>(null)
-  // CM3-4: rendered on the page and in the mobile sheet, so the heading ID must be unique.
-  const headingId = useId()
-  const downloadable = resources.filter((r) => r.downloadable)
-  if (downloadable.length === 0) return null
-  return (
-    <section className={styles.section} aria-labelledby={headingId}>
-      <h2 className="text-section" id={headingId}>
-        Documents and attachments <span className={styles.count}>{countOf(downloadable.length, 'file')}</span>
-      </h2>
-      {error ? <Banner tone="danger">{error}</Banner> : null}
-      <ul className={styles.attachments}>
-        {downloadable.map((file) => (
-          <li key={file.id} className={styles.attachment}>
-            <span className={styles.attachmentText}>
-              <span className={styles.attachmentName}>{file.fileName}</span>
-              <span className={styles.attachmentMeta}>
-                {file.contentType.split('/')[1]?.toUpperCase()} · {formatBytes(file.sizeBytes)}
-              </span>
-            </span>
-            <Button needsConnection
-              variant="text"
-              className={styles.download}
-              onClick={async () => {
-                setError(null)
-                try {
-                  const signed = await mediaUrl('resource', file.id)
-                  window.location.assign(signed.url)
-                } catch {
-                  setError('The file could not be downloaded. Please try again.')
-                }
-              }}
-            >
-              <Icon name="download" size={18} label={`Download ${file.fileName}`} />
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </section>
   )
 }
 

@@ -24,10 +24,9 @@ the owner's explicit, named authorisation (CLAUDE.md). Staging first; synthetic 
 4. Set the secret: `supabase secrets set CERT_GENERATE_SECRET=<random, at least 32 characters>`
    (for example `openssl rand -base64 48`). Never commit or print it. `ALLOWED_ORIGINS` must include the
    site origin (already set for the other functions).
-5. Schedule the generator every 5 minutes (Supabase Cron + pg_net, or any scheduler):
-   `POST https://<project-ref>.supabase.co/functions/v1/certificate-generate`, header
-   `x-certificate-secret: <CERT_GENERATE_SECRET>`, body `{"limit": 10}`. With pg_cron, keep the secret in
-   Vault, not in the job text. Response: `{ claimed, generated, failed }`.
+5. Schedule the generator: follow `docs/runbooks/email-scheduler-and-daily-limit.md` step 4 (8 December 2026).
+   It runs every 15 minutes with `{"limit": 5}`, and keeps the secret in Vault. Certificate emails are limited to
+   100 a day by migration 0033. Response: `{ claimed, generated, failed }`.
 6. Deploy the frontend that contains the Certificates pages (before 0026 the pages say "not available yet").
 
 ## Checks after deploy (staging, ZZ data)

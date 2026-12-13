@@ -2,7 +2,7 @@ import { useId, useState, type ComponentType, type FormEvent, type ReactNode } f
 import { Button, TextField } from '../../components/ui'
 import { OAUTH_PROVIDER_LABELS, isOAuthProvider, type AuthMethodId, type OAuthProviderId } from '../../lib/auth-methods'
 import {
-  PASSWORD_MIN_LENGTH,
+  NEW_PASSWORD_HINT,
   confirmPasswordError,
   emailError,
   existingPasswordError,
@@ -202,7 +202,7 @@ export function EmailSignUpForm({
           type="password"
           name="new-password"
           autoComplete="new-password"
-          hint={`At least ${PASSWORD_MIN_LENGTH} characters, with upper-case and lower-case letters and a number.`}
+          hint={NEW_PASSWORD_HINT}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}

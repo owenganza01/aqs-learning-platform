@@ -31,6 +31,7 @@ export default function LiveMyCertificates() {
           if (certificateId && shown.length === 0) {
             return (
               <EmptyState
+                headingLevel="h2"
                 title="We could not find that certificate"
                 description="It may belong to another account. Sign in with the account you used for the course."
                 action={<ButtonLink to="/certificates" variant="secondary">All certificates</ButtonLink>}
@@ -38,7 +39,7 @@ export default function LiveMyCertificates() {
             )
           }
           if (shown.length === 0) {
-            return <EmptyState title="No certificates yet" description="When you complete a course whose organization issues certificates, your certificate appears here and is emailed to you." />
+            return <EmptyState headingLevel="h2" title="No certificates yet" description="When you complete a course whose organization issues certificates, your certificate appears here and is emailed to you." />
           }
           return (
             <>

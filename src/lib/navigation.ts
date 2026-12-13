@@ -99,7 +99,7 @@ export function getShellDefinition(role: ShellRole, dashboardTo: string): ShellD
         navItems: [
           { label: 'Dashboard', to: dashboardTo, icon: 'layoutDashboard', section: 'Learning' },
           { label: 'My courses', to: '/my-courses', icon: 'bookOpen' },
-          { label: 'Catalog', to: '/catalog', icon: 'graduationCap' },
+          { label: 'Courses', to: '/catalog', icon: 'graduationCap' },
           { label: 'Certificates', to: '/certificates', icon: 'award', unavailable: true, section: 'Records' },
           { label: 'Messages', to: '/messages', icon: 'mail' },
         ],

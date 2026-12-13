@@ -14,6 +14,7 @@ import { useResource } from '../../useResource'
 import { CorrectionsPanel } from './CorrectionsPanel'
 import { CaptionConfirmationPanel } from './CaptionConfirmationPanel'
 import { ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel } from './CoursePanels'
+import { CourseDocumentsPanel } from './CourseDocumentsPanel'
 import styles from './CourseEditor.module.css'
 import { LessonPanel } from './LessonPanel'
 import { OutlinePanel } from './OutlinePanel'
@@ -173,6 +174,7 @@ function Editor({
             content: (
               <div className={styles.panelGrid}>
                 <DetailsPanel key={`${course.title}:${course.summary}:${course.visibility}:${course.enrollmentPolicy}`} course={course} editable={editable} onChanged={onChanged} />
+                {isStaff ? <CourseDocumentsPanel course={course} editable={editable} /> : null}
                 {!platform ? <StaffPanel course={course} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
                 {course.status === 'published' && !platform && isOrgAdmin ? <AssignPanel course={course} /> : null}
               </div>

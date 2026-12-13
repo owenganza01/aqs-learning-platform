@@ -177,7 +177,7 @@ export default function LiveOrgMembers() {
               { id: 'all', label: 'All', count: members.length, content: null },
               { id: 'learner', label: 'Learners', count: count('learner'), content: null },
               { id: 'instructor', label: 'Instructors', count: count('instructor'), content: null },
-              { id: 'org_admin', label: 'Organization admins', count: count('org_admin'), content: null },
+              { id: 'org_admin', label: 'Organization Admins', count: count('org_admin'), content: null },
             ]}
           />
           <section aria-label="Member list" className={styles.panel}>

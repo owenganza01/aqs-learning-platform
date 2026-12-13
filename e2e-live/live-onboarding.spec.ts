@@ -243,6 +243,7 @@ async function asPlatformAdmin(page: Page, state: State, extra: { rpc?: Record<s
     decided_by_name: state.status === 'approved' || state.status === 'declined' ? 'Ada Learner' : null,
     decided_at: state.status === 'approved' || state.status === 'declined' ? '2026-11-10T10:00:00Z' : null,
     decision_note: state.status === 'approved' ? 'Website and phone call checked.' : state.status === 'declined' ? 'Could not confirm the organisation.' : null,
+    applicant_reason: state.status === 'declined' ? 'We could not confirm the organisation is registered.' : null,
   })
   return mockSupabase(page, {
     tables: {
@@ -353,20 +354,32 @@ test.describe('workspace requests (Platform Admin)', () => {
     expect(mock.calls.filter((c) => c.kind === 'tables' && c.method !== 'GET')).toEqual([])
   })
 
-  test('decline needs a reason and closes the request', async ({ page }) => {
+  // A4 (CHANGED ASSERTION, 25 Nov): the decline form now has two required fields: the reason sent to the
+  // applicant and the internal note (was: one "Reason (seen only by AQS)" field, emailed without a reason).
+  test('decline needs a reason for the applicant and an internal note, and closes the request', async ({ page }) => {
     const state: State = { status: 'in_review', orgId: null }
     const mock = await asPlatformAdmin(page, state)
     await page.goto(`/admin/requests/${REQ_ID}`)
     const decline = page.getByRole('form', { name: 'Decline' })
     await decline.getByRole('button', { name: 'Decline request' }).click()
-    await expect(decline.getByText('Say why the request is declined.')).toBeVisible()
-    await decline.getByLabel('Reason (seen only by AQS)').fill('Could not confirm the organisation.')
+    await expect(decline.getByText('Write the reason the applicant will receive.')).toBeVisible()
+    await expect(decline.getByText('Record why the request is declined, for AQS.')).toBeVisible()
+    expect(mock.calls.filter((c) => c.name === 'decline_organization_request')).toHaveLength(0)
+    await decline.getByLabel('Reason sent to the applicant').fill('We could not confirm the organisation is registered.')
+    await decline.getByLabel('Internal note (seen only by AQS)').fill('Could not confirm the organisation.')
     await decline.getByRole('button', { name: 'Decline request' }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Decline request' }).click()
-    await expect(page.getByText('The request was declined. The applicant is emailed that it was declined, without your reason.')).toBeVisible()
-    expect(mock.calls.find((c) => c.name === 'decline_organization_request')?.body).toEqual({ p_id: REQ_ID, p_note: 'Could not confirm the organisation.' })
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('with the reason you wrote for them. Your internal note is not included.')
+    await dialog.getByRole('button', { name: 'Decline request' }).click()
+    await expect(page.getByText('The request was declined. The applicant is emailed the reason you gave them; your internal note is not included.')).toBeVisible()
+    expect(mock.calls.find((c) => c.name === 'decline_organization_request')?.body).toEqual({
+      p_id: REQ_ID,
+      p_note: 'Could not confirm the organisation.',
+      p_applicant_reason: 'We could not confirm the organisation is registered.',
+    })
     await expect(page.getByRole('form', { name: 'Decline' })).toHaveCount(0)
     await expect(page.getByText('Could not confirm the organisation.')).toBeVisible()
+    await expect(page.getByText('We could not confirm the organisation is registered.')).toBeVisible()
   })
 
   test('a slug that is taken is explained and the request stays in review', async ({ page }) => {

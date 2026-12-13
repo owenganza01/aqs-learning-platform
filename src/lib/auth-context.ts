@@ -45,6 +45,17 @@ export interface AuthContextValue {
   signInWithEmail: (credentials: { email: string; password: string }) => Promise<AuthActionResult>
   /** D42: email and password sign-up; `fullName` fills the learner profile (migration 0002). */
   signUpWithEmail: (details: { email: string; password: string; fullName: string; redirectTo?: string }) => Promise<EmailSignUpResult>
+  /**
+   * WP-C (P7): sends a password-reset link. The link returns to `redirectTo` (/auth/callback with
+   * next=/reset-password), where the one-time code becomes a short recovery session. The result never
+   * says whether the address has an account.
+   */
+  requestPasswordReset: (details: { email: string; redirectTo: string }) => Promise<AuthActionResult>
+  /**
+   * WP-C (P7): sets a new password for the signed-in (or recovery) session, then ends the person's
+   * other sessions (owner requirement, 1 December 2026: a password change ends the sessions it affects).
+   */
+  updatePassword: (password: string) => Promise<AuthActionResult>
   signOut: () => Promise<AuthActionResult>
 }
 

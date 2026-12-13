@@ -178,7 +178,7 @@ export default function LiveOrganizationRequestDetail() {
           </>
         ) : null}
         {r.status === 'in_review' ? (
-          <Decide request={r} admins={admins} busy={act.busy} confirm={confirm} onDecline={(note) => act.run(() => requestActions.decline(r.id, note), 'The request was declined. The applicant is emailed that it was declined, without your reason.')} onApprove={async (name, slug, note) => {
+          <Decide request={r} admins={admins} busy={act.busy} confirm={confirm} onDecline={(note, reason) => act.run(() => requestActions.decline(r.id, note, reason), 'The request was declined. The applicant is emailed the reason you gave them; your internal note is not included.')} onApprove={async (name, slug, note) => {
             const result = await act.run(async () => {
               const orgId = await requestActions.approve(r.id, name, slug, note)
               navigate(`/admin/organizations/${orgId}`, { state: { created: name, activated: true } })
@@ -187,7 +187,7 @@ export default function LiveOrganizationRequestDetail() {
           }} />
         ) : null}
         {r.status === 'more_info_requested' ? (
-          <DeclineForm request={r} busy={act.busy} confirm={confirm} onDecline={(note) => act.run(() => requestActions.decline(r.id, note), 'The request was declined. The applicant is emailed that it was declined, without your reason.')} />
+          <DeclineForm request={r} busy={act.busy} confirm={confirm} onDecline={(note, reason) => act.run(() => requestActions.decline(r.id, note, reason), 'The request was declined. The applicant is emailed the reason you gave them; your internal note is not included.')} />
         ) : null}
         {r.status === 'new' || r.status === 'in_review' || r.status === 'more_info_requested' ? (
           <MoreInformation busy={act.busy} again={r.status === 'more_info_requested'} onSend={(message) => act.run(() => requestActions.requestMoreInformation(r.id, message), 'Your question was saved and emailed to the applicant. The request now waits for their reply.')} />
@@ -196,7 +196,10 @@ export default function LiveOrganizationRequestDetail() {
           <dl className={local.fields}>
             <Field label="Review started" value={`${r.reviewStartedBy ?? 'A Platform Admin'} · ${formatDate(r.reviewStartedAt)}`} />
             <Field label={r.status === 'approved' ? 'Approved' : 'Declined'} value={`${r.decidedBy ?? 'A Platform Admin'} · ${formatDate(r.decidedAt)}`} />
-            <Field label={r.status === 'approved' ? 'What was checked' : 'Reason'} value={r.decisionNote ?? ''} />
+            <Field label={r.status === 'approved' ? 'What was checked' : 'Internal note'} value={r.decisionNote ?? ''} />
+            {r.status === 'declined' ? (
+              <Field label="Reason sent to the applicant" value={r.applicantReason ?? 'None (declined before reasons were sent to applicants)'} />
+            ) : null}
             {r.orgId ? (
               <div>
                 <dt>Organisation</dt>
@@ -232,7 +235,7 @@ type DecideProps = {
   busy: boolean
   confirm: ReturnType<typeof useConfirm>['confirm']
   onApprove: (name: string, slug: string, note: string) => Promise<boolean>
-  onDecline: (note: string) => Promise<unknown>
+  onDecline: (note: string, applicantReason: string) => Promise<unknown>
 }
 
 function Decide({ request, admins, busy, confirm, onApprove, onDecline }: DecideProps) {
@@ -285,6 +288,8 @@ function Decide({ request, admins, busy, confirm, onApprove, onDecline }: Decide
 }
 
 function DeclineForm({ request, busy, confirm, onDecline }: Omit<DecideProps, 'admins' | 'onApprove'>) {
+  const [applicantReason, setApplicantReason] = useState('')
+  const [reasonError, setReasonError] = useState<string | undefined>()
   const [declineNote, setDeclineNote] = useState('')
   const [declineError, setDeclineError] = useState<string | undefined>()
   return (
@@ -293,25 +298,35 @@ function DeclineForm({ request, busy, confirm, onDecline }: Omit<DecideProps, 'a
       aria-label="Decline"
       onSubmit={async (event) => {
         event.preventDefault()
-        if (!declineNote.trim()) {
-          setDeclineError('Say why the request is declined.')
-          return
-        }
-        setDeclineError(undefined)
+        const reasonMissing = !applicantReason.trim()
+        const noteMissing = !declineNote.trim()
+        setReasonError(reasonMissing ? 'Write the reason the applicant will receive.' : undefined)
+        setDeclineError(noteMissing ? 'Record why the request is declined, for AQS.' : undefined)
+        if (reasonMissing || noteMissing) return
         const ok = await confirm(
           highImpact({
             title: `Decline the request from ${request.organizationName}?`,
-            happens: 'The request is closed and no workspace is created. The applicant is emailed that it was declined; your reason is not included.',
-            kept: 'The request and your reason are kept, seen only by AQS.',
+            happens: 'The request is closed and no workspace is created. The applicant is emailed that it was declined, with the reason you wrote for them. Your internal note is not included.',
+            kept: 'The request, the reason sent and your internal note are kept, seen only by AQS.',
             canUndo: false,
             confirmLabel: 'Decline request',
           }),
         )
-        if (ok) await onDecline(declineNote.trim())
+        if (ok) await onDecline(declineNote.trim(), applicantReason.trim())
       }}
     >
       <h3 className={local.decisionTitle}>Decline</h3>
-      <TextArea id="decline-note" label="Reason (seen only by AQS)" rows={3} maxLength={1000} value={declineNote} error={declineError} onChange={(e) => setDeclineNote(e.target.value)} />
+      <TextArea
+        id="decline-applicant-reason"
+        label="Reason sent to the applicant"
+        hint="Emailed to the applicant exactly as written."
+        rows={3}
+        maxLength={1000}
+        value={applicantReason}
+        error={reasonError}
+        onChange={(e) => setApplicantReason(e.target.value)}
+      />
+      <TextArea id="decline-note" label="Internal note (seen only by AQS)" rows={3} maxLength={1000} value={declineNote} error={declineError} onChange={(e) => setDeclineNote(e.target.value)} />
       <div>
         <Button type="submit" variant="danger" loading={busy}>
           Decline request

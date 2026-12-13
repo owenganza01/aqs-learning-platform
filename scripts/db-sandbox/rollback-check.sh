@@ -64,4 +64,5 @@ check 0028 "$R/0028_security_fixes.rollback.sql"              || status=1
 check 0029 "$R/0029_identity_linking_r1.rollback.sql"         || status=1
 check 0030 "$R/0030_course_documents.rollback.sql"           || status=1
 check 0031 "$R/0031_review_fixes_q9.rollback.sql"            || status=1
+check 0033 "$R/0033_email_daily_limit.rollback.sql"           || status=1
 exit $status

@@ -217,7 +217,7 @@ export function LandingPage() {
               </p>
               <p style={{ marginTop: 'var(--space-16)' }}>
                 <ButtonLink to="/catalog" variant="secondary">
-                  Browse sample course catalog
+                  Browse courses
                 </ButtonLink>
               </p>
             </div>

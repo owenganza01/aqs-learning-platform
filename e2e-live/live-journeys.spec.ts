@@ -169,7 +169,7 @@ for (const width of WIDTHS) {
         },
       })
       await page.goto('/learn')
-      await workspaceMenu(page, 'Catalog')
+      await workspaceMenu(page, 'Courses')
       await noSidewaysScroll(page)
       await tap(page, page.getByRole('main').getByRole('link', { name: COURSE.title }).first())
       await expect(page.getByRole('heading', { level: 1, name: COURSE.title })).toBeVisible()

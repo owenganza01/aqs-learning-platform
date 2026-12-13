@@ -79,7 +79,7 @@ export default function LiveOrgAdminDashboard() {
           const count = (role: string) => members.filter((m) => m.roles.includes(role as never)).length
           const published = courses.filter((c) => c.status === 'published').length
           const roles = [
-            { role: 'org_admin', label: 'Organization admins', next: null },
+            { role: 'org_admin', label: 'Organization Admins', next: null },
             { role: 'instructor', label: 'Instructors', next: 'No instructors yet: invite one so courses can be created.' },
             { role: 'learner', label: 'Learners', next: 'No learners yet: invite your staff to start learning.' },
           ]
@@ -133,7 +133,7 @@ export default function LiveOrgAdminDashboard() {
                       columns={columns}
                       rows={[...awaiting, ...courses.filter((c) => !awaiting.includes(c))]}
                       getRowKey={(c) => c.id}
-                      emptyMessage={<EmptyState title="No courses yet" description="Instructors and admins create courses in the teaching workspace." />}
+                      emptyMessage={<EmptyState title="No courses yet" description="Instructors and Organization Admins create courses in the Teaching Studio." />}
                     />
                   </div>
                 </Card>

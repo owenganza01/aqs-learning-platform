@@ -74,6 +74,39 @@ test.describe('live mode, signed-in learner', () => {
     }
   })
 
+  // A10: course documents on the course page. The page asks only for files with no lesson; only the
+  // downloadable ones are listed (the database refuses the others anyway).
+  test('an enrolled learner sees the downloadable course documents on the course page', async ({ page }) => {
+    await signIn(page)
+    const mock = await mockSupabase(page, {
+      tables: {
+        ...learnerTables({ enrolled: true, done: [] }),
+        lesson_resources: ({ url }) => ({
+          json: url.searchParams.get('lesson_id') === 'is.null'
+            ? [
+                { id: 'cd1', file_name: 'handbook.pdf', content_type: 'application/pdf', size_bytes: 4096, downloadable: true },
+                { id: 'cd2', file_name: 'notes.pdf', content_type: 'application/pdf', size_bytes: 2048, downloadable: false },
+              ]
+            : [],
+        }),
+      },
+    })
+    await page.goto(`/courses/${COURSE.id}`)
+    const section = page.getByRole('region', { name: /Course documents/ })
+    await expect(section).toBeVisible()
+    await expect(section.getByText('handbook.pdf')).toBeVisible()
+    await expect(section.getByText('notes.pdf')).toHaveCount(0)
+    expect(mock.calls.some((c) => c.name === 'lesson_resources' && c.url.includes(`course_id=eq.${COURSE.id}`))).toBe(true)
+  })
+
+  test('a learner who is not enrolled sees no course documents section', async ({ page }) => {
+    await signIn(page)
+    await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
+    await page.goto(`/courses/${COURSE.id}`)
+    await expect(page.getByRole('heading', { name: COURSE.title })).toBeVisible()
+    await expect(page.getByRole('region', { name: /Course documents/ })).toHaveCount(0)
+  })
+
   test('enrolling calls enrol_in_course and then offers to start', async ({ page }) => {
     const state = { enrolled: false, done: [] as string[] }
     await signIn(page)

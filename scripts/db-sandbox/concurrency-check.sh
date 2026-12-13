@@ -20,7 +20,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)}"
 SANDBOX="$(mktemp -d /tmp/aqs-db-concurrency.XXXXXX)"
-cleanup() { "$PGBIN/pg_ctl" -D "$SANDBOX/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$SANDBOX"; }
+# Keep the script's own exit status: on some shells (macOS bash 3.2) the status of the last
+# command in this handler would otherwise replace it, turning a failed run into a success.
+cleanup() { local rc=$?; "$PGBIN/pg_ctl" -D "$SANDBOX/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$SANDBOX"; exit "$rc"; }
 trap cleanup EXIT
 "$PGBIN/initdb" -D "$SANDBOX/data" -U postgres --auth=trust >/dev/null
 "$PGBIN/pg_ctl" -D "$SANDBOX/data" -l "$SANDBOX/log" \

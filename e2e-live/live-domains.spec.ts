@@ -197,3 +197,39 @@ for (const width of [1440, 768, 390]) {
     expect(await other.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 }
+
+// 4-5 regression (staging check, 9 December 2026): a failed check must still show when it ran, must not
+// leave an earlier success message beside the error, and removing a domain must not drop keyboard focus.
+test('4-5: a failed check refreshes "Last checked" and clears the earlier success message', async ({ page }) => {
+  await asPlatformAdmin(page)
+  let checked = false
+  await page.route('**/rest/v1/rpc/organization_domains*', (route) =>
+    route.fulfill({ json: [checked ? { ...D_NEW, last_checked_at: '2026-12-08T23:33:27Z', last_check_outcome: 'not_found' } : D_NEW] }),
+  )
+  await page.route('**/functions/v1/domain-verify*', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204 })
+    checked = true
+    return route.fulfill({ json: { domainId: 'd1', outcome: 'not_found', verified: false, admissionEnabled: false } })
+  })
+  await page.goto(`/admin/organizations/${ORG.id}`)
+  const card = page.getByRole('region', { name: 'Email domains' })
+  const row = card.getByRole('row').filter({ hasText: 'zz-new.example.test' })
+  await expect(row.getByText('Not yet')).toBeVisible()
+  await card.getByRole('textbox', { name: 'Domain' }).fill('zz-added.example.test')
+  await card.getByRole('button', { name: 'Add domain' }).click()
+  await expect(card.getByText('zz-added.example.test was added.')).toBeVisible()
+  await card.getByRole('button', { name: 'Verify zz-new.example.test' }).click()
+  await expect(card.getByText('The DNS record for zz-new.example.test was not found.', { exact: false })).toBeVisible()
+  await expect(card.getByText('zz-added.example.test was added.')).toHaveCount(0)
+  await expect(row.getByText('Not yet')).toHaveCount(0)
+})
+
+test('4-5: after removing a domain, keyboard focus stays in the Email domains card', async ({ page }) => {
+  await asPlatformAdmin(page)
+  await page.goto(`/admin/organizations/${ORG.id}`)
+  const card = page.getByRole('region', { name: 'Email domains' })
+  await card.getByRole('button', { name: 'Remove zz-new.example.test' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove domain' }).click()
+  await expect(card.getByText('zz-new.example.test was removed.')).toBeVisible()
+  await expect(card.getByRole('textbox', { name: 'Domain' })).toBeFocused()
+})

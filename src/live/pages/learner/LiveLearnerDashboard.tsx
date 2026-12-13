@@ -104,9 +104,9 @@ function DashboardBody({
         <section className={styles.section} aria-labelledby="explore-heading">
           <SectionHeader
             headingId="explore-heading"
-            title="Recommended for you"
-            description="Explore more practical skills from the AQS catalog."
-            action={{ label: 'Explore catalog', to: '/catalog' }}
+            title="More courses open to you"
+            description="Public courses and courses from your organizations."
+            action={{ label: 'Browse courses', to: '/catalog' }}
           />
           <ul className={cx(styles.grid, styles.gridThree)}>
             {others.slice(0, 3).map((course, index) => (
@@ -125,7 +125,7 @@ function courseTabs(enrolled: EnrolledCourse[]): TabItem[] {
   const empty = (
     <EmptyState
       title="Start your first course"
-      description="Discover something new. Choose a course from the catalog to start building your skills."
+      description="Courses your organization assigns to you appear here. You can also join an open course."
       action={<ButtonLink to="/catalog">Browse courses</ButtonLink>}
     />
   )

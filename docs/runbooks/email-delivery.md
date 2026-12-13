@@ -130,24 +130,9 @@ supabase secrets set --project-ref <staging-ref> --env-file /path/outside/repo/w
   signature answers 401.
 - **Undo:** delete the endpoint in Resend; `supabase secrets unset --project-ref <staging-ref> RESEND_WEBHOOK_SECRET`.
 
-### 7. Schedule email-send every minute (pg_cron + pg_net, secret in Vault)
-Enable the `pg_cron` and `pg_net` extensions (Database -> Extensions) if they are not enabled. Then, as postgres:
-```sql
-select vault.create_secret('https://<staging-ref>.supabase.co/functions/v1/email-send', 'aqs_email_send_url');
-select vault.create_secret('<EMAIL_SEND_SECRET value>', 'aqs_email_send_secret');
-select cron.schedule('aqs-email-send', '* * * * *', $job$
-  select net.http_post(
-    url     := (select decrypted_secret from vault.decrypted_secrets where name = 'aqs_email_send_url'),
-    headers := jsonb_build_object('Content-Type', 'application/json',
-                                  'x-email-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'aqs_email_send_secret')),
-    body    := '{"limit": 20}'::jsonb,
-    timeout_milliseconds := 30000);
-$job$);
-```
-- **Check:** `select status, start_time from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'aqs-email-send') order by start_time desc limit 5;`
-  shows `succeeded`, and `select status_code, left(content::text, 200) from net._http_response order by created desc limit 5;` shows 200.
-- **Undo:** `select cron.unschedule('aqs-email-send');` then
-  `delete from vault.secrets where name in ('aqs_email_send_url', 'aqs_email_send_secret');`
+### 7. Schedule email-send (replaced on 8 December 2026)
+Use `docs/runbooks/email-scheduler-and-daily-limit.md`. It applies after migration 0033, which adds the database-enforced daily recipient limit.
+The earlier text of this step is no longer used, because it had no daily limit and ran every minute. The old text stays in git history.
 
 ### 8. Set the AQS operations inbox
 ```sql
