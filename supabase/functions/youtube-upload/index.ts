@@ -55,15 +55,16 @@ serve(async (req, body) => {
 
   const conn = must(await db.rpc('youtube_worker_connection')) as Array<{ channel_id: string; refresh_token: string }> | null
   const c = conn?.[0]
-  if (!c) return { idle: 'the AQS YouTube channel is not connected' }
-  if (c.channel_id !== channelId) {
+  if (c && c.channel_id !== channelId) {
     await db.rpc('youtube_connection_broken', { p_reason: 'The connected channel is not the configured AQS channel' })
-    return { idle: 'the connected channel is not the configured AQS channel' }
   }
+  // Without a usable connection no job is claimed, but R2 files that are due for deletion (rejected,
+  // withdrawn, superseded, abandoned uploads) are still cleaned up.
+  const usable = Boolean(c && c.channel_id === channelId)
 
   // The Google token is fetched on the first YouTube call only (idle runs never call Google).
   const token = () =>
-    accessToken(http, { id: clientId, secret: clientSecret }, c.refresh_token).catch((e) => {
+    accessToken(http, { id: clientId, secret: clientSecret }, c?.refresh_token ?? '').catch((e) => {
       throw e instanceof AuthError ? e : new TransientError('YouTube is not reachable')
     })
 
@@ -81,7 +82,7 @@ serve(async (req, body) => {
     worker,
     now: () => Date.now(),
     budgetMs: BUDGET_MS,
-    maxJobs,
+    maxJobs: usable ? maxJobs : 0,
     chunkBytes: DEFAULT_CHUNK_BYTES,
     aqsChannelId: channelId,
     youtube: lazyYoutubeClient(http, token, channelId),
@@ -123,9 +124,9 @@ serve(async (req, body) => {
       },
     },
   })
-  console.log('youtube-upload run', JSON.stringify({ jobs: summary.jobs.map((j) => j.outcome), cleaned: summary.cleaned, cleanupFailed: summary.cleanupFailed, stopped: Boolean(summary.stopped) }))
+  console.log('youtube-upload run', JSON.stringify({ connected: usable, jobs: summary.jobs.map((j) => j.outcome), cleaned: summary.cleaned, cleanupFailed: summary.cleanupFailed, stopped: Boolean(summary.stopped) }))
   if (summary.stopped && /renewed|reconnect/i.test(summary.stopped)) {
     await db.rpc('youtube_connection_broken', { p_reason: summary.stopped })
   }
-  return summary
+  return usable ? summary : { ...summary, idle: 'the AQS YouTube channel is not connected' }
 })

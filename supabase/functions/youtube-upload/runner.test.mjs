@@ -85,3 +85,12 @@ test('the summary never carries a session address or an object key', async () =>
   const text = JSON.stringify(await runOnce(harness().deps))
   assert.ok(!text.includes('googleapis') && !text.includes('videos/'), text)
 })
+
+test('with no usable channel connection (no jobs claimed), due R2 files are still cleaned up', async () => {
+  const due = [{ submission_id: 'sub-y', r2_key: `videos/${COURSE}/44444444-4444-4444-8444-444444444444/v1`, reason: 'withdrawn' }]
+  const h = harness({ jobs: [row(1)], cleanup: due })
+  const s = await runOnce({ ...h.deps, maxJobs: 0 })
+  assert.deepEqual(s.jobs, [], 'no job was claimed')
+  assert.equal(s.cleaned, 1)
+  assert.ok(!h.log.some((l) => l[0] === 'progress' || l[0] === 'ready'))
+})
