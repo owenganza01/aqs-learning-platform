@@ -177,9 +177,11 @@ select is(public.youtube_connect_complete(sha256('state-3'), 'UCaqsAQSaqsAQSaqsA
 select throws_ok($$ select public.youtube_connect_complete(sha256('state-3'), 'UCaqsAQSaqsAQSaqsAQSaqs1', 'AQS', 'refresh-token-value-2', 'UCaqsAQSaqsAQSaqsAQSaqs1') $$,
   '22023', 'AQS: this connection request has expired; start again', '36 a state value is single use');
 select is(pg_temp.vault_value(), 'refresh-token-value-1', '37 the refresh token is stored in Vault');
+reset role;  -- the private table is read by the test owner, not by a client role
 select ok(pg_temp.conn('refresh_token_vault_id') <> '<none>' and not exists (
     select 1 from private.youtube_connection c where to_jsonb(c)::text like '%refresh-token-value%'),
   '38 the connection row holds only the Vault id, never the token');
+set local role service_role;
 select is((select refresh_token from public.youtube_worker_connection()), 'refresh-token-value-1', '39 the worker (service role) reads the token');
 select is(pg_temp.audits('youtube.connect'), 1, '40 the connection is audited');
 reset role;

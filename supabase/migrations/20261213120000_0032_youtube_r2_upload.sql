@@ -101,8 +101,9 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- Called by decide_content_review('approve') once integrated. Idempotent: one job per submission.
+-- Invoker rights: called only from SECURITY DEFINER functions of this migration (which run as the owner).
 create function private.youtube_enqueue(p_submission uuid) returns uuid
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 declare v_job uuid; v_sub public.video_submissions;
 begin
   select * into v_sub from public.video_submissions where id = p_submission for update;
@@ -151,8 +152,9 @@ begin
 end $$;
 
 -- Every write below requires the caller's valid lease on that job.
+-- Invoker rights: called only from SECURITY DEFINER functions of this migration (which run as the owner).
 create function private.youtube_job_leased(p_job uuid, p_worker text) returns private.youtube_upload_jobs
-language plpgsql security definer set search_path = '' as $$
+language plpgsql set search_path = '' as $$
 declare v_job private.youtube_upload_jobs;
 begin
   select * into v_job from private.youtube_upload_jobs where id = p_job for update;
