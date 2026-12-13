@@ -104,7 +104,13 @@ export async function handle(body: Record<string, unknown>, deps: Deps): Promise
         if (part?.n !== i + 1 || typeof part.etag !== 'string' || !ETAG.test(part.etag)) invalid()
         return { n: i + 1, etag: part.etag }
       })
-      await deps.r2.complete(t.r2Key, id, clean)
+      try {
+        await deps.r2.complete(t.r2Key, id, clean)
+      } catch (error) {
+        // A repeated "complete" (the browser stopped after R2 assembled the file) finds no upload any more:
+        // accept it when R2 already holds the whole file; anything else is a real failure.
+        if ((await deps.r2.size(t.r2Key)) !== t.bytesTotal) throw error
+      }
       const size = await deps.r2.size(t.r2Key)
       if (size === null) throw new FunctionError('unavailable', 'The video store did not keep the file. Please try the upload again.')
       const { error } = await deps.db.markUploaded(submissionId, size)

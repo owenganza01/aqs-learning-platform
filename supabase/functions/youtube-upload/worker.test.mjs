@@ -29,7 +29,7 @@ function world({ size = 20 * MB, chunk = DEFAULT_CHUNK_BYTES, budgetMs = 1e9 } =
       remove: async (key) => { r2.delete(key); db.deleted++ },
     },
     youtube: {
-      findByMarker: async (m) => [...yt.videos.values()].find((v) => v.marker === m)?.id ?? null,
+      findByMarker: async (m) => [...yt.videos.values()].filter((v) => v.marker === m).map((v) => v.id).reverse(), // newest first
       createSession: async (meta) => {
         yt.created++
         const uri = `session-${yt.created}`
@@ -195,4 +195,22 @@ test('error text never carries the session address or a token', async () => {
   w.deps.youtube.createSession = async () => { throw new PermanentError(dirty) }
   const r = await runJob(w.job, w.deps)
   assert.equal(r.kind, 'failed'); assert.ok(!/googleapis|SECRETSESSION/.test(w.db.failures[0].reason))
+})
+
+test('retry after YouTube failed the video: the failed copy is not adopted again, a fresh one is uploaded once', async () => {
+  const w = world()
+  await runJob(w.job, w.deps) // uploaded; YouTube then fails processing
+  w.finishProcessing({ processing: 'failed' })
+  const failed = await runJob(w.job, w.deps)
+  assert.equal(failed.kind, 'failed'); assert.equal(failed.retryable, false)
+  // A Platform Admin retries: the database requeues the job from scratch.
+  Object.assign(w.job, { state: 'queued', sessionUri: null, bytesSent: 0, youtubeId: null, attempts: 0 })
+  const again = await runJob(w.job, w.deps)
+  assert.equal(again.kind, 'processing'); assert.equal(again.videoId, 'vid00000002')
+  assert.equal(w.yt.created, 2, 'one new upload')
+  // A crash after the second upload: the good copy is adopted, never a third upload.
+  Object.assign(w.job, { state: 'uploading', youtubeId: null, sessionUri: null })
+  const resumed = await runJob(w.job, w.deps)
+  assert.equal(resumed.videoId, 'vid00000002'); assert.equal(w.yt.created, 2)
+  assert.equal(w.r2.size, 1, 'the R2 file is still kept')
 })

@@ -202,3 +202,42 @@ test('YouTube page: channel status, connect goes to Google, the outcome is expla
   await page.waitForURL(/accounts\.google\.com/)
   expect(mock.calls.find((c) => c.name === 'youtube-connect')?.body).toEqual({ action: 'start' })
 })
+
+test('R2 upload: an expired part link gets a fresh link and the part is sent again; nothing is withdrawn', async ({ page }) => {
+  const rows = [sub('uploading')]
+  let attempts = 0
+  await page.route(`${R2}/**`, async (route: Route) => {
+    const req = route.request()
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'ETag' }
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'PUT', 'Access-Control-Allow-Headers': '*' } })
+    attempts++
+    if (req.url().includes('sig=old')) return route.fulfill({ status: 403, headers: cors, body: '<Error><Code>AccessDenied</Code></Error>' })
+    return route.fulfill({ status: 200, headers: { ...cors, ETag: '"etag-part-1"' }, body: '' })
+  })
+  const mock = await openEditor(page, {
+    my_video_submissions: () => ({ json: rows }),
+    video_upload_status: () => ({ json: [transfer('uploading')] }),
+    finish_video_submission: () => {
+      rows.splice(0, 1, sub('submitted'))
+      return { json: null }
+    },
+  }, {
+    'r2-upload': ({ body }) => {
+      const b = body as Record<string, unknown>
+      const link = (sig: string) => ({ n: 1, url: `${R2}/aqs-staging-video-uploads/videos/x/${SUB}/v1?partNumber=1&uploadId=up-1&sig=${sig}` })
+      if (b.action === 'start') return { json: { upload_id: 'up-1', part_size: 10 * 1024 * 1024, part_count: 1, parts: [link('old')] } }
+      if (b.action === 'parts') return { json: { parts: [link('new')] } }
+      if (b.action === 'complete') return { json: { ok: true } }
+      return { status: 400, json: { error: { kind: 'invalid', message: 'unexpected' } } }
+    },
+  })
+  const form = page.getByRole('form', { name: 'Resume the video upload' })
+  await form.locator('input[type=file]').first().setInputFiles(video)
+  for (const box of await form.getByRole('checkbox').all()) await box.check()
+  await form.getByRole('button', { name: 'Resume upload' }).click()
+  await expect(page.getByText('Video submitted for AQS review.')).toBeVisible()
+  expect(attempts).toBe(2)
+  const actions = mock.calls.filter((c) => c.name === 'r2-upload').map((c) => (c.body as Record<string, unknown>).action)
+  expect(actions).toEqual(['start', 'parts', 'complete'])
+  expect(mock.calls.some((c) => c.name === 'withdraw_video_submission')).toBe(false)
+})

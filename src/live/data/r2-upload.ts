@@ -26,7 +26,10 @@ type StartAnswer = { upload_id: string; part_size: number; part_count: number; p
 type Saved = { uploadId: string; size: number; name: string; partSize: number; partCount: number; etags: Record<number, string> }
 
 const PARALLEL = 3
-const BATCH = 50
+// Links last 15 minutes: issue them a few at a time (10 parts = 100 MiB) so slow connections never hold
+// links that expire before use. An expired or refused part gets a fresh link and is tried again.
+const BATCH = 10
+const PART_TRIES = 4
 const storageKey = (submissionId: string) => `aqs-r2-upload:${submissionId}`
 
 function load(submissionId: string, file: File): Saved | null {
@@ -55,6 +58,15 @@ export function forgetR2Upload(submissionId: string) {
   }
 }
 
+/** A part answered with an error status (expired link, server error): retried with a fresh link. */
+class PartRefused extends Error {
+  readonly status: number
+  constructor(status: number) {
+    super(`HTTP ${status}`)
+    this.status = status
+  }
+}
+
 export class R2NetworkError extends AppError {
   constructor() {
     super('network', 'The upload stopped: the connection was lost. Choose the same file again to resume.')
@@ -73,8 +85,7 @@ function putPart(url: string, blob: Blob, onSent: (bytes: number) => void, signa
       const etag = xhr.getResponseHeader('ETag')
       if (xhr.status >= 200 && xhr.status < 300 && etag) resolve(etag)
       else if (xhr.status >= 200 && xhr.status < 300) reject(new AppError('unavailable', 'The video store did not confirm a part (ETag not readable). The bucket CORS rule must expose ETag.'))
-      else if (xhr.status === 403) reject(new AppError('forbidden', 'The upload link expired or was refused. Choose the same file again to resume.'))
-      else reject(new AppError('unavailable', `The video store refused a part (HTTP ${xhr.status}). Try again.`))
+      else reject(new PartRefused(xhr.status))
     }
     xhr.onerror = () => {
       signal.xhrs.delete(xhr)
@@ -143,11 +154,24 @@ export function r2Upload(submissionId: string, file: File, onProgress: (sent: nu
         if (signal.aborted) throw new R2NetworkError()
         const n = missing[next++]
         const start = (n - 1) * st.partSize
-        const url = await linkFor(n)
-        st.etags[n] = await putPart(url, file.slice(start, Math.min(file.size, start + st.partSize)), (b) => {
-          sent.set(n, b)
-          report()
-        }, signal)
+        const blob = file.slice(start, Math.min(file.size, start + st.partSize))
+        for (let attempt = 1; ; attempt++) {
+          try {
+            st.etags[n] = await putPart(await linkFor(n), blob, (b) => {
+              sent.set(n, b)
+              report()
+            }, signal)
+            break
+          } catch (e) {
+            sent.set(n, 0)
+            if (!(e instanceof PartRefused)) throw e
+            // A part that keeps failing is treated like a lost connection: the submission stays open and the
+            // same file resumes it later. Nothing is withdrawn because one part was refused.
+            if (attempt >= PART_TRIES || signal.aborted) throw new R2NetworkError()
+            links.delete(n)
+            await new Promise((r) => setTimeout(r, 500 * 2 ** attempt))
+          }
+        }
         save(submissionId, st)
         report()
       }

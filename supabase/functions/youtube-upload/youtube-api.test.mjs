@@ -82,8 +82,8 @@ test('findByMarker adopts a video already on the AQS channel, and refuses a toke
     [(u) => u.includes('/playlistItems?') && !u.includes('pageToken'), () => json(200, { nextPageToken: 'p2', items: [{ snippet: { description: 'x', resourceId: { videoId: 'aaaaaaaaaaa' } } }] })],
     [(u) => u.includes('pageToken=p2'), () => json(200, { items: [{ snippet: { description: 'Training video\n\naqs-submission:S/v2', resourceId: { videoId: 'bbbbbbbbbbb' } } }] })],
   ]
-  assert.equal(await youtubeClient(fake(routes).f, 'tok', AQS).findByMarker('aqs-submission:S/v2'), 'bbbbbbbbbbb')
-  assert.equal(await youtubeClient(fake(routes).f, 'tok', AQS).findByMarker('aqs-submission:S/v3'), null)
+  assert.deepEqual(await youtubeClient(fake(routes).f, 'tok', AQS).findByMarker('aqs-submission:S/v2'), ['bbbbbbbbbbb'])
+  assert.deepEqual(await youtubeClient(fake(routes).f, 'tok', AQS).findByMarker('aqs-submission:S/v3'), [])
   const other = fake([[(u) => u.includes('/channels?'), json(200, { items: [{ id: 'UCotherOTHERotherOTHER11' }] })]])
   await assert.rejects(() => youtubeClient(other.f, 'tok', AQS).findByMarker('m'), AuthError)
 })

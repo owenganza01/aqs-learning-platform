@@ -32,7 +32,7 @@ function harness({ jobs = [row(1)], status = { channelId: AQS, privacyStatus: 'u
       },
       r2: { read: async (k, s, e) => new Uint8Array(e - s + 1), remove: async (k) => log.push(['remove', k]) },
       youtube: {
-        findByMarker: async () => null,
+        findByMarker: async () => [],
         createSession: async () => { if (quota) throw new QuotaError('quotaExceeded'); return SESSION },
         queryOffset: async () => ({ kind: 'incomplete', received: 0 }),
         putChunk: async () => ({ kind: 'complete', videoId: 'abcdefghijk' }),

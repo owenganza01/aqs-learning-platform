@@ -117,3 +117,21 @@ test('complete: the size R2 reports is recorded through the database, which chec
   await assert.rejects(() => handle({ action: 'complete', submission_id: MINE, upload_id: 'upload-123', parts: good }, wrong),
     (e) => e.status === 400 && /not the size that was declared/.test(e.message))
 })
+
+test('complete repeated after the browser stopped: accepted only when R2 already holds the whole file', async () => {
+  const bytes = 25 * 1024 * 1024
+  const good = [1, 2, 3].map((n) => ({ n, etag: `"etag${n}"` }))
+  const gone = (stored) => {
+    const d = deps({ bytes, stored })
+    d.r2.complete = async () => { throw Object.assign(new Error('NoSuchUpload'), { status: 503 }) }
+    return d
+  }
+  const done = gone(bytes)
+  assert.deepEqual(await handle({ action: 'complete', submission_id: MINE, upload_id: 'upload-123', parts: good }, done), { ok: true })
+  assert.deepEqual(done.calls.find((c) => c[0] === 'mark'), ['mark', MINE, bytes])
+  for (const stored of [null, bytes - 1]) {
+    const d = gone(stored)
+    await assert.rejects(() => handle({ action: 'complete', submission_id: MINE, upload_id: 'upload-123', parts: good }, d), /NoSuchUpload/)
+    assert.equal(d.calls.filter((c) => c[0] === 'mark').length, 0)
+  }
+})

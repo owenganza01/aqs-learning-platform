@@ -23,6 +23,10 @@ Nothing in this runbook asks anyone to send a credential.
 The R2 source is deleted only after YouTube reports the video **processed**, **Unlisted**, and on the **configured AQS channel**.
 When processing fails, the R2 file is kept.
 Gate 2 (D39) is unchanged: a Platform Admin who is not the submitter confirms the video in YouTube Studio and attaches it.
+The reviewing admin runs the technical check at gate 2, as before; the worker only reports the video id it confirmed.
+
+**Known limitation (master re-attach).** The 0019 master re-attach needs the master file in Supabase Storage. An R2 submission's file is deleted once YouTube has it, so its master cannot be re-attached that way.
+To replace a published R2 video, submit a new version: it goes through both gates again.
 
 ## Order
 
@@ -133,8 +137,8 @@ These steps are done by someone signed in to Google Cloud with the AQS account.
 **Two Google restrictions outside this code (record their status in the handoff):**
 - **External app in "Testing" status.** Google expires refresh tokens after 7 days. The worker then marks the connection broken, and a Platform Admin has to reconnect.
   Fix: an Internal app, or publish the app ("In production"), which may need Google's verification.
-- **API projects not yet audited.** YouTube locks videos uploaded through `videos.insert` to **Private**. The worker then sees "private, not unlisted": it fails the job and keeps the R2 file, as designed.
-  Fix: YouTube's **API Services audit and quota extension** form (free; Google decides when). Until it is approved, the end-to-end upload cannot finish as Unlisted.
+- **No audit needed for Unlisted uploads.** Google's quota and compliance page (checked 13 Dec 2026) says uploads from unverified API projects are not restricted to Private, and no audit is needed for public or unlisted uploads within the default quota.
+  If YouTube nevertheless reports a new upload as Private, the worker fails the job with "private, not unlisted" and keeps the R2 file, as designed.
 
 ## 6. Connectivity check (no credentials leave Supabase)
 
@@ -209,7 +213,7 @@ select jobname, schedule from cron.job where jobname = 'aqs-youtube-upload';
 - **Idle runs** (no approved R2 video waiting) make no Google call.
 - **Run limits:** one run works at most 100 seconds. Each job holds a database lease, so overlapping runs never upload the same file twice.
 - **A video YouTube already has** is found by its marker (`aqs-submission:<id>/v<version>`) and adopted rather than uploaded again.
-- **Daily YouTube limit** (free quota: about 6 uploads a day): the run stops and retries the next day.
+- **Daily YouTube limit** (default: 100 uploads a day per project, separate from the 10,000-unit quota): the run stops and retries the next day.
 
 **Pause:**
 ```sql

@@ -131,25 +131,29 @@ export function youtubeClient(fetchImpl: FetchLike, token: string, aqsChannelId:
         processing: v.processingDetails?.processingStatus ?? '',
       }
     },
-    async findByMarker(marker: string): Promise<string | null> {
+    async findByMarker(marker: string): Promise<string[]> {
       const ch = await getJson<{ items?: Array<{ id?: string; contentDetails?: { relatedPlaylists?: { uploads?: string } } }> }>(
         `${API}/channels?part=contentDetails&mine=true`,
       )
       const mine = ch.items?.[0]
       if (!mine || mine.id !== aqsChannelId) throw new AuthError('the connected account is not the AQS channel')
       const uploads = mine.contentDetails?.relatedPlaylists?.uploads
-      if (!uploads) return null
+      if (!uploads) return []
+      const found: string[] = []
       let page = ''
       for (let i = 0; i < 2; i++) {
         const list = await getJson<{ nextPageToken?: string; items?: Array<{ snippet?: { description?: string; resourceId?: { videoId?: string } } }> }>(
           `${API}/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(uploads)}${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`,
         )
-        const hit = list.items?.find((it) => (it.snippet?.description ?? '').includes(marker))
-        if (hit?.snippet?.resourceId?.videoId) return hit.snippet.resourceId.videoId
+        // The uploads playlist lists the newest first; the marker ends its own line in the description.
+        for (const it of list.items ?? []) {
+          const id = it.snippet?.resourceId?.videoId
+          if (id && (it.snippet?.description ?? '').split('\n').some((line) => line.trim() === marker)) found.push(id)
+        }
         if (!list.nextPageToken) break
         page = list.nextPageToken
       }
-      return null
+      return found
     },
   }
 }

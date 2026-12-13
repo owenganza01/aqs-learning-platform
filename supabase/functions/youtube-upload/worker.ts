@@ -64,7 +64,8 @@ export type Deps = {
     remove: (key: string) => Promise<void>
   }
   youtube: {
-    findByMarker: (marker: string) => Promise<string | null>
+    /** Every video on the AQS channel carrying the marker, newest first. */
+    findByMarker: (marker: string) => Promise<string[]>
     createSession: (meta: { title: string; description: string; bytesTotal: number; contentType: string }) => Promise<string>
     queryOffset: (sessionUri: string, bytesTotal: number) => Promise<ChunkResult>
     putChunk: (sessionUri: string, bytes: Uint8Array, start: number, bytesTotal: number) => Promise<ChunkResult>
@@ -130,10 +131,15 @@ async function cleanup(job: Job, deps: Deps): Promise<Outcome> {
   return { kind: 'cleaned' }
 }
 
+/** YouTube will never finish this video (processing failed or terminated, upload rejected or failed). */
+export function deadVideo(s: VideoStatus): boolean {
+  return s.processing === 'failed' || s.processing === 'terminated' || s.uploadStatus === 'rejected' || s.uploadStatus === 'failed'
+}
+
 async function checkProcessing(job: Job, videoId: string, deps: Deps): Promise<Outcome> {
   const s = await deps.youtube.status(videoId)
   if (!s) throw new TransientError('video not visible yet')
-  if (s.processing === 'failed' || s.processing === 'terminated' || s.uploadStatus === 'rejected' || s.uploadStatus === 'failed') {
+  if (deadVideo(s)) {
     throw new PermanentError(`processing ${s.processing}, upload ${s.uploadStatus}`)
   }
   if (s.processing !== 'succeeded' || s.uploadStatus !== 'processed') {
@@ -155,8 +161,12 @@ async function upload(job: Job, deps: Deps): Promise<Outcome> {
   let offset = job.bytesSent
 
   const adoptOrCreate = async (): Promise<string | { videoId: string }> => {
-    const existing = await deps.youtube.findByMarker(marker(job))
-    if (existing) return { videoId: existing }
+    // Adopt a video YouTube already has for this submission (no duplicate upload), unless YouTube failed or
+    // rejected it: then a person asked for a retry, and a fresh copy is uploaded.
+    for (const id of await deps.youtube.findByMarker(marker(job))) {
+      const s = await deps.youtube.status(id)
+      if (s && !deadVideo(s)) return { videoId: id }
+    }
     const uri = await deps.youtube.createSession({ title: job.title, description: description(job), bytesTotal: job.bytesTotal, contentType: job.contentType })
     await deps.db.saveProgress(job.id, { state: 'uploading', sessionUri: uri, bytesSent: 0 })
     offset = 0
