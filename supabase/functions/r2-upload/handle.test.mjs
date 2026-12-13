@@ -1,4 +1,4 @@
-// Unit tests for the r2-upload handler (DRAFT for 0032). Fake database and R2; no network.
+// Unit tests for the r2-upload handler (0032). Fake database and R2; no network.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { handle } from './handle.ts'
@@ -9,13 +9,14 @@ const MINE = '22222222-2222-4222-8222-222222222222'
 const OTHER_ORG = '33333333-3333-4333-8333-333333333333'
 const KEY = `videos/${COURSE}/${MINE}/v1`
 
-function deps({ bytes = 95 * 1024 * 1024 } = {}) {
+function deps({ bytes = 95 * 1024 * 1024, stored = bytes, markError = null } = {}) {
   const calls = []
   return {
     calls,
     db: {
       // The database answers as the signed-in person: only MINE is theirs.
       uploadTarget: async (id) => (id === MINE ? { data: { r2Key: KEY, bytesTotal: bytes, contentType: 'video/mp4' }, error: null } : { data: null, error: { code: '42501', message: 'AQS: not permitted' } }),
+      markUploaded: async (id, size) => { calls.push(['mark', id, size]); return { error: markError } },
       previewTarget: async (id) => (id === MINE ? { data: KEY, error: null } : { data: null, error: { code: '42501', message: 'AQS: not permitted' } }),
     },
     r2: {
@@ -23,6 +24,7 @@ function deps({ bytes = 95 * 1024 * 1024 } = {}) {
       presignPart: async (key, uploadId, n) => { calls.push(['part', key, n]); return `https://acct.r2.cloudflarestorage.com/b/${key}?partNumber=${n}` },
       complete: async (key, uploadId, parts) => { calls.push(['complete', key, parts.length]) },
       abort: async (key) => { calls.push(['abort', key]) },
+      size: async (key) => { calls.push(['size', key]); return stored },
       presignPreview: async (key) => { calls.push(['preview', key]); return `https://acct.r2.cloudflarestorage.com/b/${key}?X-Amz-Expires=900` },
     },
   }
@@ -98,4 +100,20 @@ test('a database key that is not an AQS video key is never used', async () => {
   d.db.uploadTarget = async () => ({ data: { r2Key: '../../other-bucket/x', bytesTotal: 10, contentType: 'video/mp4' }, error: null })
   await assert.rejects(() => handle({ action: 'start', submission_id: MINE }, d), (e) => e.status === 503)
   assert.equal(d.calls.length, 0)
+})
+
+test('complete: the size R2 reports is recorded through the database, which checks it against the declared size', async () => {
+  const bytes = 25 * 1024 * 1024
+  const good = [1, 2, 3].map((n) => ({ n, etag: `"etag${n}"` }))
+  const d = deps({ bytes })
+  await handle({ action: 'complete', submission_id: MINE, upload_id: 'upload-123', parts: good }, d)
+  assert.deepEqual(d.calls.filter((c) => c[0] === 'size' || c[0] === 'mark'), [['size', KEY], ['mark', MINE, bytes]])
+
+  const missing = deps({ bytes, stored: null })
+  await assert.rejects(() => handle({ action: 'complete', submission_id: MINE, upload_id: 'upload-123', parts: good }, missing), (e) => e.status === 503)
+  assert.equal(missing.calls.filter((c) => c[0] === 'mark').length, 0, 'nothing is recorded when R2 does not have the file')
+
+  const wrong = deps({ bytes, stored: bytes - 1, markError: { code: '22023', message: 'AQS: the stored file is not the size that was declared; upload it again' } })
+  await assert.rejects(() => handle({ action: 'complete', submission_id: MINE, upload_id: 'upload-123', parts: good }, wrong),
+    (e) => e.status === 400 && /not the size that was declared/.test(e.message))
 })

@@ -1,11 +1,13 @@
 /*
- * r2-upload request handling (DRAFT for migration 0032). Pure: the database and R2 calls are injected, so
- * handle.test.mjs runs it with fakes. NOT deployed; needs Owen's approval of 0032 and an R2 bucket.
+ * r2-upload request handling (migration 0032). Pure: the database and R2 calls are injected, so handle.test.mjs
+ * runs it with fakes.
  *
  * POST { action: 'start', submission_id }
  *        -> { upload_id, part_size, part_count, parts: [{ n, url }] }   (first parts; ask for more with 'parts')
  *    | { action: 'parts', submission_id, upload_id, part_numbers: [n, ...] }  -> { parts: [{ n, url }] }
  *    | { action: 'complete', submission_id, upload_id, parts: [{ n, etag }] } -> { ok: true }
+ *        (after R2 assembles the parts, the object's size is read back from R2 and recorded in the database
+ *         with the service key: public.r2_mark_uploaded refuses a size that differs from the declared one)
  *    | { action: 'abort', submission_id, upload_id }                         -> { ok: true }
  *    | { action: 'preview', submission_id }                                  -> { url, expires_in }
  *
@@ -24,6 +26,8 @@ export type DbError = { code?: string; message?: string }
 export type Deps = {
   db: {
     uploadTarget: (submissionId: string) => Promise<{ data: Target | null; error: DbError | null }>
+    /** Service role: record that R2 holds the complete file, with the size R2 reports. */
+    markUploaded: (submissionId: string, sizeBytes: number) => Promise<{ error: DbError | null }>
     previewTarget: (submissionId: string) => Promise<{ data: string | null; error: DbError | null }>
   }
   r2: {
@@ -31,6 +35,8 @@ export type Deps = {
     presignPart: (key: string, uploadId: string, partNumber: number) => Promise<string>
     complete: (key: string, uploadId: string, parts: Array<{ n: number; etag: string }>) => Promise<void>
     abort: (key: string, uploadId: string) => Promise<void>
+    /** The stored object's size (HEAD), or null when it does not exist. */
+    size: (key: string) => Promise<number | null>
     presignPreview: (key: string) => Promise<string>
   }
 }
@@ -99,6 +105,10 @@ export async function handle(body: Record<string, unknown>, deps: Deps): Promise
         return { n: i + 1, etag: part.etag }
       })
       await deps.r2.complete(t.r2Key, id, clean)
+      const size = await deps.r2.size(t.r2Key)
+      if (size === null) throw new FunctionError('unavailable', 'The video store did not keep the file. Please try the upload again.')
+      const { error } = await deps.db.markUploaded(submissionId, size)
+      if (error) throw fromDbError(error)
       return { ok: true }
     }
     case 'abort': {
