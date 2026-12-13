@@ -153,3 +153,20 @@ export function youtubeClient(fetchImpl: FetchLike, token: string, aqsChannelId:
     },
   }
 }
+
+/**
+ * The client with the access token fetched on first use and then reused for the run, so an idle run
+ * (nothing to upload) never calls Google. A refused refresh token surfaces as AuthError from the first
+ * YouTube call, which pauses the run and marks the connection broken.
+ */
+export function lazyYoutubeClient(fetchImpl: FetchLike, getToken: () => Promise<string>, aqsChannelId: string): ReturnType<typeof youtubeClient> {
+  let client: Promise<ReturnType<typeof youtubeClient>> | null = null
+  const get = () => (client ??= getToken().then((t) => youtubeClient(fetchImpl, t, aqsChannelId)))
+  return {
+    createSession: async (meta) => (await get()).createSession(meta),
+    queryOffset: async (uri, total) => (await get()).queryOffset(uri, total),
+    putChunk: async (uri, bytes, start, total) => (await get()).putChunk(uri, bytes, start, total),
+    status: async (id) => (await get()).status(id),
+    findByMarker: async (m) => (await get()).findByMarker(m),
+  }
+}

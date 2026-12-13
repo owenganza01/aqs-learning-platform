@@ -18,7 +18,7 @@ import { adminClient, serve } from '../_shared/http.ts'
 import { signObjectRequest, type R2Config } from '../_shared/r2.ts'
 import { runOnce, type ClaimRow } from './runner.ts'
 import { AuthError, DEFAULT_CHUNK_BYTES, TransientError } from './worker.ts'
-import { accessToken, youtubeClient, type FetchLike } from './youtube-api.ts'
+import { accessToken, lazyYoutubeClient, type FetchLike } from './youtube-api.ts'
 
 const http: FetchLike = (url, init) => fetch(url, init as RequestInit)
 const BUDGET_MS = 100_000 // Edge Functions stop at 150 s (free plan): leave time to save progress
@@ -61,16 +61,11 @@ serve(async (req, body) => {
     return { idle: 'the connected channel is not the configured AQS channel' }
   }
 
-  let token: string
-  try {
-    token = await accessToken(http, { id: clientId, secret: clientSecret }, c.refresh_token)
-  } catch (e) {
-    if (e instanceof AuthError) {
-      await db.rpc('youtube_connection_broken', { p_reason: 'Google refused the channel permission; a Platform Admin must reconnect' })
-      return { idle: 'the channel permission was refused; reconnect needed' }
-    }
-    throw new FunctionError('unavailable', 'YouTube is not reachable. The next run will try again.')
-  }
+  // The Google token is fetched on the first YouTube call only (idle runs never call Google).
+  const token = () =>
+    accessToken(http, { id: clientId, secret: clientSecret }, c.refresh_token).catch((e) => {
+      throw e instanceof AuthError ? e : new TransientError('YouTube is not reachable')
+    })
 
   const r2Call = async (method: 'GET' | 'DELETE', key: string, headers: Record<string, string> = {}) => {
     const signed = await signObjectRequest(cfg, key, method, new Date(), { headers })
@@ -89,7 +84,7 @@ serve(async (req, body) => {
     maxJobs,
     chunkBytes: DEFAULT_CHUNK_BYTES,
     aqsChannelId: channelId,
-    youtube: youtubeClient(http, token, channelId),
+    youtube: lazyYoutubeClient(http, token, channelId),
     r2: {
       read: async (key, start, end) => {
         const res = await r2Call('GET', key, { range: `bytes=${start}-${end}` })

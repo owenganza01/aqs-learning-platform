@@ -1,7 +1,7 @@
 // Unit tests for the YouTube Data API client (0032). A fake fetch; no network, no real tokens.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { accessToken, youtubeClient, UPLOAD_URL } from './youtube-api.ts'
+import { accessToken, lazyYoutubeClient, youtubeClient, UPLOAD_URL } from './youtube-api.ts'
 import { AuthError, PermanentError, QuotaError, TransientError } from './worker.ts'
 
 const AQS = 'UCaqsAQSaqsAQSaqsAQSaqs1'
@@ -86,4 +86,17 @@ test('findByMarker adopts a video already on the AQS channel, and refuses a toke
   assert.equal(await youtubeClient(fake(routes).f, 'tok', AQS).findByMarker('aqs-submission:S/v3'), null)
   const other = fake([[(u) => u.includes('/channels?'), json(200, { items: [{ id: 'UCotherOTHERotherOTHER11' }] })]])
   await assert.rejects(() => youtubeClient(other.f, 'tok', AQS).findByMarker('m'), AuthError)
+})
+
+test('the lazy client asks for a token only when YouTube is first used, and only once per run', async () => {
+  let asked = 0
+  const getToken = async () => { asked++; return 'tok' }
+  const body = { items: [{ snippet: { channelId: AQS }, status: { privacyStatus: 'unlisted', uploadStatus: 'processed' }, processingDetails: { processingStatus: 'succeeded' } }] }
+  const yt = lazyYoutubeClient(fake([[() => true, () => json(200, body)]]).f, getToken, AQS)
+  assert.equal(asked, 0, 'an idle run never calls Google')
+  await yt.status('abcdefghijk')
+  await yt.status('abcdefghijk')
+  assert.equal(asked, 1)
+  const refused = lazyYoutubeClient(fake([]).f, async () => { throw new AuthError('invalid_grant') }, AQS)
+  await assert.rejects(() => refused.status('abcdefghijk'), AuthError)
 })
