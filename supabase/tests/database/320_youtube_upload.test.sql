@@ -1,8 +1,8 @@
 -- =============================================================================
--- Tests for DRAFT 0032 (automatic YouTube upload, Cloudflare R2 temporary storage).
--- SANDBOX ONLY: run with
---   scripts/db-sandbox/run.sh --draft docs/proposals/0032/0032_youtube_r2_upload.DRAFT.sql \
---                             --test docs/proposals/0032/tests/320_youtube_upload.DRAFT.test.sql
+-- Tests for 0032 (automatic YouTube upload, Cloudflare R2 temporary storage): worker, cleanup and access.
+-- The submission, review, withdrawal and connection integration is tested in 321_youtube_r2_integration.
+-- 13 Dec 2026: the fixture sets r2_uploaded_at on R2 submissions past "uploading" (new constraint
+-- video_submissions_r2_submitted); no assertion changed.
 -- People: PA a01 | Org A: ADM a02 org admin, INS a03 instructor (course staff), LRN a06 learner
 --         Org B: BADM a04 org admin, BINS a05 instructor (course staff)
 -- Submissions (inserted as the test owner, R2 unless noted):
@@ -99,7 +99,7 @@ create function pg_temp.sub(p_id uuid, p_course uuid, p_lesson uuid, p_version i
                             p_r2 boolean, p_age interval) returns void language sql as $$
   insert into public.video_submissions (id, course_id, lesson_id, version, submitted_by, submitted_at, object_path,
     content_type, size_bytes, file_name, spoken_language, caption_source, non_sensitive_attested, requirements_confirmed,
-    status, content_reviewer_id, content_decided_at, content_decision_reason, storage_backend, r2_key, created_at, updated_at)
+    status, content_reviewer_id, content_decided_at, content_decision_reason, storage_backend, r2_key, r2_uploaded_at, created_at, updated_at)
   values (p_id, p_course, p_lesson, p_version,
     case when p_status = 'uploading' then null else p_by end,
     case when p_status = 'uploading' then null else now() - p_age end,
@@ -111,6 +111,7 @@ create function pg_temp.sub(p_id uuid, p_course uuid, p_lesson uuid, p_version i
     case when p_status = 'rejected' then 'Not suitable' end,
     case when p_r2 then 'r2' else 'supabase' end,
     case when p_r2 then 'videos/' || p_course || '/' || p_id || '/v' || p_version end,
+    case when p_r2 and p_status not in ('uploading', 'withdrawn') then now() - p_age end,
     now() - p_age, now() - p_age);
 $$;
 select pg_temp.sub(pg_temp.u('b01'), pg_temp.id('ca'), pg_temp.id('l1'), 1, 'approved_for_publication', pg_temp.u('a03'), true, '1 hour');
