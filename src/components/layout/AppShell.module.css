@@ -33,8 +33,43 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-8);
   padding: 0 var(--space-12);
   margin-bottom: var(--space-24);
+}
+
+/* Figma "Workspace block": the workspace tile and name at the top of the sidebar. */
+.sidebarTop:has(.workspaceBlock) {
+  padding: 0;
+  margin-bottom: var(--space-16);
+}
+
+.workspaceBlock {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: var(--space-8);
+}
+
+.blockScope {
+  margin-top: 2px;
+  color: var(--workspace-accent-text);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+.footMark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
 }
 
 .closeButton {
@@ -51,12 +86,12 @@
 }
 
 .navSectionHeader {
-  margin: var(--space-16) 0 var(--space-4) var(--space-12);
-  font-size: 11px;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--shell-fg); /* full strength: 0.65 opacity failed WCAG AA contrast (axe) */
+  /* Figma: sentence-case 12 Medium section labels ("People and access"). */
+  margin: var(--space-16) 0 var(--space-4) 10px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-subtle); /* full strength for WCAG AA contrast (axe) */
 }
 
 .navSectionHeader:first-child {
@@ -67,9 +102,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-12);
-  min-height: 38px;
-  padding: 0 var(--space-12);
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--shell-fg); /* learner: 7.75:1 on navy */
@@ -167,7 +202,7 @@
 
 .sidebarBottom {
   margin-top: auto;
-  padding: var(--space-32) var(--space-16) 0;
+  padding: var(--space-32) 10px 0;
 }
 
 .signOut {
@@ -248,6 +283,58 @@
   display: none;
 }
 
+/* Figma "App header": the switcher (when a person has more than one workspace) sits with the account. */
+.headerSwitcher {
+  margin-left: auto;
+}
+
+.headerSwitcher + .headerEnd {
+  margin-left: 0;
+}
+
+/* Figma "App header": the breadcrumb on the left. */
+.breadcrumb {
+  min-width: 0;
+}
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  color: var(--color-text-subtle);
+}
+
+.breadcrumb li:last-child {
+  color: var(--color-text);
+}
+
+.breadcrumb a {
+  color: var(--color-text-subtle);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.crumbSep {
+  color: var(--color-text-muted);
+}
+
 .workspace {
   display: flex;
   align-items: center;
@@ -257,6 +344,16 @@
 
 /* Workspace identity (Phase 2): a tile with the organization's initials or the platform mark, the
    workspace name and its kind. It stays visible at every width. */
+.workspaceMark.workspaceMarkLogo {
+  padding: 0;
+  --logo-ring: var(--aqs-navy-700);
+}
+
+/* The platform tile is ink, so its logo ring is white (Figma Workspace=Control Center). */
+.shell[data-workspace='platform'] .workspaceMark.workspaceMarkLogo {
+  --logo-ring: var(--color-white);
+}
+
 .workspaceMark {
   display: inline-flex;
   flex: none;

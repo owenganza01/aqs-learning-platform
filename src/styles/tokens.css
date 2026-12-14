@@ -205,7 +205,7 @@
   --shell-hover-bg: rgb(15 30 51 / 0.05);
   --shell-active-bg: var(--aqs-white-1000);
   --shell-active-fg: var(--aqs-ink-900);
-  --shell-active-bar: transparent;
+  --shell-active-bar: var(--aqs-ink-900); /* active nav icon (Figma: ink) */
   --shell-active-border: var(--aqs-border-200);
   --shell-focus-gap: var(--aqs-paper-50);
   --shell-focus-color: var(--aqs-blue-700);
