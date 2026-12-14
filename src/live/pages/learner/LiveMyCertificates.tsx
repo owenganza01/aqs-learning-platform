@@ -1,4 +1,5 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
+import { LogoMark } from '../../../components/layout/Wordmark'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, ButtonLink, Card, EmptyState } from '../../../components/ui'
 import { certificateStatus, isIssued } from '../../certificate-model'
@@ -7,8 +8,11 @@ import { ActionFeedback, Loaded } from '../../components/States'
 import { downloadCertificate, myCertificates, type MyCertificate } from '../../data/certificates'
 import { formatDate } from '../../learner-model'
 import { learnerShell } from '../../navigation'
+import { useSession } from '../../session-context'
+import type { AppError } from '../../api'
 import { useAction, useResource } from '../../useResource'
 import styles from '../manage/Certificates.module.css'
+import detail from './CertificateDetail.module.css'
 
 /*
  * The learner's certificates at /certificates, and one certificate at /certificates/:certificateId
@@ -20,6 +24,36 @@ export default function LiveMyCertificates() {
   const { certificateId } = useParams()
   const data = useResource(() => myCertificates(), 'mine')
   const download = useAction((id: string) => downloadCertificate(id))
+
+  if (certificateId) {
+    return (
+      <LiveShell shell={learnerShell()}>
+        <Loaded resource={data} label="Loading your certificate" loading="detail">
+          {(list) => {
+            const found = list?.find((c) => c.id === certificateId)
+            if (list === null || !found) {
+              return (
+                <>
+                  <PageHeader title="Certificates" description="Certificates you earned by completing courses." />
+                  {list === null ? (
+                    <Banner tone="info">Certificates are not available yet.</Banner>
+                  ) : (
+                    <EmptyState
+                      headingLevel="h2"
+                      title="We could not find that certificate"
+                      description="It may belong to another account. Sign in with the account you used for the course."
+                      action={<ButtonLink to="/certificates" variant="secondary">All certificates</ButtonLink>}
+                    />
+                  )}
+                </>
+              )
+            }
+            return <CertificateDetail c={found} busy={download.busy} error={download.error} onDownload={() => void download.run(found.id)} />
+          }}
+        </Loaded>
+      </LiveShell>
+    )
+  }
 
   return (
     <LiveShell shell={learnerShell()}>
@@ -92,5 +126,74 @@ function CertificateItem({ c, onDownload, busy }: { c: MyCertificate; onDownload
         </div>
       </Card>
     </li>
+  )
+}
+
+/**
+ * One certificate (redesign phase 2, Figma "Certificate detail"): the course as the title, a summary of
+ * what the certificate says, and how others can check it. The summary is drawn here from the same record;
+ * the certificate itself is the file the organization's template produces, which Download opens.
+ */
+function CertificateDetail({ c, onDownload, busy, error }: { c: MyCertificate; onDownload: () => void; busy: boolean; error: AppError | null }) {
+  const { me } = useSession()
+  const name = me.state === 'ready' && me.data ? me.data.fullName || me.data.email : ''
+  const status = certificateStatus(c.status)
+  const issued = isIssued(c.status)
+  return (
+    <>
+      <Link to="/certificates" className={detail.back}>
+        ← All certificates
+      </Link>
+      <PageHeader
+        title={c.courseTitle}
+        description={`Completed ${formatDate(c.completedAt)} with ${c.organizationName}.`}
+        actions={
+          issued ? (
+            <Button iconStart="download" loading={busy} onClick={onDownload} aria-label={`Download certificate for ${c.courseTitle}`}>
+              Download
+            </Button>
+          ) : null
+        }
+      />
+      <ActionFeedback error={error} />
+      {!issued ? (
+        <Banner tone={c.status === 'failed' ? 'warning' : 'info'}>
+          {c.status === 'failed' ? 'Your organization has been told; ask them for help.' : "Your certificate is being prepared. We'll email you when it's ready."}
+        </Banner>
+      ) : null}
+      <section className={detail.sheet} aria-label="Certificate summary">
+        <span className={detail.brand}>
+          <LogoMark size={24} /> AQS E-Learning
+        </span>
+        <p className={detail.kicker}>Certificate of completion</p>
+        <p className={detail.name}>{name}</p>
+        <p className={detail.line}>has successfully completed</p>
+        <p className={detail.course}>{c.courseTitle}</p>
+        <p className={detail.line}>
+          {c.organizationName} · {formatDate(c.completedAt)}
+        </p>
+        <span className={detail.ticks} aria-hidden="true" />
+        <p className={detail.code}>Certificate ID {c.code}</p>
+      </section>
+      <Card padding="lg">
+        <h2 className={detail.h2}>How others can check it</h2>
+        <p className={detail.text}>
+          Anyone can confirm this certificate on the AQS <Link to="/verify-certificate">Check a certificate</Link> page using its ID. They see the
+          name, the course, the date and the issuer, and nothing else.
+        </p>
+        <dl className={detail.facts}>
+          <div>
+            <dt>Certificate ID</dt>
+            <dd className={detail.mono}>{c.code}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd>
+              <Badge tone={status.tone}>{status.label}</Badge>
+            </dd>
+          </div>
+        </dl>
+      </Card>
+    </>
   )
 }

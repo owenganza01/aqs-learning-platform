@@ -3,6 +3,8 @@ import { Navigate, useSearchParams } from 'react-router'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth-context'
 import { callbackProblem, isOtherDeviceError } from '../../lib/auth-errors'
+import { AuthLayout, AuthPhotoImage } from '../../components/layout/AuthLayout'
+import { AUTH_PHOTOS } from '../../components/layout/auth-photos'
 import { LoadingBlock } from '../components/States'
 import { safeNext } from '../safe-next'
 
@@ -66,9 +68,11 @@ export default function AuthCallbackPage() {
 
   if (exchanging || loading || code) {
     return (
-      <main id="main-content" style={{ maxWidth: 480, margin: '96px auto', padding: '0 var(--space-16)' }}>
+      // Redesign phase 2: the approved "Sign-in hand-off" frame, in the same layout as the other auth pages.
+      <AuthLayout illustration={<AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+        <h1>Signing you in</h1>
         <LoadingBlock label="Signing you in" rows={2} />
-      </main>
+      </AuthLayout>
     )
   }
 

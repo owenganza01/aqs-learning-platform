@@ -173,11 +173,11 @@ export function AppShell({
   // does not repeat it.
   const pageHasBreadcrumb = usePageHasBreadcrumb(mainId, pathname)
   const crumbs: { label: string; to?: string }[] = []
-  if (section && onSectionPage) {
+  // A page below a section that still carries the section's name (a "not found" state) reads as the section.
+  if (section && (onSectionPage || !pageTitle || pageTitle === section.label)) {
     crumbs.push({ label: workspace?.crumb ?? workspace?.title ?? '' }, { label: section.label })
   } else if (section) {
-    crumbs.push({ label: section.label, to: section.to })
-    if (pageTitle) crumbs.push({ label: pageTitle })
+    crumbs.push({ label: section.label, to: section.to }, { label: pageTitle })
   }
   const identityTile = workspace ? (
     <span className={cx(styles.workspaceMark, workspace.logo && styles.workspaceMarkLogo)} aria-hidden="true">
