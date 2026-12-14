@@ -1,8 +1,8 @@
-/* Get Started (WP2, 2-1): Concept C public layout; three equal cards, stacked below 900 px. */
+/* Get Started. Redesign phase 2 (approved Figma page 04): three equal option cards, the whole card is the link. */
 
 .page {
-  padding: var(--space-64) 0 80px;
-  background: linear-gradient(180deg, var(--color-blue-50) 0, var(--color-white) 100%);
+  padding: 80px 0 96px;
+  background: var(--color-canvas);
 }
 
 .container {
@@ -18,8 +18,8 @@
 }
 
 .heading {
-  max-width: 760px;
-  margin: var(--space-8) 0 0;
+  max-width: 900px;
+  margin: var(--space-12) 0 0;
   color: var(--color-text);
 }
 
@@ -29,9 +29,9 @@
 }
 
 .lead {
-  max-width: 640px;
+  max-width: 700px;
   margin: var(--space-12) 0 0;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
 }
 
 .paths {
@@ -48,54 +48,158 @@
 }
 
 .path {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: var(--space-20, 20px);
+  padding: var(--space-32) 28px 28px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-1);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+}
+
+/* Hover: blue border, lifted, action underlined. Pressed: tinted. Keyboard focus: the focus ring on the card. */
+.path:hover {
+  border-color: var(--color-action);
+  box-shadow: 0 0 0 1px var(--color-action), var(--shadow-2);
+}
+
+.path:hover .actionLink {
+  text-decoration: underline;
+}
+
+.path:active {
+  background: var(--color-blue-50);
+}
+
+.path:has(.actionLink:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.iconTile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius);
+  background: var(--color-blue-50);
+  color: var(--color-action);
+}
+
+.pathBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.who {
+  margin: 0;
+  color: var(--color-accent-text);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .pathTitle {
   margin: 0;
   color: var(--color-text);
-  font-size: var(--text-card-sm);
-  line-height: var(--leading-card-sm);
+  font-size: 21px;
+  line-height: 28px;
   font-weight: var(--weight-semibold);
 }
 
 .pathText {
   flex: 1;
-  margin: var(--space-8) 0 var(--space-24);
+  margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--text-body-sm);
-  line-height: var(--leading-body-sm);
+  font-size: var(--text-body);
+  line-height: 24px;
+}
+
+.action {
+  margin: var(--space-16) 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.actionLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-action);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+/* Stretched link: the whole card is the click target. */
+.actionLink::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.actionLink:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .signIn {
   margin: var(--space-32) 0 0;
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
 }
 
 .signIn a {
   color: var(--color-blue);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 @media (max-width: 1023px) {
   .container {
-    padding: 0 var(--space-32);
+    padding: 0 40px;
   }
 
   .paths {
     grid-template-columns: minmax(0, 1fr);
-    max-width: 640px;
+  }
+
+  /* Tablet: icon beside the text (Figma 768 frame). */
+  .path {
+    flex-direction: row;
+    gap: var(--space-24);
   }
 }
 
 @media (max-width: 767px) {
   .page {
-    padding: var(--space-40) 0 var(--space-48);
+    padding: 36px 0 56px;
   }
 
   .container {
-    padding: 0 var(--space-16);
+    padding: 0 20px;
+  }
+
+  .paths {
+    gap: var(--space-16);
+    margin-top: 28px;
+  }
+
+  .path {
+    flex-direction: column;
+    gap: var(--space-20, 20px);
+    padding: var(--space-24) 20px 20px;
+  }
+
+  .pathTitle {
+    font-size: 19px;
+    line-height: 26px;
   }
 }
