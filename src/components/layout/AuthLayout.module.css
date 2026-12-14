@@ -38,7 +38,7 @@
   gap: var(--space-8);
   padding: 72px 72px 0;
   overflow: hidden;
-  background: var(--color-navy);
+  background: var(--aqs-surface-inverse); /* ink, as the approved Figma sign-in panel */
   color: var(--color-white);
 }
 
@@ -63,10 +63,11 @@
 
 .headline {
   max-width: 440px;
+  font-family: var(--font-serif); /* redesign phase 2: Figma Display style */
   font-size: var(--text-display);
-  line-height: 52px;
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
+  line-height: 56px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
 }
 
 .illustration {

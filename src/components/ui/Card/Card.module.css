@@ -61,22 +61,24 @@
 
 /* Stat card ("Courses in progress 3 — Keep your momentum going") */
 .statLabel {
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
+  /* Redesign phase 2: Figma Status strip type (label 14 Medium, value 32 SemiBold ink, note 14). */
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: var(--weight-medium);
   color: var(--color-text-subtle);
 }
 
 .statValue {
   margin-top: var(--space-4);
-  font-size: var(--text-title);
+  font-size: 32px;
   line-height: 40px;
-  font-weight: var(--weight-bold);
-  color: var(--color-navy);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
 }
 
 .statNote {
   margin-top: var(--space-4);
-  font-size: var(--text-label);
-  line-height: var(--leading-label);
+  font-size: 14px;
+  line-height: 20px;
   color: var(--color-text-muted);
 }
