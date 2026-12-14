@@ -404,6 +404,7 @@
 
 .closing {
   text-align: center;
+  background: var(--color-canvas); /* redesign phase 2: paper closing band (Figma landing) */
 }
 
 .closingHeading {

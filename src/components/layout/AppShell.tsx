@@ -178,6 +178,9 @@ export function AppShell({
     crumbs.push({ label: workspace?.crumb ?? workspace?.title ?? '' }, { label: section.label })
   } else if (section) {
     crumbs.push({ label: section.label, to: section.to }, { label: pageTitle })
+  } else if (pageTitle && workspace) {
+    // A page outside the menu (Profile): workspace / page.
+    crumbs.push({ label: workspace.crumb ?? workspace.title }, { label: pageTitle })
   }
   const identityTile = workspace ? (
     <span className={cx(styles.workspaceMark, workspace.logo && styles.workspaceMarkLogo)} aria-hidden="true">

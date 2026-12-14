@@ -72,7 +72,38 @@
 }
 
 .progress {
-  width: 240px;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  white-space: nowrap;
+}
+
+.ring {
+  display: inline-flex;
+}
+
+.ringTrack,
+.ringValue {
+  fill: none;
+  stroke-width: 3;
+}
+
+.ringTrack {
+  stroke: var(--color-surface-muted);
+}
+
+.ringValue {
+  stroke: var(--color-blue);
+  stroke-linecap: butt;
+}
+
+.progress[data-complete] .ringValue {
+  stroke: var(--color-success);
+}
+
+.progressText {
+  color: var(--color-text-subtle);
+  font-size: 14px;
 }
 
 .divider {
@@ -119,7 +150,7 @@
   }
 
   .progress {
-    width: 160px;
+    gap: var(--space-4);
   }
 
   .title {
