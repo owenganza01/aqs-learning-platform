@@ -33,15 +33,15 @@
   outline-offset: 2px;
 }
 
-/* Navy sidebar, as in the Course Player design (desktop). Narrow screens use the white card below. */
+/* Redesign phase 2: the light course outline of the approved Figma lesson frame (it replaces the navy
+   sidebar): a white panel, each module a bordered group with a paper header, the current lesson in blue. */
 .outline {
-  --outline-text: var(--color-white);
-  --outline-muted: var(--color-border-strong);
+  --outline-text: var(--color-text);
+  --outline-muted: var(--color-text-subtle);
   position: sticky;
   top: var(--space-16);
-  padding: var(--space-16);
-  border-radius: var(--radius);
-  background: var(--color-navy);
+  padding: 0;
+  background: transparent;
   color: var(--outline-text);
 }
 
@@ -53,7 +53,10 @@
 }
 
 .moduleMeta {
-  margin: 2px 0 var(--space-8);
+  margin: 0;
+  padding: 2px var(--space-12) var(--space-12);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
   color: var(--outline-muted);
   font-size: var(--text-label);
   line-height: var(--leading-label);
@@ -77,12 +80,21 @@
   list-style: none;
 }
 
+.module {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-white);
+}
+
 .module + .module {
-  margin-top: var(--space-16);
+  margin-top: var(--space-12);
 }
 
 .moduleTitle {
   margin: 0;
+  padding: var(--space-12) var(--space-12) 0;
+  background: var(--color-surface-muted);
   color: var(--outline-text);
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
@@ -99,16 +111,21 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--space-8) var(--space-8);
-  border-radius: var(--radius-sm);
+  padding: 10px var(--space-12);
+}
+
+.lesson + .lesson {
+  border-top: 1px solid var(--color-border);
 }
 
 .lessonCurrent {
-  background: rgb(255 255 255 / 0.12);
+  background: var(--color-blue-50);
+  box-shadow: inset 3px 0 0 var(--color-blue);
 }
 
 .lessonLink {
   color: var(--outline-text);
+  font-weight: var(--weight-medium);
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
   text-decoration: underline;
@@ -132,7 +149,7 @@
 
 .meta {
   margin: var(--space-16) 0 0;
-  color: var(--color-blue);
+  color: var(--color-accent-text); /* redesign phase 2: clay eyebrow, as the Figma lesson frame */
   font-size: var(--text-label);
   line-height: var(--leading-label);
   font-weight: var(--weight-semibold);
@@ -141,10 +158,12 @@
 
 .lessonTitle {
   margin: var(--space-8) 0 0;
-  color: var(--color-navy);
-  font-size: var(--text-h3);
-  line-height: var(--leading-h3);
-  font-weight: var(--weight-bold);
+  color: var(--color-text);
+  font-family: var(--font-serif); /* redesign phase 2: Figma lesson title, serif 36/44 (28 on phones) */
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
 }
 
 /* Video frame: a placeholder, not playback (D5, D7). */
@@ -293,10 +312,8 @@
     display: none;
     position: static;
     order: 2;
-    --outline-text: var(--color-navy);
+    --outline-text: var(--color-text);
     --outline-muted: var(--color-text-muted);
-    background: var(--color-white);
-    border: 1px solid var(--color-border);
   }
 
   .outlineOpen {
@@ -334,5 +351,12 @@
 
   .previewNote {
     text-align: left;
+  }
+}
+
+@media (max-width: 767px) {
+  .lessonTitle {
+    font-size: 28px;
+    line-height: 36px;
   }
 }

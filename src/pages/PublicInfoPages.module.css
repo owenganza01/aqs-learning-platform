@@ -13,7 +13,7 @@
 
 .intro {
   padding: 80px 0 48px;
-  background: linear-gradient(180deg, var(--color-blue-50) 0, var(--color-white) 100%);
+  background: var(--color-canvas); /* redesign phase 2: paper hero band, as the landing page */
 }
 
 .title {

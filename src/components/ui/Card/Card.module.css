@@ -59,7 +59,34 @@
   color: var(--color-text-muted);
 }
 
-/* Stat card ("Courses in progress 3 — Keep your momentum going") */
+/* Stat ("Courses in progress 3 — Keep your momentum going"): the Figma status strip. */
+.stat {
+  min-width: 0;
+  padding: 0 var(--space-24);
+  border-left: 1px solid var(--color-border);
+}
+
+.stat:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+@media (max-width: 767px) {
+  /* Figma 390 frames: the figures sit two to a row as paper tiles, whatever grid the page gives them. */
+  :global(div:has(> [data-stat])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-12);
+  }
+
+  .stat,
+  .stat:first-child {
+    padding: var(--space-12);
+    border: 0;
+    border-radius: 10px;
+    background: var(--color-surface-muted);
+  }
+}
+
 .statLabel {
   /* Redesign phase 2: Figma Status strip type (label 14 Medium, value 32 SemiBold ink, note 14). */
   font-size: 14px;
