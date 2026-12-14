@@ -9,6 +9,7 @@ import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { loadLearnerOverview, type EnrolledCourse, type UnavailableCourse } from './learner-overview'
 import { isOverdue } from '../../../lib/format-date'
+import { countOf } from '../../../lib/plural'
 
 /*
  * My courses at /my-courses: every enrolment with its progress (P8) and next lesson.
@@ -67,7 +68,7 @@ function CourseList({ items, now }: { items: EnrolledCourse[]; now: number }) {
                 <div>
                   <h2 className={styles.courseTitle}>{course.title}</h2>
                   <p className={styles.meta}>
-                    {progress.done} of {progress.total} lessons completed
+                    {progress.done} of {countOf(progress.total, 'lesson')} completed
                     {enrollment.dueAt ? ` · Due ${formatDate(enrollment.dueAt)}` : ''}
                     {course.status === 'archived' ? ' · Archived (read only)' : ''}
                   </p>

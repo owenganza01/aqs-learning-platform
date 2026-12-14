@@ -14,6 +14,7 @@ import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 import { courseStatus, loadTeachCourses } from './teach-data'
 import teach from './CourseEditor.module.css'
+import { countOf } from '../../../lib/plural'
 
 /*
  * Instructor dashboard at /o/:orgSlug/teach, from the approved instructor dashboard frame
@@ -90,7 +91,7 @@ export default function LiveInstructorDashboard() {
                           <Badge tone={status.tone}>{status.label}</Badge>
                         </div>
                         <p className={styles.courseMeta}>
-                          {c.lessonCount} lessons · {c.enrolled} enrolled
+                          {countOf(c.lessonCount, 'lesson')} · {c.enrolled} enrolled
                         </p>
                         <ProgressBar value={percent} label="Completion" />
                         <div>

@@ -134,7 +134,7 @@ function LessonContent({ view, outline }: { view: LessonView; outline: SampleMod
 
         <aside className={cx(styles.outline, outlineOpen && styles.outlineOpen)} id={outlineId} aria-label="Course content">
           <p className={styles.outlineSummary}>
-            {doneCount} of {view.total} lessons marked as done
+            {doneCount} of {countOf(view.total, 'lesson')} marked as done
           </p>
           <OutlineList courseId={view.courseId} outline={outline} currentLessonId={view.lesson.id} done={done} />
         </aside>

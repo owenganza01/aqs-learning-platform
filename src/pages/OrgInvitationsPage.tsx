@@ -14,6 +14,7 @@ import {
 } from '../dev/sample-org-admin-service'
 import { getOrgAdminShell } from '../lib/navigation'
 import styles from './OrgInvitationsPage.module.css'
+import { countOf } from '../lib/plural'
 
 /*
  * Organization Admin: domains and invitations at /o/:orgSlug/manage/invitations (development draft).
@@ -283,7 +284,7 @@ function InvitationsPanel() {
           rows={invitations}
           getRowKey={(i) => `${i.email}-${i.sent}`}
           emptyMessage={<EmptyState title="No invitations yet" description="Invite a person with the form below." />}
-          footer={`${invitations.length} invitations`}
+          footer={countOf(invitations.length, 'invitation')}
         />
       </div>
 

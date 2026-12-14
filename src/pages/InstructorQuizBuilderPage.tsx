@@ -14,6 +14,7 @@ import {
 import { getInstructorShell } from '../lib/navigation'
 import { NotFound } from './NotFound'
 import styles from './InstructorQuizBuilderPage.module.css'
+import { countOf } from '../lib/plural'
 
 const SAVE_NOTICE = 'Demo only: nothing was saved. Saving quizzes is not connected to a backend yet.'
 const PUBLISH_NOTICE = 'Demo only: nothing was published. Publishing is not connected to a backend yet.'
@@ -179,7 +180,7 @@ function QuizBuilder({ course, quiz }: QuizBuilderProps) {
                   {module.id === quiz.moduleId ? (
                     <li className={styles.quizRow} aria-current="true">
                       <span className={styles.quizTitle}>{title || 'Untitled quiz'}</span>
-                      <span className={styles.lessonMeta}>Quiz · {questions.length} questions</span>
+                      <span className={styles.lessonMeta}>Quiz · {countOf(questions.length, 'question')}</span>
                     </li>
                   ) : null}
                 </ul>
@@ -221,7 +222,7 @@ function QuizBuilder({ course, quiz }: QuizBuilderProps) {
                 onChange={(event) => setAttemptsAllowed(Number(event.target.value))}
                 options={ATTEMPT_OPTIONS.map((count) => ({
                   value: String(count),
-                  label: count === 1 ? '1 attempt' : `${count} attempts`,
+                  label: countOf(count, 'attempt'),
                 }))}
               />
             </div>

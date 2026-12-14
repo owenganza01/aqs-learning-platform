@@ -8,6 +8,7 @@ import { samplePlatformAdminService } from '../dev/sample-platform-admin-service
 import { SAMPLE_COURSE_CATALOG, playableLessons } from '../dev/sample-course'
 import { getPlatformAdminShell } from '../lib/navigation'
 import styles from './PlatformAdminSectionPages.module.css'
+import { countOf } from '../lib/plural'
 
 /*
  * Platform Admin sections (development draft, sample data): Overview, Courses, Reports and Settings. Each
@@ -103,7 +104,7 @@ export function PlatformAdminCoursesPage() {
             rows={courses}
             getRowKey={(c) => c.id}
             emptyMessage={<EmptyState title="No platform courses yet" description="Courses appear here once they are created." />}
-            footer={`${courses.length} courses (sample)`}
+            footer={`${countOf(courses.length, 'course')} (sample)`}
           />
         </div>
       </Card>

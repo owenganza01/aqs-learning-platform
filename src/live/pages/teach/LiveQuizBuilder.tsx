@@ -19,6 +19,7 @@ import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 import editor from './CourseEditor.module.css'
+import { countOf } from '../../../lib/plural'
 
 /*
  * Quiz builder at .../courses/:courseId/quizzes/:lessonId, from the approved quiz builder
@@ -147,7 +148,7 @@ function Builder({
               value={String(attempts)}
               disabled={!editable}
               onChange={(e) => setAttempts(Number(e.target.value))}
-              options={Array.from({ length: 20 }, (_, i) => ({ value: String(i + 1), label: i === 0 ? '1 attempt' : `${i + 1} attempts` }))}
+              options={Array.from({ length: 20 }, (_, i) => ({ value: String(i + 1), label: countOf(i + 1, 'attempt') }))}
             />
           </div>
           <div className={styles.settingsRow}>

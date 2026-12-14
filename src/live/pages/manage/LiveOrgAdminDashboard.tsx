@@ -11,6 +11,7 @@ import { orgAdminShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useResource } from '../../useResource'
 import { courseStatus } from '../teach/teach-data'
+import { countOf } from '../../../lib/plural'
 
 /*
  * Organization Admin dashboard at /o/:orgSlug/manage (dashboard draft, OrgAdminDashboardPage).
@@ -42,7 +43,7 @@ export default function LiveOrgAdminDashboard() {
       render: (c) => (
         <div>
           <p className={styles.courseTitle}>{c.title}</p>
-          <p className={styles.courseMeta}>{c.lessonCount} lessons</p>
+          <p className={styles.courseMeta}>{countOf(c.lessonCount, 'lesson')}</p>
         </div>
       ),
     },
@@ -86,7 +87,7 @@ export default function LiveOrgAdminDashboard() {
           return (
             <>
               <div className={styles.stats}>
-                <StatCard label="Active members" value={members.length} note={`${count('learner')} learners`} />
+                <StatCard label="Active members" value={members.length} note={countOf(count('learner'), 'learner')} />
                 {pending.length > 0 ? <StatCard label="Pending invitations" value={pending.length} note="Waiting to be accepted" /> : null}
                 {awaiting.length > 0 ? (
                   <StatCard label="Courses awaiting approval" value={awaiting.length} note="Review before they go live" />

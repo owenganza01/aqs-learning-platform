@@ -8,6 +8,7 @@ import { sampleInstructorService, type CourseSummary } from '../dev/sample-instr
 import { getInstructorShell } from '../lib/navigation'
 import { NotFound } from './NotFound'
 import styles from './InstructorCoursesPage.module.css'
+import { countOf } from '../lib/plural'
 
 type StatusFilter = 'all' | 'published' | 'draft'
 
@@ -119,7 +120,7 @@ export default function InstructorCoursesPage() {
             rows={visible}
             getRowKey={(course) => course.id}
             emptyMessage={<EmptyState title="No courses here" description="Choose another tab to see your other courses." />}
-            footer={`${visible.length} of ${list.courses.length} courses (sample)`}
+            footer={`${visible.length} of ${countOf(list.courses.length, 'course')} (sample)`}
           />
         </div>
       </section>

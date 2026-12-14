@@ -13,6 +13,7 @@ import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { loadLearnerOverview, type EnrolledCourse, type LearningStatus } from './learner-overview'
 import { formatDate, isOverdue } from '../../../lib/format-date'
+import { countOf } from '../../../lib/plural'
 
 /*
  * Live learner dashboard at /learn. Layout and wording from the approved learner dashboard
@@ -225,7 +226,7 @@ function ContinueHero({ course }: { course: EnrolledCourse }) {
             <ProgressBar value={course.progress.percent} label="Course progress" />
           </div>
           <p className={styles.heroFootnote}>
-            {course.progress.done} of {course.progress.total} lessons completed
+            {course.progress.done} of {countOf(course.progress.total, 'lesson')} completed
           </p>
         </div>
         <ButtonLink to={lessonHref(course.course.id, next.lesson)} className={styles.heroAction}>
@@ -239,7 +240,7 @@ function ContinueHero({ course }: { course: EnrolledCourse }) {
 function EnrolledCard({ course, tint }: { course: EnrolledCourse; tint: string }) {
   const next = course.progress.next
   const target: string = next ? lessonHref(course.course.id, next.lesson) : `/learn/courses/${course.course.id}/complete`
-  const meta: ReactNode[] = [`${course.progress.total} lessons`]
+  const meta: ReactNode[] = [countOf(course.progress.total, 'lesson')]
   if (course.course.status === 'archived') meta.push('Archived')
   return (
     <article className={styles.card}>
@@ -275,7 +276,7 @@ function CatalogCard({ course, tint }: { course: CourseSummary; tint: string }) 
         <h3 className={styles.cardTitle}>{course.title}</h3>
         {course.summary ? <p className={styles.description}>{course.summary}</p> : null}
         <p className={styles.byline}>
-          {course.moduleCount} modules · {course.lessonCount} lessons
+          {countOf(course.moduleCount, 'module')} · {countOf(course.lessonCount, 'lesson')}
         </p>
         <ButtonLink variant="text" iconEnd="arrowRight" to={`/courses/${course.id}`} className={styles.viewCourse}>
           View course

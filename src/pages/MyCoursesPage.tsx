@@ -6,6 +6,7 @@ import { useCompletedLessons } from '../dev/learner-progress'
 import { SAMPLE_COURSE_CATALOG } from '../dev/sample-course'
 import { sampleLearningService } from '../dev/sample-learning-service'
 import styles from './MyCoursesPage.module.css'
+import { countOf } from '../lib/plural'
 
 /*
  * My courses at /my-courses — DEVELOPMENT ONLY (decision D27). Design draft: no approved reference
@@ -48,7 +49,7 @@ export default function MyCoursesPage() {
                     <p className={styles.category}>{course.category}</p>
                     <h2 className={styles.courseTitle}>{course.title}</h2>
                     <p className={styles.meta}>
-                      {progress.done} of {progress.total} lessons marked as done
+                      {progress.done} of {countOf(progress.total, 'lesson')} marked as done
                     </p>
                   </div>
                   {progress.next ? null : <Badge tone="success">All lessons done</Badge>}
