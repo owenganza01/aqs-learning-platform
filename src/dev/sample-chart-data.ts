@@ -61,3 +61,10 @@ export const PLATFORM_TOTALS: ChartDatum[] = [
   { label: 'Published courses', value: 26 },
   { label: 'Draft courses', value: 4 },
 ]
+
+/** Redesign phase 2: platform courses by status for the donut (sums over the five sample organizations). */
+export const PLATFORM_COURSES_BY_STATUS: ChartDatum[] = [
+  { label: 'Published', value: 26 },
+  { label: 'Draft', value: 4 },
+  { label: 'Archived', value: 0 },
+]

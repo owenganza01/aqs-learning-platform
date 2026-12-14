@@ -1,5 +1,5 @@
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, BarChart, ButtonLink, Card, CardHeader, EmptyState, StatCard, Table, type TableColumn } from '../../../components/ui'
+import { Badge, BarChart, ButtonLink, DonutChart, Card, CardHeader, EmptyState, StatCard, Table, type TableColumn } from '../../../components/ui'
 import styles from '../../../pages/OrgAdminDashboardPage.module.css'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
@@ -110,7 +110,7 @@ export default function LiveOrgAdminDashboard() {
                   </Card>
                 )}
                 <Card padding="lg">
-                  <BarChart title="Invitations by status" description="All invitations sent by this organization." labelHeading="Status" valueHeading="Invitations" data={invitationsByStatus(invitations, loadedAt)} emptyMessage="No invitations sent yet." />
+                  <DonutChart title="Invitations by status" description="All invitations sent by this organization." labelHeading="Status" valueHeading="Invitations" data={invitationsByStatus(invitations, loadedAt)} tones={['success', 'action', 'neutral', 'danger']} emptyMessage="No invitations sent yet." />
                 </Card>
               </section>
               <div className={styles.main}>
