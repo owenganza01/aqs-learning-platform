@@ -1,9 +1,9 @@
 import { Link } from 'react-router'
 import { PageHeader } from '../components/layout/PageHeader'
 import { RoleShell } from '../components/layout/RoleShell'
-import { Badge, Banner, BarChart, Button, Card, CardHeader, EmptyState, StatCard, Table, type BadgeTone, type TableColumn } from '../components/ui'
+import { Badge, Banner, Button, Card, CardHeader, DonutChart, EmptyState, StatCard, Table, type BadgeTone, type TableColumn } from '../components/ui'
 import { previewUser } from '../dev/role-preview'
-import { PLATFORM_ORGANIZATIONS_BY_STATUS, PLATFORM_TOTALS, SAMPLE_CHART_NOTE } from '../dev/sample-chart-data'
+import { PLATFORM_ORGANIZATIONS_BY_STATUS, PLATFORM_COURSES_BY_STATUS, SAMPLE_CHART_NOTE } from '../dev/sample-chart-data'
 import { samplePlatformAdminService } from '../dev/sample-platform-admin-service'
 import { SAMPLE_COURSE_CATALOG, playableLessons } from '../dev/sample-course'
 import { getPlatformAdminShell } from '../lib/navigation'
@@ -43,10 +43,10 @@ export function PlatformAdminOverviewPage() {
       {/* Phase C (C.5, task 7-5): a counts-only chart design with sample data (P19: counts, never people). */}
       <section className={styles.charts} aria-label="Charts (sample data)">
         <Card padding="lg">
-          <BarChart title="Organizations by status" description={SAMPLE_CHART_NOTE} labelHeading="Status" valueHeading="Organizations" data={PLATFORM_ORGANIZATIONS_BY_STATUS} />
+          <DonutChart title="Organizations by status" description={SAMPLE_CHART_NOTE} labelHeading="Status" valueHeading="Organizations" data={PLATFORM_ORGANIZATIONS_BY_STATUS} tones={['success', 'neutral', 'danger']} />
         </Card>
         <Card padding="lg">
-          <BarChart title="Learners and courses" description={SAMPLE_CHART_NOTE} labelHeading="Count of" valueHeading="Number" data={PLATFORM_TOTALS} />
+          <DonutChart title="Courses by status" description={SAMPLE_CHART_NOTE} labelHeading="Status" valueHeading="Courses" data={PLATFORM_COURSES_BY_STATUS} tones={['action', 'neutral', 'ink']} />
         </Card>
       </section>
       <Card padding="lg" className={styles.card}>

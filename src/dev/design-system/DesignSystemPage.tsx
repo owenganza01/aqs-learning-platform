@@ -34,7 +34,7 @@ import {
   Tabs,
   TextArea,
   TextField,
-  type TableColumn, BarChart } from '../../components/ui'
+  type TableColumn, BarChart, DonutChart } from '../../components/ui'
 import { contrastRatio } from './contrast'
 import styles from './DesignSystemPage.module.css'
 
@@ -846,6 +846,28 @@ export default function DesignSystemPage() {
               </Card>
               <Card padding="lg">
                 <BarChart title="Empty" data={[]} />
+              </Card>
+            </div>
+            {/* Redesign phase 2: the donut (parts of one whole) in each state it has to handle. */}
+            <div className={styles.chartGrid} id="donut-states">
+              <Card padding="lg">
+                <DonutChart title="Donut: statuses" description="Invitations by status" labelHeading="Status" valueHeading="Invitations" tones={['success', 'action', 'neutral', 'danger']}
+                  data={[{ label: 'Accepted', value: 186 }, { label: 'Pending', value: 14 }, { label: 'Expired', value: 9 }, { label: 'Revoked', value: 2 }]} />
+              </Card>
+              <Card padding="lg">
+                <DonutChart title="Donut: a tiny share" description="One of a thousand still shows" labelHeading="Status" valueHeading="Courses" tones={['action', 'neutral', 'ink']}
+                  data={[{ label: 'Published', value: 998 }, { label: 'Draft', value: 1 }, { label: 'Archived', value: 1 }]} />
+              </Card>
+              <Card padding="lg">
+                <DonutChart title="Donut: one status" labelHeading="Status" valueHeading="Organizations" tones={['success', 'neutral', 'danger']}
+                  data={[{ label: 'Active', value: 12 }, { label: 'Draft', value: 0 }, { label: 'Suspended', value: 0 }]} />
+              </Card>
+              <Card padding="lg">
+                <DonutChart title="Donut: nothing yet" labelHeading="Status" valueHeading="Invitations" emptyMessage="No invitations sent yet."
+                  data={[{ label: 'Accepted', value: 0 }, { label: 'Pending', value: 0 }]} />
+              </Card>
+              <Card padding="lg">
+                <DonutChart title="Donut: waiting for data" data={[{ label: 'Accepted', value: 0 }, { label: 'Pending', value: 0 }, { label: 'Expired', value: 0 }]} loading />
               </Card>
             </div>
           </Section>

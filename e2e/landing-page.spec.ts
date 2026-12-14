@@ -128,7 +128,7 @@ test.describe('landing page content', () => {
     // The band is light (client request, 11 November 2026), so the standard action-blue primary
     // applies (D41), and the note uses the readable secondary text colour.
     await expect(request).toHaveCSS('background-color', 'rgb(29, 78, 216)')
-    await expect(section.getByText('AQS reviews every request.', { exact: false })).toHaveCSS('color', 'rgb(71, 85, 105)')
+    await expect(section.getByText('AQS reviews every request.', { exact: false })).toHaveCSS('color', 'rgb(75, 85, 101)')
     await request.click()
     await expect(page).toHaveURL(/\/request-workspace$/)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
@@ -157,9 +157,9 @@ test.describe('landing page content', () => {
   test('the For organizations band uses the light page palette, not a navy block', async ({ page }) => {
     await page.goto('/')
     const band = page.locator('#organizations')
-    await expect(band).toHaveCSS('background-color', 'rgb(239, 246, 255)') // --color-blue-50, as in the hero
-    await expect(band.getByRole('heading', { level: 2 })).toHaveCSS('color', 'rgb(15, 23, 42)') // --color-text
-    await expect(band.getByText('For organizations', { exact: true })).toHaveCSS('color', 'rgb(194, 65, 12)') // eyebrow
+    await expect(band).toHaveCSS('background-color', 'rgb(239, 244, 255)') // --color-blue-50, as in the hero
+    await expect(band.getByRole('heading', { level: 2 })).toHaveCSS('color', 'rgb(15, 30, 51)') // --color-text
+    await expect(band.getByText('For organizations', { exact: true })).toHaveCSS('color', 'rgb(180, 68, 26)') // eyebrow
   })
 })
 

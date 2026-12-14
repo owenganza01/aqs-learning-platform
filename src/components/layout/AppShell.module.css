@@ -1,7 +1,7 @@
 /*
- * Signed-in workspaces (learner, instructor, admins): navy sidebar on the left,
- * white header with search, notifications and the user, content on the canvas.
- * Sizes measured from the dashboard designs: 240px sidebar, 88px header.
+ * Signed-in workspaces (learner, instructor, admins). Redesign phase 2 (approved Figma shell
+ * templates): a paper sidebar on the left and the page in an inset white panel with a 64px header.
+ * Sidebar 240px; panel inset 8px from the top, right and bottom; panel radius 12px.
  */
 .shell {
   display: grid;
@@ -17,7 +17,7 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  padding: 28px var(--space-16) var(--space-24);
+  padding: var(--space-16) var(--space-8) var(--space-16);
   overflow-y: auto;
   /* An inset shadow, not a border, so the sidebar's inner width is the same in every workspace. */
   box-shadow: inset -1px 0 0 var(--shell-border);
@@ -33,8 +33,43 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--space-16);
-  margin-bottom: 36px;
+  gap: var(--space-8);
+  padding: 0 var(--space-12);
+  margin-bottom: var(--space-24);
+}
+
+/* Figma "Workspace block": the workspace tile and name at the top of the sidebar. */
+.sidebarTop:has(.workspaceBlock) {
+  padding: 0;
+  margin-bottom: var(--space-16);
+}
+
+.workspaceBlock {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: var(--space-8);
+}
+
+.blockScope {
+  margin-top: 2px;
+  color: var(--workspace-accent-text);
+  font-size: 11px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.04em;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+.footMark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  font-weight: var(--weight-medium);
 }
 
 .closeButton {
@@ -44,19 +79,19 @@
 .navList {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .navSectionHeader {
-  margin: var(--space-16) 0 var(--space-4) var(--space-12);
-  font-size: 11px;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--shell-fg); /* full strength: 0.65 opacity failed WCAG AA contrast (axe) */
+  /* Figma: sentence-case 12 Medium section labels ("People and access"). */
+  margin: var(--space-16) 0 var(--space-4) 10px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: var(--weight-medium);
+  color: var(--color-text-subtle); /* full strength for WCAG AA contrast (axe) */
 }
 
 .navSectionHeader:first-child {
@@ -67,12 +102,13 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-12);
-  min-height: 42px;
-  padding: 0 var(--space-12);
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   color: var(--shell-fg); /* learner: 7.75:1 on navy */
-  font-size: var(--text-body-sm);
+  font-size: var(--text-caption);
   font-weight: var(--weight-medium);
   text-decoration: none;
   transition: background-color var(--transition-fast), color var(--transition-fast);
@@ -103,7 +139,9 @@
 }
 
 .navItem[aria-current='page'] {
+  border-color: var(--shell-active-border);
   background: var(--shell-active-bg);
+  box-shadow: var(--shadow-1);
   color: var(--shell-active-fg);
   font-weight: var(--weight-semibold);
 }
@@ -114,7 +152,7 @@
 }
 
 .navItem[aria-current='page']::before {
-  content: '';
+  content: none;
   position: absolute;
   left: 0;
   top: 8px;
@@ -130,6 +168,7 @@
   gap: var(--space-8);
   margin-top: var(--space-32);
   padding: var(--space-16);
+  border: 1px solid var(--shell-active-border);
   border-radius: var(--radius);
   background: var(--shell-active-bg);
 }
@@ -163,7 +202,7 @@
 
 .sidebarBottom {
   margin-top: auto;
-  padding: var(--space-32) var(--space-16) 0;
+  padding: var(--space-32) 10px 0;
 }
 
 .signOut {
@@ -217,6 +256,11 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: calc(100vh - 2 * var(--space-8));
+  margin: var(--space-8) var(--space-8) var(--space-8) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--shell-panel-bg);
 }
 
 .header {
@@ -226,9 +270,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-24);
-  height: var(--header-height);
-  padding: 0 var(--space-40);
+  height: 64px;
+  padding: 0 var(--space-32);
   border-bottom: 1px solid var(--color-border);
+  border-radius: var(--radius) var(--radius) 0 0;
   /* A thin rule in the workspace's colour where one is set (Platform Control Center). */
   box-shadow: inset 0 3px 0 var(--workspace-header-rule);
   background: var(--color-white);
@@ -236,6 +281,58 @@
 
 .menuButton {
   display: none;
+}
+
+/* Figma "App header": the switcher (when a person has more than one workspace) sits with the account. */
+.headerSwitcher {
+  margin-left: auto;
+}
+
+.headerSwitcher + .headerEnd {
+  margin-left: 0;
+}
+
+/* Figma "App header": the breadcrumb on the left. */
+.breadcrumb {
+  min-width: 0;
+}
+
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.breadcrumb li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  color: var(--color-text-subtle);
+}
+
+.breadcrumb li:last-child {
+  color: var(--color-text);
+}
+
+.breadcrumb a {
+  color: var(--color-text-subtle);
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  color: var(--color-text);
+  text-decoration: underline;
+}
+
+.crumbSep {
+  color: var(--color-text-muted);
 }
 
 .workspace {
@@ -247,15 +344,26 @@
 
 /* Workspace identity (Phase 2): a tile with the organization's initials or the platform mark, the
    workspace name and its kind. It stays visible at every width. */
+.workspaceMark.workspaceMarkLogo {
+  padding: 0;
+  --logo-ring: var(--aqs-navy-700);
+}
+
+/* The platform tile is ink, so its logo ring is white (Figma Workspace=Control Center). */
+.shell[data-workspace='platform'] .workspaceMark.workspaceMarkLogo {
+  --logo-ring: var(--color-white);
+}
+
 .workspaceMark {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  height: 40px;
+  min-width: 36px;
+  height: 36px;
   padding: 0 var(--space-8);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--workspace-mark-border);
+  border-radius: 10px;
   background: var(--workspace-mark-bg);
   color: var(--workspace-mark-fg);
   font-size: var(--text-button-sm);
@@ -275,10 +383,10 @@
 }
 
 .workspaceTitle {
-  font-size: 17px;
-  line-height: 24px;
+  font-size: var(--text-caption);
+  line-height: 20px;
   font-weight: var(--weight-semibold);
-  color: var(--color-navy);
+  color: var(--color-text);
 }
 
 .scopeTag {
@@ -516,8 +624,8 @@
 .content {
   flex: 1;
   width: 100%;
-  max-width: calc(1120px + 2 * var(--space-40));
-  padding: var(--space-32) var(--space-40) var(--space-64);
+  max-width: calc(1200px + 2 * var(--space-40));
+  padding: var(--space-32) var(--space-40) var(--space-48);
 }
 
 .content:focus {
@@ -538,6 +646,19 @@
 @media (max-width: 1023px) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No inset panel on tablet and phone: the page uses the full width (Figma 768 and 390 frames). */
+  .main {
+    min-height: 100vh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .sidebar {
+    background: var(--shell-bg);
+    box-shadow: var(--shadow-3);
   }
 
   .sidebar {
@@ -586,8 +707,9 @@
   }
 
   .header {
-    height: 72px;
+    height: 64px;
     padding: 0 var(--space-24);
+    border-radius: 0;
     gap: var(--space-12);
   }
 

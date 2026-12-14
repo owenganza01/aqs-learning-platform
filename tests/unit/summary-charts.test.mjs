@@ -70,3 +70,20 @@ test('7-5: platform charts come from the platform report counts only (P19)', () 
     { label: 'Archived courses', value: 1 },
   ])
 })
+
+test('coursesByStatus (redesign phase 2): published, draft and archived summed over every report row', () => {
+  const rows = [
+    { coursesDraft: 1, coursesPublished: 4, coursesArchived: 0 },
+    { coursesDraft: 2, coursesPublished: 2, coursesArchived: 1 },
+  ]
+  assert.deepEqual(s.coursesByStatus(rows), [
+    { label: 'Published', value: 6 },
+    { label: 'Draft', value: 3 },
+    { label: 'Archived', value: 1 },
+  ])
+  assert.deepEqual(s.coursesByStatus([]), [
+    { label: 'Published', value: 0 },
+    { label: 'Draft', value: 0 },
+    { label: 'Archived', value: 0 },
+  ])
+})

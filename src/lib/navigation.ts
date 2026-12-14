@@ -19,7 +19,7 @@ export function getPlatformAdminShell(): ShellDefinition {
   return {
     ...getShellDefinition('platform-admin', '/admin'),
     navItems: [
-      { label: 'Overview', to: '/admin', exact: true, icon: 'layoutDashboard', section: 'Core' },
+      { label: 'Overview', to: '/admin', exact: true, icon: 'layoutDashboard' },
       { label: 'Organizations', to: '/admin/organizations', icon: 'building', section: 'Tenants' },
       { label: 'Users and roles', to: '/admin/users', icon: 'search' },
       { label: 'Courses', to: '/admin/courses', icon: 'bookOpen', section: 'Catalog' },
@@ -38,8 +38,8 @@ export function getOrgAdminShell(orgSlug: string): ShellDefinition {
   return {
     ...getShellDefinition('org-admin', base),
     navItems: [
-      { label: 'Dashboard', to: base, exact: true, icon: 'layoutDashboard', section: 'Workspace' },
-      { label: 'Members', to: `${base}/members`, icon: 'users', section: 'People & Access' },
+      { label: 'Dashboard', to: base, exact: true, icon: 'layoutDashboard' },
+      { label: 'Members', to: `${base}/members`, icon: 'users', section: 'People and access' },
       { label: 'Invitations and domains', to: `${base}/invitations`, icon: 'mail' },
       { label: 'Organization settings', to: `${base}/settings`, icon: 'building', section: 'Organization' },
     ],
@@ -56,7 +56,7 @@ export function getInstructorShell(orgSlug: string): ShellDefinition {
   return {
     ...getShellDefinition('instructor', base),
     navItems: [
-      { label: 'Dashboard', to: base, exact: true, icon: 'layoutDashboard', section: 'Studio' },
+      { label: 'Dashboard', to: base, exact: true, icon: 'layoutDashboard' },
       { label: 'Courses', to: `${base}/courses`, icon: 'bookOpen' },
       { label: 'Learners', to: `${base}/learners`, icon: 'users' },
       { label: 'Invitations', to: `${base}/invitations`, icon: 'mail', section: 'Operations' },
@@ -94,13 +94,13 @@ export function getShellDefinition(role: ShellRole, dashboardTo: string): ShellD
       return {
         role,
         roleLabel: 'Learner',
-        workspace: { title: 'AQS E-Learning' },
+        workspace: { title: 'AQS E-Learning', subtitle: 'Learner', logo: true },
         helpTitle: 'Here to help you learn',
         navItems: [
-          { label: 'Dashboard', to: dashboardTo, icon: 'layoutDashboard', section: 'Learning' },
+          { label: 'Dashboard', to: dashboardTo, icon: 'layoutDashboard' },
           { label: 'My courses', to: '/my-courses', icon: 'bookOpen' },
           { label: 'Courses', to: '/catalog', icon: 'graduationCap' },
-          { label: 'Certificates', to: '/certificates', icon: 'award', unavailable: true, section: 'Records' },
+          { label: 'Certificates', to: '/certificates', icon: 'award', unavailable: true },
           { label: 'Messages', to: '/messages', icon: 'mail' },
         ],
       }
@@ -111,7 +111,7 @@ export function getShellDefinition(role: ShellRole, dashboardTo: string): ShellD
         workspace: { title: 'Teaching Studio', subtitle: 'Northgate Logistics', mark: workspaceInitials('Northgate Logistics') },
         helpTitle: 'Here to help you teach',
         navItems: [
-          { label: 'Dashboard', to: dashboardTo, icon: 'layoutDashboard', section: 'Studio' },
+          { label: 'Dashboard', to: dashboardTo, icon: 'layoutDashboard' },
           { label: 'Courses', to: '/o/sample-org/teach/courses', icon: 'bookOpen', unavailable: true },
           { label: 'Learners', to: '/o/sample-org/teach/learners', icon: 'users', unavailable: true },
           { label: 'Invitations', to: '/o/sample-org/teach/invitations', icon: 'mail', unavailable: true, section: 'Operations' },
@@ -126,8 +126,8 @@ export function getShellDefinition(role: ShellRole, dashboardTo: string): ShellD
         workspace: { title: 'Northgate Logistics', subtitle: 'Organization workspace', mark: workspaceInitials('Northgate Logistics') },
         helpTitle: 'Here to help you manage',
         navItems: [
-          { label: 'Dashboard', to: dashboardTo, icon: 'layoutDashboard', section: 'Workspace' },
-          { label: 'Members', to: '/o/sample-org/manage/members', icon: 'users', unavailable: true, section: 'People & Access' },
+          { label: 'Dashboard', to: dashboardTo, icon: 'layoutDashboard' },
+          { label: 'Members', to: '/o/sample-org/manage/members', icon: 'users', unavailable: true, section: 'People and access' },
           { label: 'Invitations and domains', to: '/o/sample-org/manage/invitations', icon: 'mail', unavailable: true },
           { label: 'Organization settings', to: '/o/sample-org/manage/settings', icon: 'building', unavailable: true, section: 'Organization' },
         ],
@@ -136,10 +136,10 @@ export function getShellDefinition(role: ShellRole, dashboardTo: string): ShellD
       return {
         role,
         roleLabel: 'Platform Admin',
-        workspace: { title: 'AQS Platform', subtitle: 'Control Center', mark: 'AQS', scope: 'Platform-wide' },
+        workspace: { title: 'AQS Platform', subtitle: 'Control Center', mark: 'AQS', logo: true, crumb: 'Control Center', scope: 'Platform-wide' },
         helpTitle: 'Here to help you manage',
         navItems: [
-          { label: 'Overview', to: dashboardTo, icon: 'layoutDashboard', section: 'Core' },
+          { label: 'Overview', to: dashboardTo, icon: 'layoutDashboard' },
           { label: 'Organizations', to: '/admin/organizations', icon: 'building', unavailable: true, section: 'Tenants' },
           { label: 'Users and roles', to: '/admin/users', icon: 'search', unavailable: true },
           { label: 'Courses', to: '/admin/courses', icon: 'bookOpen', unavailable: true, section: 'Catalog' },

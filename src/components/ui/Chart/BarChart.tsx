@@ -90,7 +90,7 @@ export function BarChart({
         <>
           {asTable ? null : (
             <Suspense fallback={<ChartSkeleton rows={bars.length} />}>
-              <BarChartPlot bars={bars} valueHeading={valueHeading} />
+              <BarChartPlot bars={bars} valueHeading={valueHeading} showTrack={unit === 'percent'} />
             </Suspense>
           )}
           {/* Hidden by its wrapper: a table ignores the 1 px width of .visually-hidden and would widen the page. */}

@@ -47,13 +47,16 @@ type StatCardProps = {
   note?: ReactNode
 }
 
-/** Small summary card used across dashboards. */
+/**
+ * One figure in a dashboard's status strip (redesign phase 2, Figma "Status strip"): figures sit in a row
+ * separated by thin rules on tablets and desktops, and become small paper tiles on phones.
+ */
 export function StatCard({ label, value, note }: StatCardProps) {
   return (
-    <Card elevated={false}>
+    <div className={styles.stat} data-stat>
       <p className={styles.statLabel}>{label}</p>
       <p className={styles.statValue}>{value}</p>
       {note ? <p className={styles.statNote}>{note}</p> : null}
-    </Card>
+    </div>
   )
 }

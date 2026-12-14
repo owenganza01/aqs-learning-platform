@@ -66,3 +66,13 @@ export function platformTotals(
     { label: 'Archived courses', value: sum((r) => r.coursesArchived) },
   ]
 }
+
+/** Redesign phase 2: courses by status for the platform donut (the learner total stays in its stat card). */
+export function coursesByStatus(rows: Array<{ coursesDraft: number; coursesPublished: number; coursesArchived: number }>): ChartDatum[] {
+  const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((n, r) => n + pick(r), 0)
+  return [
+    { label: 'Published', value: sum((r) => r.coursesPublished) },
+    { label: 'Draft', value: sum((r) => r.coursesDraft) },
+    { label: 'Archived', value: sum((r) => r.coursesArchived) },
+  ]
+}

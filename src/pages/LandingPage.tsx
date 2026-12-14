@@ -14,6 +14,7 @@ import {
 } from '../content/public-site'
 import { HeroNetwork } from './landing/HeroNetwork'
 import styles from './LandingPage.module.css'
+import { CourseArtwork } from '../live/components/CourseArtwork/CourseArtwork'
 
 /*
  * Public landing page: Concept C, "Two doors, one platform" (approved by the owner on 10 November
@@ -77,7 +78,6 @@ const LEARNING_ITEMS: Array<{ title: string; text: string; claim?: PublicClaimId
   { title: 'Due dates', text: 'Courses your organization assigns show what is due and what is overdue.', claim: 'C5' },
 ]
 
-const THUMBNAIL_TINTS = [styles.tintBlue, styles.tintOrange, styles.tintNavy]
 
 const cleared = <T extends { claim?: PublicClaimId }>(items: T[]) => items.filter((item) => !item.claim || claimCleared(item.claim))
 
@@ -184,10 +184,12 @@ export function LandingPage() {
           {shownCourses.length > 0 ? (
             <>
               <ul className={styles.courseGrid} aria-label="Featured courses">
-                {shownCourses.map((course, index) => (
+                {shownCourses.map((course) => (
                   <li key={course.id}>
                     <article className={styles.courseCard}>
-                      <div className={cx(styles.thumbnail, THUMBNAIL_TINTS[index % THUMBNAIL_TINTS.length])} aria-hidden="true" />
+                      <div className={styles.thumbnail}>
+                        <CourseArtwork title={course.title} />
+                      </div>
                       <div className={styles.courseBody}>
                         <h3 className={styles.courseTitle}>{course.title}</h3>
                         {course.summary ? <p className={styles.courseDescription}>{course.summary}</p> : null}

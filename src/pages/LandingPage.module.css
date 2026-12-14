@@ -27,7 +27,7 @@
 .hero {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(180deg, var(--color-blue-50) 0, var(--color-white) 100%);
+  background: var(--color-canvas); /* redesign phase 2: the hero sits on the paper canvas (Figma page 04) */
 }
 
 /* Above the animated network (landing/HeroNetwork.tsx) */
@@ -211,20 +211,8 @@
 }
 
 .thumbnail {
-  height: 140px;
-}
-
-.tintBlue {
-  background: linear-gradient(135deg, var(--color-navy), var(--color-blue));
-}
-
-.tintOrange {
-  /* Orange stays an accent: this tint no longer follows the (now blue) primary-button token. */
-  background: linear-gradient(135deg, var(--color-accent-text), var(--color-orange));
-}
-
-.tintNavy {
-  background: linear-gradient(135deg, var(--color-navy-light), var(--color-navy));
+  /* Redesign phase 2: the approved course cover (CourseArtwork), 16:9 like the Figma cover. */
+  aspect-ratio: 16 / 9;
 }
 
 .courseBody {
@@ -416,6 +404,7 @@
 
 .closing {
   text-align: center;
+  background: var(--color-canvas); /* redesign phase 2: paper closing band (Figma landing) */
 }
 
 .closingHeading {

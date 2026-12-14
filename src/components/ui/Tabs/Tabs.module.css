@@ -14,7 +14,7 @@
 /* The grey rule is drawn inside the row, not as a border, so the row stays exactly as tall as its tabs.
  * Its overflow-x: auto then cannot create a vertical scrollbar. */
 .underline {
-  gap: var(--space-24);
+  gap: 28px; /* Figma Tabs: 28 between tabs */
   border-bottom: 0;
   box-shadow: inset 0 -1px 0 var(--color-border);
 }
@@ -26,7 +26,7 @@
   border: 0;
   background: transparent;
   color: var(--color-text-subtle);
-  font-size: var(--text-body-sm); /* 15px, measured in the designs */
+  font-size: 14px; /* redesign phase 2: Figma Tabs 14 Medium */
   line-height: var(--leading-body-sm);
   font-weight: var(--weight-medium);
   white-space: nowrap;
@@ -44,14 +44,15 @@
 
 /* underline variant */
 .underline .tab {
-  padding: var(--space-12) var(--space-4);
+  padding: 10px 0;
   border-bottom: 2px solid transparent;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
 .underline .tab[aria-selected='true'] {
-  color: var(--color-blue);
-  border-bottom-color: var(--color-blue);
+  /* Redesign phase 2: the selected tab is ink, as in the Figma Tabs component. */
+  color: var(--color-text);
+  border-bottom-color: var(--color-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -85,6 +86,21 @@
   font-size: var(--text-label);
   line-height: var(--leading-label);
   font-weight: var(--weight-medium);
+}
+
+/* Figma Tabs: the count is a pill, paper on the other tabs and ink on the selected one. */
+.underline .count {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.underline .tab[aria-selected='true'] .count {
+  background: var(--color-text);
+  color: var(--color-white);
 }
 
 .panel {

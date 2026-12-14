@@ -3,10 +3,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  padding: 2px var(--space-8);
+  padding: 3px 10px;
   border-radius: var(--radius-full);
-  font-size: var(--text-badge); /* 11px — designs measure 10–11; 11 is the readable minimum */
-  line-height: var(--leading-badge);
+  font-size: var(--text-label); /* 12px, Figma Badge (redesign phase 2) */
+  line-height: var(--leading-label);
   font-weight: var(--weight-medium);
   white-space: nowrap;
 }
@@ -45,7 +45,8 @@
   color: var(--color-danger);
 }
 
+/* Redesign phase 2: the role tone is the Figma Badge Tone=Accent (clay), e.g. "Organization Admin". */
 .violet {
-  background: var(--color-violet-bg);
-  color: var(--color-violet);
+  background: var(--aqs-accent-clay-bg);
+  color: var(--aqs-accent-clay); /* 5.0:1 on its tint */
 }

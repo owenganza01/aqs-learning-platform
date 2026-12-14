@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Avatar, Icon, ProgressBar } from '../ui'
+import { useId, type ReactNode } from 'react'
+import { Avatar, Icon } from '../ui'
 import type { CurrentUser } from './types'
 import styles from './FocusLayout.module.css'
 
@@ -51,9 +51,7 @@ export function FocusLayout({
         </div>
         <div className={styles.end}>
           {progress ? (
-            <div className={styles.progress}>
-              <ProgressBar label={progress.label} value={progress.value} />
-            </div>
+            <ProgressRing label={progress.label} value={progress.value} />
           ) : null}
           <span className={styles.divider} aria-hidden="true" />
           <span className={styles.avatar}>
@@ -67,6 +65,33 @@ export function FocusLayout({
       </main>
 
       {footer ? <div className={styles.footer}>{footer}</div> : null}
+    </div>
+  )
+}
+
+/**
+ * Redesign phase 2 (Figma "Progress arc"): a small ring that fills clockwise from the top, with
+ * "Your progress · 42%" beside it. Same progressbar semantics as ProgressBar.
+ */
+function ProgressRing({ label, value }: { label: string; value: number }): ReactNode {
+  const id = useId()
+  const clamped = Math.min(100, Math.max(0, Math.round(value)))
+  const r = 9
+  const length = 2 * Math.PI * r
+  return (
+    <div className={styles.progress} data-complete={clamped === 100 ? 'true' : undefined}>
+      <span role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={clamped} aria-labelledby={id} className={styles.ring}>
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r={r} className={styles.ringTrack} />
+          {clamped > 0 ? (
+            <circle cx="12" cy="12" r={r} className={styles.ringValue} strokeDasharray={`${(length * clamped) / 100} ${length}`} transform="rotate(-90 12 12)" />
+          ) : null}
+        </svg>
+      </span>
+      <span className={styles.progressText}>
+        <span id={id}>{label}</span>
+        <span aria-hidden="true"> · {clamped}%</span>
+      </span>
     </div>
   )
 }

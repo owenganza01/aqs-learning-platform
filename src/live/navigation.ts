@@ -26,7 +26,7 @@ const off = (shell: ShellDefinition, labels: string[]): ShellDefinition => ({
 export function learnerShell(): ShellDefinition {
   // A11 (0026, 23 November 2026): certificates are built, so the design's Certificates entry is live.
   const shell = off(getShellDefinition('learner', '/learn'), ['Messages'])
-  return { ...shell, navItems: shell.navItems.map((item) => (item.label === 'Certificates' ? { label: 'Certificates', to: '/certificates' } : item)) }
+  return { ...shell, navItems: shell.navItems.map((item) => (item.label === 'Certificates' ? { label: 'Certificates', to: '/certificates', icon: 'award' as const } : item)) }
 }
 
 export function instructorShell(orgSlug: string, orgName: string): ShellDefinition {
@@ -45,7 +45,7 @@ export function orgAdminShell(orgSlug: string, orgName: string): ShellDefinition
   // A11 (0026): Certificates (templates and issued certificates), before Organization details. Not in the
   // approved shell: added with the certificates feature.
   const at = renamed.findIndex((item) => item.label === 'Organization details')
-  const navItems = [...renamed.slice(0, at), { label: 'Certificates', to: `/o/${orgSlug}/manage/certificates` }, ...renamed.slice(at)]
+  const navItems = [...renamed.slice(0, at), { label: 'Certificates', to: `/o/${orgSlug}/manage/certificates`, icon: 'award' as const }, ...renamed.slice(at)]
   // Phase 2: the Organization Workspace is named after the organization, with its initials as a badge.
   return { ...shell, navItems, workspace: { title: orgName, subtitle: 'Organization workspace', mark: workspaceInitials(orgName) } }
 }
