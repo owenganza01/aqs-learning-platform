@@ -71,12 +71,14 @@
 
 /* The ruler motif from the logo and the course covers. */
 .ticks {
-  width: 140px;
+  /* Whole-pixel ticks (minor every 14 px, major every 70 px) so they stay even at any zoom; the first
+     version used 1.5 px lines and looked uneven on staging. */
+  width: 142px;
   height: 14px;
   margin-top: var(--space-8);
   background:
-    repeating-linear-gradient(90deg, var(--color-border-strong) 0 1.5px, transparent 1.5px 13.6px) bottom / 100% 7px no-repeat,
-    repeating-linear-gradient(90deg, var(--color-text-subtle) 0 1.5px, transparent 1.5px 68px) bottom / 100% 14px no-repeat;
+    repeating-linear-gradient(90deg, var(--color-text-subtle) 0 2px, transparent 2px 70px) bottom / 100% 14px no-repeat,
+    repeating-linear-gradient(90deg, var(--color-border-strong) 0 1px, transparent 1px 14px) bottom / 100% 7px no-repeat;
 }
 
 .code,

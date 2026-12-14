@@ -70,6 +70,16 @@ test('the donut handles values, a tiny share, one status, all zero and loading (
   await expect(loading.locator('[data-chart-slice]')).toHaveCount(0)
 })
 
+test('cards keep 32 px of inner space on desktop and 20 px on phones (Phase 3 staging review)', async ({ page }) => {
+  const card = () => page.locator('#donut-states').getByRole('figure', { name: 'Donut: statuses' }).locator('xpath=..')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/design-system')
+  await expect(card()).toHaveCSS('padding-top', '32px')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(card()).toHaveCSS('padding-top', '20px')
+  await expect(card()).toHaveCSS('padding-left', '20px')
+})
+
 for (const width of [1440, 768, 390]) {
   test(`donuts fit at ${width} px: the ring keeps its size and the legend is never cut off`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
