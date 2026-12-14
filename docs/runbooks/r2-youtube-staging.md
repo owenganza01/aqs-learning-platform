@@ -14,10 +14,11 @@ Nothing in this runbook asks anyone to send a credential.
 | Item | State | Evidence |
 |---|---|---|
 | Cloudflare account, R2, bucket `aqs-staging-video-uploads`, R2 API token | Done by the owner | Owner, 15 Dec |
-| R2 values in Supabase Edge Function secrets | **Not entered**: none of `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Staging secrets page (names only) |
-| YouTube values in Supabase (`YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_CHANNEL_ID`, `YOUTUBE_UPLOAD_SECRET`) | Not entered | Same page |
+| R2 values in Supabase Edge Function secrets | `R2_ACCOUNT_ID` and `R2_BUCKET` entered by Claude (15 Dec; SHA-256 digests checked). **`R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` not entered** (the owner types them) | Staging secrets page |
+| YouTube values in Supabase | `YOUTUBE_CHANNEL_ID` (`UCO4sXOHA80gOEoZfMg5l7_w`, channel "AQS Learning", @AQSLearning) and `YOUTUBE_CLIENT_ID` entered by Claude (digests checked). **`YOUTUBE_CLIENT_SECRET` not entered** (owner). `YOUTUBE_UPLOAD_SECRET` is created at deployment (§8) | Same page |
 | Bucket CORS rule | Not confirmed: the Cloudflare dashboard needs a sign-in in Claude's browser, and the bucket host is outside Claude's network | The storage check (§6, checks 9 and 10) now confirms it after deployment |
-| Google Cloud | Project `aqs-learning-local` exists (owner's account); YouTube Data API v3 **not enabled**; no OAuth client for YouTube (the four clients are for Google sign-in) | Google Cloud console |
+| Google Cloud | Project `aqs-learning-local`. YouTube Data API v3 **enabled** (15 Dec). OAuth client **"AQS YouTube channel connection (staging)"** (Web), redirect URI exactly `https://txpaszokduxewyojrnmq.supabase.co/functions/v1/youtube-connect`. The channel owner `ganzaowen23@gmail.com` added as a test user | Google Cloud console |
+| Consent screen | External, **Testing**. Google expires refresh tokens for Testing apps after 7 days, so the channel must be reconnected weekly until the app is published (owner decision: publishing also lets any Google account use Google sign-in on staging, not only the test users) | Google Auth Platform → Audience |
 | Migration 0032, the three Edge Functions, `VITE_VIDEO_STORE` | Not applied or deployed: waits for written approval of a commit | Supabase function list; staging CSP has no R2 host yet |
 
 ## What runs where
