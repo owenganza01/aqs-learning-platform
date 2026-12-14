@@ -4,9 +4,9 @@ import { trackWrites } from './support/write-requests.js'
 // Learner course completion preview (D30, development only). Sample state only: no certificate content,
 // no real completion calculation, and no backend request.
 const COMPLETE = '/learn/courses/sample-regression/complete'
-const BLUE = 'rgb(37, 99, 235)'
-const BLUE_50 = 'rgb(239, 246, 255)'
-const TEXT = 'rgb(15, 23, 42)'
+const BLUE = 'rgb(29, 78, 216)'
+const BLUE_50 = 'rgb(239, 244, 255)'
+const TEXT = 'rgb(15, 30, 51)'
 
 test.describe('learner course completion preview (development only)', () => {
   test('the page has one level-one heading, Congratulations, and the course title as level two', async ({ page }) => {

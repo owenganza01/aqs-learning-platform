@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PublicLayout } from '../components/layout/PublicLayout'
-import { Banner, Button, ButtonLink, Card, Select, TextArea, TextField } from '../components/ui'
+import { Banner, Button, ButtonLink, Select, TextArea, TextField } from '../components/ui'
 import { cx } from '../lib/cx'
 import { publicHeaderNav } from '../lib/public-navigation'
 import {
@@ -166,7 +166,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
       <section className={styles.page} aria-labelledby={headingId}>
         <div className={styles.container}>
           {notice ? <div className={styles.notice}>{notice}</div> : null}
-          <Card as="section" padding="lg" className={styles.card}>
+          <div className={styles.card}>
             <p className={cx('eyebrow', styles.eyebrow)}>For organizations</p>
             <h1 className={cx('text-h2', styles.heading)} id={headingId}>
               Bring <span className={styles.name}>AQS E-Learning</span> to your organization
@@ -208,7 +208,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                     All questions are required unless marked optional. You can check your answers before you send them.
                   </p>
 
-                  <Group title="Your organisation">
+                  <Group number="01" title="Your organisation" description="The organisation that will own the workspace.">
                     <TextField id={FIELD_IDS.organization_name} label="Organisation name" hint="Its full legal or registered name." autoComplete="organization" maxLength={200} value={form.organization_name} error={errors.organization_name} onChange={(e) => set('organization_name', e.target.value)} />
                     <Select
                       id={FIELD_IDS.organization_type}
@@ -226,7 +226,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                     </div>
                   </Group>
 
-                  <Group title="About you">
+                  <Group number="02" title="About you" description="The person AQS will reply to.">
                     <TextField id={FIELD_IDS.contact_name} label="Full name" autoComplete="name" maxLength={200} value={form.contact_name} error={errors.contact_name} onChange={(e) => set('contact_name', e.target.value)} />
                     <TextField id={FIELD_IDS.contact_email} label="Work email" type="email" autoComplete="email" maxLength={254} placeholder="you@organization.com" hint="AQS replies to this address." value={form.contact_email} error={errors.contact_email} onChange={(e) => set('contact_email', e.target.value)} />
                     <div className={styles.split}>
@@ -235,7 +235,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                     </div>
                   </Group>
 
-                  <Group title="Authorised representative">
+                  <Group number="03" title="Authorised representative">
                     <p className={styles.hint}>The person who can agree to AQS&apos;s terms for your organisation. This can be you.</p>
                     <div className={styles.split}>
                       <TextField id={FIELD_IDS.representative_name} label="Representative's name" maxLength={200} value={form.representative_name} error={errors.representative_name} onChange={(e) => set('representative_name', e.target.value)} />
@@ -243,7 +243,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                     </div>
                   </Group>
 
-                  <Group title="Your training">
+                  <Group number="04" title="Your training" description="Who will learn, and who will manage the workspace.">
                     <Select
                       id={FIELD_IDS.learner_range}
                       label="Number of learners"
@@ -291,7 +291,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                     </fieldset>
                   </Group>
 
-                  <Group title="Joining by company email">
+                  <Group number="05" title="Joining by company email" description="Optional set-up for staff who share your email domain.">
                     <fieldset className={styles.choice} aria-describedby="req-domain-hint req-domain-error">
                       <legend className={styles.legend} id="req-domain-legend">Would you like staff with your company email to join automatically later?</legend>
                       <p className={styles.hint} id="req-domain-hint">
@@ -322,7 +322,7 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                     </p>
                   </Group>
 
-                  <Group title="Supporting documents">
+                  <Group number="06" title="Supporting documents" description="Optional. Helps AQS confirm your organisation.">
                     <div className={styles.documents}>
                       <label className={styles.legend} htmlFor={FIELD_IDS.documents}>
                         Documents <span className={styles.optional}>(optional)</span>
@@ -363,7 +363,13 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                     </div>
                   </Group>
 
-                  <Group title="Terms">
+                  {/* Honeypot: hidden from people and assistive technology; filled in only by bots. */}
+                  <div className={styles.trap} aria-hidden="true">
+                    <label htmlFor="req-company-fax">Leave this field empty</label>
+                    <input id="req-company-fax" name="company_fax" type="text" tabIndex={-1} autoComplete="off" ref={honeypot} defaultValue="" />
+                  </div>
+
+                  <Group number="07" title="Terms">
                     <div className={styles.terms}>
                       <label className={styles.check}>
                         <input id={FIELD_IDS.terms_accepted} type="checkbox" checked={form.terms_accepted} onChange={(e) => set('terms_accepted', e.target.checked)} aria-invalid={errors.terms_accepted ? true : undefined} aria-describedby={errors.terms_accepted ? 'req-terms-error' : undefined} />
@@ -377,43 +383,59 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                         </p>
                       ) : null}
                     </div>
-                  </Group>
-
-                  {/* Honeypot: hidden from people and assistive technology; filled in only by bots. */}
-                  <div className={styles.trap} aria-hidden="true">
-                    <label htmlFor="req-company-fax">Leave this field empty</label>
-                    <input id="req-company-fax" name="company_fax" type="text" tabIndex={-1} autoComplete="off" ref={honeypot} defaultValue="" />
-                  </div>
-
-                  <div className={styles.actions}>
-                    <Button type="submit" fullWidth>
+                    <div className={styles.actions}>
+                    <Button type="submit">
                       Review request
                     </Button>
                     <p className={cx('text-caption', styles.note)}>
                       AQS staff review every request. Only AQS platform administrators can see what you send. No account or workspace is created until AQS approves your request.
                     </p>
                   </div>
+                  </Group>
+
                 </form>
               </>
             )}
-          </Card>
+          </div>
         </div>
       </section>
     </PublicLayout>
   )
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * One numbered section of the form in its own panel (redesign phase 2, approved Figma page 04: the owner
+ * preferred separate sections over one long card). Desktop puts the heading beside the fields; tablet and
+ * phone stack it above them.
+ */
+function Group({ number, title, description, children }: { number: string; title: string; description?: string; children: ReactNode }) {
   const id = useId()
   return (
     <section className={styles.group} aria-labelledby={id}>
-      <h2 className={styles.groupTitle} id={id}>
-        {title}
-      </h2>
+      <div className={styles.groupHead}>
+        <span className={styles.groupNumber} aria-hidden="true">
+          {number}
+        </span>
+        <h2 className={styles.groupTitle} id={id}>
+          {title}
+        </h2>
+        {description ? <p className={styles.groupDescription}>{description}</p> : null}
+      </div>
       <div className={styles.groupBody}>{children}</div>
     </section>
   )
 }
+
+/** The check step shows the answers in the same seven sections as the form. */
+const REVIEW_SECTIONS: Array<[string, string, string[]]> = [
+  ['01', 'Your organisation', ['Organisation name', 'Type of organisation', 'About your organisation', 'Address', 'Website']],
+  ['02', 'About you', ['Your name and role', 'Work email', 'Phone']],
+  ['03', 'Authorised representative', ['Authorised representative']],
+  ['04', 'Your training', ['Number of learners', 'What you want to train people on', 'Administrators']],
+  ['05', 'Joining by company email', ['Joining by company email']],
+  ['06', 'Supporting documents', ['Documents']],
+  ['07', 'Terms', ['Terms']],
+]
 
 type ReviewProps = {
   form: WorkspaceRequestForm
@@ -451,19 +473,31 @@ function Review({ form, files, headingRef, sending, onEdit, onSend }: ReviewProp
         Check your request
       </h2>
       <p className={styles.doneLead}>Nothing has been sent yet. Edit your answers if anything is wrong.</p>
-      <dl className={styles.reviewList}>
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
+      {REVIEW_SECTIONS.map(([number, title, labels]) => (
+        <section key={number} className={styles.reviewGroup} aria-label={title}>
+          <div className={styles.groupHead}>
+            <span className={styles.groupNumber} aria-hidden="true">
+              {number}
+            </span>
+            <h3 className={styles.groupTitle}>{title}</h3>
           </div>
-        ))}
-      </dl>
+          <dl className={styles.reviewList}>
+            {rows
+              .filter(([label]) => labels.includes(label))
+              .map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+          </dl>
+        </section>
+      ))}
       <div className={styles.actions}>
-        <Button fullWidth loading={sending} disabled={sending} onClick={onSend}>
+        <Button loading={sending} disabled={sending} onClick={onSend}>
           Send request
         </Button>
-        <Button fullWidth variant="secondary" disabled={sending} onClick={onEdit}>
+        <Button variant="secondary" disabled={sending} onClick={onEdit}>
           Edit answers
         </Button>
       </div>

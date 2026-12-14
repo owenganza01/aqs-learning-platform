@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { cx } from '../../lib/cx'
 import { Avatar, Icon } from '../ui'
 import type { CurrentUser, NavItem, WorkspaceIdentity, WorkspaceKind } from './types'
-import { Wordmark } from './Wordmark'
+import { LogoMark, Wordmark } from './Wordmark'
 import styles from './AppShell.module.css'
 
 /** Elements a keyboard user can reach, used to keep focus inside the open drawer. */
@@ -163,6 +163,31 @@ export function AppShell({
   const isActive = (item: NavItem) =>
     item.active ?? (pathname === item.to || (!item.exact && pathname.startsWith(`${item.to}/`)))
 
+  // Redesign phase 2 (Figma "App header" and "Mobile top bar"). The section is the menu entry for this
+  // page; on a page below it (a course, an organization) the page's own title is the last crumb.
+  const desktop = useMediaQuery('(min-width: 1024px)')
+  const section = navItems.find((item) => !item.unavailable && isActive(item))
+  const onSectionPage = !!section && pathname === section.to
+  const pageTitle = usePageTitle(mainId, pathname)
+  // A page with its own in-page breadcrumb (course builder, organization detail…) keeps it, and the header
+  // does not repeat it.
+  const pageHasBreadcrumb = usePageHasBreadcrumb(mainId, pathname)
+  const crumbs: { label: string; to?: string }[] = []
+  // A page below a section that still carries the section's name (a "not found" state) reads as the section.
+  if (section && (onSectionPage || !pageTitle || pageTitle === section.label)) {
+    crumbs.push({ label: workspace?.crumb ?? workspace?.title ?? '' }, { label: section.label })
+  } else if (section) {
+    crumbs.push({ label: section.label, to: section.to }, { label: pageTitle })
+  } else if (pageTitle && workspace) {
+    // A page outside the menu (Profile): workspace / page.
+    crumbs.push({ label: workspace.crumb ?? workspace.title }, { label: pageTitle })
+  }
+  const identityTile = workspace ? (
+    <span className={cx(styles.workspaceMark, workspace.logo && styles.workspaceMarkLogo)} aria-hidden="true">
+      {workspace.logo ? <LogoMark size={24} /> : workspace.mark}
+    </span>
+  ) : null
+
   return (
     <div className={styles.shell} data-drawer={drawerOpen ? 'open' : 'closed'} data-workspace={workspaceKind}>
       <a className="skip-link" href={`#${mainId}`} inert={drawerOpen}>
@@ -178,7 +203,18 @@ export function AppShell({
         aria-modal={drawerOpen ? true : undefined}
       >
         <div className={styles.sidebarTop}>
-          <Wordmark light={workspaceKind !== 'studio'} />
+          {workspace ? (
+            <div className={styles.workspaceBlock} data-workspace-identity="sidebar">
+              {identityTile}
+              <div className={styles.workspaceText}>
+                <p className={styles.workspaceTitle}>{workspace.title}</p>
+                {workspace.subtitle ? <p className={styles.workspaceSubtitle}>{workspace.subtitle}</p> : null}
+                {workspace.scope ? <p className={styles.blockScope}>{workspace.scope}</p> : null}
+              </div>
+            </div>
+          ) : (
+            <Wordmark />
+          )}
           <button
             ref={closeButtonRef}
             type="button"
@@ -217,6 +253,7 @@ export function AppShell({
                         aria-current={isActive(item) ? 'page' : undefined}
                         onClick={() => setDrawerOpen(false)}
                       >
+                        {item.icon ? <Icon name={item.icon} size={18} /> : null}
                         <span>{item.label}</span>
                       </Link>
                     )}
@@ -246,6 +283,13 @@ export function AppShell({
         )}
 
         <div className={styles.sidebarBottom}>
+          {/* Figma: the AQS lockup sits at the foot of the sidebar once the workspace block is at the top. */}
+          {workspace ? (
+            <span className={styles.footMark}>
+              <LogoMark size={16} />
+              <span>AQS E-Learning</span>
+            </span>
+          ) : null}
           <p className={styles.copyright}>© {new Date().getFullYear()} AQS E-Learning</p>
         </div>
       </aside>
@@ -265,18 +309,36 @@ export function AppShell({
             <Icon name="menu" size={22} label="Open menu" />
           </button>
 
-          {workspace ? (
-            <div className={styles.workspace} data-workspace-identity>
-              {workspace.mark ? (
-                <span className={styles.workspaceMark} aria-hidden="true">
-                  {workspace.mark}
-                </span>
-              ) : null}
+          {desktop ? (
+            crumbs.length && !pageHasBreadcrumb ? (
+              <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
+                <ol>
+                  {crumbs.map((crumb, index) => (
+                    <li key={`${index}-${crumb.label}`}>
+                      {index > 0 ? (
+                        <span className={styles.crumbSep} aria-hidden="true">
+                          /
+                        </span>
+                      ) : null}
+                      {crumb.to ? (
+                        <Link to={crumb.to}>{crumb.label}</Link>
+                      ) : (
+                        <span aria-current={index === crumbs.length - 1 ? 'page' : undefined}>{crumb.label}</span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+            ) : null
+          ) : workspace ? (
+            // Below 1024 px (Figma "Mobile top bar"): the tile, the page's section and the workspace name.
+            <div className={styles.workspace} data-workspace-identity="header">
+              {identityTile}
               <div className={styles.workspaceText}>
-                <p className={styles.workspaceTitle}>{workspace.title}</p>
-                {workspace.subtitle ? (
-                  <p className={cx(styles.workspaceSubtitle, workspace.scope && styles.hasScope)}>{workspace.subtitle}</p>
-                ) : null}
+                <p className={styles.workspaceTitle}>{section?.label ?? workspace.title}</p>
+                <p className={cx(styles.workspaceSubtitle, workspace.scope && styles.hasScope)}>
+                  {section ? workspace.title : workspace.subtitle}
+                </p>
                 {/* On phones the scope tag takes the subtitle's place, so it is never pushed off screen. */}
                 {workspace.scope ? <p className={styles.scopeInline}>{workspace.scope}</p> : null}
               </div>
@@ -387,4 +449,44 @@ export function AppShell({
       </div>
     </div>
   )
+}
+
+/** Whether a media query matches, kept up to date as the window changes. */
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => (typeof window === 'undefined' ? true : window.matchMedia(query).matches))
+  useEffect(() => {
+    const list = window.matchMedia(query)
+    const onChange = () => setMatches(list.matches)
+    onChange()
+    list.addEventListener('change', onChange)
+    return () => list.removeEventListener('change', onChange)
+  }, [query])
+  return matches
+}
+
+/** The page's own title (its first h1), followed as the page loads and changes. */
+function usePageTitle(mainId: string, pathname: string): string {
+  return useMainContent(mainId, pathname, readTitle, '')
+}
+
+/** Whether the page shows its own breadcrumb. */
+function usePageHasBreadcrumb(mainId: string, pathname: string): boolean {
+  return useMainContent(mainId, pathname, readHasBreadcrumb, false)
+}
+
+const readTitle = (main: HTMLElement) => main.querySelector('h1')?.textContent?.trim() ?? ''
+const readHasBreadcrumb = (main: HTMLElement) => !!main.querySelector('nav[aria-label="Breadcrumb"]')
+
+function useMainContent<T>(mainId: string, pathname: string, read: (main: HTMLElement) => T, initial: T): T {
+  const [value, setValue] = useState<T>(initial)
+  useEffect(() => {
+    const main = document.getElementById(mainId)
+    if (!main) return
+    const update = () => setValue(read(main))
+    update()
+    const observer = new MutationObserver(update)
+    observer.observe(main, { childList: true, subtree: true, characterData: true })
+    return () => observer.disconnect()
+  }, [mainId, pathname, read])
+  return value
 }

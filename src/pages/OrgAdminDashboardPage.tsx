@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { PageHeader } from '../components/layout/PageHeader'
 import { RoleShell } from '../components/layout/RoleShell'
-import { Badge, Banner, BarChart, ButtonLink, Card, CardHeader, ProgressBar, StatCard, Table, type TableColumn } from '../components/ui'
+import { Badge, Banner, BarChart, ButtonLink, DonutChart, Card, CardHeader, ProgressBar, StatCard, Table, type TableColumn } from '../components/ui'
 import { previewUser } from '../dev/role-preview'
 import { ORG_COMPLETION_BY_COURSE, ORG_INVITATIONS_BY_STATUS, ORG_OVERDUE_BY_COURSE, SAMPLE_CHART_NOTE } from '../dev/sample-chart-data'
 import { sampleOrgAdminService, type DashboardCourse } from '../dev/sample-org-admin-service'
@@ -122,7 +122,7 @@ export default function OrgAdminDashboardPage() {
           <BarChart title="Overdue assignments by course" description={SAMPLE_CHART_NOTE} labelHeading="Course" valueHeading="Overdue" data={ORG_OVERDUE_BY_COURSE} />
         </Card>
         <Card padding="lg">
-          <BarChart title="Invitations by status" description={SAMPLE_CHART_NOTE} labelHeading="Status" valueHeading="Invitations" data={ORG_INVITATIONS_BY_STATUS} />
+          <DonutChart title="Invitations by status" description={SAMPLE_CHART_NOTE} labelHeading="Status" valueHeading="Invitations" data={ORG_INVITATIONS_BY_STATUS} tones={['success', 'action', 'neutral', 'danger']} />
         </Card>
       </section>
 

@@ -141,19 +141,23 @@ test.describe('platform admin organization detail statistics grid (development o
     expect(tabsBox!.y).toBeGreaterThanOrEqual(lastBottom)
   })
 
-  test('each statistic is one bordered card, with no outer card around it', async ({ page }) => {
+  test('each statistic is one layer of the status strip, with no outer card around it', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(DETAIL)
 
-    // The label's parent is the card. Its parent is the grid, which has four children and no border of its own.
+    // Redesign phase 2 (Figma "Status strip"): the label's parent is the figure, its parent the grid. The grid
+    // has four figures and no border; figures have no box of their own, and a thin rule separates each figure
+    // from the one before it.
     const singleLayer = await page.getByText('Learners', { exact: true }).evaluate((label) => {
-      const card = label.parentElement
-      const grid = card?.parentElement
-      if (!card || !grid) return false
+      const stat = label.parentElement
+      const grid = stat?.parentElement
+      if (!stat || !grid) return false
+      const figures = Array.from(grid.children)
       return (
-        grid.children.length === 4 &&
-        getComputedStyle(card).borderTopWidth === '1px' &&
-        getComputedStyle(grid).borderTopWidth === '0px'
+        figures.length === 4 &&
+        getComputedStyle(grid).borderTopWidth === '0px' &&
+        figures.every((f) => getComputedStyle(f).borderTopWidth === '0px' && getComputedStyle(f).backgroundColor === 'rgba(0, 0, 0, 0)') &&
+        figures.slice(1).every((f) => getComputedStyle(f).borderLeftWidth === '1px')
       )
     })
     expect(singleLayer).toBe(true)

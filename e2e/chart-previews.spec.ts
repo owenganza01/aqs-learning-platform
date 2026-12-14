@@ -9,9 +9,14 @@ import { settleAnimations } from './settle-animations.js'
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const NOTE = 'Sample chart data · not real figures'
 const PREVIEWS = [
-  { name: 'Organization Admin', path: '/o/sample-org/manage', charts: ['Course completion', 'Overdue assignments by course', 'Invitations by status'] },
+  { name: 'Organization Admin', path: '/o/sample-org/manage', charts: ['Course completion', 'Overdue assignments by course'] },
   { name: 'Instructor', path: '/o/sample-org/teach', charts: ['Course completion', 'Quiz attempts passed, by course'] },
-  { name: 'Platform counts', path: '/admin', charts: ['Organizations by status', 'Learners and courses'] },
+]
+// Redesign phase 2 (approved Figma Data visualisation board): parts of one whole are donut charts.
+const DONUTS = [
+  { path: '/o/sample-org/manage', title: 'Invitations by status' },
+  { path: '/admin', title: 'Organizations by status' },
+  { path: '/admin', title: 'Courses by status' },
 ]
 
 const chart = (page: Page, title: string) => page.getByRole('figure', { name: title })
@@ -36,6 +41,51 @@ test('the design system has a Charts section with values, all zero, one item, lo
   await expect(zero.getByRole('table').getByRole('cell')).toHaveText(['0', '0', '0'])
 })
 
+test('the donut handles values, a tiny share, one status, all zero and loading (redesign phase 2)', async ({ page }) => {
+  await page.goto('/design-system')
+  const states = page.locator('#donut-states')
+  const values = states.getByRole('figure', { name: 'Donut: statuses' })
+  await expect(values.locator('[data-chart-slice]')).toHaveCount(4)
+  await expect(values.getByRole('table').locator('tbody tr')).toHaveText(['Accepted18688%', 'Pending147%', 'Expired94%', 'Revoked21%'])
+  await expect(values.getByRole('table').locator('tfoot tr')).toHaveText('Total211100%')
+  // A tiny share is still drawn and never prints as 0%.
+  const tiny = states.getByRole('figure', { name: 'Donut: a tiny share' })
+  await expect(tiny.locator('[data-chart-slice]')).toHaveCount(3)
+  await expect(tiny.getByRole('table').locator('tbody td:nth-child(3)')).toHaveText(['>99%', '<1%', '<1%'])
+  for (const box of await tiny.locator('[data-chart-slice]').evaluateAll((els) => els.map((e) => { const b = (e as SVGGraphicsElement).getBBox(); return { width: b.width, height: b.height } }))) {
+    expect(box.width * box.height).toBeGreaterThan(0)
+  }
+  // One status: a full ring, the zero statuses still listed with 0%.
+  const one = states.getByRole('figure', { name: 'Donut: one status' })
+  await expect(one.locator('[data-chart-slice]')).toHaveCount(1)
+  await expect(one.getByRole('table').locator('tbody tr')).toHaveText(['Active12100%', 'Draft00%', 'Suspended00%'])
+  // All zero: no ring, no "Show as table", the empty message instead.
+  const zero = states.getByRole('figure', { name: 'Donut: nothing yet' })
+  await expect(zero).toContainText('No invitations sent yet.')
+  await expect(zero.locator('[data-chart-donut]')).toHaveCount(0)
+  await expect(zero.getByRole('button', { name: 'Show as table' })).toHaveCount(0)
+  // Loading: a status for screen readers, no numbers yet.
+  const loading = states.getByRole('figure', { name: 'Donut: waiting for data' })
+  await expect(loading.getByRole('status', { name: 'Loading Donut: waiting for data' })).toBeVisible()
+  await expect(loading.locator('[data-chart-slice]')).toHaveCount(0)
+})
+
+for (const width of [1440, 768, 390]) {
+  test(`donuts fit at ${width} px: the ring keeps its size and the legend is never cut off`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/design-system')
+    const figure = page.locator('#donut-states').getByRole('figure', { name: 'Donut: statuses' })
+    await figure.scrollIntoViewIfNeeded()
+    const ring = await figure.locator('svg').boundingBox()
+    expect(ring?.width).toBe(136)
+    const fig = await figure.boundingBox()
+    for (const row of await figure.locator('li').all()) {
+      const box = await row.boundingBox()
+      expect(box && fig && box.x + box.width <= fig.x + fig.width + 0.5).toBe(true)
+    }
+  })
+}
+
 for (const { name, path, charts } of PREVIEWS) {
   test(`${name} preview shows its charts, each labelled as sample data, with every value as text`, async ({ page }) => {
     await page.goto(path)
@@ -58,9 +108,35 @@ for (const { name, path, charts } of PREVIEWS) {
   })
 }
 
+for (const { path, title } of DONUTS) {
+  test(`${title} (${path}) is a donut: sample data, every slice in the legend and the table, with its share`, async ({ page }) => {
+    await page.goto(path)
+    const figure = chart(page, title)
+    await expect(figure).toBeVisible()
+    await expect(figure).toContainText(NOTE)
+    const table = figure.getByRole('table', { includeHidden: true })
+    const rows = await table.locator('tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('th, td')].map((c) => c.textContent?.trim() ?? '')))
+    const total = rows.reduce((n, r) => n + Number(r[1].replace(/,/g, '')), 0)
+    expect(total).toBeGreaterThan(0)
+    // Every row is in the legend with the same count and share, and the centre shows the total.
+    const legend = await figure.locator('[data-chart-donut] li').evaluateAll((lis) => lis.map((li) => [...li.querySelectorAll('span')].map((s) => s.textContent?.trim() ?? '').filter(Boolean)))
+    expect(legend).toEqual(rows.map(([label, value, share]) => [label, value, share]))
+    for (const [, value, share] of rows) expect(share).toBe(`${Math.round((Number(value.replace(/,/g, '')) * 100) / total)}%`)
+    await expect(figure.locator('[data-chart-donut]')).toContainText(total.toLocaleString('en-GB'))
+    // One slice per non-zero value; the drawing and legend are hidden from screen readers, the table is not.
+    await expect(figure.locator('[data-chart-slice]')).toHaveCount(rows.filter((r) => Number(r[1].replace(/,/g, '')) > 0).length)
+    await expect(figure.locator('[data-chart-donut] svg')).toHaveAttribute('aria-hidden', 'true')
+    await figure.getByRole('button', { name: 'Show as table' }).click()
+    await expect(figure.getByRole('table')).toBeVisible()
+    await expect(figure.locator('[data-chart-donut]')).toHaveCount(0)
+    await figure.getByRole('button', { name: 'Show as chart' }).click()
+    await expect(figure.locator('[data-chart-donut]')).toBeVisible()
+  })
+}
+
 test('"Show as table" shows the same numbers as a visible table, and back', async ({ page }) => {
-  await page.goto('/admin')
-  const figure = chart(page, 'Organizations by status')
+  await page.goto('/o/sample-org/manage')
+  const figure = chart(page, 'Overdue assignments by course')
   await expect(figure.locator('[data-chart-value]').first()).toBeVisible()
   const values = await figure.locator('[data-chart-value]').allTextContents()
   await figure.getByRole('button', { name: 'Show as table' }).click()
@@ -93,16 +169,16 @@ test('the chart library loads only on a page with a chart', async ({ page }) => 
   await page.goto('/')
   await page.waitForLoadState('networkidle')
   expect(requested.filter((u) => /recharts|BarChartPlot/.test(u))).toEqual([])
-  await page.goto('/admin')
-  await expect(chart(page, 'Organizations by status').locator('[data-chart-bar]').first()).toBeVisible()
+  await page.goto('/o/sample-org/manage')
+  await expect(chart(page, 'Course completion').locator('[data-chart-bar]').first()).toBeVisible()
   expect(requested.filter((u) => /recharts|BarChartPlot/.test(u)).length).toBeGreaterThan(0)
 })
 
 test('Platform counts are counts only: no person is named', async ({ page }) => {
   await page.goto('/admin')
-  for (const title of ['Organizations by status', 'Learners and courses']) {
+  for (const title of ['Organizations by status', 'Courses by status']) {
     const labels = await chart(page, title).getByRole('table', { includeHidden: true }).locator('tbody th').allTextContents()
-    for (const label of labels) expect(label).toMatch(/^(Active|Draft|Suspended|Learners in organizations|Published courses|Draft courses)$/)
+    for (const label of labels) expect(label).toMatch(/^(Active|Draft|Suspended|Published|Archived)$/)
   }
 })
 

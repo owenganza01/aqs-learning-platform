@@ -63,26 +63,31 @@ h6 {
   font-weight: var(--weight-semibold);
 }
 
-/* ---- Type styles (see tokens.css for where each size was measured) ---- */
+/* ---- Type styles (see tokens.css for where each size was measured) ----
+ * Redesign phase 2: the three display sizes (landing hero, page titles, section titles on public pages)
+ * use Source Serif 4 semibold, as the approved Figma text style Display/Hero. Everything else stays Inter. */
 .text-h1 {
   font-size: var(--text-h1);
   line-height: var(--leading-h1);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
 }
 
 .text-h2 {
   font-size: var(--text-h2);
   line-height: var(--leading-h2);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
 }
 
 .text-title {
   font-size: var(--text-title);
   line-height: var(--leading-title);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
 }
 
 .text-section {

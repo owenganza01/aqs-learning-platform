@@ -1,11 +1,11 @@
 /*
- * Form fields — label above, 48px control, 12px radius, hint or error below.
+ * Form fields — label above, 44px control, 8px radius, hint or error below (redesign phase 2, Figma Text field).
  * Matches "Create organization", "Lesson editor" and "Invite members".
  */
 .field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: 6px;
   min-width: 0;
 }
 
@@ -27,7 +27,7 @@
   min-height: var(--control-height);
   padding: 0 var(--space-16);
   border: 1px solid var(--color-input-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--color-text);
   font-size: var(--text-body-sm); /* 15px, measured in the designs */
@@ -61,6 +61,7 @@
 
 .control[aria-invalid='true'] {
   border-color: var(--color-danger);
+  box-shadow: inset 0 0 0 1px var(--color-danger); /* reads as the 2px error outline of the Figma Text field */
 }
 
 .control[aria-invalid='true']:focus-visible {
@@ -93,14 +94,14 @@
 }
 
 .hint {
-  font-size: var(--text-hint);
-  line-height: var(--leading-hint);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
   color: var(--color-text-muted);
 }
 
 .error {
-  font-size: var(--text-hint);
-  line-height: var(--leading-hint);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
   font-weight: var(--weight-medium);
   color: var(--color-danger);
 }

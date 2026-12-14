@@ -59,3 +59,8 @@
   color: var(--color-text-subtle);
   overflow-wrap: anywhere;
 }
+
+/* Count charts: the track stays in the DOM for layout checks but is not drawn. */
+.trackHidden {
+  fill: transparent;
+}

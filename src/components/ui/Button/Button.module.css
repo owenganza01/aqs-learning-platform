@@ -1,6 +1,6 @@
 /*
- * Button system — from the design system page:
- * 48px height, 12px radius, 16px semibold label. The primary button (action blue,
+ * Button system. Redesign phase 2 (approved Figma Button component): 44px height, 8px radius,
+ * 14px medium label, 16px side padding. The primary button (action blue,
  * D41) is reserved for the single clearest next step in a view.
  *
  * [data-preview-state] selectors let the /design-system page show hover and
@@ -12,12 +12,12 @@
   justify-content: center;
   gap: var(--space-8);
   min-height: var(--control-height);
-  padding: 0 var(--space-24);
-  border: 1.5px solid transparent;
-  border-radius: var(--radius);
-  font-size: var(--text-body);
+  padding: 0 var(--space-16);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-caption);
   line-height: 1;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -40,7 +40,7 @@
 
 .sm {
   min-height: var(--control-height-sm);
-  padding: 0 var(--space-16);
+  padding: 0 var(--space-12);
   font-size: var(--text-button-sm); /* 13px for table/row actions */
 }
 
@@ -77,19 +77,19 @@
 .secondary {
   background: var(--color-white);
   border-color: var(--color-input-border);
-  color: var(--color-navy);
+  color: var(--color-text);
 }
 
 .secondary:hover:not(:disabled),
 .secondary[data-preview-state='hover'] {
   background: var(--color-surface-muted);
-  border-color: var(--color-navy);
+  border-color: var(--color-input-border);
 }
 
 .secondary:active:not(:disabled),
 .secondary[data-preview-state='pressed'] {
   background: var(--color-border);
-  border-color: var(--color-navy);
+  border-color: var(--color-text-muted);
 }
 
 .secondary:disabled {
@@ -105,16 +105,10 @@
    and darkens the label to navy, so the response stays clear. */
 .neutral {
   border-width: 1px;
-  /* Keeps the same outer size as the 1.5px buttons beside it */
-  padding-inline: calc(var(--space-24) + 0.5px);
   background: var(--color-white);
   border-color: var(--color-border-strong);
   color: var(--color-text-subtle);
   font-weight: var(--weight-medium);
-}
-
-.neutral.sm {
-  padding-inline: calc(var(--space-16) + 0.5px);
 }
 
 .neutral:hover:not(:disabled),
@@ -148,17 +142,18 @@
   color: var(--color-disabled-text);
 }
 
-/* ---- Danger: destructive actions ("Revoke", "Deactivate") ---- */
+/* ---- Danger: destructive actions ("Revoke", "Deactivate"). Redesign phase 2: filled brick, white label
+   (6.5:1), as the approved Figma Button Style=Danger. ---- */
 .danger {
-  background: var(--color-white);
-  border-color: var(--color-border-strong);
-  color: var(--color-danger);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+  color: var(--color-white);
 }
 
 .danger:hover:not(:disabled),
 .danger[data-preview-state='hover'] {
-  background: var(--color-danger-bg);
-  border-color: var(--color-danger);
+  background: var(--aqs-status-danger-hover);
+  border-color: var(--aqs-status-danger-hover);
 }
 
 .danger:disabled {

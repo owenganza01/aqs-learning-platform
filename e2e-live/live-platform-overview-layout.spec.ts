@@ -19,7 +19,8 @@ async function openOverview(page: Page, width: number) {
   })
   await page.goto('/admin')
   await expect(page.getByRole('heading', { level: 1, name: 'Platform overview' })).toBeVisible()
-  await expect(page.getByRole('figure', { name: 'Learners and courses' })).toBeVisible()
+  // Redesign phase 2: the second chart is "Courses by status"; the learner total lives in its stat card.
+  await expect(page.getByRole('figure', { name: 'Courses by status' })).toBeVisible()
 }
 
 /** Boxes of the stat row, the chart row and each chart card. */

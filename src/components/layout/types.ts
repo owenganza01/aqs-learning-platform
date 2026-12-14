@@ -40,4 +40,8 @@ export type WorkspaceIdentity = {
   mark?: string
   /** A permanent scope tag, e.g. "Platform-wide". */
   scope?: string
+  /** Show the AQS logo mark in the tile instead of the text mark (Figma: the learner and platform workspaces). */
+  logo?: boolean
+  /** First breadcrumb, when it differs from the title (Figma: "Control Center" for the platform). */
+  crumb?: string
 }
