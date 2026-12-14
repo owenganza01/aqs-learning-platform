@@ -13,9 +13,9 @@ test.describe('Get Started page', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'How would you like to use AQS E-Learning?' })).toBeVisible()
     const titles = page.getByRole('main').getByRole('heading', { level: 2 })
     await expect(titles).toHaveText([
-      'I want to learn on my own',
-      'My organisation wants AQS',
-      'I was invited, or my organisation already uses AQS',
+      'Learn on my own',
+      'Set up training for my organization',
+      "Join my organization's workspace",
     ])
     const main = page.getByRole('main')
     await expect(main.getByRole('link', { name: 'Find a course' })).toHaveAttribute('href', '/catalog')
@@ -25,7 +25,7 @@ test.describe('Get Started page', () => {
     await expect(main.locator('form, input, select, textarea')).toHaveCount(0)
   })
 
-  test('the three actions carry equal weight (all secondary buttons)', async ({ page }) => {
+  test('the three actions carry equal weight (no card is primary)', async ({ page }) => {
     await page.goto('/get-started')
     const main = page.getByRole('main')
     const colours = await Promise.all(
@@ -35,6 +35,12 @@ test.describe('Get Started page', () => {
     )
     expect(new Set(colours).size).toBe(1)
     expect(colours[0]).not.toBe('rgb(29, 78, 216)')
+  })
+
+  test('the whole card is the link: clicking its description opens the journey (redesign phase 2)', async ({ page }) => {
+    await page.goto('/get-started')
+    await page.getByRole('main').getByText('Take public courses at your own pace.').click({ force: true }) // the card's link overlay sits above the text
+    await expect(page).toHaveURL(/\/catalog$/)
   })
 
   test('the organisation journey opens the request form', async ({ page }) => {

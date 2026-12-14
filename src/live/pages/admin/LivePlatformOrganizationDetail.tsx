@@ -141,9 +141,9 @@ export default function LivePlatformOrganizationDetail() {
 
       {row ? (
         <div className={styles.stats}>
-          <StatCard label="Organization Admins" value={row.activeOrgAdmins ?? 0} note={`${row.pendingOrgAdminInvites ?? 0} invitations pending`} />
-          <StatCard label="Instructors" value={row.activeInstructors ?? 0} note={`${row.pendingInstructorInvites ?? 0} invitations pending`} />
-          <StatCard label="Learners" value={row.activeLearners ?? 0} note={`${row.pendingLearnerInvites ?? 0} invitations pending`} />
+          <StatCard label="Organization Admins" value={row.activeOrgAdmins ?? 0} note={pending(row.pendingOrgAdminInvites)} />
+          <StatCard label="Instructors" value={row.activeInstructors ?? 0} note={pending(row.pendingInstructorInvites)} />
+          <StatCard label="Learners" value={row.activeLearners ?? 0} note={pending(row.pendingLearnerInvites)} />
           <StatCard label="Published courses" value={row.coursesPublished} note={`${row.coursesDraft} draft · ${row.coursesArchived} archived`} />
         </div>
       ) : null}
@@ -414,4 +414,10 @@ function ProfileCard({
       )}
     </Card>
   )
+}
+
+/** "1 invitation pending", "3 invitations pending". */
+function pending(count: number | null | undefined): string {
+  const n = count ?? 0
+  return `${n} ${n === 1 ? 'invitation' : 'invitations'} pending`
 }

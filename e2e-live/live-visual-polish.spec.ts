@@ -70,10 +70,17 @@ test.describe('8-2 course picture fallback', () => {
     await page.goto(`/courses/${COURSE.id}`)
     const artwork = page.locator('figure [class*="artwork"]')
     await expect(artwork).toBeVisible()
-    await expect(artwork).toHaveText('IT')
+    // Redesign phase 2: the approved Figma course cover (ink theme on the course page) replaces the
+    // initials badge: a tinted panel with the ruler-and-arcs pattern and the clay dot.
     await expect(artwork).toHaveAttribute('aria-hidden', 'true')
-    await expect(artwork).toHaveCSS('background-color', 'rgb(30, 58, 95)') // --color-navy
-    await expect(artwork.locator('span')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(artwork).toHaveAttribute('data-cover-theme', 'ink')
+    await expect(artwork).toHaveCSS('background-color', 'rgb(233, 238, 245)') // --aqs-navy-50
+    const cover = artwork.locator('svg[data-course-cover]')
+    await expect(cover).toBeVisible()
+    await expect(cover.locator('rect')).toHaveCount(21) // the ruler ticks
+    await expect(cover.locator('circle')).toHaveCSS('fill', 'rgb(232, 116, 59)') // --aqs-clay-400
+    const box = await artwork.boundingBox()
+    expect(box && box.width > 100 && box.height > 50).toBe(true) // fills its frame, not an empty box
   })
 })
 

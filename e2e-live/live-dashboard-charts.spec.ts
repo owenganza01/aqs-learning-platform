@@ -56,7 +56,7 @@ test('7-3 Org Admin: completion, overdue and invitations show the summary figure
   await expect(page.getByRole('heading', { level: 1, name: 'ZZ Training Co overview' })).toBeVisible()
   expect(await chartRows(page, 'Course completion')).toEqual(['ZZ Safety basics|33%'])
   expect(await chartRows(page, 'Overdue assignments by course')).toEqual(['ZZ Safety basics|1'])
-  expect(await chartRows(page, 'Invitations by status')).toEqual(['Accepted|1', 'Pending|1', 'Expired|0', 'Revoked|0'])
+  expect(await chartRows(page, 'Invitations by status')).toEqual(['Accepted|1|50%', 'Pending|1|50%', 'Expired|0|0%', 'Revoked|0|0%'])
   const calls = mock.calls.filter((c) => c.kind === 'rpc' && c.name.endsWith('learning_summary'))
   expect(calls.map((c) => c.name)).toEqual(expect.arrayContaining(['org_learning_summary']))
   expect(calls.every((c) => c.name === 'org_learning_summary' && (c.body as { p_org: string }).p_org === ORG.id)).toBe(true)
@@ -136,8 +136,9 @@ test('7-5 Platform Admin: counts only from the platform report; no learning summ
   })
   await page.goto('/admin')
   await expect(page.getByRole('heading', { level: 1, name: 'Platform overview' })).toBeVisible()
-  expect(await chartRows(page, 'Organizations by status')).toEqual(['Active|1', 'Draft|0', 'Suspended|0'])
-  expect(await chartRows(page, 'Learners and courses')).toEqual(['Learners in organizations|40', 'Published courses|6', 'Draft courses|1', 'Archived courses|0'])
+  expect(await chartRows(page, 'Organizations by status')).toEqual(['Active|1|100%', 'Draft|0|0%', 'Suspended|0|0%'])
+  // Redesign phase 2: courses by status as a donut; the learner total is the stat card's (checked in live-platform-overview-layout).
+  expect(await chartRows(page, 'Courses by status')).toEqual(['Published|6|86%', 'Draft|1|14%', 'Archived|0|0%'])
   expect(mock.calls.filter((c) => c.kind === 'rpc' && c.name.endsWith('learning_summary'))).toEqual([])
 })
 

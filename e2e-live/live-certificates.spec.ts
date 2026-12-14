@@ -101,6 +101,27 @@ test('learner: the emailed link /certificates/<id> shows that certificate; an un
   await expect(page.getByRole('heading', { name: 'We could not find that certificate' })).toBeVisible()
 })
 
+test('learner: one certificate shows its summary, how to check it, and downloads (redesign phase 2)', async ({ page }) => {
+  const mock = await asLearner(page)
+  await page.goto(`/certificates/${CERT_ID}`)
+  await expect(page.getByRole('heading', { level: 1, name: COURSE.title })).toBeVisible()
+  const summary = page.getByRole('region', { name: 'Certificate summary' })
+  await expect(summary).toContainText('Ada Learner')
+  await expect(summary).toContainText(CERT.code)
+  await expect(page.getByRole('heading', { name: 'How others can check it' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Check a certificate' })).toHaveAttribute('href', '/verify-certificate')
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText(`Certificates/${COURSE.title}`)
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: `Download certificate for ${COURSE.title}` }).click()
+  expect((await download).suggestedFilename()).toBe('certificate-K7QM-3XPA-9RTD-W2HF.pdf')
+  expect(mock.calls.find((c) => c.name === 'certificate-url')?.body).toEqual({ kind: 'certificate', id: CERT_ID })
+  // Phase 3 (staging review): the ruler uses whole-pixel ticks so it looks even at every zoom.
+  await expect(summary.locator('span[aria-hidden="true"]').last()).toHaveCSS('width', '142px')
+  await settleAnimations(page)
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+  expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
+})
+
 test('learner: before migration 0026 the page says certificates are not available yet', async ({ page }) => {
   await asLearner(page, 'missing')
   await page.goto('/certificates')

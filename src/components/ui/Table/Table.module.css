@@ -18,20 +18,20 @@
 }
 
 .th {
-  padding: var(--space-12) var(--space-24);
+  padding: 10px 20px; /* redesign phase 2: Figma Table header row */
   background: var(--color-canvas);
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
   text-align: left;
   font-size: var(--text-label);
   line-height: var(--leading-label);
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
   color: var(--color-text-subtle);
   white-space: nowrap;
 }
 
 .td {
-  padding: var(--space-16) var(--space-24);
+  padding: 14px 20px; /* Figma Table rows */
   border-bottom: 1px solid var(--color-border);
   color: var(--color-text);
   vertical-align: middle;
@@ -53,7 +53,7 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-16);
-  padding: var(--space-16) var(--space-24);
+  padding: 12px 20px;
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
   color: var(--color-text-muted);

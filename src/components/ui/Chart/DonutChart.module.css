@@ -1,0 +1,182 @@
+/* Redesign phase 2: donut chart for parts of one whole. Tokens only. */
+.chart {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+  margin: 0;
+  container-type: inline-size;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.head figcaption {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.title {
+  color: var(--color-text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+}
+
+.description {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+/* Legend below the ring in narrow panels; beside it from 380px (Figma rule). */
+.body,
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-20, 20px);
+}
+
+@container (min-width: 380px) {
+  .body,
+  .loading {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: stretch;
+    gap: var(--space-32);
+  }
+}
+
+.loadingRows {
+  display: grid;
+  gap: var(--space-12);
+  width: 100%;
+}
+
+.ring {
+  position: relative;
+  width: 136px;
+  height: 136px;
+}
+
+.ring svg {
+  display: block;
+}
+
+.track {
+  stroke: var(--color-surface-muted);
+}
+
+.centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.total {
+  color: var(--color-text);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.centreLabel {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.legend {
+  display: grid;
+  gap: var(--space-12);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legendRow {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto 3.25em;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.legendLabel {
+  color: var(--color-text);
+}
+
+.legendValue {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.legendPercent {
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Tones: path fill and legend swatch background. */
+path.tone-success { fill: var(--aqs-status-success); }
+path.tone-action { fill: var(--aqs-action-primary); }
+path.tone-neutral { fill: var(--aqs-slate-400); }
+path.tone-danger { fill: var(--aqs-status-danger); }
+path.tone-ink { fill: var(--aqs-slate-600); }
+path.tone-warning { fill: var(--aqs-status-warning); }
+span.tone-success { background: var(--aqs-status-success); }
+span.tone-action { background: var(--aqs-action-primary); }
+span.tone-neutral { background: var(--aqs-slate-400); }
+span.tone-danger { background: var(--aqs-status-danger); }
+span.tone-ink { background: var(--aqs-slate-600); }
+span.tone-warning { background: var(--aqs-status-warning); }
+
+.empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-body-sm);
+}
+
+.table th,
+.table td {
+  padding: var(--space-8) var(--space-12);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+.table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table thead th {
+  color: var(--color-text-subtle);
+  font-weight: var(--weight-semibold);
+}
+
+.table thead th:not(:first-child) {
+  text-align: right;
+}

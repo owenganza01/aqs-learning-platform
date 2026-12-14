@@ -18,6 +18,11 @@ import { BAR_SIZE, LINE_HEIGHT, chartLayout, type ChartBar } from './chart-model
 type Props = {
   bars: ChartBar[]
   valueHeading: string
+  /**
+   * Draw the grey track behind each bar. On for percentages (the track is 100%); off for counts, which have
+   * no maximum, so a track would wrongly read as "out of" (redesign phase 2, Figma Data visualisation board).
+   */
+  showTrack?: boolean
 }
 
 type Box = { x?: number | string; y?: number | string; width?: number | string; height?: number | string; index?: number }
@@ -43,7 +48,7 @@ function textMeasure(el: HTMLElement | null): (s: string) => number {
   return (s) => ctx.measureText(s).width
 }
 
-export default function BarChartPlot({ bars, valueHeading }: Props) {
+export default function BarChartPlot({ bars, valueHeading, showTrack = true }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<{ width: number; measure: (s: string) => number } | null>(null)
   const reducedMotion = useReducedMotion()
@@ -115,7 +120,7 @@ export default function BarChartPlot({ bars, valueHeading }: Props) {
               const top = layout.stacked ? barY - 4 - lines.length * LINE_HEIGHT : middle - (lines.length * LINE_HEIGHT) / 2
               return (
                 <g key={`row-${i}`}>
-                  <rect className={styles.track} data-chart-track x={num(p.x)} y={barY} width={Math.max(0, num(p.width))} height={BAR_SIZE} rx={4} />
+                  <rect className={showTrack ? styles.track : styles.trackHidden} data-chart-track x={num(p.x)} y={barY} width={Math.max(0, num(p.width))} height={BAR_SIZE} rx={4} />
                   <text className={styles.label} x={0} y={top} data-chart-label>
                     {lines.map((line, n) => (
                       <tspan key={n} x={0} dy={n === 0 ? 15 : LINE_HEIGHT}>

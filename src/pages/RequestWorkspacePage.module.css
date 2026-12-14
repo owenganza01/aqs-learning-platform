@@ -1,19 +1,19 @@
 /*
- * "Request a workspace" (WP3, 3-3). Layout follows the request-a-demo frame of
- * `Admin [Pending backend].png` (frame 3): a centred card on a pale background, eyebrow and heading
- * centred, the form in one column. Wider than the 560 px demo card because the form has four groups.
+ * "Request a workspace" (WP3, 3-3). Redesign phase 2 (approved Figma page 04, owner preference): a left-aligned
+ * page header, then each numbered section of the form in its own panel. From 1024 px the section heading sits
+ * beside its fields (260 px column); below that it stacks above them. Column width 1040 px.
  */
 
 .page {
-  padding: var(--space-48) 0 var(--space-64);
+  padding: var(--space-64) 0 96px;
   background: var(--color-canvas);
 }
 
 .container {
   width: 100%;
-  max-width: 680px;
+  max-width: calc(1040px + 2 * var(--space-40));
   margin: 0 auto;
-  padding: 0 var(--space-16);
+  padding: 0 var(--space-40);
 }
 
 .notice {
@@ -21,25 +21,26 @@
 }
 
 .card {
-  padding-top: var(--space-32);
+  display: flex;
+  flex-direction: column;
 }
 
 .eyebrow {
   margin: 0;
-  text-align: center;
   color: var(--color-accent-text);
 }
 
 .heading {
-  margin: var(--space-8) 0 0;
-  text-align: center;
+  margin: var(--space-12) 0 0;
   color: var(--color-text);
 }
 
 .lead {
+  max-width: 720px;
   margin: var(--space-12) 0 var(--space-32);
-  text-align: center;
   color: var(--color-text-muted);
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
 }
 
 .summary {
@@ -78,7 +79,7 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-32);
+  gap: 28px;
 }
 
 .requiredNote {
@@ -87,26 +88,51 @@
   font-size: var(--text-caption);
 }
 
-.group {
+.group,
+.reviewGroup {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--space-48);
+  padding: var(--space-40) var(--space-40) 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-1);
+}
+
+.groupHead {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
+  gap: var(--space-8);
+}
+
+.groupNumber {
+  color: var(--color-accent-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: 20px;
+}
+
+.groupDescription {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
 }
 
 .groupTitle {
   margin: 0;
-  padding-bottom: var(--space-8);
-  border-bottom: 1px solid var(--color-border);
   color: var(--color-text);
-  font-size: var(--text-card-sm);
-  line-height: var(--leading-card-sm);
+  font-size: var(--text-card-md);
+  line-height: var(--leading-card-md);
   font-weight: var(--weight-semibold);
 }
 
 .groupBody {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
+  gap: var(--space-20, 20px);
+  min-width: 0;
 }
 
 .split {
@@ -196,18 +222,23 @@
 .actions {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-12);
+  margin-top: var(--space-8);
 }
 
 .note {
   margin: 0;
-  text-align: center;
   color: var(--color-text-muted);
 }
 
 /* Confirmation */
 .done {
-  margin-top: var(--space-24);
+  padding: var(--space-40);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-white);
+  box-shadow: var(--shadow-1);
 }
 
 .doneTitle {
@@ -345,7 +376,11 @@
 .review {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
+  gap: 28px;
+}
+
+.review > .actions {
+  flex-direction: row;
 }
 
 .reviewList {
@@ -384,4 +419,52 @@
 /* Keep "AQS E-Learning" together rather than breaking after the hyphen */
 .name {
   white-space: nowrap;
+}
+
+/* Tablet and phone: section headings stack above their fields, with a rule under the heading. */
+@media (max-width: 1023px) {
+  .container {
+    padding: 0 var(--space-40);
+  }
+
+  .group,
+  .reviewGroup {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
+    padding: var(--space-32) var(--space-32) 36px;
+  }
+
+  .groupHead {
+    padding-bottom: var(--space-16);
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding: var(--space-32) 0 56px;
+  }
+
+  .container {
+    padding: 0 var(--space-16);
+  }
+
+  .form,
+  .review {
+    gap: var(--space-20, 20px);
+  }
+
+  .group,
+  .reviewGroup,
+  .done {
+    padding: var(--space-24) 20px 28px;
+  }
+
+  .actions {
+    align-items: stretch;
+  }
+
+  .review > .actions {
+    flex-direction: column;
+  }
 }

@@ -39,9 +39,11 @@
 
 .heading {
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: var(--weight-bold);
-  line-height: 1.2;
+  font-family: var(--font-serif); /* redesign phase 2: Figma "Congratulations!" serif 40 */
+  font-size: 40px;
+  font-weight: var(--weight-semibold);
+  line-height: 48px;
+  letter-spacing: -0.01em;
   color: var(--color-text);
 }
 
