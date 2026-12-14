@@ -9,7 +9,7 @@ import type { ChartDatum } from './chart-model'
 export type DonutSlice = {
   label: string
   value: number
-  /** Share of the total, rounded to a whole percent, as printed in the legend. */
+  /** Share of the total, rounded to a whole percent (the legend prints donutShares). */
   percent: number
   /** Start and end angles in radians, measured clockwise from the top. */
   start: number
@@ -43,6 +43,28 @@ export function donutSlices(data: ChartDatum[]): DonutSlice[] {
     at += angles[i]
     return { label: d.label, value: d.value, percent: Math.round((d.value * 100) / total), start, end: at }
   })
+}
+
+/**
+ * The share of each datum as printed in the legend and the table, in the same order as the data.
+ * Whole percents by the largest-remainder method, so the printed shares always add up to 100%; a count
+ * that is not zero but rounds to 0% prints "<1%" so it never reads as nothing, and one that is not the whole
+ * but rounds to 100% prints ">99%". Zero or invalid counts print "0%".
+ */
+export function donutShares(data: ChartDatum[]): string[] {
+  const total = donutTotal(data)
+  const valid = data.map((d) => (Number.isFinite(d.value) && d.value > 0 ? d.value : 0))
+  if (total <= 0) return valid.map(() => '0%')
+  const exact = valid.map((v) => (v * 100) / total)
+  const whole = exact.map(Math.floor)
+  let left = 100 - whole.reduce((a, b) => a + b, 0)
+  const order = exact.map((e, i) => ({ i, rest: e - whole[i] })).sort((a, b) => b.rest - a.rest || a.i - b.i)
+  for (const { i } of order) {
+    if (left <= 0) break
+    whole[i] += 1
+    left -= 1
+  }
+  return whole.map((w, i) => (valid[i] > 0 && w === 0 ? '<1%' : w === 100 && valid[i] < total ? '>99%' : `${w}%`))
 }
 
 /** SVG path for one ring slice, centred on (c, c), outer radius r, ring thickness w. */

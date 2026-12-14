@@ -2,7 +2,7 @@
 // Run: npm run test:unit
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { MIN_SLICE, donutSlices, donutTotal, slicePath } from '../../src/components/ui/Chart/donut-model.ts'
+import { MIN_SLICE, donutShares, donutSlices, donutTotal, slicePath } from '../../src/components/ui/Chart/donut-model.ts'
 
 const FULL = Math.PI * 2
 
@@ -38,4 +38,33 @@ test('a single value draws one full ring; paths are closed and use both radii', 
   assert.match(d, /^M[\d.]+ [\d.]+A68 68 0 1 1 .*A48 48 0 1 0 .*Z$/)
   const half = slicePath(68, 68, 20, 0, Math.PI)
   assert.match(half, /A68 68 0 0 1 /)
+})
+
+test('printed shares always add up to 100%, by the largest remainder', () => {
+  assert.deepEqual(donutShares([{ label: 'a', value: 1 }, { label: 'b', value: 1 }, { label: 'c', value: 1 }]), ['34%', '33%', '33%'])
+  assert.deepEqual(donutShares([{ label: 'Accepted', value: 186 }, { label: 'Pending', value: 14 }, { label: 'Expired', value: 9 }, { label: 'Revoked', value: 2 }]), ['88%', '7%', '4%', '1%'])
+  for (const counts of [[7, 7, 7], [1, 2, 3, 4], [50, 25, 25], [999, 1, 0], [3, 3, 3, 3, 3, 3, 3]]) {
+    const sum = donutShares(counts.map((value, i) => ({ label: String(i), value }))).reduce((n, s) => n + (s === '<1%' ? 0 : s === '>99%' ? 100 : parseInt(s, 10)), 0)
+    assert.equal(sum, 100, `shares of ${counts} add to ${sum}`)
+  }
+})
+
+test('a small count never prints as 0%, and zero prints 0%', () => {
+  assert.deepEqual(donutShares([{ label: 'many', value: 999 }, { label: 'one', value: 1 }, { label: 'none', value: 0 }]), ['>99%', '<1%', '0%'])
+  assert.deepEqual(donutShares([{ label: 'many', value: 1999 }, { label: 'one', value: 1 }]), ['>99%', '<1%'])
+  assert.deepEqual(donutShares([{ label: 'all', value: 12 }, { label: 'none', value: 0 }]), ['100%', '0%'])
+})
+
+test('no data prints 0% for every row', () => {
+  assert.deepEqual(donutShares([{ label: 'a', value: 0 }, { label: 'b', value: 0 }]), ['0%', '0%'])
+})
+
+test('the drawn angles stay close to the true shares: at most the minimum slice is borrowed', () => {
+  const data = [{ label: 'big', value: 997 }, { label: 'tiny', value: 1 }, { label: 'tiny2', value: 2 }]
+  const slices = donutSlices(data)
+  const total = 1000
+  for (const s of slices) {
+    const trueAngle = (FULL * s.value) / total
+    assert.ok(Math.abs(s.end - s.start - trueAngle) <= 2 * MIN_SLICE, `${s.label} is drawn near its share`)
+  }
 })

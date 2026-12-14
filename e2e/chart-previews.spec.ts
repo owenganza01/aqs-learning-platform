@@ -41,6 +41,51 @@ test('the design system has a Charts section with values, all zero, one item, lo
   await expect(zero.getByRole('table').getByRole('cell')).toHaveText(['0', '0', '0'])
 })
 
+test('the donut handles values, a tiny share, one status, all zero and loading (redesign phase 2)', async ({ page }) => {
+  await page.goto('/design-system')
+  const states = page.locator('#donut-states')
+  const values = states.getByRole('figure', { name: 'Donut: statuses' })
+  await expect(values.locator('[data-chart-slice]')).toHaveCount(4)
+  await expect(values.getByRole('table').locator('tbody tr')).toHaveText(['Accepted18688%', 'Pending147%', 'Expired94%', 'Revoked21%'])
+  await expect(values.getByRole('table').locator('tfoot tr')).toHaveText('Total211100%')
+  // A tiny share is still drawn and never prints as 0%.
+  const tiny = states.getByRole('figure', { name: 'Donut: a tiny share' })
+  await expect(tiny.locator('[data-chart-slice]')).toHaveCount(3)
+  await expect(tiny.getByRole('table').locator('tbody td:nth-child(3)')).toHaveText(['>99%', '<1%', '<1%'])
+  for (const box of await tiny.locator('[data-chart-slice]').evaluateAll((els) => els.map((e) => { const b = (e as SVGGraphicsElement).getBBox(); return { width: b.width, height: b.height } }))) {
+    expect(box.width * box.height).toBeGreaterThan(0)
+  }
+  // One status: a full ring, the zero statuses still listed with 0%.
+  const one = states.getByRole('figure', { name: 'Donut: one status' })
+  await expect(one.locator('[data-chart-slice]')).toHaveCount(1)
+  await expect(one.getByRole('table').locator('tbody tr')).toHaveText(['Active12100%', 'Draft00%', 'Suspended00%'])
+  // All zero: no ring, no "Show as table", the empty message instead.
+  const zero = states.getByRole('figure', { name: 'Donut: nothing yet' })
+  await expect(zero).toContainText('No invitations sent yet.')
+  await expect(zero.locator('[data-chart-donut]')).toHaveCount(0)
+  await expect(zero.getByRole('button', { name: 'Show as table' })).toHaveCount(0)
+  // Loading: a status for screen readers, no numbers yet.
+  const loading = states.getByRole('figure', { name: 'Donut: waiting for data' })
+  await expect(loading.getByRole('status', { name: 'Loading Donut: waiting for data' })).toBeVisible()
+  await expect(loading.locator('[data-chart-slice]')).toHaveCount(0)
+})
+
+for (const width of [1440, 768, 390]) {
+  test(`donuts fit at ${width} px: the ring keeps its size and the legend is never cut off`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/design-system')
+    const figure = page.locator('#donut-states').getByRole('figure', { name: 'Donut: statuses' })
+    await figure.scrollIntoViewIfNeeded()
+    const ring = await figure.locator('svg').boundingBox()
+    expect(ring?.width).toBe(136)
+    const fig = await figure.boundingBox()
+    for (const row of await figure.locator('li').all()) {
+      const box = await row.boundingBox()
+      expect(box && fig && box.x + box.width <= fig.x + fig.width + 0.5).toBe(true)
+    }
+  })
+}
+
 for (const { name, path, charts } of PREVIEWS) {
   test(`${name} preview shows its charts, each labelled as sample data, with every value as text`, async ({ page }) => {
     await page.goto(path)

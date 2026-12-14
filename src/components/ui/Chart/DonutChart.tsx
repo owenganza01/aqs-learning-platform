@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { Button } from '../Button/Button'
 import { Skeleton } from '../Skeleton/Skeleton'
 import { formatValue, type ChartDatum } from './chart-model'
-import { donutSlices, donutTotal, slicePath } from './donut-model'
+import { donutShares, donutSlices, donutTotal, slicePath } from './donut-model'
 import styles from './DonutChart.module.css'
 
 /*
@@ -53,7 +53,7 @@ export function DonutChart({
   }
   const titleId = `${id}-title`
   const tableId = `${id}-table`
-  const percentOf = (value: number) => (total > 0 ? Math.round((value * 100) / total) : 0)
+  const shares = donutShares(data)
 
   return (
     <figure className={styles.chart} aria-labelledby={titleId}>
@@ -99,12 +99,12 @@ export function DonutChart({
                 </span>
               </div>
               <ul className={styles.legend} aria-hidden="true">
-                {data.map((d) => (
+                {data.map((d, i) => (
                   <li key={d.label} className={styles.legendRow}>
                     <span className={`${styles.swatch} ${styles[`tone-${toneOf(d.label)}`]}`} />
                     <span className={styles.legendLabel}>{d.label}</span>
                     <span className={styles.legendValue}>{formatValue(d.value)}</span>
-                    <span className={styles.legendPercent}>{percentOf(d.value)}%</span>
+                    <span className={styles.legendPercent}>{shares[i]}</span>
                   </li>
                 ))}
               </ul>
@@ -121,11 +121,11 @@ export function DonutChart({
                 </tr>
               </thead>
               <tbody>
-                {data.map((d) => (
+                {data.map((d, i) => (
                   <tr key={d.label}>
                     <th scope="row">{d.label}</th>
                     <td>{formatValue(d.value)}</td>
-                    <td>{percentOf(d.value)}%</td>
+                    <td>{shares[i]}</td>
                   </tr>
                 ))}
               </tbody>
