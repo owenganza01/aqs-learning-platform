@@ -1,127 +1,191 @@
 # Redesign Phase 2: frontend implementation tracker
 
 Branch: `fe/redesign-phase-2` (from `integration` 28973a8). Not merged, not deployed. No backend,
-schema, migration, Edge Function or infrastructure change. The R2 branch (`be/0032-r2-youtube`) and
-its ten frontend files were not touched.
+schema, migration, Edge Function or infrastructure change. None of the R2 branch's files
+(`be/0032-r2-youtube`, open as draft PR #66) were edited.
 
 Design source: Figma file `u78ANLKeZMv0FNLXOIcqqN` ("AQS — Complete Platform Redesign").
 
-Evidence labels: **repository** (code in this branch), **mocked** (Playwright with the mocked
-Supabase API), **sandbox** (local build, lint, unit tests). Nothing here is staging or production
-evidence.
+Evidence labels: **repository** (code in this branch), **sandbox** (local lint, type check, build,
+unit tests), **mocked** (Playwright against the mocked Supabase API, synthetic "ZZ" data). Nothing
+here is staging or production evidence.
 
-## Test results (latest)
+## 1. Test results
 
-| Check | Before the redesign | After | Evidence |
+Final run on commit `ea4ce58` (all suites, one after the other, on the same snapshot). The only later
+commit changes this document and nothing else.
+
+| Check | Before the redesign (28973a8) | Final | Evidence |
 |---|---|---|---|
-| `npm run lint` | clean | clean | sandbox |
+| `npm run lint` | clean | clean (0 problems) | sandbox |
 | `tsc -b` | clean | clean | sandbox |
 | `npm run build` | passes | passes | sandbox |
-| `npm run test:unit` | 105 passed | 114 passed, 0 failed (9 new) | sandbox |
-| `npm run test:e2e` (previews) | 492 passed | 492 passed (491 on 7b416f8; the stat-strip test was rewritten for the new design and then passed 16/16 in its spec) | mocked |
-| `npm run test:e2e:live` | 497 passed | 497 passed on 7b416f8 | mocked |
+| `npm run test:unit` | 105 passed | 118 passed, 0 failed | sandbox |
+| `npm run test:e2e` (preview pages) | 492 passed | 496 passed, 0 failed | mocked |
+| `npm run test:e2e:live` (live mode) | 497 passed | 498 passed, 0 failed | mocked |
 
-No test was deleted or skipped. Assertions that checked old colour or type values were changed to the
-new approved token values (same strength: exact RGB values). The organisation-detail statistics test now checks
-the status strip (one layer, no outer card, rules between figures) instead of one bordered card per figure. The 8-2 course-picture test now checks
-the approved cover (theme, colours, 21 ticks, clay dot, size) instead of the initials it replaced.
+No test was deleted, skipped or loosened. Where the approved design changed what a test measured,
+the test now checks the new design just as exactly:
 
-Known flaky test: `live-archive.spec.ts:83` timed out once with 3 workers on 2 CPU cores; it passes
-alone (5/5) and in the 2-worker runs.
+- Colour assertions use the new token values (exact RGB).
+- The course-picture test (8-2) checks the approved cover: theme, colours, 21 ruler ticks, clay dot, size.
+- The organisation-detail statistics test checks the status strip: one layer, no outer card, a rule
+  between figures.
 
-## Status by area
+Tests added: donut share rounding and slice accuracy (unit), the donut in every state and at three
+widths (preview), the cover theme choice (unit), the certificate detail page with axe (live).
 
-Categories: Complete · Partially implemented · Not implemented · Blocked · Requires manual intervention · Other outstanding work.
+Known flaky test: `live-archive.spec.ts:83` timed out once with three workers on two CPU cores. It
+passes alone (5 of 5) and in every two-worker run since.
 
-"Complete" here means: the screen uses the redesigned shared system, it was screenshotted at 1440,
-768 and 390 px and compared with its Figma frame, and the suites covering it pass. Shared deviations
-D-1 to D-3 (below) apply to every workspace route.
+## 2. Visual verification
 
-### Public and authentication (19)
+Screenshots were captured at 1440, 768 and 390 px with synthetic data and read one by one, not
+just counted:
 
-| Route | Status | Notes |
-|---|---|---|
-| `/` | Complete | Hero on paper, serif display, photo and network animation kept; course cards use the approved cover. |
-| `/get-started` | Complete | Improved usage-selection page: three whole-card choices. |
-| `/request-workspace` | Complete | Section-based form (01–07), grouped review. |
-| `/catalog` (signed out) | Complete | Serif title 48/40/32. |
-| `/courses/:courseId` | Complete | Serif hero title; cover artwork. |
-| `/sign-in`, `/sign-up`, `/forgot-password` | Complete | Ink panel, serif headline, photo (sign-up now shows the photo, not a placeholder). |
-| `/reset-password`, `/auth/callback` | Partially implemented | Same AuthLayout; not screenshotted (needs a recovery or callback session in the harness). |
-| `/invite`, `/invite/:token` | Partially implemented | Photo added, serif title; `/invite` fragment screenshotted, `/invite/:token` states not. |
-| `/verify-certificate` | Complete | |
-| `/about`, `/contact`, `/help` | Complete | Paper hero band. |
-| `/terms`, `/privacy`, `/cookies` | Complete | Paper hero band. |
-| `/access-denied`, `/session-expired`, `*` | Complete | |
+- 159 screenshots of the routes in the screenshot harness (public, learner, Studio, organisation,
+  platform), retaken after the shell changes.
+- 39 screenshots of the eight routes that were not verified before, plus the quiz builder
+  (13 states × 3 widths). Each comes with checks that the real content rendered and that nothing
+  scrolls sideways.
+- Donut states at three widths; the mobile drawer at 768 and 390; the R2 storage page in a trial merge.
 
-### Learner workspace (10)
+Pages that show "Something went wrong" in the harness do so because the harness does not mock every
+call (certificate templates, the quiz builder's answer keys, workspace-request lists). The live specs
+cover those pages with full mocks and pass.
 
-| Route | Status | Notes |
-|---|---|---|
-| `/learn` | Complete | Serif greeting (as Figma), status-strip figures, cover artwork. |
-| `/my-courses`, `/catalog` (signed in), `/profile`, `/certificates` | Complete | Inter SemiBold 32 titles. |
-| `/certificates/:certificateId` | Partially implemented | Styled by shared components; not screenshotted. |
-| `/learn/courses/:courseId/lessons/:lessonId` | Complete | Light outline, clay eyebrow, serif title, white focus page. |
-| `/learn/courses/:courseId/quizzes/:quizId` | Complete | |
-| `/learn/courses/:courseId/complete` | Complete | Serif 40 heading. |
-| `/home` | Complete | Redirect only. |
+## 3. Status by route
 
-### Teaching Studio (8)
+Categories: Complete · Partially implemented · Not implemented · Blocked · Requires manual
+intervention · Other outstanding work.
 
-| Route | Status | Notes |
-|---|---|---|
-| `/o/:orgSlug/teach`, `courses`, `learners` | Complete | |
-| `courses/:courseId` | Complete | Ink-underline tabs. Video section unchanged (R2 branch file). |
-| `courses/:courseId/preview` | Complete | |
-| `courses/:courseId/preview/:lessonId` | Partially implemented | Same lesson layout; not screenshotted separately. |
-| `courses/:courseId/quizzes/:quizId` | Complete | |
+"Complete": built to the approved Figma frame with the shared system, screenshotted at the widths
+listed, and the suites that cover it pass. Deviations D-1 and D-2 below apply where noted.
 
-### Organization workspace (6)
+### Public and authentication
 
-| Route | Status | Notes |
-|---|---|---|
-| `/o/:orgSlug/manage` | Complete | Status strip, donut, tables. |
-| `members`, `invitations`, `certificates`, `settings` | Complete | |
-| `courses` | Complete | Shares the Studio course list. |
+| Route | Status | Verified at | Notes |
+|---|---|---|---|
+| `/` | Complete | 1440 · 768 · 390 | Paper hero and closing band, serif display, photo and network animation kept, approved course covers, paper footer. |
+| `/get-started` | Complete | 1440 · 768 · 390 | Improved usage-selection page. |
+| `/request-workspace` | Complete | 1440 · 768 · 390 | Section-based form (01–07). |
+| `/catalog` (signed out) | Complete | 1440 · 768 · 390 | Serif title 48/40/32. |
+| `/courses/:courseId` | Complete | 1440 · 768 · 390 | Ink hero, serif title, cover. |
+| `/sign-in`, `/sign-up`, `/forgot-password` | Complete | 1440 · 768 · 390 | Ink panel, serif headline, photo. |
+| `/reset-password` | Complete | 1440 · 768 · 390 | Form and "This link no longer works". |
+| `/auth/callback` | Complete | 1440 · 768 · 390 | "Signing you in" now in the auth layout (Figma frame); errors hand back to sign-in with the reason (verified). |
+| `/invite`, `/invite/:token` | Complete | 1440 · 768 · 390 | Signed out and signed in; the token leaves the address bar (verified). |
+| `/verify-certificate` | Complete | 1440 · 768 · 390 | |
+| `/about`, `/contact`, `/help` | Complete | 1440 · 768 · 390 | |
+| `/terms`, `/privacy`, `/cookies` | Complete | 1440 · 768 · 390 | |
+| `/access-denied`, `/session-expired`, `*` | Complete | 1440 · 768 · 390 | |
 
-### Platform admin (14)
+### Learner workspace
 
-| Route | Status | Notes |
-|---|---|---|
-| `/admin`, `organizations`, `organizations/new`, `organizations/:orgId`, `reports`, `users`, `courses`, `requests`, `video-reviews` | Complete | Donuts on the overview. |
-| `organizations/:orgId/review`, `requests/:requestId` | Partially implemented | Shared components; not screenshotted. |
-| `video-reviews/:submissionId` | Partially implemented | Page is an R2-branch file: not restyled beyond shared components, on purpose. |
-| Video storage page | Not implemented | Exists only on the unmerged R2 branch; not part of the live app. |
+| Route | Status | Verified at | Notes |
+|---|---|---|---|
+| `/learn` | Complete | 1440 · 768 · 390 | |
+| `/my-courses`, `/catalog` (signed in), `/profile`, `/certificates` | Complete | 1440 · 768 · 390 | |
+| `/certificates/:certificateId` | Complete | 1440 · 768 · 390 | Rebuilt to the Figma "Certificate detail" frame (summary, how others check it, Download). Not-found state verified. |
+| `/learn/courses/:courseId/lessons/:lessonId` | Complete | 1440 · 768 · 390 | Light outline, progress arc. |
+| `/learn/courses/:courseId/quizzes/:quizId` | Complete | 1440 · 768 · 390 | |
+| `/learn/courses/:courseId/complete` | Complete | 1440 · 768 · 390 | |
+| `/home` | Complete | n/a | Redirect only. |
 
-## Shared components
+### Teaching Studio
+
+| Route | Status | Verified at | Notes |
+|---|---|---|---|
+| `/o/:orgSlug/teach`, `courses`, `learners` | Complete | 1440 · 768 · 390 | |
+| `courses/:courseId` | Complete (D-2) | 1440 · 768 · 390 | Keeps its in-page breadcrumb. Video section is an R2-branch file: shared styles only. |
+| `courses/:courseId/preview`, `preview/:lessonId` | Complete | 1440 · 768 · 390 | |
+| `courses/:courseId/quizzes/:quizId` | Complete (D-2) | 1440 · 768 · 390 | Keeps its in-page breadcrumb. |
+
+### Organization workspace
+
+| Route | Status | Verified at | Notes |
+|---|---|---|---|
+| `/o/:orgSlug/manage` | Complete | 1440 · 768 · 390 | |
+| `members`, `invitations`, `certificates`, `settings` | Complete | 1440 · 768 · 390 | |
+
+### Platform admin
+
+| Route | Status | Verified at | Notes |
+|---|---|---|---|
+| `/admin`, `organizations`, `organizations/new`, `reports`, `users`, `courses`, `requests`, `video-reviews` | Complete | 1440 · 768 · 390 | |
+| `organizations/:orgId` and `organizations/:orgId/review` | Complete (D-2) | 1440 · 768 · 390 | Same page; in-page breadcrumb kept. |
+| `requests/:requestId` | Complete (D-2) | 1440 · 768 · 390 | In-page breadcrumb kept. |
+| `video-reviews/:submissionId` | Partially implemented | 1440 · 768 · 390 | Renders in the new shell and verified; its own content (an R2-branch file) is not restyled, on purpose. |
+| `/admin/youtube` (video storage) | Not implemented (not in the live app) | trial merge only | Exists only on the R2 branch. In a trial merge it renders correctly in the new shell. |
+
+## 4. Shared components
 
 | Component | Status |
 |---|---|
-| Tokens (colour, type, shadows, control height), fonts (Source Serif 4, IBM Plex Mono, self-hosted, OFL) | Complete |
+| Tokens, fonts (Source Serif 4, IBM Plex Mono, self-hosted, OFL) | Complete |
 | Logo mark, wordmark, favicon | Complete |
-| App shell (light sidebar, inset panel, 64 px header, drawer below 1024 px) | Partially implemented (D-1, D-2) |
-| Buttons, form fields, badges, banners | Complete |
-| Tabs (underline: ink, count pills) | Complete |
-| Table (Figma paddings, card rows below 1024 px) | Complete |
-| Status strip (StatCard) | Complete |
-| Empty state | Complete |
-| Donut chart (with table alternative), bar chart (track only for percentages) | Complete |
-| Course cover (4 themes) | Complete |
-| Dialog, toast, skeleton | Complete (token colours; structure already matched) |
-| Animations (landing network, state entrances; reduced-motion respected) | Complete (kept as they were) |
+| App shell: Figma workspace block at the top of the sidebar, nav icons, Figma section labels, breadcrumb header, Switch workspace with the account, mobile top bar, drawer | Complete (D-1, D-2) |
+| Buttons, form fields, badges, banners, tabs, tables, status strip, empty state | Complete |
+| Donut chart (with table alternative) and bar chart | Complete |
+| Course cover (four themes), certificate summary, progress arc | Complete |
+| Dialog, toast, skeleton | Complete (token colours) |
+| Animations (landing network, state entrances; reduced motion respected) | Complete (kept) |
 
-## Deviations (documented, not silent)
+## 5. Charts
 
-- **D-1** The workspace identity block stays in the header, not at the top of the sidebar as in
-  Figma, to avoid showing it twice and to keep the existing switcher behaviour and its tests.
-- **D-2** The Figma breadcrumb in the shell header is not built; pages that had their own breadcrumb keep it.
-- **D-3** Organisation-dashboard "Learners and courses" bar chart became the approved "Courses by status" donut.
-- **D-4** Full-resolution photos could not be uploaded to Figma (network block); the app keeps the existing approved photo files.
-- **D-5** Get-started copy uses the app's existing US spelling ("organization").
+The donuts show counts that add up to a whole (invitations, organisations and courses by status).
+Checked:
 
-## Other outstanding work
+- Accuracy: slices follow the counts; a non-zero slice is drawn at least about 5° so it stays
+  visible, and a unit test bounds how far any slice may differ from its share. The legend and the
+  table print the exact counts.
+- Shares are rounded by the largest-remainder method so they add up to 100%; a small share prints
+  "<1%" (never 0%), and a share that is not the whole prints ">99%" (never 100%).
+- Information kept: the organisation dashboard shows the same invitation counts as before; the
+  platform overview's "Learners and courses" bar became "Courses by status" (draft, published,
+  archived), and the learner total stays in the status strip above it.
+- States: all zero (empty message, no ring, no table toggle), one status (full ring), loading
+  (skeleton with a status for screen readers), page-level error (the page's own error banner).
+- Responsive: the ring keeps its 136 px size and the legend is never cut off at 1440, 768 and 390 (tested).
 
-- Screenshot the partially implemented routes above (they need harness mocks for their data).
-- A full Figma-to-app pixel comparison per state frame (loading, error, being-set-up) was done for the
-  dashboards only.
-- Owner review of this branch, then a pull request with the template and CI. Nothing is merged or deployed.
+## 6. R2 branch compatibility
+
+- The R2 branch is unchanged since 13 December (c25896d, the same commit as draft PR #66).
+- A trial merge of the R2 branch into this branch had no conflicts.
+- In the trial merge, everything passed: type check, lint, build, unit tests (118), function tests
+  (194), and 91 live specs (R2, video review, menus, platform). The R2 storage page rendered in the
+  new shell with its breadcrumb.
+- The trial merge was thrown away; nothing was pushed to the R2 branch.
+- Whichever branch merges second needs no manual conflict resolution, as of this check.
+
+## 7. Deviations from Figma (documented, with reasons)
+
+- **D-1 Workspace switching.** Figma's workspace block shows a small "switch" icon. Switching stays on
+  the "Switch workspace" button in the header (the Figma App header's own switcher, shown only when
+  a person has more than one workspace). The sidebar block shows who and where you are, and is not
+  a second switcher. Making the block itself the switcher would give two controls for one action.
+  The "Platform-wide" tag stays under the platform workspace name: an accepted requirement with its
+  own tests, which the Figma block does not show.
+- **D-2 Breadcrumb on pages that already have one.** Figma moves every breadcrumb into the header.
+  Six pages keep their in-page breadcrumb (course builder, quiz builder, organisation detail and
+  review, request detail, video review detail), and the header does not repeat it. Why: those
+  breadcrumbs have more levels and tested links, and one of them belongs to an R2-branch file that
+  this work must not edit. Proposed resolution: move them into the header once R2 has merged, in one
+  small follow-up.
+- **D-3** The organisation dashboard's "Learners and courses" bar became the approved "Courses by
+  status" donut.
+- **D-4** Full-resolution photos could not be uploaded to Figma (network block); the app keeps the
+  existing approved photo files.
+- **D-5** Copy keeps the app's US spelling ("organization").
+
+## 8. Outstanding work
+
+- Owner and Franco review of pull request (see the PR for the link); CI must be green before any merge.
+- Follow-up after R2 merges: D-2 header breadcrumbs, and restyling the video review detail and
+  video storage pages' own content.
+- Staging: nothing deployed. A staging check of the redesign needs the usual promotion after merge.
+
+## How to reproduce the screenshots
+
+The harness is not committed (it uses a local Chrome path). It lives in `e2e-audit/` on the working
+machine: `CM3_9_SCREENSHOTS=1 SHOTS_DIR=<dir> SHOT_WIDTHS=1440,768,390 npx playwright test -c playwright.audit.config.ts`.
