@@ -145,3 +145,16 @@ for (const { who, path, admin } of [
     await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0)
   })
 }
+
+// Phase 3 (staging review): on a phone, a page outside the menu (Profile) is named in the top bar by its
+// own title, with the workspace under it, like the menu pages.
+test('the phone top bar names Profile, with the workspace under it', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, { tables: { ...sessionTables(MEMBERSHIP), courses: () => ({ json: [] }) } })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/profile')
+  await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible()
+  const bar = page.locator('[data-workspace-identity="header"]')
+  await expect(bar).toContainText('Profile')
+  await expect(bar).toContainText('AQS E-Learning')
+})

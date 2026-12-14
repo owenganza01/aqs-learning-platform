@@ -18,6 +18,18 @@
   padding: var(--space-32);
 }
 
+/* Phase 3 (staging review): the Figma 390 frames give cards about 16 px of inner space; 32 px left the
+   content of a card on a phone narrower than its own page. Medium cards come down by the same step. */
+@media (max-width: 767px) {
+  .padLg {
+    padding: 20px;
+  }
+
+  .padMd {
+    padding: var(--space-16);
+  }
+}
+
 .padNone {
   padding: 0;
 }

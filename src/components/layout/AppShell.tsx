@@ -335,9 +335,10 @@ export function AppShell({
             <div className={styles.workspace} data-workspace-identity="header">
               {identityTile}
               <div className={styles.workspaceText}>
-                <p className={styles.workspaceTitle}>{section?.label ?? workspace.title}</p>
+                {/* A page outside the menu (Profile) is named by its own title, like a menu page. */}
+                <p className={styles.workspaceTitle}>{section?.label ?? (pageTitle || workspace.title)}</p>
                 <p className={cx(styles.workspaceSubtitle, workspace.scope && styles.hasScope)}>
-                  {section ? workspace.title : workspace.subtitle}
+                  {section || pageTitle ? workspace.title : workspace.subtitle}
                 </p>
                 {/* On phones the scope tag takes the subtitle's place, so it is never pushed off screen. */}
                 {workspace.scope ? <p className={styles.scopeInline}>{workspace.scope}</p> : null}
