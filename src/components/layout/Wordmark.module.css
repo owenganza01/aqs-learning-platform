@@ -1,30 +1,41 @@
-/* Text wordmark used in the designs ("AQS" over "E-LEARNING"). No logo file exists yet. */
+/* AQS E-Learning lockup: logo mark, then "AQS" over "E-LEARNING" (approved Figma logo board). */
 .wordmark {
   display: inline-flex;
-  flex-direction: column;
-  color: var(--color-navy);
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text);
   text-decoration: none;
   line-height: 1;
 }
 
+.mark {
+  flex: none;
+}
+
+.text {
+  display: inline-flex;
+  flex-direction: column;
+}
+
 .name {
   font-size: 20px;
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-bold);
   letter-spacing: 0.01em;
 }
 
 .sub {
-  margin-top: 4px;
-  font-size: 10px;
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.14em;
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.24em;
+  color: var(--color-text-muted);
 }
 
 .light {
   color: var(--color-white);
+  --logo-ring: var(--color-white);
 }
 
-.light .name {
-  font-size: 22px;
-  font-weight: var(--weight-bold);
+.light .sub {
+  color: var(--color-border-strong);
 }

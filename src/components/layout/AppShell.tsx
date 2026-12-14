@@ -178,7 +178,7 @@ export function AppShell({
         aria-modal={drawerOpen ? true : undefined}
       >
         <div className={styles.sidebarTop}>
-          <Wordmark light={workspaceKind !== 'studio'} />
+          <Wordmark />
           <button
             ref={closeButtonRef}
             type="button"

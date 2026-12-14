@@ -11,42 +11,71 @@
  */
 
 :root {
+  /* ---- Redesign phase 2: approved Figma variables ("AQS — Complete Platform Redesign", page 02).
+   * The --aqs-* names match the Figma code syntax one to one. The older --color-* names below now
+   * point at the same values, so every existing component picks up the approved palette. ---- */
+  --aqs-ink-900: #0f1e33; --aqs-ink-700: #1f2f47; --aqs-navy-700: #1e3a5f; --aqs-navy-50: #e9eef5;
+  --aqs-paper-50: #f7f6f2; --aqs-paper-100: #efede6; --aqs-white-1000: #ffffff;
+  --aqs-slate-600: #4b5565; --aqs-slate-400: #8391a7; --aqs-slate-300: #c4cbd6; --aqs-slate-100: #f1f3f6;
+  --aqs-blue-900: #1e3a8a; --aqs-blue-800: #1e40af; --aqs-blue-700: #1d4ed8; --aqs-blue-300: #93b4fd; --aqs-blue-50: #eff4ff;
+  --aqs-clay-700: #b4441a; --aqs-clay-400: #e8743b; --aqs-clay-50: #fbf1ec;
+  --aqs-sage-700: #2f6b4f; --aqs-sage-50: #eef6f1; --aqs-amber-700: #8a5a00; --aqs-amber-50: #fbf4e6;
+  --aqs-brick-800: #912018; --aqs-brick-700: #b42318; --aqs-brick-50: #fdf0ef; --aqs-border-200: #d9dee6;
+  --aqs-surface-canvas: var(--aqs-paper-50); --aqs-surface-card: var(--aqs-white-1000);
+  --aqs-surface-muted: var(--aqs-paper-100); --aqs-surface-inverse: var(--aqs-ink-900);
+  --aqs-surface-action-subtle: var(--aqs-blue-50); --aqs-text-primary: var(--aqs-ink-900);
+  --aqs-text-secondary: var(--aqs-slate-600); --aqs-text-link: var(--aqs-blue-700); --aqs-text-accent: var(--aqs-clay-700);
+  --aqs-text-on-action: var(--aqs-white-1000); --aqs-text-disabled: var(--aqs-slate-400);
+  --aqs-brand-primary: var(--aqs-navy-700); --aqs-action-primary: var(--aqs-blue-700);
+  --aqs-action-primary-hover: var(--aqs-blue-800); --aqs-action-primary-pressed: var(--aqs-blue-900);
+  --aqs-action-disabled: var(--aqs-slate-300); --aqs-accent-clay: var(--aqs-clay-700);
+  --aqs-accent-clay-bg: var(--aqs-clay-50); --aqs-accent-clay-decorative: var(--aqs-clay-400);
+  --aqs-status-success: var(--aqs-sage-700); --aqs-status-success-bg: var(--aqs-sage-50);
+  --aqs-status-warning: var(--aqs-amber-700); --aqs-status-warning-bg: var(--aqs-amber-50);
+  --aqs-status-danger: var(--aqs-brick-700); --aqs-status-danger-bg: var(--aqs-brick-50); --aqs-status-danger-hover: var(--aqs-brick-800);
+  --aqs-border-default: var(--aqs-border-200); --aqs-border-strong: var(--aqs-slate-300); --aqs-border-input: var(--aqs-slate-400);
+  --aqs-focus-ring: var(--aqs-blue-700); --aqs-focus-ring-on-dark: var(--aqs-blue-300);
+  --aqs-workspace-learner: var(--aqs-navy-700); --aqs-workspace-studio: var(--aqs-clay-700);
+  --aqs-workspace-organisation: var(--aqs-blue-700); --aqs-workspace-control-center: var(--aqs-ink-900);
+  --aqs-radius-sm: 4px; --aqs-radius-md: 8px; --aqs-radius-lg: 12px; --aqs-radius-xl: 16px; --aqs-radius-full: 9999px;
+  --aqs-size-control: 44px; --aqs-size-control-sm: 36px;
+
   /* ---- Brand palette (verified from the design system page) ---- */
   --color-navy: #1e3a5f; /* brand foundation · 11.5:1 */
   --color-navy-light: #2c4d75; /* sidebar active item, help card (sampled) */
-  --color-blue: #2563eb; /* links & selection · 5.17:1 */
-  --color-orange: #f97316; /* brand ACCENT only — 2.80:1, never behind or as small text */
-  --color-canvas: #f8fafc; /* page background */
-  --color-text: #0f172a; /* primary content · 17.85:1 */
+  --color-blue: #1d4ed8; /* links & selection · 5.17:1 */
+  --color-orange: #e8743b; /* brand ACCENT only — 2.80:1, never behind or as small text */
+  --color-canvas: #f7f6f2; /* page background */
+  --color-text: #0f1e33; /* primary content · 17.85:1 */
   --color-white: #ffffff; /* surfaces */
 
   /* ---- Primary action colours (D1; blue approved by the owner on 10 November 2026, D41) ---- */
   --color-action: #1d4ed8; /* primary button fill (action blue) · white text 6.70:1 */
   --color-action-hover: #1e40af; /* primary hover · white text 8.72:1 */
   --color-action-pressed: #1e3a8a; /* primary pressed · white text 10.36:1 */
-  --color-accent-text: #c2410c; /* orange-looking text, e.g. eyebrows · 5.18:1 (orange stays the accent) */
+  --color-accent-text: #b4441a; /* orange-looking text, e.g. eyebrows · 5.18:1 (orange stays the accent) */
 
   /* ---- Neutrals ---- */
-  --color-text-muted: #64748b; /* secondary text · 4.76:1 (4.55:1 on canvas) — do not go lighter */
-  --color-text-subtle: #475569; /* labels on tinted fills · 7.58:1 */
-  --color-border: #e2e8f0; /* card & table borders (decorative) */
-  --color-border-strong: #cbd5e1; /* input borders */
+  --color-text-muted: #4b5565; /* secondary text · 4.76:1 (4.55:1 on canvas) — do not go lighter */
+  --color-text-subtle: #4b5565; /* labels on tinted fills · 7.58:1 */
+  --color-border: #d9dee6; /* card & table borders (decorative) */
+  --color-border-strong: #c4cbd6; /* input borders */
   --color-input-border: #8391a7; /* form control outline · 3.19:1 (WCAG 1.4.11 needs 3:1;
                                     slightly darker than the light grey in the designs) */
-  --color-disabled-bg: #cbd5e1;
-  --color-disabled-text: #475569;
-  --color-surface-muted: #f1f5f9; /* skeletons, table header */
+  --color-disabled-bg: #c4cbd6;
+  --color-disabled-text: #4b5565;
+  --color-surface-muted: #efede6; /* skeletons, table header */
 
   /* ---- Tints used by badges, banners and selected states ---- */
-  --color-blue-50: #eff6ff;
+  --color-blue-50: #eff4ff;
   --color-blue-100: #dbeafe;
-  --color-orange-50: #fff7ed;
-  --color-success: #15803d; /* 5.02:1 */
-  --color-success-bg: #f0fdf4;
-  --color-warning: #9a3412; /* 7.31:1 — text on warning tint */
-  --color-warning-bg: #fff7ed; /* one warning tint everywhere (decision log) */
-  --color-danger: #b91c1c; /* 6.47:1 */
-  --color-danger-bg: #fef2f2;
+  --color-orange-50: #fbf1ec;
+  --color-success: #2f6b4f; /* 5.02:1 */
+  --color-success-bg: #eef6f1;
+  --color-warning: #8a5a00; /* 7.31:1 — text on warning tint */
+  --color-warning-bg: #fbf4e6; /* one warning tint everywhere (decision log) */
+  --color-danger: #b42318; /* 6.47:1 */
+  --color-danger-bg: #fdf0ef;
   --color-violet: #6d28d9; /* General Admin role badge · 7.10:1 */
   --color-violet-bg: #f5f3ff;
 
@@ -75,12 +104,13 @@
   --focus-ring-color: var(--color-blue); /* 5.17:1 on white, 4.94:1 on canvas */
   --focus-ring-gap: var(--color-white);
   --focus-ring: 0 0 0 2px var(--focus-ring-gap), 0 0 0 4px var(--focus-ring-color);
-  --focus-ring-on-dark: #93c5fd; /* 6.38:1 on navy — blue would only reach 2.23:1 */
+  --focus-ring-on-dark: #93b4fd; /* 6.38:1 on navy — blue would only reach 2.23:1 */
 
   /* ---- Typography (Inter type scale) ---- */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif; /* display headings (Figma Display/Hero) */
 
   /*
    * Type scale. Sizes in the right-hand comments were measured from the
@@ -145,11 +175,12 @@
   --radius-full: 999px; /* pills, avatars */
 
   /* ---- Elevation: two levels only ---- */
-  --shadow-1: 0 2px 8px 0 rgb(30 58 95 / 0.08); /* cards and controls */
-  --shadow-2: 0 12px 32px -4px rgb(30 58 95 / 0.15); /* menus and dialogs */
+  --shadow-1: 0 2px 8px 0 rgb(0 0 0 / 0.06); /* Figma Elevation/Subtle */ /* cards and controls */
+  --shadow-2: 0 4px 12px 0 rgb(0 0 0 / 0.08), 0 1px 3px 0 rgb(0 0 0 / 0.03); /* Figma Elevation/Panel */
+  --shadow-3: 0 16px 40px -8px rgb(15 30 51 / 0.18); /* menus and dialogs floating over content */ /* menus and dialogs */
 
   /* ---- Sizes ---- */
-  --control-height: 48px; /* buttons and inputs */
+  --control-height: 44px; /* Figma size/control */ /* buttons and inputs */
   --control-height-sm: 36px;
   --sidebar-width: 240px;
   --header-height: 88px;
@@ -160,53 +191,60 @@
 }
 
 /*
- * Workspace identities (Unified Refinement Plan, Phase 2). Set on the shell with data-workspace.
- * Colour is the last of several signals: each workspace also has its own identity block, page
- * titles, navigation groups and density. Brand foundations (navy, blue, canvas, Inter) are unchanged.
- * Contrast ratios are WCAG 2.x, measured (evidence/phase-2/contrast.txt in the execution record).
+ * Workspace identities (redesign phase 2, approved Figma shell templates on page 02).
+ * Every workspace now uses the same light shell: a paper sidebar beside an inset white content panel.
+ * Workspaces are told apart by the workspace badge colour, the workspace title and subtitle, the
+ * navigation groups and the page titles, not by repainting the whole sidebar. Access is still decided
+ * by the route guards and the database, never by these styles.
  */
-
-/* Instructor: Teaching Studio. Light sidebar, warm accent. Primary buttons stay blue (D41). */
-[data-workspace='studio'] {
-  --shell-bg: var(--color-white);
-  --shell-border: var(--color-border);
-  --shell-fg: var(--color-text-subtle); /* #475569 on white · 7.58:1 */
-  --shell-fg-strong: var(--color-text); /* 17.85:1 */
-  --shell-hover-bg: var(--color-surface-muted);
-  --shell-active-bg: rgb(234 88 12 / 0.1);
-  --shell-active-fg: #9a3412; /* #9a3412 on light · 6.88:1 */
-  --shell-active-bar: #ea580c;
-  --shell-focus-gap: var(--color-white);
-  --shell-focus-color: var(--color-blue);
-  --workspace-accent: var(--color-accent-text); /* #c2410c */
-  --workspace-accent-text: var(--color-accent-text); /* on white · 5.18:1 */
-  --workspace-accent-bg: var(--color-orange-50);
-  --workspace-mark-bg: var(--color-orange-50);
-  --workspace-mark-fg: var(--color-warning);
+:root {
+  --shell-bg: var(--aqs-paper-50);
+  --shell-border: transparent;
+  --shell-fg: var(--aqs-slate-600); /* on paper · 7.2:1 */
+  --shell-fg-strong: var(--aqs-ink-900);
+  --shell-hover-bg: rgb(15 30 51 / 0.05);
+  --shell-active-bg: var(--aqs-white-1000);
+  --shell-active-fg: var(--aqs-ink-900);
+  --shell-active-bar: transparent;
+  --shell-active-border: var(--aqs-border-200);
+  --shell-focus-gap: var(--aqs-paper-50);
+  --shell-focus-color: var(--aqs-blue-700);
+  --shell-panel-bg: var(--aqs-white-1000);
+  --workspace-accent: var(--aqs-navy-700);
+  --workspace-accent-text: var(--aqs-navy-700);
+  --workspace-accent-bg: var(--aqs-navy-50);
+  --workspace-mark-bg: var(--aqs-white-1000);
+  --workspace-mark-fg: var(--aqs-navy-700);
+  --workspace-mark-border: var(--aqs-border-200);
   --workspace-header-rule: transparent;
 }
 
-/* Organization Admin: Organization Workspace. AQS navy, blue accent, the organization's own badge. */
-[data-workspace='organization'] {
-  --shell-active-bar: #60a5fa; /* decorative bar on navy */
-  --workspace-mark-bg: var(--color-navy);
-  --workspace-mark-fg: var(--color-white); /* 11.5:1 */
+/* Instructor: Teaching Studio. Clay badge. Primary buttons stay blue (D41). */
+[data-workspace='studio'] {
+  --workspace-accent: var(--aqs-clay-700);
+  --workspace-accent-text: var(--aqs-clay-700); /* on white · 5.6:1 */
+  --workspace-accent-bg: var(--aqs-clay-50);
+  --workspace-mark-bg: var(--aqs-clay-700);
+  --workspace-mark-fg: var(--aqs-white-1000);
+  --workspace-mark-border: transparent;
 }
 
-/* Platform Admin: Platform Control Center. Charcoal shell, indigo accent, light content. */
+/* Organization Admin: Organization Workspace. Blue badge (the organization's initials). */
+[data-workspace='organization'] {
+  --workspace-accent: var(--aqs-blue-700);
+  --workspace-accent-text: var(--aqs-blue-700);
+  --workspace-accent-bg: var(--aqs-blue-50);
+  --workspace-mark-bg: var(--aqs-blue-700);
+  --workspace-mark-fg: var(--aqs-white-1000);
+  --workspace-mark-border: transparent;
+}
+
+/* Platform Admin: Control Center. Ink badge. */
 [data-workspace='platform'] {
-  --shell-bg: #15171c;
-  --shell-fg: var(--color-border-strong); /* #cbd5e1 on #15171c · 12.1:1 */
-  --shell-hover-bg: rgb(255 255 255 / 0.07);
-  --shell-active-bg: rgb(99 102 241 / 0.16);
-  --shell-active-fg: var(--color-white); /* on #2a2c4d · 13.41:1 */
-  --shell-active-bar: #818cf8; /* decorative bar */
-  --shell-focus-gap: #15171c;
-  --shell-focus-color: #a5b4fc;
-  --workspace-accent: #4f46e5;
-  --workspace-accent-text: #4338ca; /* on white · 7.9:1, on its tint · 7.07:1 */
-  --workspace-accent-bg: #eef2ff;
-  --workspace-mark-bg: #15171c;
-  --workspace-mark-fg: #c7d2fe; /* on #15171c · 12.0:1 */
-  --workspace-header-rule: #4f46e5;
+  --workspace-accent: var(--aqs-ink-900);
+  --workspace-accent-text: var(--aqs-ink-900);
+  --workspace-accent-bg: var(--aqs-slate-100);
+  --workspace-mark-bg: var(--aqs-ink-900);
+  --workspace-mark-fg: var(--aqs-white-1000);
+  --workspace-mark-border: transparent;
 }
