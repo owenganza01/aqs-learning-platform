@@ -11,6 +11,10 @@
  *   6 the key cannot list the account's buckets (the token is limited to buckets, not the account)
  *   7 the key is refused on another bucket name
  *   8 the key can list its own bucket
+ *   9 CORS: a browser preflight for a part upload (PUT with content-type) from the AQS site is allowed
+ *  10 CORS: the same preflight from another site is not allowed
+ * Checks 9 and 10 are skipped (and fail) when no site origin is given: the bucket's CORS rule decides whether
+ * browsers can upload at all, so it is part of "the store works".
  * The result holds pass/fail and HTTP status codes only: never a key, a signature, a signed URL or object data.
  * Pure: the network is injected, so selftest.test.mjs runs it with fakes.
  */
@@ -22,7 +26,25 @@ export type SelfTestResult = { ok: boolean; bucket: string; checks: SelfTestChec
 type FetchLike = (url: string, init: { method: string; headers?: Record<string, string>; body?: Uint8Array }) => Promise<{
   status: number
   arrayBuffer: () => Promise<ArrayBuffer>
+  headers?: { get: (name: string) => string | null }
 }>
+
+/** A preflight that a browser on `origin` would accept for a part upload (PUT with a content-type header). */
+function preflightAllows(res: { status: number; headers?: { get: (name: string) => string | null } }, origin: string): boolean {
+  const h = (n: string) => res.headers?.get(n) ?? ''
+  const allowOrigin = h('access-control-allow-origin').trim()
+  const methods = h('access-control-allow-methods').toUpperCase().split(/\s*,\s*/)
+  const headers = h('access-control-allow-headers').toLowerCase().split(/\s*,\s*/)
+  return (
+    res.status >= 200 && res.status < 300 &&
+    (allowOrigin === origin || allowOrigin === '*') &&
+    methods.includes('PUT') &&
+    (headers.includes('content-type') || headers.includes('*'))
+  )
+}
+
+/** The probe origin for check 10: never an AQS address. */
+export const FOREIGN_ORIGIN = 'https://aqs-cors-probe.invalid'
 
 export const SELFTEST_COURSE = '00000000-0000-4000-8000-000000000000'
 
@@ -32,7 +54,7 @@ function errorCode(bytes: Uint8Array): string {
 
 export async function runSelfTest(
   cfg: R2Config,
-  deps: { fetch: FetchLike; now: () => Date; randomUuid: () => string; randomBytes: (n: number) => Uint8Array },
+  deps: { fetch: FetchLike; now: () => Date; randomUuid: () => string; randomBytes: (n: number) => Uint8Array; siteOrigin?: string },
 ): Promise<SelfTestResult> {
   if (!/^[0-9a-f]{32}$/.test(cfg.accountId)) throw new Error('invalid R2 account id')
   const host = `${cfg.accountId}.r2.cloudflarestorage.com`
@@ -74,6 +96,25 @@ export async function runSelfTest(
   add('the key is refused on another bucket', other.status === 401 || other.status === 403, `HTTP ${other.status} ${other.code}`.trim())
   const own = await call('GET', `/${cfg.bucket}`, { query: { 'list-type': '2', 'max-keys': '1' } })
   add('the key can list its own bucket', own.status === 200, `HTTP ${own.status} ${own.code}`.trim())
+
+  const site = (deps.siteOrigin ?? '').trim().replace(/\/+$/, '')
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(site)) {
+    add('CORS: the AQS site may upload parts', false, 'SITE_URL is not set')
+    add('CORS: other sites may not', false, 'SITE_URL is not set')
+  } else {
+    const preflight = async (origin: string) => {
+      const res = await deps.fetch(`https://${host}${path}`, {
+        method: 'OPTIONS',
+        headers: { origin, 'access-control-request-method': 'PUT', 'access-control-request-headers': 'content-type' },
+      })
+      await res.arrayBuffer()
+      return res
+    }
+    const ours = await preflight(site)
+    add('CORS: the AQS site may upload parts', preflightAllows(ours, site), `HTTP ${ours.status}`)
+    const theirs = await preflight(FOREIGN_ORIGIN)
+    add('CORS: other sites may not', !preflightAllows(theirs, FOREIGN_ORIGIN), `HTTP ${theirs.status}`)
+  }
 
   return { ok: checks.every((c) => c.ok), bucket: cfg.bucket, checks }
 }

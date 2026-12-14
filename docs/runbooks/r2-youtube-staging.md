@@ -123,6 +123,8 @@ Secrets are project-wide: every function sees them, and only Edge Functions read
 
 **Public access:** stays disabled, with no r2.dev subdomain and no custom domain.
 
+**Check without the dashboard:** the storage check (§6, checks 9 and 10) sends the browser's CORS question to the bucket from the deployed function, so the rule can be confirmed by whoever runs the check.
+
 ## 5. Google Cloud: OAuth client (free)
 
 These steps are done by someone signed in to Google Cloud with the AQS account.
@@ -144,7 +146,7 @@ These steps are done by someone signed in to Google Cloud with the AQS account.
 
 1. Sign in to the staging site as a Platform Admin ("ZZ" test account).
 2. Go to **Video reviews → YouTube channel and storage** (`/admin/youtube`).
-3. Select **Run the storage check**. The deployed `r2-upload` function runs eight checks with the Edge Function secrets, and the page shows pass or fail with HTTP codes only.
+3. Select **Run the storage check**. The deployed `r2-upload` function runs ten checks with the Edge Function secrets, and the page shows pass or fail with HTTP codes only.
 
 | # | Check | Expected |
 |---|---|---|
@@ -156,14 +158,18 @@ These steps are done by someone signed in to Google Cloud with the AQS account.
 | 6 | the key cannot list the account's buckets | 401 or 403 |
 | 7 | the key is refused on another bucket | 401 or 403 |
 | 8 | the key can list its own bucket | HTTP 200 |
+| 9 | CORS: a browser on `SITE_URL` may upload a part (preflight for PUT with `content-type`) | allowed |
+| 10 | CORS: a browser on another site may not | not allowed |
 
 **What the results mean:**
 - Each test object goes under an all-zero course ID, so it can never be mistaken for a real video, and it is deleted in check 3.
 - **Fail on 1–4:** a wrong key or account ID, or a token that is not Read & Write.
 - **Fail on 6–7:** the token is wider than this bucket. Replace it with a bucket-scoped token.
 - **Fail on 5:** public access is on.
+- **Fail on 9:** the bucket has no CORS rule for the staging site, or it misses `PUT` or `content-type` (§4).
+- **Fail on 10:** the CORS rule allows every site (`*`). Limit it to the staging site.
 
-Function logs show only `r2 selftest passed` or `failed`, followed by a string of eight 1s and 0s.
+Function logs show only `r2 selftest passed` or `failed`, followed by a string of ten 1s and 0s.
 
 ## 7. Connect the AQS channel
 

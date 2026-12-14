@@ -54,6 +54,7 @@ serve(async (req, body) => {
       now: () => new Date(),
       randomUuid: () => crypto.randomUUID(),
       randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)),
+      siteOrigin: Deno.env.get('SITE_URL') ?? '',
     })
     console.log('r2 selftest', result.ok ? 'passed' : 'failed', result.checks.map((c) => (c.ok ? 1 : 0)).join(''))
     return result
