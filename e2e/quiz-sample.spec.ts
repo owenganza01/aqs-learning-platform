@@ -98,6 +98,15 @@ test.describe('quiz sample (development only)', () => {
     expect(writes).toEqual([])
   })
 
+  test('the result score uses the Figma display style (Phase 3 staging review)', async ({ page }) => {
+    await page.goto(`${QUIZ}?view=results&outcome=pass`)
+    const score = page.getByText(/^\d+%$/).first()
+    await expect(score).toHaveCSS('font-family', /Source Serif 4/)
+    await expect(score).toHaveCSS('font-size', '56px')
+    await expect(score).toHaveCSS('font-weight', '600')
+    await expect(score).toHaveCSS('color', 'rgb(15, 30, 51)')
+  })
+
   test('unknown quiz and course ids show Not Found', async ({ page }) => {
     await page.goto('/learn/courses/sample-regression/quizzes/unknown-quiz')
     await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_HEADING })).toBeVisible()

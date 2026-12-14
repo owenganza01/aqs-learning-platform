@@ -115,6 +115,8 @@ test('learner: one certificate shows its summary, how to check it, and downloads
   await page.getByRole('button', { name: `Download certificate for ${COURSE.title}` }).click()
   expect((await download).suggestedFilename()).toBe('certificate-K7QM-3XPA-9RTD-W2HF.pdf')
   expect(mock.calls.find((c) => c.name === 'certificate-url')?.body).toEqual({ kind: 'certificate', id: CERT_ID })
+  // Phase 3 (staging review): the ruler uses whole-pixel ticks so it looks even at every zoom.
+  await expect(summary.locator('span[aria-hidden="true"]').last()).toHaveCSS('width', '142px')
   await settleAnimations(page)
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
   expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
