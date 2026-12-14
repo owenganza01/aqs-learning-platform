@@ -13,6 +13,7 @@ import { useResource } from '../../useResource'
 import { loadTeachCourses } from './teach-data'
 import { isOverdue } from '../../../lib/format-date'
 import styles from './CourseEditor.module.css'
+import { countOf } from '../../../lib/plural'
 
 /*
  * Learners at /o/:orgSlug/teach/learners: per course, each learner's progress (P8, G2) and
@@ -97,7 +98,7 @@ function CourseLearners({ courseId }: { courseId: string }) {
       render: (r) => (
         <ProgressBar
           value={r.lessons_total ? Math.floor((r.lessons_completed / r.lessons_total) * 100) : 0}
-          label={`${r.display_name} progress: ${r.lessons_completed} of ${r.lessons_total} lessons`}
+          label={`${r.display_name} progress: ${r.lessons_completed} of ${countOf(r.lessons_total, 'lesson')}`}
           hideLabel
         />
       ),
@@ -138,7 +139,7 @@ function CourseLearners({ courseId }: { courseId: string }) {
             <div className={styles.cardPad}>
               <CardHeader
                 title="Enrolled learners"
-                subtitle={`${learners.length} learners${overdue > 0 ? ` · ${overdue} overdue` : ''}`}
+                subtitle={`${countOf(learners.length, 'learner')}${overdue > 0 ? ` · ${overdue} overdue` : ''}`}
                 headingLevel="h2"
                 size="md"
               />

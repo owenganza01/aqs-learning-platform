@@ -22,6 +22,7 @@ import { lessonHref, orderedLessons } from '../../learner-model'
 import { seededShuffle } from '../../shuffle'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
+import { countOf } from '../../../lib/plural'
 
 /*
  * Quiz at /learn/courses/:courseId/quizzes/:lessonId, from the quiz and result screens of the
@@ -127,7 +128,7 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
                   ? 'Review the key concepts, then give it another try.'
                   : 'You have used all your attempts. Contact your instructor if you need help.'}
             </p>
-            {result ? null : <p className={styles.attempts}>Best score of {status.attemptsUsed} attempt(s)</p>}
+            {result ? null : <p className={styles.attempts}>Best score of {countOf(status.attemptsUsed, 'attempt')}</p>}
             {!passed || quiz.retakeAfterPass ? (
               <p className={styles.attempts}>Attempts remaining: {attemptsLeft}</p>
             ) : null}

@@ -8,6 +8,7 @@ import { sampleOrgAdminService, type DashboardCourse } from '../dev/sample-org-a
 import { getOrgAdminShell } from '../lib/navigation'
 import { NotFound } from './NotFound'
 import styles from './OrgAdminDashboardPage.module.css'
+import { countOf } from '../lib/plural'
 
 /*
  * Organization Admin dashboard at /o/:orgSlug/manage (development draft, sample data).
@@ -141,7 +142,7 @@ export default function OrgAdminDashboardPage() {
               columns={columns}
               rows={dashboard.courses}
               getRowKey={(course) => course.id}
-              footer={`${dashboard.courses.length} courses · ${publishedCourses.length} published`}
+              footer={`${countOf(dashboard.courses.length, 'course')} · ${publishedCourses.length} published`}
             />
           </div>
         </Card>

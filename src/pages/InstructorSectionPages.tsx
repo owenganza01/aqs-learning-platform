@@ -21,6 +21,7 @@ import { previewUser } from '../dev/role-preview'
 import { sampleInstructorService, type CourseSummary } from '../dev/sample-instructor-service'
 import { getInstructorShell } from '../lib/navigation'
 import styles from './InstructorSectionPages.module.css'
+import { countOf } from '../lib/plural'
 
 /*
  * Instructor sections at /o/:orgSlug/teach/... (development draft, sample data): Messages, Learners,
@@ -251,7 +252,7 @@ export function InstructorLearnersPage() {
             options={[{ value: 'all', label: 'All my courses' }, ...courses.map(([value, label]) => ({ value, label }))]}
           />
           <p className={styles.count} aria-live="polite">
-            Showing {visible.length} of {SAMPLE_LEARNERS.length} learners (sample)
+            Showing {visible.length} of {countOf(SAMPLE_LEARNERS.length, 'learner')} (sample)
           </p>
         </div>
         <div className={styles.tableWrap}>
