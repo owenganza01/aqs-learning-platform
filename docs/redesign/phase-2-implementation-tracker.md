@@ -178,12 +178,27 @@ Checked:
   existing approved photo files.
 - **D-5** Copy keeps the app's US spelling ("organization").
 
+## 7a. Staging (Phase 3, 14 December 2026)
+
+The redesign is live on staging:
+
+- Commit `34da082` (same files as `69a2e4f`), Render deploy `dep-dcg3m1favr4c73c4oii0`.
+- Real-platform checks are recorded in `docs/redesign/phase-3-completion-report.md`.
+- Four visual defects found on staging are fixed in PR #88 (not yet deployed):
+  - the quiz result score style;
+  - the certificate ruler;
+  - card padding on phones;
+  - the phone top bar on Profile.
+- The route statuses above stand. The Platform Admin pages were checked on staging with the owner's
+  Platform Admin sign-in (1440, 768, 390); no defects found.
+- Not checked on staging: an Instructor-only account (no such session was available).
+
 ## 8. Outstanding work
 
-- Owner and Franco review of pull request (see the PR for the link); CI must be green before any merge.
+- PR #87 merged and live on staging (see 7a). PR #88 (staging fixes) waits for review and a later promotion.
 - Follow-up after R2 merges: D-2 header breadcrumbs, and restyling the video review detail and
   video storage pages' own content.
-- Staging: nothing deployed. A staging check of the redesign needs the usual promotion after merge.
+- Staging: Platform Admin checks done. An Instructor-only sign-in check remains optional (see the Phase 3 report).
 
 ## How to reproduce the screenshots
 
