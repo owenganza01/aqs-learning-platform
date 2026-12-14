@@ -9,6 +9,17 @@ Synthetic "ZZ Test" data only. No paid service: Cloudflare R2 (free tier), Googl
 They never go into chat, GitHub, Render, a file in Git or a shell history.
 Nothing in this runbook asks anyone to send a credential.
 
+## Status on 15 December 2026 (checked by Claude)
+
+| Item | State | Evidence |
+|---|---|---|
+| Cloudflare account, R2, bucket `aqs-staging-video-uploads`, R2 API token | Done by the owner | Owner, 15 Dec |
+| R2 values in Supabase Edge Function secrets | **Not entered**: none of `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Staging secrets page (names only) |
+| YouTube values in Supabase (`YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_CHANNEL_ID`, `YOUTUBE_UPLOAD_SECRET`) | Not entered | Same page |
+| Bucket CORS rule | Not confirmed: the Cloudflare dashboard needs a sign-in in Claude's browser, and the bucket host is outside Claude's network | The storage check (§6, checks 9 and 10) now confirms it after deployment |
+| Google Cloud | Project `aqs-learning-local` exists (owner's account); YouTube Data API v3 **not enabled**; no OAuth client for YouTube (the four clients are for Google sign-in) | Google Cloud console |
+| Migration 0032, the three Edge Functions, `VITE_VIDEO_STORE` | Not applied or deployed: waits for written approval of a commit | Supabase function list; staging CSP has no R2 host yet |
+
 ## What runs where
 
 | Part | Where | What it holds |
