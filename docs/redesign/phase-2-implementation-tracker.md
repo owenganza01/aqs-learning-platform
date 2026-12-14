@@ -184,7 +184,7 @@ The redesign is live on staging:
 
 - Commit `34da082` (same files as `69a2e4f`), Render deploy `dep-dcg3m1favr4c73c4oii0`.
 - Real-platform checks are recorded in `docs/redesign/phase-3-completion-report.md`.
-- Four visual defects found on staging are fixed in PR #88 (not yet deployed):
+- Four visual defects found on staging are fixed in PR #88 and live since deploy `dep-dcg5h1vf3r2c73fs6e50` (PR #89):
   - the quiz result score style;
   - the certificate ruler;
   - card padding on phones;
@@ -195,7 +195,7 @@ The redesign is live on staging:
 
 ## 8. Outstanding work
 
-- PR #87 merged and live on staging (see 7a). PR #88 (staging fixes) waits for review and a later promotion.
+- PR #87 and PR #88 are merged and live on staging (see 7a).
 - Follow-up after R2 merges: D-2 header breadcrumbs, and restyling the video review detail and
   video storage pages' own content.
 - Staging: Platform Admin checks done. An Instructor-only sign-in check remains optional (see the Phase 3 report).
