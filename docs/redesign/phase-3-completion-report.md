@@ -140,7 +140,7 @@ They reach staging only after review and the usual promotion.
 | Function tests | 143 passed | 143 passed |
 | Preview tests | 496 passed | 498 passed (2 new) |
 | Live-mode tests | 498 passed | 499 passed (1 new; 126 skipped = the opt-in screenshot set, same as before) |
-| GitHub CI | all jobs green (push and PR #86) | PR #88: lint, build, unit and database jobs green; browser job still running at the time of writing |
+| GitHub CI | all jobs green (push and PR #86) | all jobs green on `61f7a79` (push and PR #88 runs) |
 
 All of these are mocked or sandbox evidence, not staging.
 
