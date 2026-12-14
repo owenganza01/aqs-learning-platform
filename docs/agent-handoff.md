@@ -3,6 +3,22 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
+Updated 15 December 2026 by Claude.
+
+- Owner instruction (14 Dec): staging deployment only after Owen's written approval of a specific commit;
+  no production change, no cost, no account or provider change. Owen merges release pull requests.
+- `integration` = `2e03286` (#88). `feature/first-release` = `4b2d275` (#89), Render deploy
+  `dep-dcg5h1vf3r2c73fs6e50` live on staging: the redesign (phases 2 and 3) and its staging fixes.
+  Rollback target `dep-dcg3m1favr4c73c4oii0`.
+- Open pull requests:
+  - #90: docs (Phase 3 closure, this file, the run report);
+  - #91: plural wording;
+  - #66: draft, R2/YouTube; up to date with `integration` and restyled; all suites pass.
+- Staging database unchanged: migrations 0001-0031 and 0033; 0032 not applied.
+- What remains and who does it: `docs/progress/autonomous-run-2026-12-15.md` (section C).
+- The 9 December position below is kept for history.
+
+### Position on 9 December 2026 (superseded)
 Updated 9 December 2026, 05:15 SAST, by Claude (Owen's assistant), for **Franco and Franco's Claude**.
 
 ### Who does what now (owner instruction, 9 December 2026)
