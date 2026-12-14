@@ -245,3 +245,27 @@
   flex: 1 1 260px;
   max-width: 420px;
 }
+
+/* Gate 2 confirmations: a plain group (no browser fieldset frame), the checkbox beside its full label. */
+.confirmations {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.confirmations > legend {
+  padding: 0;
+  margin-bottom: var(--space-8);
+}
+
+.checkRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.checkRow > input {
+  flex: none;
+  margin-top: 3px;
+}

@@ -345,11 +345,11 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
         </div>
       ) : null}
       {check && !checkOk && check.youtubeId === youtubeId ? <Banner tone="danger">The technical check blocks attaching this video (lookup mode: blocking).</Banner> : null}
-      <fieldset className={styles.stack} disabled={disabled}>
+      <fieldset className={`${styles.stack} ${styles.confirmations}`} disabled={disabled}>
         <legend className={base.sectionTitle}>Confirmations (each needs a note)</legend>
         {confirmationKeys(reattach).map((key) => (
           <div key={key} className={styles.stack}>
-            <label className={styles.row}>
+            <label className={styles.checkRow}>
               <input
                 type="checkbox"
                 checked={values[key]?.confirmed === true}
