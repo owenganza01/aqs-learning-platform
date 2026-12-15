@@ -215,6 +215,17 @@ test.describe('live mode, signed-in learner', () => {
     expect(gap).toBeGreaterThanOrEqual(12)
   })
 
+  // Role verification (15 December 2026): learners cannot enrol themselves in an assigned course, so the locked
+  // lesson page must not tell them to enrol.
+  test('an unassigned lesson of an assigned course says to ask the organization admin', async ({ page }) => {
+    await signIn(page)
+    const assigned = { ...COURSE, visibility: 'organization', enrollment_policy: 'assigned', owner_type: 'organization', org_id: 'org-b' }
+    await mockSupabase(page, { tables: { ...learnerTables({ enrolled: false, done: [] }), courses: () => ({ json: [assigned] }) } })
+    await page.goto(`/learn/courses/${COURSE.id}/lessons/${READING.id}`)
+    await expect(page.getByText('Ask your organization admin to assign it to you to open its lessons.')).toBeVisible()
+    await expect(page.getByText('Enrol in this course to open its lessons.')).toHaveCount(0)
+  })
+
   test('sign out leaves the app', async ({ page }) => {
     await signIn(page)
     await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })

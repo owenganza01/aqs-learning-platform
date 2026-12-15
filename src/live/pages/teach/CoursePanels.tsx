@@ -420,7 +420,9 @@ export function AssignPanel({ course }: { course: AuthoringCourse }) {
       rpc<Array<{ user_id: string }>>('course_learners', { p_course: course.id }),
     ])
     const enrolled = new Set(learners.map((l) => l.user_id))
-    return { candidates: members.filter((m) => !enrolled.has(m.user_id)), enrolledCount: enrolled.size }
+    // Courses are assigned to learners of the organisation only (Q-08-4; assign_course refuses anyone else),
+    // so staff without the learner role are not offered.
+    return { candidates: members.filter((m) => m.roles.includes('learner') && !enrolled.has(m.user_id)), enrolledCount: enrolled.size }
   }, course.id)
   const [person, setPerson] = useState('')
   const [due, setDue] = useState('')
