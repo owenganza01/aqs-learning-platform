@@ -59,7 +59,12 @@ export function adminClient(): SupabaseClient {
 }
 
 export function serve(handler: (req: Request, body: Record<string, unknown>) => Promise<unknown>) {
-  Deno.serve(async (req) => {
+  Deno.serve(jsonHandler(handler))
+}
+
+/** The JSON request handler behind serve(): CORS, POST only, size-limited body, uniform errors. */
+export function jsonHandler(handler: (req: Request, body: Record<string, unknown>) => Promise<unknown>) {
+  return async (req: Request): Promise<Response> => {
     const cors = corsHeaders(req.headers.get('Origin'), Deno.env.get('ALLOWED_ORIGINS') ?? '')
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
     const json = (status: number, payload: unknown) =>
@@ -75,5 +80,5 @@ export function serve(handler: (req: Request, body: Record<string, unknown>) => 
       console.error('unhandled', error instanceof Error ? error.message : 'unknown error')
       return json(500, { error: { kind: 'unknown', message: 'Something went wrong. Please try again.' } })
     }
-  })
+  }
 }

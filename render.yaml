@@ -18,6 +18,12 @@ services:
         sync: false
       - key: VITE_DATA_MODE
         value: live
+      # 0032: 'r2' sends new lesson-video submissions to the private R2 bucket (signed links from the
+      # r2-upload Edge Function; the R2 host is in the CSP below). Set in the dashboard only after the
+      # migration, the Edge Functions and the storage check pass (docs/runbooks/r2-youtube-staging.md).
+      # Unset: Supabase Storage, as before. Never put an R2 key here.
+      - key: VITE_VIDEO_STORE
+        sync: false
     routes:
       - type: rewrite
         source: /*
@@ -25,7 +31,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.supabase.co; media-src https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.supabase.co; media-src https://*.supabase.co https://e24d46b66a05c07a11810bb5b58274a8.r2.cloudflarestorage.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://e24d46b66a05c07a11810bb5b58274a8.r2.cloudflarestorage.com; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
       - path: /*
         name: X-Frame-Options
         value: DENY
