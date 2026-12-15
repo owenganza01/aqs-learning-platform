@@ -203,6 +203,18 @@ test.describe('live mode, signed-in learner', () => {
     expect(mock.calls.filter((c) => c.name === 'submit_quiz_attempt')).toHaveLength(1)
   })
 
+  // 14-course import (15 December 2026): long reading lessons are several paragraphs; they must not run together.
+  test('a reading lesson keeps a visible gap between paragraphs', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await signIn(page)
+    await mockSupabase(page, { tables: learnerTables({ enrolled: true, done: [] }) })
+    await page.goto(`/learn/courses/${COURSE.id}/lessons/${READING.id}`)
+    const paragraphs = page.getByRole('region', { name: 'Lesson text' }).locator('p')
+    await expect(paragraphs).toHaveCount(2)
+    const gap = await paragraphs.nth(1).evaluate((el) => parseFloat(getComputedStyle(el).marginTop))
+    expect(gap).toBeGreaterThanOrEqual(12)
+  })
+
   test('sign out leaves the app', async ({ page }) => {
     await signIn(page)
     await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })

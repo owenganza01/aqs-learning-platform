@@ -204,6 +204,12 @@
   line-height: var(--leading-caption);
 }
 
+/* Lesson text is split into paragraphs on blank lines (LessonText); keep a visible gap between them so long
+   reading lessons do not run together (14-course import, 15 December 2026). Size and colour are unchanged. */
+.aboutText p + p {
+  margin-top: var(--space-12);
+}
+
 .attachments {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
