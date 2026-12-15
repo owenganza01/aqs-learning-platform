@@ -21,6 +21,7 @@ import { useCompletedLessons } from '../dev/learner-progress'
 import { SAMPLE_DATA_ANALYTICS_COURSE_ID } from '../dev/sample-course'
 import { sampleLearningService, type CourseProgress } from '../dev/sample-learning-service'
 import styles from './LearnerDashboardPage.module.css'
+import { countOf } from '../lib/plural'
 
 /** The dashboard's featured course is the player's sample course "Data analytics fundamentals". */
 const FEATURED_PLAYER_COURSE_ID = SAMPLE_DATA_ANALYTICS_COURSE_ID
@@ -674,7 +675,7 @@ function EnrolledCourseCard({
   /** Opens the course's next lesson in the development player. Other cards have no destination yet. */
   href?: string
 }) {
-  const meta = [`${course.lessons} lessons`, course.duration, course.certificateEarned ? 'Certificate earned' : null]
+  const meta = [countOf(course.lessons, 'lesson'), course.duration, course.certificateEarned ? 'Certificate earned' : null]
     .filter(Boolean)
     .join(' · ')
 

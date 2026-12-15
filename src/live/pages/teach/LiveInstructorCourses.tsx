@@ -11,6 +11,7 @@ import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { CreateCourseForm } from './LiveInstructorDashboard'
 import { courseStatus, loadTeachCourses, type TeachCourse } from './teach-data'
+import { countOf } from '../../../lib/plural'
 
 /**
  * Courses at /o/:orgSlug/teach/courses: the courses this person works on, and a new draft.
@@ -33,7 +34,7 @@ export default function LiveInstructorCourses() {
         <div>
           <p className={styles.courseTitle}>{c.title}</p>
           <p className={styles.courseMeta}>
-            {c.lessonCount} lessons · {c.visibility === 'public' ? 'Public' : 'Organization only'}
+            {countOf(c.lessonCount, 'lesson')} · {c.visibility === 'public' ? 'Public' : 'Organization only'}
           </p>
         </div>
       ),

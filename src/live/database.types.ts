@@ -930,6 +930,10 @@ export type Database = {
           is_master: boolean
           created_at: string
           updated_at: string
+          storage_backend: string
+          r2_key: string | null
+          r2_uploaded_at: string | null
+          r2_deleted_at: string | null
         }
         Insert: {
           id?: string
@@ -961,6 +965,10 @@ export type Database = {
           is_master?: boolean
           created_at?: string
           updated_at?: string
+          storage_backend?: string
+          r2_key?: string | null
+          r2_uploaded_at?: string | null
+          r2_deleted_at?: string | null
         }
         Update: {
           id?: string
@@ -992,6 +1000,10 @@ export type Database = {
           is_master?: boolean
           created_at?: string
           updated_at?: string
+          storage_backend?: string
+          r2_key?: string | null
+          r2_uploaded_at?: string | null
+          r2_deleted_at?: string | null
         }
         Relationships: []
       }
@@ -1026,6 +1038,7 @@ export type Database = {
       begin_lesson_captions: { Args: { p_lesson: string; p_language: string }; Returns: string }
       begin_lesson_resource_upload: { Args: { p_lesson: string; p_file_name: string; p_content_type: string; p_size_bytes: number }; Returns: string }
       begin_lesson_video_upload: { Args: { p_lesson: string; p_file_name: string; p_content_type: string; p_size_bytes: number }; Returns: string }
+      begin_r2_video_submission: { Args: { p_lesson: string; p_file_name: string; p_content_type: string; p_size_bytes: number; p_spoken_language: string; p_caption_source: string }; Returns: string }
       begin_submission_captions: { Args: { p_submission: string }; Returns: string }
       begin_video_submission: { Args: { p_lesson: string; p_file_name: string; p_content_type: string; p_size_bytes: number; p_spoken_language: string; p_caption_source: string }; Returns: string }
       cancel_pending_upload: { Args: { p_path: string }; Returns: undefined }
@@ -1091,6 +1104,9 @@ export type Database = {
       queue_invitation_email: { Args: { p_invitation: string }; Returns: string }
       quiz_results: { Args: { p_quiz: string }; Returns: { user_id: string | null; display_name: string | null; attempts: number | null; best_score: number | null; passed: boolean | null; last_submitted_at: string | null }[] }
       quiz_review: { Args: { p_quiz: string }; Returns: { question_id: string | null; option_id: string | null; is_correct: boolean | null; selected_in_best_attempt: boolean | null; explanation: string | null }[] }
+      r2_preview_target: { Args: { p_submission: string }; Returns: string }
+      r2_selftest_allowed: { Args: Record<PropertyKey, never>; Returns: boolean }
+      r2_upload_target: { Args: { p_submission: string }; Returns: { r2_key: string | null; bytes_total: number | null; content_type: string | null }[] }
       reattach_master_youtube: { Args: { p_lesson: string; p_youtube_id: string; p_confirmations: Json; p_reason: string }; Returns: undefined }
       record_youtube_check: { Args: { p_submission: string; p_youtube_id: string; p_outcome: string; p_details: Json }; Returns: string }
       remove_course_staff: { Args: { p_course: string; p_user: string }; Returns: undefined }
@@ -1104,6 +1120,7 @@ export type Database = {
       request_course_publication: { Args: { p_course: string }; Returns: undefined }
       request_lesson_preview: { Args: { p_lesson: string }; Returns: undefined }
       request_more_information: { Args: { p_id: string; p_message: string }; Returns: undefined }
+      retry_youtube_upload: { Args: { p_submission: string }; Returns: undefined }
       revoke_invitation: { Args: { p_invitation: string }; Returns: undefined }
       revoke_org_role: { Args: { p_org: string; p_user: string; p_role: Database['public']['Enums']['org_role'] }; Returns: undefined }
       set_course_thumbnail: { Args: { p_course: string; p_content_type: string }; Returns: string }
@@ -1126,9 +1143,13 @@ export type Database = {
       update_quiz_question: { Args: { p_question: string; p_prompt: string; p_type: Database['public']['Enums']['quiz_question_type'] }; Returns: undefined }
       video_review_queue: { Args: { p_status?: string }; Returns: { submission_id: string | null; course_id: string | null; course_title: string | null; owner_type: Database['public']['Enums']['course_owner_type'] | null; lesson_id: string | null; lesson_title: string | null; version: number | null; status: string | null; submitted_at: string | null; waiting: string | null }[] }
       video_submission_detail: { Args: { p_submission: string }; Returns: Json }
+      video_upload_status: { Args: { p_course: string }; Returns: { submission_id: string | null; lesson_id: string | null; version: number | null; state: string | null; percent: number | null; last_error: string | null; youtube_id: string | null; storage_backend: string | null }[] }
       withdraw_course_correction: { Args: { p_correction: string }; Returns: undefined }
       withdraw_course_publication_request: { Args: { p_course: string }; Returns: undefined }
       withdraw_video_submission: { Args: { p_submission: string }; Returns: undefined }
+      youtube_connect_begin: { Args: { p_state_hash: string }; Returns: undefined }
+      youtube_connection_status: { Args: Record<PropertyKey, never>; Returns: { status: string | null; channel_id: string | null; channel_title: string | null; connected_at: string | null; connected_by_name: string | null; last_error: string | null }[] }
+      youtube_disconnect: { Args: Record<PropertyKey, never>; Returns: undefined }
     }
     Enums: {
       account_status: "active" | "deactivated"

@@ -6,6 +6,29 @@ Date: 14 December 2026. Evidence labels:
 - **mocked**: Playwright with a mocked API;
 - **sandbox**: local checks.
 
+## 0. Final state (closure, 14 December 2026)
+
+The four staging fixes are now live too:
+
+- The owner merged PR #88 into `integration` (`2e03286`), then PR #89 into `feature/first-release` (merge `4b2d275582ef5033c7313f1c0d3cfb997b69bbe2`).
+- Render deployed it automatically: deploy `dep-dcg5h1vf3r2c73fs6e50`, started 20:58:47 UTC, live at 20:59:33 UTC. The new page bundle is `index-KY1NDpoj.js`.
+- Rollback target if needed: deploy `dep-dcg3m1favr4c73c4oii0` (commit `34da082`).
+- Staging evidence, read from the files the live site serves:
+
+| Fix | Found in the served file |
+|---|---|
+| 1 Quiz score style (serif, 56 px) | `LiveQuizPage-DHoVb0YL.css` |
+| 2 Certificate ruler (142 x 14 px, whole-pixel ticks) | `LiveMyCertificates-CbpEMLuU.css` |
+| 3 Card padding on phones (20 px / 16 px under 768 px) | `ui-doeovGxy.css` |
+| 4 Phone top bar shows the page title | `navigation-CYsUeyRO.js` |
+
+  The fixes were not viewed on signed-in pages after this deploy, because no test account was signed in.
+  The mocked tests check how they look (section 5).
+- CI was green on PR #88, on `integration` `2e03286` and on PR #89.
+- No Render setting, environment variable, database object, Auth setting or production system was changed.
+
+The rest of this report describes the checks made on the first redesign deploy.
+
 ## 1. What is on staging
 
 | Item | Value |
@@ -111,7 +134,7 @@ No page scrolled sideways at any width tested; no console errors on the pages re
 
 ## 4. Defects
 
-### Found on staging and fixed (PR #88, not yet deployed)
+### Found on staging and fixed (PR #88; live since deploy `dep-dcg5h1vf3r2c73fs6e50`)
 
 | # | Defect | Fix | Retest |
 |---|---|---|---|
@@ -121,7 +144,7 @@ No page scrolled sideways at any width tested; no console errors on the pages re
 | 4 | Phone top bar on Profile showed "AQS E-Learning / Learner" instead of the page | Page title with the workspace under it | New live test |
 
 These fixes are on branch `fe/phase-3-staging-fixes` (commit `61f7a79`), PR #88 into `integration`.
-They reach staging only after review and the usual promotion.
+They reached staging through PR #89 (see section 0).
 
 ### Found and not fixed (not caused by the redesign)
 

@@ -6,6 +6,7 @@ import { previewUser } from '../dev/role-preview'
 import { samplePlatformUsersService, type PlatformRole, type PlatformUser } from '../dev/sample-platform-users-service'
 import { getPlatformAdminShell } from '../lib/navigation'
 import styles from './PlatformAdminUsersPage.module.css'
+import { countOf } from '../lib/plural'
 
 type OrganizationFilter = 'all' | 'platform' | string
 type RoleFilter = 'all' | PlatformRole
@@ -114,8 +115,8 @@ export default function PlatformAdminUsersPage() {
       <section aria-label="All users" className={styles.panel}>
         <div className={styles.summary}>
           <p className={styles.summaryText}>
-            {users.length} users · {counts.learners} learners · {counts.instructors} instructors · {counts.platformAdmins}{' '}
-            Platform Admin
+            {countOf(users.length, 'user')} · {countOf(counts.learners, 'learner')} · {countOf(counts.instructors, 'instructor')} ·{' '}
+            {countOf(counts.platformAdmins, 'Platform Admin')}
           </p>
         </div>
 

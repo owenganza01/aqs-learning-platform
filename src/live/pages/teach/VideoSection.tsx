@@ -9,6 +9,8 @@ import {
   OPEN_STATUSES,
   submitVideo,
   uploadLessonCaptions,
+  uploadStatus,
+  type UploadStatus as Transfer,
   videoReview,
   type Submission,
   type UploadControl,
@@ -20,7 +22,7 @@ import type { UploadState } from '../../components/upload-status'
 import { useAction, useResource } from '../../useResource'
 import { isLanguageTag, REQUIREMENT_KEYS, REQUIREMENT_LABELS, type RequirementKey } from '../../video-captions'
 import styles from './CourseEditor.module.css'
-import { SUBMISSION_STATUS } from './video-status'
+import { SUBMISSION_STATUS, transferText } from './video-status'
 
 /*
  * The video section of the lesson editor (CM2-3, D39). Not designed in Figma: a proposal built
@@ -52,6 +54,9 @@ export function VideoSection({ course, lesson, editable, onChanged }: { course: 
 
 function PublicVideo({ course, lesson, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; editable: boolean; onChanged: () => void }) {
   const subs = useResource(() => mySubmissions(course.id), `${course.id}:${lesson.id}`)
+  // R2 submissions (0032): where the approved file is on its way to YouTube. Older databases or
+  // sites without R2 simply show nothing here.
+  const transfers = useResource(() => uploadStatus(course.id).catch(() => [] as Transfer[]), `${course.id}:${lesson.id}:transfer`)
   // Kept here, not in the form: the form is replaced by the status once the submission is open.
   const [notice, setNotice] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
@@ -81,7 +86,12 @@ function PublicVideo({ course, lesson, editable, onChanged }: { course: Authorin
         </Banner>
       ) : null}
       {subs.state === 'loading' ? <p className={styles.muted}>Loading the video status…</p> : null}
-      {latest ? <StatusCard submission={latest} /> : null}
+      {latest ? (
+        <StatusCard
+          submission={latest}
+          transfer={transfers.state === 'ready' ? (transfers.data.find((t) => t.submissionId === latest.id && t.storageBackend === 'r2') ?? null) : null}
+        />
+      ) : null}
       {master && latest && master.id !== latest.id ? <p className={styles.muted}>Version {master.version} stays published until a replacement is published.</p> : null}
       <ActionFeedback error={run.error} success={notice} />
 
@@ -134,8 +144,9 @@ function PublicVideo({ course, lesson, editable, onChanged }: { course: Authorin
   )
 }
 
-function StatusCard({ submission }: { submission: Submission }) {
+function StatusCard({ submission, transfer }: { submission: Submission; transfer?: Transfer | null }) {
   const s = SUBMISSION_STATUS[submission.status]
+  const moving = transfer ? transferText(transfer) : null
   return (
     <div className={base.file} aria-label="Video submission status" role="group">
       <span>
@@ -146,6 +157,11 @@ function StatusCard({ submission }: { submission: Submission }) {
         {submission.captionSource === 'file' ? 'timed caption file' : 'YouTube automatic captions'}
       </span>
       <p className={styles.muted}>{s.text}</p>
+      {moving ? (
+        <Banner tone={moving.tone}>
+          {moving.text}
+        </Banner>
+      ) : null}
       {submission.decisionReason && (submission.status === 'changes_requested' || submission.status === 'rejected') ? (
         <Banner tone={submission.status === 'rejected' ? 'danger' : 'warning'}>
           <strong>Reason from AQS:</strong> {submission.decisionReason}

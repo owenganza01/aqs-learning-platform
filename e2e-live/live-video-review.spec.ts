@@ -523,3 +523,22 @@ for (const width of [1440, 390]) {
     })
   })
 }
+
+test('gate 2 layout: the confirmations are a plain group, and each checkbox sits beside its label at 390 px', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await asPlatformAdmin(page, { video_submission_detail: () => ({ json: detail('approved_for_publication') }) })
+  await page.goto(`/admin/video-reviews/${SUB}`)
+  const group = page.getByRole('group', { name: 'Confirmations (each needs a note)' })
+  await expect(group).toBeVisible()
+  expect(await group.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
+  const boxes = group.getByRole('checkbox')
+  expect(await boxes.count()).toBeGreaterThan(0)
+  for (const box of await boxes.all()) {
+    const label = box.locator('xpath=following-sibling::span[1]')
+    const [b, l] = await Promise.all([box.boundingBox(), label.boundingBox()])
+    // The label starts on the checkbox's line, to its right (it used to wrap below the box).
+    expect(l!.x).toBeGreaterThan(b!.x + b!.width - 1)
+    expect(Math.abs(l!.y - b!.y)).toBeLessThan(12)
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+})

@@ -9,6 +9,7 @@ import { sampleInstructorService, type CourseSummary } from '../dev/sample-instr
 import { getInstructorShell } from '../lib/navigation'
 import { NotFound } from './NotFound'
 import styles from './InstructorDashboardPage.module.css'
+import { countOf } from '../lib/plural'
 
 const DEMO_NOTICE = 'Demo only: course creation is not connected to a backend, so nothing was created or saved.'
 
@@ -136,7 +137,7 @@ export default function InstructorDashboardPage() {
               columns={columns}
               rows={dashboard.courses}
               getRowKey={(course) => course.id}
-              footer={`${dashboard.courses.length} courses · ${dashboard.courses.filter((c) => c.status === 'published').length} published`}
+              footer={`${countOf(dashboard.courses.length, 'course')} · ${dashboard.courses.filter((c) => c.status === 'published').length} published`}
             />
           </div>
         </Card>

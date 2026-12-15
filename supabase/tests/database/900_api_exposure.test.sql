@@ -305,6 +305,15 @@ select set_eq(
             ('public.platform_report(uuid, organization_status)'),
             ('authz.is_platform_admin()'),
             ('authz.has_org_role(uuid, org_role[])'),
+            ('public.r2_upload_target(uuid)'),  -- 0032 (R2 and YouTube; checked in the function)
+            ('public.r2_preview_target(uuid)'),  -- 0032 (R2 and YouTube; checked in the function)
+            ('public.video_upload_status(uuid)'),  -- 0032 (R2 and YouTube; checked in the function)
+            ('public.retry_youtube_upload(uuid)'),  -- 0032 (R2 and YouTube; checked in the function)
+            ('public.youtube_connect_begin(bytea)'),  -- 0032 (R2 and YouTube; checked in the function)
+            ('public.youtube_connection_status()'),  -- 0032 (R2 and YouTube; checked in the function)
+            ('public.youtube_disconnect()'),  -- 0032 (R2 and YouTube; checked in the function)
+            ('public.begin_r2_video_submission(uuid, text, text, bigint, text, text)'),  -- 0032 (R2 and YouTube; checked in the function)
+            ('public.r2_selftest_allowed()'),  -- 0032 (R2 and YouTube; checked in the function)
             ('authz.is_org_member(uuid)') $$,
   'authenticated can execute exactly the approved RPCs and authorization helpers');
 
@@ -471,6 +480,26 @@ select set_eq(
             ('public.media_access(text, uuid)'),
             ('authz.can_write_course_object(text, text, boolean)'),
             ('authz.can_read_course_object(text)'),
+            ('public.r2_upload_target(uuid)'),  -- 0032 (R2 and YouTube)
+            ('public.r2_preview_target(uuid)'),  -- 0032 (R2 and YouTube)
+            ('public.video_upload_status(uuid)'),  -- 0032 (R2 and YouTube)
+            ('public.retry_youtube_upload(uuid)'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_connect_begin(bytea)'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_connection_status()'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_disconnect()'),  -- 0032 (R2 and YouTube)
+            ('public.begin_r2_video_submission(uuid, text, text, bigint, text, text)'),  -- 0032 (R2 and YouTube)
+            ('public.r2_selftest_allowed()'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_claim_job(text, integer)'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_save_progress(uuid, text, text, text, bigint, text)'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_record_ready(uuid, text, text, text, text, text, text)'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_record_failure(uuid, text, boolean, text, integer)'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_mark_r2_deleted(uuid)'),  -- 0032 (R2 and YouTube)
+            ('public.r2_cleanup_batch(integer, integer, integer)'),  -- 0032 (R2 and YouTube)
+            ('public.r2_mark_deleted(uuid)'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_connect_complete(bytea, text, text, text, text)'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_worker_connection()'),  -- 0032 (R2 and YouTube)
+            ('public.youtube_connection_broken(text)'),  -- 0032 (R2 and YouTube)
+            ('public.r2_mark_uploaded(uuid, bigint)'),  -- 0032 (R2 and YouTube)
             ('public.platform_report(uuid, organization_status)') $$,
   'the SECURITY DEFINER functions are exactly the approved list');
 

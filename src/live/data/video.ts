@@ -2,6 +2,7 @@ import { Upload, type PreviousUpload } from 'tus-js-client'
 import { AppError, callFunction, client, rpc, toAppError } from '../api'
 import { MAX_CAPTION_BYTES, toWebVtt, type Confirmations, confirmationsDocument, requirementsDocument, type RequirementKey } from '../video-captions'
 import { UPLOAD_CACHE_SECONDS } from './authoring'
+import { abortR2Upload, R2NetworkError, r2Upload, videoStore } from './r2-upload'
 
 /*
  * Video submission, AQS review and YouTube publication (CM2-3, D39; migration 0019). Every step
@@ -13,6 +14,10 @@ import { UPLOAD_CACHE_SECONDS } from './authoring'
  * refused; metadata names the bucket and the exact path the database issued. A failed upload
  * changes nothing a learner sees: a submission never touches the lesson, and the open
  * submission is withdrawn (its pending path removed) when the upload fails.
+ *
+ * R2 (migration 0032, VITE_VIDEO_STORE=r2): the video goes to the private R2 bucket instead
+ * (r2-upload.ts); captions stay in Supabase Storage. After AQS approval the youtube-upload worker
+ * moves it to the AQS channel as Unlisted and deletes the R2 copy (uploadStatus below).
  */
 
 export const CHUNK_BYTES = 6 * 1024 * 1024
@@ -385,7 +390,22 @@ export async function submitVideo(input: SubmitInput): Promise<void> {
   if (input.captionSource === 'file' && !captions) throw new UploadError('captions', 'Attach the timed caption file (.vtt or .srt).')
 
   let submission = input.resume ?? null
-  if (!submission) {
+  let r2 = false
+  if (submission) {
+    r2 = (await uploadStatus(input.courseId)).some((u) => u.submissionId === submission!.id && u.storageBackend === 'r2')
+  } else if (videoStore() === 'r2') {
+    const id = await rpc<string>('begin_r2_video_submission', {
+      p_lesson: input.lessonId,
+      p_file_name: input.file.name,
+      p_content_type: input.file.type,
+      p_size_bytes: input.file.size,
+      p_spoken_language: input.spokenLanguage.trim(),
+      p_caption_source: input.captionSource,
+    }).catch(mapBeginError)
+    submission = (await mySubmissions(input.courseId)).find((s) => s.id === id) ?? null
+    if (!submission) throw new AppError('unknown', 'The submission could not be found after it was started. Reload the page.')
+    r2 = true
+  } else {
     const path = await rpc<string>('begin_video_submission', {
       p_lesson: input.lessonId,
       p_file_name: input.file.name,
@@ -399,9 +419,13 @@ export async function submitVideo(input: SubmitInput): Promise<void> {
   }
   const id = submission.id
   try {
-    const control = await resumableUpload('course-video', submission.objectPath, input.file, input.onProgress)
+    const control = r2
+      ? r2Upload(id, input.file, input.onProgress)
+      : await resumableUpload('course-video', submission.objectPath, input.file, input.onProgress)
     input.onControl(control)
-    await control.done
+    await control.done.catch((e) => {
+      throw e instanceof R2NetworkError ? new UploadError('network', e.message) : e
+    })
     if (captions) {
       const captionPath = await rpc<string>('begin_submission_captions', { p_submission: id })
       await uploadSmall('course-video', captionPath, captions)
@@ -414,13 +438,40 @@ export async function submitVideo(input: SubmitInput): Promise<void> {
   } catch (error) {
     // A network interruption keeps the submission open so the same file can resume it.
     if (!(error instanceof UploadError && error.cause === 'network')) {
+      if (r2) await abortR2Upload(id)
       await rpc('withdraw_video_submission', { p_submission: id }).catch(() => undefined)
     }
     throw error
   }
 }
 
+/** Where each submission of a course is: review states, then upload_queued / upload_uploading / upload_processing / upload_ready / upload_failed (0032). */
+export interface UploadStatus {
+  submissionId: string
+  lessonId: string
+  version: number
+  state: string
+  percent: number
+  lastError: string | null
+  youtubeId: string | null
+  storageBackend: 'supabase' | 'r2'
+}
+type UploadStatusRow = { submission_id: string; lesson_id: string; version: number; state: string; percent: number; last_error: string | null; youtube_id: string | null; storage_backend: 'supabase' | 'r2' }
+export async function uploadStatus(courseId: string): Promise<UploadStatus[]> {
+  return (await rpc<UploadStatusRow[]>('video_upload_status', { p_course: courseId })).map((r) => ({
+    submissionId: r.submission_id,
+    lessonId: r.lesson_id,
+    version: r.version,
+    state: r.state,
+    percent: r.percent,
+    lastError: r.last_error,
+    youtubeId: r.youtube_id,
+    storageBackend: r.storage_backend,
+  }))
+}
+
 export const videoReview = {
+  retryYouTube: (id: string) => rpc('retry_youtube_upload', { p_submission: id }),
   withdraw: (id: string) => rpc('withdraw_video_submission', { p_submission: id }),
   startReview: (id: string) => rpc('start_content_review', { p_submission: id }),
   decide: (id: string, decision: 'approved_for_publication' | 'changes_requested' | 'rejected', reason: string) =>

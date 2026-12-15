@@ -458,3 +458,15 @@ verify_jwt = false
 
 [functions.certificate-verify]
 verify_jwt = false
+
+# 0032 R2 and YouTube (staging). r2-upload and the POST of youtube-connect check the caller's session in code
+# (http.ts); youtube-upload is a server-to-server worker that checks its own shared secret
+# (YOUTUBE_UPLOAD_SECRET); youtube-connect's GET is Google's redirect, proven by a single-use state value.
+[functions.r2-upload]
+verify_jwt = false
+
+[functions.youtube-upload]
+verify_jwt = false
+
+[functions.youtube-connect]
+verify_jwt = false

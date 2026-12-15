@@ -50,6 +50,7 @@ const LivePlatformOrganizationDetail = lazy(() => import('./pages/admin/LivePlat
 const LivePlatformCourses = lazy(() => import('./pages/admin/LivePlatformCourses'))
 const LivePlatformUsers = lazy(() => import('./pages/admin/LivePlatformUsers'))
 const LiveVideoReviews = lazy(() => import('./pages/admin/LiveVideoReviews'))
+const LiveVideoStorage = lazy(() => import('./pages/admin/LiveVideoStorage'))
 const LiveLessonPreview = lazy(() => import('./pages/teach/LiveLessonPreview'))
 const LiveVideoReviewDetail = lazy(() => import('./pages/admin/LiveVideoReviewDetail'))
 // WP3 and WP2 (10 November 2026): workspace requests, their review, and the Get Started chooser.
@@ -155,6 +156,7 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
             <Route path="reports" element={<Page><LivePlatformReports /></Page>} />
             <Route path="video-reviews" element={<Page><LiveVideoReviews /></Page>} />
             <Route path="video-reviews/:submissionId" element={<Page><LiveVideoReviewDetail /></Page>} />
+            <Route path="youtube" element={<Page><LiveVideoStorage /></Page>} />
           </Route>
         </Route>
 

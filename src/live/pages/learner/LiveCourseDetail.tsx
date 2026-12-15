@@ -194,7 +194,7 @@ function EnrolControl({ data, signedIn, onChanged }: { data: DetailData; signedI
         <p className={styles.accessNote}>
           {data.enrollment.status === 'completed'
             ? 'You completed this course.'
-            : `${progress.done} of ${progress.total} lessons completed.`}
+            : `${progress.done} of ${countOf(progress.total, 'lesson')} completed.`}
         </p>
         {progress.next ? (
           <ButtonLink to={lessonHref(course.id, progress.next.lesson)} className={styles.enroll}>

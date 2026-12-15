@@ -197,7 +197,7 @@ function LessonContentView({
 
         <aside className={cx(styles.outline, outlineOpen && styles.outlineOpen)} id={outlineId} aria-label="Course content">
           <p className={styles.outlineSummary}>
-            {data.done.size} of {lessons.length} lessons completed
+            {data.done.size} of {countOf(lessons.length, 'lesson')} completed
           </p>
           <OutlineList courseId={course.id} outline={outline} currentLessonId={lesson.id} done={data.done} />
         </aside>

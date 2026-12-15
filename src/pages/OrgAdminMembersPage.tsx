@@ -21,6 +21,7 @@ import { sampleOrgAdminService, type Member, type MemberRole } from '../dev/samp
 import { getOrgAdminShell } from '../lib/navigation'
 import { NotFound } from './NotFound'
 import styles from './OrgAdminMembersPage.module.css'
+import { countOf } from '../lib/plural'
 
 type RoleFilter = 'all' | MemberRole
 
@@ -177,7 +178,7 @@ export default function OrgAdminMembersPage() {
           end={paged.end}
           total={paged.total}
           onPageChange={paged.setPage}
-          note={visible.length === view.members.length ? undefined : `· ${view.members.length} members in total`}
+          note={visible.length === view.members.length ? undefined : `· ${countOf(view.members.length, 'member')} in total`}
         />
       </section>
     </RoleShell>
