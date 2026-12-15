@@ -20,6 +20,13 @@ Updated 15 December 2026 (evening) by Franco's Claude. **The consolidated state 
   - Rejected/withdrawn rows backdated 8 days to trigger cleanup.
   - One job set to `failed` by SQL for the retry test.
 - Staging configuration change: secret `AQS_YOUTUBE_CHANNEL_URL` set to the public channel address; gate 2 needs it.
+- Later on 15 Dec (owner instruction: Claude owns completion):
+  - D-4: Disconnect failed under safeupdate. Migration 0034 (PR #101) applied on staging; Disconnect verified.
+  - Channel **disconnected** for the disconnect test. ZZ clip C v3 is approved and waits (worker idle, R2 kept).
+  - Franco's second account also given Org Admin and Learner roles in ZZ Test Org B (synthetic; logged).
+  - The second account completed "Cybersecurity Awareness for Employees": quiz 100 %, certificate generated and emailed.
+  - PRs #99–#102 green but blocked by the non-author review rule.
+  - Owner actions are in `docs/release/final-release-checklist.md` §6.
 - Defects D-1 to D-3 (frontend only) fixed on branch `fix/video-resume-and-gate2-copy`, in their own PR into
   `integration`; not yet on staging.
 
