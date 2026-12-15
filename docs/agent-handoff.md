@@ -3,7 +3,17 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
-Updated 15 December 2026 by Claude.
+Updated 15 December 2026 (course replacement closed) by Claude.
+
+- **14-course replacement: done on staging, workstream closed.** 14 AQS courses (56 modules, 339 lessons,
+  14 final quizzes, 220 questions) imported into ZZ Test Org B as organisation-only, assigned-enrolment
+  courses and published (instructor request, Platform Admin approval). Old demonstration courses archived or
+  emptied (never deleted, F8). Record: `docs/progress/course-replacement-2026-12-15.md`; procedure:
+  `docs/course-import/staging-import-runbook.md`. Open: PR #93 (tooling, records), PR #94 (lesson paragraph gap).
+- Staging also has migration 0032 (R2/YouTube) since 15 December; see `docs/runbooks/r2-youtube-staging.md`.
+- Next: the planned roadmap in `docs/progress/autonomous-run-2026-12-15.md` (section C).
+
+### Earlier on 15 December 2026
 
 - Owner instruction (14 Dec): staging deployment only after Owen's written approval of a specific commit;
   no production change, no cost, no account or provider change. Owen merges release pull requests.

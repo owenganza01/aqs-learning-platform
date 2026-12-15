@@ -1,6 +1,6 @@
 # 14-course staging import — runbook
 
-Status on 15 December 2026: approved by the owner (brief "Finalise the 14-Course Replacement", commit `3fd0127`, payload SHA-256 prefix `4b5b7cec`). Access settings changed on the owner's instruction (B2B, see below); the course content and its SHA-256 are unchanged.
+Status on 15 December 2026: **done on staging** (record: `docs/progress/course-replacement-2026-12-15.md`). Approved by the owner (brief "Finalise the 14-Course Replacement", commit `3fd0127`, payload SHA-256 prefix `4b5b7cec`). Access settings changed on the owner's instruction (B2B, see below); the course content and its SHA-256 are unchanged.
 
 The course content is not in this repository, because the repository is public. The final packages, the corrections file and the runner output are kept privately and given to the owner as a file.
 
