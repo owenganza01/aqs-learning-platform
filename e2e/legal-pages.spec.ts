@@ -99,3 +99,18 @@ test('the public footer opens each legal page', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1, name: legal.title })).toBeVisible()
   }
 })
+
+test('every public page footer and Help & Support expose working legal document links', async ({ page }) => {
+  for (const path of ['/', '/get-started', '/request-workspace', '/about', '/contact', '/help']) {
+    await page.goto(path)
+    const footer = page.getByRole('contentinfo')
+    for (const legal of PAGES) {
+      await expect(footer.getByRole('link', { name: legal.title, exact: true })).toHaveAttribute('href', legal.path)
+    }
+  }
+  await page.goto('/help')
+  const main = page.getByRole('main')
+  for (const legal of PAGES) {
+    await expect(main.getByRole('link', { name: legal.title, exact: true })).toHaveAttribute('href', legal.path)
+  }
+})
