@@ -251,7 +251,7 @@ export function reviewMediaUrl(kind: ReviewMediaKind, id: string, download = fal
 // ---- Uploads -------------------------------------------------------------------------------------
 
 /** Cause-specific upload errors (package part 5 / CM3-8): too large, wrong type, network, refused, already open. */
-export type UploadCause = 'too-large' | 'wrong-type' | 'network' | 'refused' | 'already-open' | 'empty' | 'captions'
+export type UploadCause = 'too-large' | 'wrong-type' | 'network' | 'refused' | 'already-open' | 'empty' | 'captions' | 'different-file'
 export class UploadError extends AppError {
   readonly cause: UploadCause
   constructor(cause: UploadCause, message: string) {
@@ -390,6 +390,12 @@ export async function submitVideo(input: SubmitInput): Promise<void> {
   if (input.captionSource === 'file' && !captions) throw new UploadError('captions', 'Attach the timed caption file (.vtt or .srt).')
 
   let submission = input.resume ?? null
+  // Resuming needs the same file: a different one would be uploaded in full, refused by the server for its
+  // size, and the open submission withdrawn (staging test, 15 Dec 2026). Refuse it here and keep the
+  // submission open.
+  if (submission && (input.file.size !== submission.sizeBytes || input.file.name !== submission.fileName)) {
+    throw new UploadError('different-file', `Choose the same file to resume: “${submission.fileName}” (${(submission.sizeBytes / (1024 * 1024)).toFixed(1)} MB).`)
+  }
   let r2 = false
   if (submission) {
     r2 = (await uploadStatus(input.courseId)).some((u) => u.submissionId === submission!.id && u.storageBackend === 'r2')

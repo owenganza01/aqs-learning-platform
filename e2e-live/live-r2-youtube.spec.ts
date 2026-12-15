@@ -167,11 +167,19 @@ test('gate 2 for R2: a failed transfer can be retried; a finished one offers its
   const gate = page.getByRole('region', { name: 'Gate 2: publication verification' })
   await expect(gate.getByText(/The transfer to YouTube stopped: The video is private, not unlisted/)).toBeVisible()
   await expect(gate.getByText('Download the approved file')).toHaveCount(0) // no manual upload steps for R2
+  // Staging finding D-2 (15 Dec 2026): the subtitle says the upload is automatic for R2, never "by hand"
+  await expect(gate.getByText('AQS uploads the approved video to the AQS YouTube channel automatically; then confirm it and attach.')).toBeVisible()
+  await expect(gate.getByText(/by hand/)).toHaveCount(0)
   await gate.getByRole('button', { name: 'Try the YouTube transfer again' }).click()
   expect(mock.calls.find((c) => c.name === 'retry_youtube_upload')?.body).toEqual({ p_submission: SUB })
   await expect(gate.getByText(/The worker confirmed video AbCdEfGhI_1/)).toBeVisible()
   await gate.getByRole('button', { name: 'Use this video below' }).click()
   await expect(gate.getByLabel('YouTube link or video ID')).toHaveValue('AbCdEfGhI_1')
+  // Staging finding D-3 (15 Dec 2026): once on YouTube the R2 copy is gone, so no dead preview button
+  await page.reload()
+  const facts = page.getByRole('region', { name: 'Submission' })
+  await expect(facts.getByText('The stored copy was deleted after the transfer to YouTube (video AbCdEfGhI_1). Watch it there.')).toBeVisible()
+  await expect(facts.getByRole('button', { name: 'Open the preview' })).toHaveCount(0)
 })
 
 test('YouTube page: channel status, connect goes to Google, the outcome is explained, the storage check lists each result', async ({ page }) => {
@@ -240,4 +248,28 @@ test('R2 upload: an expired part link gets a fresh link and the part is sent aga
   const actions = mock.calls.filter((c) => c.name === 'r2-upload').map((c) => (c.body as Record<string, unknown>).action)
   expect(actions).toEqual(['start', 'parts', 'complete'])
   expect(mock.calls.some((c) => c.name === 'withdraw_video_submission')).toBe(false)
+})
+
+// Staging finding D-1 (15 Dec 2026): resuming with a different file uploaded it in full, the server refused its
+// size and the open submission was withdrawn. The same-file check now happens first and keeps the submission.
+test('R2 upload: resuming with a different file is refused before any upload, and the submission stays open', async ({ page }) => {
+  const rows = [sub('uploading')]
+  let puts = 0
+  await page.route(`${R2}/**`, (route: Route) => {
+    puts++
+    return route.fulfill({ status: 500 })
+  })
+  const mock = await openEditor(page, {
+    my_video_submissions: () => ({ json: rows }),
+    video_upload_status: () => ({ json: [transfer('uploading')] }),
+  })
+  const form = page.getByRole('form', { name: 'Resume the video upload' })
+  await form.locator('input[type=file]').first().setInputFiles({ name: 'other.mp4', mimeType: 'video/mp4', buffer: Buffer.from('a different, longer video file') })
+  for (const box of await form.getByRole('checkbox').all()) await box.check()
+  await form.getByRole('button', { name: 'Resume upload' }).click()
+  await expect(page.getByText(/Choose the same file to resume: “lecture\.mp4”/)).toBeVisible()
+  expect(puts).toBe(0)
+  expect(mock.calls.some((c) => c.name === 'r2-upload')).toBe(false)
+  expect(mock.calls.some((c) => c.name === 'withdraw_video_submission')).toBe(false)
+  await expect(page.getByRole('form', { name: 'Resume the video upload' })).toBeVisible()
 })
