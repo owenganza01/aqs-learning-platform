@@ -58,3 +58,17 @@ All three fixes fail their new tests on the old code and pass with the fix (repo
 - The course, its three lessons, and five submissions (A published; B v1 withdrawn; B v2 approved and transferred; C v1 withdrawn; C v2 rejected).
 - Two Unlisted test videos on the AQS channel: `aivL7JzIte8` (A) and `3kLWc_xRi74` (B v2). Delete them in YouTube Studio when no longer wanted; A is attached to the ZZ lesson.
 - The Instructor role for Franco's second account in ZZ Test Org B.
+
+## Test shortcuts versus normal behaviour
+
+Each shortcut was run by SQL as `postgres` on staging, on ZZ rows only. None exists in the application, and none is possible for any application user (the tables are in the `private` schema or protected by RLS and security definer functions).
+
+| Shortcut | Why | What happens normally (and in production) | Effect on the evidence |
+|---|---|---|---|
+| Franco's second account made Instructor, later also Org Admin and Learner, in ZZ Test Org B, by inserting `organization_memberships` and `membership_roles` rows | A submitter other than the reviewer, and the four roles from two Google accounts | People join through an invitation or company-domain admission. Roles are granted by an Org Admin or Platform Admin in the app, and audited | None: the role checks read the same rows either way |
+| `content_decided_at` / `updated_at` of three rejected/withdrawn rows backdated 8 days | Trigger the 7-day keep period now | The worker's cleanup deletes rejected, changes-requested, withdrawn and superseded files 7 days after the decision (`r2_cleanup_batch`, `p_keep_days = 7`) | Only the date was moved. The cleanup query, the worker, the R2 deletion and the mark-deleted call ran unchanged |
+| A queued upload job set to `failed` right after approval | Produce a failure without breaking the channel | Jobs fail on their own after YouTube or R2 errors. Permanent errors (wrong channel, not Unlisted) fail at once; temporary errors retry with backoff, then fail | Only the starting state was artificial. The admin's retry button, the retry refusals and the re-upload were real |
+| `AQS_YOUTUBE_CHANNEL_URL` added on staging | `youtube-verify` (gate 2 technical check) was not configured | A required setting for every environment that runs gate 2 (now in the production runbook) | A real configuration fix, not a shortcut |
+| Disconnect via the app after migration 0034 | Test the disconnected path | Same | No shortcut |
+
+Nothing in production needs or allows any of these steps. Undo on staging: delete the three test role rows (`26b43a47-…` in ZZ Test Org B); the dates are historical only.
