@@ -22,7 +22,13 @@ export const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex'
  * (the staging runner decrypts it into a temporary table) instead of being written inline. With expectedSha, the block first checks that the payload text it
  * received has that SHA-256, so what runs is exactly what was reviewed.
  */
-export function importBlock(courses, { expectedSha, sourceSql } = {}) {
+export function importBlock(courses, { expectedSha, sourceSql, access } = {}) {
+  // access: { orgSql, visibility, enrollmentPolicy } — the owner organisation and access settings. They override the
+  // payload's own settings, so the reviewed course content (and its SHA-256) stays the same. Without it the payload
+  // settings are used and the courses are platform-owned.
+  const orgSql = access?.orgSql ?? 'null'
+  const visSql = access?.visibility ? `'${access.visibility}'` : `c->>'visibility'`
+  const polSql = access?.enrollmentPolicy ? `'${access.enrollmentPolicy}'` : `c->>'enrollmentPolicy'`
   const json = sourceSql ? null : payload(courses)
   const check = expectedSha
     ? `  if encode(extensions.digest(convert_to(v_text, 'UTF8'), 'sha256'), 'hex') <> '${expectedSha}' then
@@ -33,19 +39,21 @@ export function importBlock(courses, { expectedSha, sourceSql } = {}) {
 declare
   v_text text := ${sourceSql ?? `$data$${json}$data$`};
   v_plan jsonb := v_text::jsonb;
+  v_org uuid := ${orgSql};
   c jsonb; m jsonb; l jsonb; q jsonb; o jsonb;
   v_course uuid; v_module uuid; v_lesson uuid; v_quiz uuid; v_question uuid; k int;
 begin
-${check}  if not authz.is_platform_admin() then
-    raise exception 'AQS import: must run as an active Platform Admin';
+${check}  if (v_org is null and not authz.is_platform_admin())
+     or (v_org is not null and not authz.has_org_role(v_org, array['instructor', 'org_admin']::public.org_role[])) then
+    raise exception 'AQS import: must run as an active Platform Admin (platform courses) or an instructor or admin of the owner organisation';
   end if;
-  if exists (select 1 from public.courses x join jsonb_array_elements(v_plan) e on x.org_id is null and x.slug = (e->>'slug')::extensions.citext) then
+  if exists (select 1 from public.courses x join jsonb_array_elements(v_plan) e on x.org_id is not distinct from v_org and x.slug = (e->>'slug')::extensions.citext) then
     raise exception 'AQS import: a course with one of these slugs already exists; nothing was written';
   end if;
   for c in select * from jsonb_array_elements(v_plan) loop
-    v_course := public.create_course(null, c->>'title', c->>'slug');
+    v_course := public.create_course(v_org, c->>'title', c->>'slug');
     perform public.update_course_details(v_course, c->>'title', c->>'summary',
-      (c->>'visibility')::public.course_visibility, (c->>'enrollmentPolicy')::public.enrollment_policy);
+      (${visSql})::public.course_visibility, (${polSql})::public.enrollment_policy);
     for m in select * from jsonb_array_elements(c->'modules') loop
       v_module := public.add_course_module(v_course, m->>'title');
       for l in select * from jsonb_array_elements(m->'lessons') loop
@@ -97,9 +105,9 @@ export function courseTotals(courses) {
 const lit = (s) => `'${String(s).replace(/'/g, "''")}'`
 
 /** SQL that returns one row per imported course with its counts, found by slug (read-only). */
-export function verifyQuery(courses) {
+export function verifyQuery(courses, { orgSql = 'null' } = {}) {
   const slugs = courses.map((c) => lit(c.slug)).join(', ')
-  return `select c.slug::text, c.status::text, c.visibility::text, c.enrollment_policy::text, c.owner_type::text,
+  return `select c.slug::text, c.status::text, c.org_id::text, c.visibility::text, c.enrollment_policy::text, c.owner_type::text,
   (select count(*) from public.course_modules m where m.course_id = c.id)::int as modules,
   (select count(*) from public.lessons l where l.course_id = c.id)::int as lessons,
   (select count(*) from public.lesson_contents lc where lc.course_id = c.id and length(lc.body) > 0)::int as lesson_texts,
@@ -108,7 +116,7 @@ export function verifyQuery(courses) {
   (select count(*) from public.quiz_options o where o.course_id = c.id)::int as options,
   (select count(*) from public.quiz_option_keys k where k.course_id = c.id and k.is_correct)::int as correct_keys,
   (select count(*) from public.quiz_question_explanations e where e.course_id = c.id)::int as explanations
-from public.courses c where c.org_id is null and c.slug::text in (${slugs}) order by c.slug;`
+from public.courses c where c.org_id is not distinct from ${orgSql} and c.slug::text in (${slugs}) order by c.slug;`
 }
 
 /** Public tables on staging (15 December 2026). ":c" marks tables with a course_id column. */
@@ -121,9 +129,9 @@ export const PUBLIC_TABLES = 'certificate_templates,certificates:c,course_module
  * imported courses (found by slug). Run before and after the import: every line must be identical, which proves
  * no existing record (course, enrolment, progress, attempt, certificate, profile...) was changed or removed.
  */
-export function fingerprintQuery(courses, { importedIdsSql } = {}) {
+export function fingerprintQuery(courses, { importedIdsSql, orgSql = 'null' } = {}) {
   const slugs = courses.map((c) => lit(c.slug)).join(', ')
-  const imported = importedIdsSql ?? `(select id from public.courses where org_id is null and slug::text in (${slugs}))`
+  const imported = importedIdsSql ?? `(select id from public.courses where org_id is not distinct from ${orgSql} and slug::text in (${slugs}))`
   return PUBLIC_TABLES.map(({ name, byCourse }) => {
     const where = name === 'courses' ? `where t.id not in ${imported}` : byCourse ? `where t.course_id not in ${imported}` : ''
     return `select '${name}' as table_name, count(*)::int as rows, coalesce(md5(string_agg(t::text, '|' order by t::text)), 'empty') as md5 from public.${name} t ${where}`

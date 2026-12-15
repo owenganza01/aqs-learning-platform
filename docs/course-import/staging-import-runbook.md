@@ -1,6 +1,6 @@
 # 14-course staging import — runbook
 
-Status on 15 December 2026: **prepared and rehearsed; not run.** The staging import needs the owner's written approval first (brief "Complete the 14-Course Replacement", section 4).
+Status on 15 December 2026: approved by the owner (brief "Finalise the 14-Course Replacement", commit `3fd0127`, payload SHA-256 prefix `4b5b7cec`). Access settings changed on the owner's instruction (B2B, see below); the course content and its SHA-256 are unchanged.
 
 The course content is not in this repository, because the repository is public. The final packages, the corrections file and the runner output are kept privately and given to the owner as a file.
 
@@ -8,7 +8,7 @@ The course content is not in this repository, because the repository is public. 
 
 | | Count |
 |---|---:|
-| Courses (new drafts, platform-owned, public, open enrolment) | 14 |
+| Courses (new drafts, owned by the client organisation, members only, assigned enrolment) | 14 |
 | Modules (the approved 4 per course; no extra modules) | 56 |
 | Lessons | 339 |
 | — course lessons from the packages | 227 |
@@ -29,6 +29,12 @@ Not imported (no staff-only place exists for them yet): the marking guides for s
 
 Categories: the database has no category field. Each course's category is the first item of its summary ("Category: … · Level: … · About … hours") and is repeated in "About this course". A real category field would need a migration and frontend work; it is not needed for the replacement.
 
+## Access (owner decision, 15 December 2026)
+
+AQS is B2B: learners must sign in, only authorised client organisations and their learners may use the courses, and courses must not be open to the public. Platform-owned courses cannot do this: the database requires them to be public (signed-out visitors see titles and lesson lists), and "assigned" enrolment works only for organisation courses. They also cannot issue certificates (certificates always belong to an organisation).
+
+The smallest safe solution, with no migration: the courses are **organisation-owned, visibility `organization`, enrolment `assigned`**. Only members of the owner organisation see them; an organisation admin assigns learners; other organisations and signed-out visitors see nothing (sandbox-tested). Each further client organisation gets its own copy by running the import with that organisation as the owner. A single AQS-owned course shared with chosen organisations ("contract-based access") would need a schema change; it remains a deferred decision.
+
 ## Tooling (`scripts/course-import/`)
 
 | File | Purpose |
@@ -46,12 +52,12 @@ Categories: the database has no category field. Each course's category is the fi
 2. **Backup** — run `01-backup.sql`: copies every public table into schema `aqs_backup_course_import`, locked to the database owner, then checks each copy (row count and MD5). Every line must show `identical = true`.
 3. **Publish the encrypted payload** — push `payload.asc` (AES-256, GnuPG) to a temporary branch `tmp/course-import-payload` at path `course-import/payload.asc`. Note the commit SHA. The one-time key is never committed.
 4. **Fetch** — run `02-fetch.sql` with `{{COMMIT}}`; note the request id.
-5. **Import** — run `03-import.sql` with `{{REQUEST_ID}}`, `{{KEY}}` and `{{ACTOR}}` (a staging Platform Admin; proposed: the owner's account, so the second Platform Admin can approve publication). In one transaction it decrypts the payload, refuses it unless its SHA-256 matches, refuses if any target slug already exists, and creates the courses through the authoring functions as that Platform Admin. Any error writes nothing.
+5. **Import** — run `03-import.sql` with `{{REQUEST_ID}}`, `{{KEY}}`, `{{ORG}}` (the owner organisation) and `{{ACTOR}}` (an instructor or admin of that organisation). In one transaction it decrypts the payload, refuses it unless its SHA-256 matches, refuses if any target slug already exists in that organisation, and creates the courses through the authoring functions as that person. Any error writes nothing.
 6. **Delete the temporary branch.**
 7. **Verify** — `04-verify.sql` (per-course counts must equal the table above) and `05-fingerprint.sql` (every line identical to step 1).
 8. **Check the pages** at desktop, tablet and phone widths as a Platform Admin (drafts are not visible to learners).
 
-Learner checks (enrolment, quiz submission, grading, answer-key security on staging) need at least one course published, which is a separate approval: one Platform Admin requests publication and a different one approves it.
+Publication: an instructor of the organisation requests it and a Platform Admin approves it (P22, different accounts).
 
 ## Rollback
 
@@ -62,6 +68,6 @@ Learner checks (enrolment, quiz submission, grading, answer-key security on stag
 ## Evidence (15 December 2026)
 
 - Repository: `validate.mjs` on the final packages: 14 packages, 0 errors.
-- Sandbox: `sandbox-test.mjs`: 30/30 pass. `stage-runner.mjs --rehearsal`: 9/9 pass (the exact staging SQL: import, verify, fingerprint unchanged, rollback, fingerprint still unchanged).
+- Sandbox: `sandbox-test.mjs`: 40/40 pass (organisation ownership, assignment, isolation from another organisation and from signed-out visitors, every lesson completed, grading, answer-key security, course completion). `stage-runner.mjs --rehearsal`: 9/9 pass (the exact staging SQL: import, verify, fingerprint unchanged, rollback, fingerprint still unchanged).
 - Repository: unit tests 11/11 for the tooling.
 - Staging (read-only): 12 existing courses, 2 Platform Admins, 0 slug clashes, fingerprint of all 25 public tables recorded.

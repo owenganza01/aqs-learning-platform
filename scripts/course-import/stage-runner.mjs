@@ -18,7 +18,8 @@
 //                       "before" fingerprint
 //   sql/06-rollback.sql removes only the imported drafts, and only while they are drafts with no learner records.
 //                       Run only with the owner's written approval.
-// Placeholders filled in at run time: {{COMMIT}}, {{REQUEST_ID}}, {{KEY}}, {{ACTOR}}.
+// Placeholders filled in at run time: {{COMMIT}}, {{REQUEST_ID}}, {{KEY}}, {{ACTOR}} (an instructor or admin of the
+// owner organisation), {{ORG}} (the owner organisation).
 // --rehearsal writes a pgTAP test that runs 03, 04, 05 and 06 in the throwaway sandbox, with the pg_net response
 // replaced by the same encrypted file, so the exact staging SQL is proved before it touches staging.
 import { execFileSync } from 'node:child_process'
@@ -29,6 +30,8 @@ import { normalize, validate } from './normalize.mjs'
 import { importBlock, payload, sha256, verifyQuery, fingerprintQuery, courseTotals, PUBLIC_TABLES } from './sql.mjs'
 
 export const BACKUP_SCHEMA = 'aqs_backup_course_import'
+/** Owner decision 15 December 2026 (B2B): organisation-owned, members only, learners assigned by an organisation admin. */
+export const ACCESS = { orgSql: "'{{ORG}}'::uuid", visibility: 'organization', enrollmentPolicy: 'assigned' }
 export const PAYLOAD_PATH = 'course-import/payload.asc'
 const REPO = 'owenganza01/aqs-learning-platform'
 
@@ -67,7 +70,7 @@ create temp table course_import_payload on commit drop as
 grant select on course_import_payload to authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', '{{ACTOR}}', 'role', 'authenticated')::text, true);
 set local role authenticated;
-${importBlock(courses, { expectedSha: sha, sourceSql: '(select body from pg_temp.course_import_payload)' })}
+${importBlock(courses, { expectedSha: sha, sourceSql: '(select body from pg_temp.course_import_payload)', access: ACCESS })}
 reset role;
 commit;`
 }
@@ -81,7 +84,7 @@ export function rollbackSql(courses) {
 -- certificate, it removes their content (allowed for drafts) and renames each draft "ZZ Withdrawn import ..." with
 -- a "zz-withdrawn-" slug, so the original slugs are free again. Drafts are never visible to learners.
 begin;
-create temp table rollback_ids on commit drop as select id from public.courses where org_id is null and slug::text in (${slugs});
+create temp table rollback_ids on commit drop as select id from public.courses where org_id = ${ACCESS.orgSql} and slug::text in (${slugs});
 do $rb$
 begin
   if (select count(*) from pg_temp.rollback_ids) <> ${courses.length} then raise exception 'AQS rollback: expected ${courses.length} imported courses'; end if;
@@ -100,7 +103,7 @@ ${byCourse.map((t) => `delete from public.${t} where course_id in (select id fro
 update public.courses
    set title = left('ZZ Withdrawn import ' || title, 200),
        slug = left('zz-withdrawn-' || slug::text, 80)::extensions.citext,
-       summary = '', visibility = 'public', enrollment_policy = 'assigned', updated_at = now()
+       summary = '', updated_at = now()
  where id in (select id from pg_temp.rollback_ids);
 commit;`
 }
@@ -131,8 +134,8 @@ function main(argv) {
   writeFileSync(join(out, 'sql/01-backup.sql'), backupSql())
   writeFileSync(join(out, 'sql/02-fetch.sql'), fetchSql())
   writeFileSync(join(out, 'sql/03-import.sql'), importSql(courses, sha))
-  writeFileSync(join(out, 'sql/04-verify.sql'), verifyQuery(courses))
-  writeFileSync(join(out, 'sql/05-fingerprint.sql'), fingerprintQuery(courses))
+  writeFileSync(join(out, 'sql/04-verify.sql'), verifyQuery(courses, { orgSql: ACCESS.orgSql }))
+  writeFileSync(join(out, 'sql/05-fingerprint.sql'), fingerprintQuery(courses, { orgSql: ACCESS.orgSql }))
   writeFileSync(join(out, 'sql/06-rollback.sql'), rollbackSql(courses))
   const t = courseTotals(courses)
   console.log(`payload ${json.length} bytes, sha256 ${sha}; encrypted ${statSync(join(out, 'payload.asc')).size} bytes`)
@@ -145,10 +148,12 @@ function main(argv) {
 /** pgTAP test running the exact staging SQL (03 import, 04 verify, 05 fingerprint, 06 rollback) in the sandbox. */
 function rehearsal(courses, sha, armored, key) {
   const actor = '00000000-0000-4000-8000-0000000d0001'
+  const pa = '00000000-0000-4000-8000-0000000d0002'
   const t = courseTotals(courses)
-  const fp = fingerprintQuery(courses).replace(/;\s*$/, '')
-  const verify = verifyQuery(courses).replace(/;\s*$/, '')
-  const fill = (s) => s.replaceAll('{{KEY}}', key).replaceAll('{{ACTOR}}', actor)
+  const org = "current_setting('reh.org')::uuid"
+  const fill = (s) => s.replaceAll('{{KEY}}', key).replaceAll('{{ACTOR}}', actor).replaceAll("'{{ORG}}'::uuid", org)
+  const fp = fill(fingerprintQuery(courses, { orgSql: ACCESS.orgSql })).replace(/;\s*$/, '')
+  const verify = fill(verifyQuery(courses, { orgSql: ACCESS.orgSql })).replace(/;\s*$/, '')
   const slugs = courses.map((c) => `'${c.slug}'`).join(', ')
   if (armored.includes('$asc$')) throw new Error('unexpected quote tag in armored payload')
   return `-- Generated by scripts/course-import/stage-runner.mjs --rehearsal (sandbox only; the sandbox is thrown away).
@@ -159,26 +164,32 @@ do $$ declare f regprocedure; begin
   loop execute format('grant execute on function %s to anon, authenticated, service_role', f); end loop; end $$;
 select plan(9);
 create temp table rehearsal_response as select $asc$${armored}$asc$::text as content;
-insert into auth.users (id, email, raw_user_meta_data) values ('${actor}', 'zz-import-actor@example.test', '{"full_name": "ZZ Import Actor"}');
-select private.grant_platform_admin('${actor}', 'ZZ rehearsal', 'course import rehearsal');
+insert into auth.users (id, email, raw_user_meta_data) values ('${actor}', 'zz-import-actor@example.test', '{"full_name": "ZZ Import Actor"}'),
+  ('${pa}', 'zz-import-pa@example.test', '{"full_name": "ZZ Import Platform Admin"}');
+select private.grant_platform_admin('${pa}', 'ZZ rehearsal', 'course import rehearsal');
+select set_config('request.jwt.claims', json_build_object('sub', '${pa}', 'role', 'authenticated')::text, false);
+set role authenticated;
+select set_config('reh.org', public.create_organization('ZZ Rehearsal Org', 'zz-rehearsal-org')::text, false);
+select public.grant_org_role(current_setting('reh.org')::uuid, '${actor}', 'instructor');
+reset role;
 create temp table fp_before as ${fp};
 create temp table courses_before as select count(*)::int as n from public.courses;
 
 ${fill(importSql(courses, sha, { source: 'rehearsal' }))}
 
-select is((select count(*)::int from public.courses where org_id is null and status = 'draft' and slug::text in (${slugs})), ${t.courses}, 'rehearsal: the staging import SQL created ${t.courses} drafts');
+select is((select count(*)::int from public.courses where org_id = ${org} and status = 'draft' and visibility = 'organization' and enrollment_policy = 'assigned' and slug::text in (${slugs})), ${t.courses}, 'rehearsal: the staging import SQL created ${t.courses} organisation-only drafts');
 select is((select sum(modules)::int from (${verify}) v), ${t.modules}, 'rehearsal: ${t.modules} modules');
 select is((select sum(lessons)::int from (${verify}) v), ${t.lessons}, 'rehearsal: ${t.lessons} lessons');
 select is((select sum(lesson_texts)::int from (${verify}) v), ${t.reading}, 'rehearsal: ${t.reading} lesson texts');
 select is((select sum(correct_keys)::int from (${verify}) v), ${t.questions}, 'rehearsal: ${t.questions} correct keys, one per question');
-select is((select count(distinct created_by)::int from public.courses where org_id is null and slug::text in (${slugs}) and created_by = '${actor}'), 1, 'rehearsal: courses are recorded as created by the named Platform Admin');
+select is((select count(distinct created_by)::int from public.courses where org_id = ${org} and slug::text in (${slugs}) and created_by = '${actor}'), 1, 'rehearsal: courses are recorded as created by the named instructor');
 select is((select count(*)::int from (${fp}) a full join fp_before b using (table_name, rows, md5) where a.table_name is null or b.table_name is null), 0, 'rehearsal: fingerprint of existing data unchanged after the import');
 
-create temp table imported_ids as select id from public.courses where org_id is null and slug::text in (${slugs});
-${rollbackSql(courses)}
+create temp table imported_ids as select id from public.courses where org_id = ${org} and slug::text in (${slugs});
+${fill(rollbackSql(courses))}
 
-select is((select count(*)::int from public.courses where org_id is null and slug::text in (${slugs})) + (select count(*)::int from public.course_modules where course_id in (select id from imported_ids)) + (select count(*)::int from public.lessons where course_id in (select id from imported_ids)), 0, 'rehearsal: rollback freed the slugs and removed all imported content');
-select is((select count(*)::int from (${fingerprintQuery(courses, { importedIdsSql: '(select id from imported_ids)' }).replace(/;\s*$/, '')}) a full join fp_before b using (table_name, rows, md5) where a.table_name is null or b.table_name is null), 0, 'rehearsal: fingerprint of existing data unchanged after rollback');
+select is((select count(*)::int from public.courses where org_id = ${org} and slug::text in (${slugs})) + (select count(*)::int from public.course_modules where course_id in (select id from imported_ids)) + (select count(*)::int from public.lessons where course_id in (select id from imported_ids)), 0, 'rehearsal: rollback freed the slugs and removed all imported content');
+select is((select count(*)::int from (${fill(fingerprintQuery(courses, { importedIdsSql: '(select id from imported_ids)', orgSql: ACCESS.orgSql })).replace(/;\s*$/, '')}) a full join fp_before b using (table_name, rows, md5) where a.table_name is null or b.table_name is null), 0, 'rehearsal: fingerprint of existing data unchanged after rollback');
 select * from finish();
 `
 }

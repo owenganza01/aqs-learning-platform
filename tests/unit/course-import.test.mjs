@@ -122,7 +122,10 @@ test('the import SQL checks the payload hash and refuses SQL quote tags', () => 
   const p = normalize(v10).course
   const sql = importBlock([p], { expectedSha: sha256(payload([p])) })
   assert.match(sql, new RegExp(sha256(payload([p]))))
-  assert.match(sql, /must run as an active Platform Admin/)
+  assert.match(sql, /must run as an active Platform Admin \(platform courses\) or an instructor or admin of the owner organisation/)
+  const orgSql = importBlock([p], { access: { orgSql: "'{{ORG}}'::uuid", visibility: 'organization', enrollmentPolicy: 'assigned' } })
+  assert.match(orgSql, /public.create_course\(v_org,/)
+  assert.match(orgSql, /\('organization'\)::public.course_visibility, \('assigned'\)::public.enrollment_policy/)
   assert.match(sql, /already exists; nothing was written/)
   const bad = structuredClone(p)
   bad.summary = 'x $data$ y'
@@ -145,6 +148,8 @@ test('staging runner SQL: backup is locked to the owner, rollback never deletes 
   assert.match(imp, /^-- Course import: one transaction/)
   assert.match(imp, /\{\{KEY\}\}/)
   assert.match(imp, /\{\{ACTOR\}\}/)
+  assert.match(imp, /v_org uuid := '\{\{ORG\}\}'::uuid/)
+  assert.match(imp, /'organization'/)
   assert.doesNotMatch(imp, /Text Text/, 'course text is never inline in the staging import SQL')
   assert.match(fetchSql(), /raw\.githubusercontent\.com\/owenganza01\/aqs-learning-platform\/\{\{COMMIT\}\}\//)
 })
