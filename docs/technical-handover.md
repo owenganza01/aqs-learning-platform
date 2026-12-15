@@ -98,6 +98,7 @@ Report counts only.
 | Area | State |
 |---|---|
 | Migrations | 0001–0031 and 0033 applied. **0032 applied on 15 Dec** (owner approval of `00b976d`, backup and checks recorded in `docs/runbooks/r2-youtube-staging.md`). Latest version `20261213120000`. |
+| Database functions of 0032 | All 26 identical to the repository: the same fingerprint of their bodies on staging and in a sandbox built from the migrations (`d726a0d0…`, 15 Dec). |
 | Edge Functions | 13 deployed. `r2-upload`, `youtube-connect` and `youtube-upload` were deployed on 15 Dec; their code is identical to `feature/first-release` (repository diff: none) and includes the eight review fixes (`54c8c44`, `c25896d`). |
 | Edge secrets (names only) | `SITE_URL`, `ALLOWED_ORIGINS`, `AQS_REQUEST_HASH_SALT`, `EMAIL_*`, `GMAIL_SMTP_*`, `CERT_GENERATE_SECRET`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `YOUTUBE_CHANNEL_ID`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_UPLOAD_SECRET` |
 | pg_cron | `aqs-email-send` (every 5 min), `aqs-certificate-generate` (every 15 min), `aqs-youtube-upload` (every minute). All active. The worker answers HTTP 200 with its secret (60 runs in the last hour, no failures). |
@@ -148,7 +149,7 @@ Report counts only.
 | 5 | Legal documents, sign-in sentence, contact details, photos, two tutorial videos | Owner (business and legal content) |
 | 6 | Product decisions: spelling T1/T2, 8-4, CFI-3, 1-11, gate G-B | Owner |
 | 7 | Paid items if wanted: Supabase Pro (leaked-password protection), Resend (delivery events) | Owner (cost) |
-| 8 | Auth email rate of 5 an hour on staging (dashboard setting) | Franco's Claude (staging configuration) |
+| 8 | ~~Auth email rate of 5 an hour on staging~~: already set (checked 15 Dec, staging evidence) | Done |
 | 9 | Independent human security review (Q-7) | Owner arranges |
 | 10 | Production set-up (CM5) | Owner approval, step by step |
 
