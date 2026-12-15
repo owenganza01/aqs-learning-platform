@@ -3,6 +3,17 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
+Updated 15 December 2026 (evening) by Franco's Claude. **The consolidated state is `docs/technical-handover.md`.**
+
+- Owner handover instruction (15 Dec): Franco's Claude owns the remaining technical completion; production only with
+  the owner's explicit approval.
+- LinkedIn sign-in removed (D42 amendment, 15 Dec): frontend, tests and docs; LinkedIn (OIDC) is off in staging Auth.
+- R2/YouTube on staging (checked 15 Dec): 0032 applied, the three functions match `feature/first-release`, the channel
+  is connected (permission expires about 22 Dec, Testing app), worker running, R2 CORS correct and the bucket private,
+  the website built with `VITE_VIDEO_STORE=r2`. **No live video submission yet**: the journey needs a second Platform
+  Admin who is not the submitter (F6, owner grant).
+
+### Earlier on 15 December 2026 (course replacement)
 Updated 15 December 2026 (course replacement closed) by Claude.
 
 - **14-course replacement: done on staging, workstream closed.** 14 AQS courses (56 modules, 339 lessons,

@@ -16,8 +16,8 @@ What still needs Owen **personally**, because it cannot be done safely or legall
   test Google Workspace domain and account (OD-16).
 - **Business decisions:** paid plans (for example Supabase Pro for leaked-password protection), legal texts.
 
-Decided on 7 December 2026 (closed): **D42 final** (Google, email/password, LinkedIn learners only; Apple and
-Facebook permanently excluded). The existing **Resend account** is the intended email provider account (do not
+Decided on 7 December 2026 (closed): **D42 final** (Google, email/password; Apple and Facebook permanently
+excluded; LinkedIn removed on 15 December 2026). The existing **Resend account** is the intended email provider account (do not
 create another). **Supabase Storage** with buckets `course-thumbnails` (public, 5 MB), `course-files` (private,
 100 MB) and `course-video` (private, 500 MB) and 15-minute signed URLs is the agreed initial storage design.
 
@@ -45,7 +45,7 @@ Part A lists what **you must do personally**: accounts, DNS, secrets, Git, deplo
 | A9 | **P2 staging actions still open:** one org-only draft course in ZZ Test Org A (Account 2); `npm run test:staging` with Account 2/3 tokens; a published public course for CFI-6 | none | PRES-4, CFI-6 | Script output; outsider refused |
 | A10 | **Video check:** one upload under 50 MB with captions; set `AQS_YOUTUBE_CHANNEL_URL` | A6 | Q-4 | Upload, player, captions and review on staging |
 | A11 | **Domain admission (4-8):** follow `docs/runbooks/staging-domain-admission-checks.md` with your test domain and Workspace account | A4; OD-16 inputs | 4-1 to 4-8 | One real join, one real refusal recorded |
-| A12 | **Providers and D42**: closed 7 Dec 2026 by D42 final (Google, email/password, LinkedIn learners only; Apple and Facebook excluded). Remaining: LinkedIn and email provider set-up on staging (client secret entered by Owen) | A5 (email sender) | CFI-8 (P7) | Each provider signs in on staging; staff invitations stay Google-only |
+| A12 | **Providers and D42**: closed 7 Dec 2026 by D42 final; LinkedIn removed 15 Dec 2026 (Google and email/password only; Apple, Facebook and LinkedIn excluded). Email sign-in is in use on staging (accounts signed in on 15 Dec); nothing else to set up | A5 (email sender) | CFI-8 (P7) | Each provider signs in on staging; staff invitations stay Google-only |
 | A13 | **Content and decisions** in `docs/owner/owner-decision-register.md` (OD-1 to OD-18) | none | 2-3, 5-1 to 5-5, 5-7, 8-4, 1-11, CFI-2, CFI-3, CFI-5, CFI-10, A12 remainder | Each decision recorded |
 | A14 | **Sign-off batch**: the 21 tasks that meet their criteria (see the accounting) | none | formal Complete | Your written sign-off |
 | A15 | **Freeze** the release candidate after A7–A13 and ask for P9 (Q-6, Q-8, 4-8 evidence), then P10 (fresh reviewer, Q-7), then P11 (Q-9) | everything above | Q-6, Q-7, Q-8, Q-9 | Plan acceptance for Phase 6 |
