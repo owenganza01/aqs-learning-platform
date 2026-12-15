@@ -107,3 +107,32 @@ test('an empty or oversized material file is refused with a clear message before
   expect(mock.calls.some((c) => c.name === 'add_lesson_resource')).toBe(false)
   expect(mock.calls.some((c) => c.name === 'begin_lesson_resource_upload')).toBe(false) // A10 (0027)
 })
+
+// Role verification (15 December 2026): the assign panel offered staff without the learner role, whom the database
+// refuses (Q-08-4). Only learners who are not yet enrolled are offered.
+test('an Organization Admin can assign a published course to learners only', async ({ page }) => {
+  await signIn(page)
+  const published = { ...draft(false), status: 'published', published_at: '2026-10-28T00:00:00Z', publication_requested_at: '2026-10-27T00:00:00Z', publication_requested_by: 'other' }
+  await mockSupabase(page, {
+    tables: {
+      ...sessionTables([{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: [{ role: 'org_admin' }, { role: 'instructor' }], organizations: ORG }]),
+      courses: () => ({ json: [published] }),
+      enrollments: () => ({ json: [] }),
+    },
+    rpc: {
+      course_people: () => ({ json: [{ course_id: COURSE_ID, created_by: USER.id, publication_requested_by: 'other', published_by: 'pa', archived_by: null }] }),
+      organization_members: () => ({ json: [
+        { user_id: USER.id, full_name: 'Ada Admin', email: 'ada@example.test', roles: ['org_admin', 'instructor'], member_since: '2026-10-01T00:00:00Z' },
+        { user_id: 'l1', full_name: 'Lee Learner', email: 'lee@example.test', roles: ['learner'], member_since: '2026-10-01T00:00:00Z' },
+        { user_id: 'l2', full_name: 'Kim Enrolled', email: 'kim@example.test', roles: ['learner'], member_since: '2026-10-01T00:00:00Z' },
+        { user_id: 'i1', full_name: 'Ida Instructor', email: 'ida@example.test', roles: ['instructor'], member_since: '2026-10-01T00:00:00Z' },
+      ] }),
+      course_learners: () => ({ json: [{ user_id: 'l2' }] }),
+    },
+  })
+  await page.goto(`/o/abc/teach/courses/${COURSE_ID}?tab=details`)
+  const panel = page.getByRole('region', { name: 'Assign to members' })
+  await expect(panel).toBeVisible()
+  const options = panel.getByRole('combobox').first().locator('option')
+  await expect(options).toHaveText([/Choose a member/, 'Lee Learner (lee@example.test)'])
+})

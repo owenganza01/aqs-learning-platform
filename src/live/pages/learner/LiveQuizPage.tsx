@@ -89,7 +89,11 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
   if (!data.enrollment) {
     return (
       <FocusLayout back={back} title={title} user={user}>
-        <Banner tone="info">Enrol in this course to take its quizzes.</Banner>
+        <Banner tone="info">
+          {detail.course.enrollmentPolicy === 'assigned'
+            ? 'Your organization assigns this course. Ask your organization admin to assign it to you to take its quizzes.'
+            : 'Enrol in this course to take its quizzes.'}
+        </Banner>
       </FocusLayout>
     )
   }
