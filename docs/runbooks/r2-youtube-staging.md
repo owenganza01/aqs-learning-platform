@@ -14,12 +14,16 @@ Nothing in this runbook asks anyone to send a credential.
 | Item | State | Evidence |
 |---|---|---|
 | Cloudflare account, R2, bucket `aqs-staging-video-uploads`, R2 API token | Done by the owner | Owner, 15 Dec |
-| R2 values in Supabase Edge Function secrets | `R2_ACCOUNT_ID` and `R2_BUCKET` entered by Claude (15 Dec; SHA-256 digests checked). **`R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` not entered** (the owner types them) | Staging secrets page |
-| YouTube values in Supabase | `YOUTUBE_CHANNEL_ID` (`UCO4sXOHA80gOEoZfMg5l7_w`, channel "AQS Learning", @AQSLearning) and `YOUTUBE_CLIENT_ID` entered by Claude (digests checked). **`YOUTUBE_CLIENT_SECRET` not entered** (owner). `YOUTUBE_UPLOAD_SECRET` is created at deployment (§8) | Same page |
+| R2 values in Supabase Edge Function secrets | All four entered (account ID and bucket by Claude, the two keys by the owner, 15 Dec) | Staging secrets page |
+| YouTube values in Supabase | `YOUTUBE_CHANNEL_ID` (`UCO4sXOHA80gOEoZfMg5l7_w`, channel "AQS Learning", @AQSLearning) and `YOUTUBE_CLIENT_ID` entered by Claude (digests checked). `YOUTUBE_CLIENT_SECRET` entered by the owner. `YOUTUBE_UPLOAD_SECRET` is created at deployment (§8) | Same page |
 | Bucket CORS rule | Not confirmed: the Cloudflare dashboard needs a sign-in in Claude's browser, and the bucket host is outside Claude's network | The storage check (§6, checks 9 and 10) now confirms it after deployment |
 | Google Cloud | Project `aqs-learning-local`. YouTube Data API v3 **enabled** (15 Dec). OAuth client **"AQS YouTube channel connection (staging)"** (Web), redirect URI exactly `https://txpaszokduxewyojrnmq.supabase.co/functions/v1/youtube-connect`. The channel owner `ganzaowen23@gmail.com` added as a test user | Google Cloud console |
 | Consent screen | External, **Testing**. Google expires refresh tokens for Testing apps after 7 days, so the channel must be reconnected weekly until the app is published (owner decision: publishing also lets any Google account use Google sign-in on staging, not only the test users) | Google Auth Platform → Audience |
-| Migration 0032, the three Edge Functions, `VITE_VIDEO_STORE` | Not applied or deployed: waits for written approval of a commit | Supabase function list; staging CSP has no R2 host yet |
+| Migration 0032 | **Applied** 15 Dec (owner approval of `00b976d`), from the file at that commit (SHA-256 `dd748a12…` checked in the transaction), recorded as `20261213120000`. Existing data unchanged (46 tables, 410 rows, identical fingerprint) | SQL checks §1 |
+| Edge Functions `r2-upload`, `youtube-connect`, `youtube-upload` | **Deployed** 15 Dec (version 1 each; bundles of the files at `00b976d`). Smoke tests: 401 without sign-in; 503 until the worker secret exists; connect callback redirects to `/admin/youtube` | `net.http_*` from SQL |
+| Worker secret and schedule (§8) | Vault `aqs_youtube_upload_secret` created; cron `aqs-youtube-upload` (every minute) active. **Owner copies the Vault value into `YOUTUBE_UPLOAD_SECRET`** | cron.job |
+| Advisors after 0032 | No new kind of finding; 132 signed-in functions, all on the `900_api_exposure` allowlist; 3 new private tables with no client access | get_advisors |
+| Website (`VITE_VIDEO_STORE=r2`, CSP with the R2 host) | Waits for PR #66 to be merged and promoted to `feature/first-release` | — |
 
 ## What runs where
 
