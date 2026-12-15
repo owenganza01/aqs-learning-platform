@@ -100,13 +100,13 @@ Report counts only.
 | Migrations | 0001–0031 and 0033 applied. **0032 applied on 15 Dec** (owner approval of `00b976d`, backup and checks recorded in `docs/runbooks/r2-youtube-staging.md`). Latest version `20261213120000`. |
 | Database functions of 0032 | All 26 identical to the repository: the same fingerprint of their bodies on staging and in a sandbox built from the migrations (`d726a0d0…`, 15 Dec). |
 | Edge Functions | 13 deployed. `r2-upload`, `youtube-connect` and `youtube-upload` were deployed on 15 Dec; their code is identical to `feature/first-release` (repository diff: none) and includes the eight review fixes (`54c8c44`, `c25896d`). |
-| Edge secrets (names only) | `SITE_URL`, `ALLOWED_ORIGINS`, `AQS_REQUEST_HASH_SALT`, `EMAIL_*`, `GMAIL_SMTP_*`, `CERT_GENERATE_SECRET`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `YOUTUBE_CHANNEL_ID`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_UPLOAD_SECRET` |
+| Edge secrets (names only) | `AQS_YOUTUBE_CHANNEL_URL` (added 15 Dec during the live test; a public address), `SITE_URL`, `ALLOWED_ORIGINS`, `AQS_REQUEST_HASH_SALT`, `EMAIL_*`, `GMAIL_SMTP_*`, `CERT_GENERATE_SECRET`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `YOUTUBE_CHANNEL_ID`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_UPLOAD_SECRET` |
 | pg_cron | `aqs-email-send` (every 5 min), `aqs-certificate-generate` (every 15 min), `aqs-youtube-upload` (every minute). All active. The worker answers HTTP 200 with its secret (60 runs in the last hour, no failures). |
 | YouTube channel | **Connected** ("AQS Learning", 15 Dec 01:19 UTC). The Google app is External in **Testing** status, so the permission **expires 7 days after connection, around 22 Dec 01:19 UTC**. A Platform Admin then reconnects on `/admin/youtube`. Publishing the app removes this limit (owner decision). |
 | R2 bucket | CORS allows `PUT, GET, HEAD` with `content-type` from the staging site only (preflight 204). Other origins get 403. Anonymous reads are refused, and the `r2.dev` public address is not enabled. |
 | Website | Render build has `VITE_VIDEO_STORE=r2` (the compiled switch defaults to `r2`). CSP allows the R2 host. Served bundle `index-Dp1iVIZd.js`. |
 | Accounts | 6 Auth users. 2 Platform Admins, both the owner's Google accounts. Org B has an Org Admin and an Instructor (owner's accounts). Email/password users exist and signed in on 15 Dec. |
-| Data | ZZ Test Org A and Org B, ZZ Test Kestrel Training Ltd, and the 14 imported courses (56 modules, 339 lessons, 14 quizzes). Synthetic certificate data. **No video submission yet.** |
+| Data | ZZ Test Org A and Org B, ZZ Test Kestrel Training Ltd, and the 14 imported courses (56 modules, 339 lessons, 14 quizzes). Synthetic certificate data. "ZZ R2 YouTube Test Course" (Org B) with five synthetic video submissions from the live test, and two Unlisted test videos on the AQS channel. |
 
 ### Verified on staging earlier (reported in `docs/agent-handoff.md` with evidence, 8–15 Dec)
 
@@ -118,10 +118,10 @@ Report counts only.
 - Role boundaries.
 - The redesign (phases 2 and 3).
 - The 14-course import and its learner access rules.
+- **The R2 → YouTube journey end to end (15 Dec):** submit, preview from R2, review by a second Platform Admin, automatic Unlisted upload, R2 deletion, gate 2, attach, playback, cleanup, failure and retry, and the D39 self-review refusal. Evidence: `docs/progress/r2-youtube-live-test-2026-12-15.md`.
 
 ### Not yet verified on staging
 
-- **The R2 → YouTube video journey end to end:** no submission has been made.
 - Signed-in Org Admin and Instructor dashboards after the latest deploy.
 - Company-domain admission with a real domain.
 - A public course in the catalogue.
@@ -133,7 +133,7 @@ Report counts only.
 | Core platform (orgs, roles, courses, enrolments, quizzes, certificates, invitations, email) | yes | green | deployed and verified (8–15 Dec) | |
 | Redesign phases 2–3 | yes | green | deployed and verified | D-2 breadcrumb deviation documented |
 | 14-course import | yes | green | imported and verified | `docs/progress/course-replacement-2026-12-15.md` |
-| R2 upload + YouTube worker (0032) | yes | green; independently reviewed by an AI reviewer, 8 findings fixed | deployed and configured; **live journey not yet run** | human review of PR #66 never given (merged by the owner) |
+| R2 upload + YouTube worker (0032) | yes | green; independently reviewed by an AI reviewer, 8 findings fixed | **live journey verified 15 Dec** (`docs/progress/r2-youtube-live-test-2026-12-15.md`); three small frontend defects fixed in a separate PR, not yet on staging | human review of PR #66 never given (merged by the owner) |
 | LinkedIn removal | yes (this change) | pending | nothing to deploy server-side; provider already off | D42 amendment |
 | Company-domain admission | yes | green | not verified | needs a real domain + Cloud Identity Free |
 | Production | runbook draft only | — | — | `docs/runbooks/production-setup.md`; gate items open |
@@ -142,7 +142,7 @@ Report counts only.
 
 | # | Item | Owner of the next step |
 |---|---|---|
-| 1 | Live R2 → YouTube journey on staging (13 checks, `docs/runbooks/r2-youtube-staging.md` §10). Needs two signed-in people: a submitter (Instructor) and a Platform Admin who is not the submitter. | Franco's Claude runs it. The owner grants Platform Admin to a second account (F6) or performs the gates. |
+| 1 | ~~Live R2 → YouTube journey on staging~~: run on 15 Dec, all checks passed except the channel-disconnect variant of the failure path (needs the channel owner). Defects D-1 to D-3 fixed in a separate PR | Done; owner may test personally. Review and merge the fix PR |
 | 2 | YouTube permission expires around 22 Dec (Testing status): reconnect weekly, or publish the Google app | Owner decision |
 | 3 | Review and merge this handover/LinkedIn PR; promote to staging | Owen (review and merge) |
 | 4 | Company-domain admission test (4-1 to 4-8) | Owner: a domain with DNS control + Cloud Identity Free |
