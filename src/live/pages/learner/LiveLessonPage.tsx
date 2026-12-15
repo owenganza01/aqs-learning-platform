@@ -125,7 +125,11 @@ function LessonContentView({
   if (!data.enrollment) {
     return (
       <FocusLayout back={{ label: 'course', to: `/courses/${course.id}` }} title={course.title} user={user}>
-        <Banner tone="info">Enrol in this course to open its lessons.</Banner>
+        <Banner tone="info">
+          {course.enrollmentPolicy === 'assigned'
+            ? 'Your organization assigns this course. Ask your organization admin to assign it to you to open its lessons.'
+            : 'Enrol in this course to open its lessons.'}
+        </Banner>
         <p style={{ marginTop: 'var(--space-16)' }}>
           <ButtonLink to={`/courses/${course.id}`}>Go to the course page</ButtonLink>
         </p>
