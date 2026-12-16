@@ -143,7 +143,7 @@ Report counts only.
 | # | Item | Owner of the next step |
 |---|---|---|
 | 1 | ~~Live R2 → YouTube journey on staging~~: run on 15 Dec, all checks passed except the channel-disconnect variant of the failure path (needs the channel owner). Defects D-1 to D-3 fixed in a separate PR | Done; owner may test personally. Review and merge the fix PR |
-| 2 | YouTube permission expiry (Testing status). Recommendation: publish the Google app without verification, then reconnect once (`docs/runbooks/youtube-oauth-publishing.md`). The staging channel is **disconnected** since 15 Dec 20:43 for the disconnect test; one ZZ job waits | Owner: publish and reconnect (5 minutes) |
+| 2 | YouTube permission expiry: **Google app published (In production) on 16 Dec** (`docs/runbooks/youtube-oauth-publishing.md`). The staging channel is still **disconnected** (since 15 Dec, for the disconnect test); one ZZ job waits | Owner: reconnect at `/admin/youtube` with the channel-owner account (2 minutes) |
 | 3 | ~~PRs #99–#102~~: merged into `integration` and promoted to staging on 16 Dec (PR #103, `ea08a41`, bundle `index-DUbN9Bpp.js`). D-2 and D-3 verified live; the D-1 fix is in the deployed code (a live UI run needs an interrupted instructor upload) | Done |
 | 4 | Company-domain admission test (4-1 to 4-8) | Owner: a domain with DNS control + Cloud Identity Free |
 | 5 | Legal documents, sign-in sentence, contact details, photos, two tutorial videos | Owner (business and legal content) |
