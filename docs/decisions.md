@@ -999,6 +999,19 @@ account or membership is created or bought, and Apple is not raised with the own
   shows neither), the `[auth.external.apple]` block in `supabase/config.toml`, Apple set-up steps and tests.
 - Hosted: the Apple provider must stay disabled in Supabase Auth on staging and production.
 
+**Amended 15 December 2026 (owner decision, relayed to Franco's Claude in the owner's handover instruction of
+15 December 2026): LinkedIn sign-in is removed.** The approved sign-in and sign-up methods are now **Google and
+email with a password**. LinkedIn joins Apple and Facebook as excluded; task CFI-8 (P7) no longer includes a
+LinkedIn provider.
+- Frontend: `linkedin_oidc` is no longer a known method (`AUTH_METHOD_ORDER` is `google, email`); a deployment
+  that still lists it in `VITE_AUTH_PROVIDERS` shows no LinkedIn button. The LinkedIn logo and tests are removed.
+- Hosted: the LinkedIn (OIDC) provider stays disabled in Supabase Auth on staging and production; no LinkedIn
+  developer app is created.
+- Database: migration 0029's `caller_verified_email('invitation')` still accepts a `linkedin_oidc` identity for
+  learner invitations. It is unreachable while the provider is disabled (no such identity can be created), so no
+  migration is added; remove it in a later migration if that function is next changed.
+- Staff access is unchanged: Google-only (D33, D40).
+
 **Amended 1 December 2026 (owner decision, scope clarification; superseded for Apple by the final decision above).** Owen replaced Facebook with LinkedIn.
 The approved sign-in and sign-up methods are now: **email (with a password), Google, Apple and LinkedIn**.
 Facebook is removed from scope. Task IDs and their order are unchanged (CFI-8 and P7 now mean LinkedIn
@@ -1095,6 +1108,7 @@ The older entries listed here keep their original text. This index records how l
 | D5, D20, D34 (P5, P16, L11 P3), D38 (Q-07-2, Q-07-5, #6) | D39 | Public-course video through the AQS-owned YouTube channel after two-gate AQS review; organisation-only video stays in private Storage with required, confirmed timed captions; narrow audited exceptions to L11 P3 (review of public-course submissions) and P5 (re-attaching the same reviewed master); retention periods deferred to R4. P16's boundary and D20 stand. Earlier entries' text is unchanged. |
 | D34 (P14) | D40 | Superseded 8 November 2026: domain verification and automatic domain admission are in the first release under D4 and D31's rules. Organisation Admins view, pause and resume admission for their own verified domains; Platform Admins add, verify and remove domains. P14's text is unchanged as the historical record. |
 | D42 | D42 final (7 December 2026) | Google, email/password and LinkedIn OIDC (learners only); Apple and Facebook permanently excluded; staff invitations and domain admission Google-only. |
+| D42 final | D42 amendment (15 December 2026) | LinkedIn removed: sign-in and sign-up are Google and email with a password only; the provider stays disabled in Supabase Auth. |
 | D15, D26 | D42 | Reported owner approval, 12 November 2026: Google, Apple, Facebook and email with a password for sign-up and sign-in; staff access (invitations, domain admission) stays Google-only through D33; no hosted setting changed. Owner's written confirmation pending. D15's and D26's text is unchanged. |
 | D7, D14, D27, D30, D34 (F4), D32 (L9), 0021 (3-4, 3-6), 7-2 | D43 | Owner decisions of 23 November 2026: the implemented interface is the design baseline (C1); approving an organisation application activates it and sends the Org Admin invitations, still accepted only through D33 (C2); Global Admin = Platform Admin, no new roles (C3); charts move to one library (C4); certificates with organisation templates are in scope (A11). Earlier entries' text is unchanged. |
 

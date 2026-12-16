@@ -3,6 +3,34 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
+Updated 15 December 2026 (evening) by Franco's Claude. **The consolidated state is `docs/technical-handover.md`.**
+
+- Owner handover instruction (15 Dec): Franco's Claude owns the remaining technical completion; production only with
+  the owner's explicit approval.
+- LinkedIn sign-in removed (D42 amendment, 15 Dec): frontend, tests and docs; LinkedIn (OIDC) is off in staging Auth.
+- R2/YouTube on staging (checked 15 Dec): 0032 applied, the three functions match `feature/first-release`, the channel
+  is connected (permission expires about 22 Dec, Testing app), worker running, R2 CORS correct and the bucket private,
+  the website built with `VITE_VIDEO_STORE=r2`.
+- **Live R2 → YouTube journey run on staging, 15 Dec 19:28–20:09 UTC:** passed. Evidence:
+  `docs/progress/r2-youtube-live-test-2026-12-15.md`. The owner granted Platform Admin to Franco's account (F6).
+- Synthetic staging changes logged (OD15), all "ZZ":
+  - Franco's second Google account is an Instructor in ZZ Test Org B (plain SQL insert; undo: delete its rows).
+  - Course "ZZ R2 YouTube Test Course" and five submissions.
+  - Two Unlisted videos on the AQS channel.
+  - Rejected/withdrawn rows backdated 8 days to trigger cleanup.
+  - One job set to `failed` by SQL for the retry test.
+- Staging configuration change: secret `AQS_YOUTUBE_CHANNEL_URL` set to the public channel address; gate 2 needs it.
+- Later on 15 Dec (owner instruction: Claude owns completion):
+  - D-4: Disconnect failed under safeupdate. Migration 0034 (PR #101) applied on staging; Disconnect verified.
+  - Channel **disconnected** for the disconnect test. ZZ clip C v3 is approved and waits (worker idle, R2 kept).
+  - Franco's second account also given Org Admin and Learner roles in ZZ Test Org B (synthetic; logged).
+  - The second account completed "Cybersecurity Awareness for Employees": quiz 100 %, certificate generated and emailed.
+  - PRs #99–#102 green but blocked by the non-author review rule.
+  - Owner actions are in `docs/release/final-release-checklist.md` §6.
+- Defects D-1 to D-3 (frontend only) fixed on branch `fix/video-resume-and-gate2-copy`, in their own PR into
+  `integration`; not yet on staging.
+
+### Earlier on 15 December 2026 (course replacement)
 Updated 15 December 2026 (course replacement closed) by Claude.
 
 - **14-course replacement: done on staging, workstream closed.** 14 AQS courses (56 modules, 339 lessons,

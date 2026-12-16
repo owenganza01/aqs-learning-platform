@@ -115,7 +115,7 @@ export default function LiveForgotPasswordPage() {
             </fieldset>
           </form>
           <p className={cx('text-caption', styles.note)}>
-            Signed up with Google or LinkedIn?{' '}
+            Signed up with Google?{' '}
             <Link to={`/sign-in${query}`} className={styles.textLink}>
               Sign in with that option instead
             </Link>

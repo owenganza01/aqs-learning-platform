@@ -98,6 +98,9 @@ function Facts({ detail }: { detail: SubmissionDetail }) {
   const s = detail.submission
   const transfer = useTransfer(detail)
   const inR2 = transfer.state === 'ready' && transfer.data !== null
+  // The worker deletes the R2 copy as soon as YouTube confirms the video, so there is nothing left to preview
+  // (staging finding D-3, 15 Dec 2026: the button stayed and answered "You do not have permission").
+  const movedToYouTube = inR2 && transfer.data?.state === 'upload_ready'
   const [media, setMedia] = useState<{ video: string; captions: string | null } | null>(null)
   const open = useAction(async () => {
     const video = inR2 ? await r2PreviewUrl(s.id) : await reviewMediaUrl('submission', s.id)
@@ -158,6 +161,10 @@ function Facts({ detail }: { detail: SubmissionDetail }) {
           </video>
           <p className={styles.muted}>The preview link expires after 15 minutes; open it again if it stops.</p>
         </div>
+      ) : movedToYouTube ? (
+        <p className={styles.muted}>
+          The stored copy was deleted after the transfer to YouTube{transfer.data?.youtubeId ? ` (video ${transfer.data.youtubeId})` : ''}. Watch it there.
+        </p>
       ) : (
         <div>
           <Button variant="secondary" size="sm" loading={open.busy} onClick={() => void open.run()}>
@@ -270,7 +277,7 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
     <Card as="section" padding="md" aria-labelledby={headingId}>
       <CardHeader
         title={<span id={headingId}>{title}</span>}
-        subtitle={reattach ? 'Replace the YouTube video of this published lesson with a new upload of the same master file.' : 'Upload to YouTube by hand, then confirm and attach.'}
+        subtitle={reattach ? 'Replace the YouTube video of this published lesson with a new upload of the same master file.' : auto ? 'AQS uploads the approved video to the AQS YouTube channel automatically; then confirm it and attach.' : 'Upload to YouTube by hand, then confirm and attach.'}
         headingLevel="h2"
         size="md"
       />

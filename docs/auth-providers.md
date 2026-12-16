@@ -1,7 +1,7 @@
 # Sign-in providers: setup and verification (D42)
 
-The app's sign-in and sign-up pages (`/sign-in`, `/sign-up`) support Google, LinkedIn (learners only) and
-email with a password (D42 final, 7 December 2026: Apple and Facebook are permanently excluded) through Supabase Auth. A method appears only when it is listed in the
+The app's sign-in and sign-up pages (`/sign-in`, `/sign-up`) support Google and
+email with a password (D42 final, 7 December 2026: Apple and Facebook are permanently excluded; LinkedIn removed 15 December 2026) through Supabase Auth. A method appears only when it is listed in the
 deployment's `VITE_AUTH_PROVIDERS` (Google is always shown). **Switch a method on only after its
 provider is configured in Supabase Auth and verified**, otherwise its button cannot complete.
 
@@ -14,13 +14,13 @@ Owen in the provider and Supabase dashboards. Never paste secrets into the repos
 | Google | Built and in use | Done earlier (staging) | Working on staging (earlier evidence) |
 | Email and password | Built; tested with a mocked Supabase API | Not done | Not verified |
 | Apple | Removed (D42 final, 7 December 2026) | Must stay disabled | Excluded |
-| LinkedIn | Built on `fe/d42-linkedin-provider` (`linkedin_oidc`), in the pull request into PR #61's branch `be/integrate-p1-p11-backend`; pending Owen's review and merge; tested with a mocked Supabase API only | Not done | Not verified |
+| LinkedIn | Removed (D42 amendment, 15 December 2026) | Must stay disabled | Excluded |
 
 ## Shared settings (Supabase dashboard → Authentication → URL configuration)
 
 - **Site URL:** the site's address (staging: the Render URL).
 - **Redirect URLs:** `https://<site>/auth/callback**` must be listed (already needed for Google).
-  LinkedIn and the email confirmation link return there too.
+  The email confirmation link returns there too.
 
 ## Email and password
 
@@ -48,23 +48,11 @@ Apple is permanently excluded from AQS (D42 final, 7 December 2026). There is no
 Apple provider **disabled** in Supabase Auth, and never list `apple` in `VITE_AUTH_PROVIDERS` (it is ignored
 anyway). No Apple Developer account is needed.
 
-## LinkedIn
+## LinkedIn (removed 15 December 2026)
 
-Needs a LinkedIn developer app (owner). LinkedIn asks for a LinkedIn Company Page to link the app to.
-
-1. LinkedIn Developers → create an app, linked to the AQS Company Page.
-2. Products: add **Sign In with LinkedIn using OpenID Connect**. Check that the scopes `openid`,
-   `profile` and `email` are listed on the Auth tab.
-3. Auth tab → **Authorized redirect URLs:** `https://<project-ref>.supabase.co/auth/v1/callback`.
-   Note the **Client ID** and **Client Secret**.
-4. Supabase dashboard → Authentication → Providers → **LinkedIn (OIDC)**: enable; enter the Client ID
-   and Client Secret. Do not use the old "LinkedIn" provider; it is deprecated.
-5. In the app, the provider name is `linkedin_oidc`. Add it to `VITE_AUTH_PROVIDERS` only after LinkedIn
-   has been configured and verified in Supabase Auth.
-
-Notes: LinkedIn sends the person's name and their primary email address. People often use their work
-address on LinkedIn. That does **not** give them staff access: invitations and company-email joining
-need a verified Google identity (D33, D40).
+LinkedIn sign-in was removed by the owner on 15 December 2026 (D42 amendment). Keep the **LinkedIn (OIDC)**
+provider **disabled** in Supabase Auth on every project, and do not add `linkedin_oidc` to
+`VITE_AUTH_PROVIDERS` (the app ignores it).
 
 ## Identity linking
 
@@ -107,6 +95,6 @@ Until 0029 is applied, staff should keep signing in with Google.
 
 The local Supabase stack (`supabase/config.toml`) is unchanged: email sign-up is off and only Google
 is configured there. To try the other methods against a local stack, the developer would enable
-`[auth.email] enable_signup` (with `enable_confirmations = true`) and the `[auth.external.apple]` /
-`[auth.external.linkedin_oidc]` sections with secrets from environment variables, never in the file.
+`[auth.email] enable_signup` (with `enable_confirmations = true`). No other provider is used (Apple and
+Facebook excluded, LinkedIn removed).
 The automated tests use a mocked Supabase API instead (`e2e-live/live-auth-methods.spec.ts`).

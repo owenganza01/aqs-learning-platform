@@ -1,6 +1,7 @@
 # AQS Learning Platform — agent instructions
 
-Read first, every session: `docs/agent-handoff.md` (current position), then the parts of the
+Read first, every session: `docs/technical-handover.md` (authoritative consolidated state, 15 December 2026),
+then `docs/agent-handoff.md` (latest position), then the parts of the
 approved plan (P1–P22) and of the AQS Parallel Implementation & Integration Agreement that the
 task touches. Order of authority: the owner's latest written decision, `docs/decisions.md`, the
 approved plan, the agreement, this file, the handoff files, `AGENTS.md`.
@@ -15,8 +16,11 @@ approved plan, the agreement, this file, the handoff files, `AGENTS.md`.
   that only Owen merges, and that every hosted staging operation needs separate approval.
 - Staging authority includes verified-backup migrations (with tested rollback), Edge Function deployments,
   pg_cron/Vault and staging Auth/configuration, synthetic test data, and free test infrastructure.
-- No production changes, paid purchases/subscriptions/resources, legal commitments, or migration 0032 /
-  Cloudflare R2. Do not bypass branch protection, required reviews or CI.
+- No production changes, paid purchases/subscriptions/resources or legal commitments. Do not bypass branch
+  protection, required reviews or CI.
+- 15 December 2026 (owner): migration 0032 and Cloudflare R2 were approved for staging and applied there; the owner
+  handed the remaining technical completion (implementation, staging infrastructure, video testing, regression,
+  production-readiness preparation) to Franco's Claude. Production still needs the owner's explicit approval.
 - Owen's Claude is no longer the implementation owner; it may provide independent review when requested.
 - Owen retains ownership of product decisions and `docs/decisions.md`. Do not ask him routine technical
   questions or ask him to repeat settled decisions.
@@ -26,14 +30,13 @@ approved plan, the agreement, this file, the handoff files, `AGENTS.md`.
   contract note in `docs/contracts/`. Mock results never count as proof of backend behaviour.
 
 ## Current product decisions (check `docs/decisions.md` for the full record)
-- Sign-in (D42 final, 7 December 2026): Google, email with password, and LinkedIn OIDC for learners.
-  Apple and Facebook are permanently excluded. Staff invitations and company-domain admission stay
+- Sign-in (D42 final, 7 December 2026, amended 15 December 2026): Google and email with a password.
+  Apple and Facebook are permanently excluded; LinkedIn was removed. Staff invitations and company-domain admission stay
   Google-only.
 - Roles: Platform Admin, Organization Admin, Instructor, Learner. Each client organisation has an
   isolated workspace; the database and RLS are the security boundary.
 - Video: AQS owns one YouTube channel; approved organisation videos are uploaded Unlisted to it.
-  Cloudflare R2 is private, temporary storage. Migration 0032 and any Cloudflare resource need Owen's
-  explicit approval first.
+  Cloudflare R2 is private, temporary storage (migration 0032, applied on staging 15 December 2026).
 - Email: Gmail SMTP for development and staging (owner decision, 7 December 2026).
 
 ## Stack and layout
@@ -66,7 +69,7 @@ Migrations: `supabase/migrations/`. Tests: `supabase/tests/database/` (pgTAP), f
 
 ## Hard rules
 - No production database, Auth, configuration, secrets or deployments. No paid purchases/subscriptions,
-  paid resources or legal commitments. Migration 0032 and Cloudflare R2 remain gated and are not authorised.
+  paid resources or legal commitments.
 - Never print or expose secret values, tokens, invitation links or personal data. Use secure secret fields
   and existing approved staging credentials; do not put secrets in chat, source, logs or docs.
 - Staging (`aqs-staging`): synthetic "ZZ Test" data only, and only after a verified backup.
