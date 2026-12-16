@@ -37,7 +37,17 @@ Franco signed in to each account himself. Claude never entered a credential.
 | 15 | Failure and retry (B v2, 8,412,857 B) | **Artificial failure:** right after approval, the queued job (0 attempts, 0 bytes) was set to `failed` by SQL. The review page showed "The transfer to YouTube stopped: …" with **Try the YouTube transfer again**. While failed, the file was kept (not in the cleanup batch). Retry requeued it. Retry while queued and retry of a published video were refused (22023). The next run sent all 8,412,857 bytes once: one YouTube id `3kLWc_xRi74`, `ready` at 20:09:00 UTC, R2 deleted 0.4 s later. Watch page `isUnlisted: true`, author `@AQSLearning`. The job's attempts stayed 0, with no duplicate upload. Left approved and transferred, not attached |
 | 16 | Worker health | `aqs-youtube-upload` every minute, HTTP 200. No failed runs in the hour of the test |
 
-Runbook §10 step 7 asks for the failure path with the channel disconnected. That was not run, because reconnecting needs the channel owner's Google sign-in. The artificial failure in row 15 tests the same retry machinery. The owner can run the disconnect variant during personal testing.
+Disconnect and reconnect (runbook §10 step 7), completed 16 Dec (staging evidence):
+
+| # | Step | Result |
+|---|---|---|
+| 17 | Disconnect (15 Dec, after migration 0034 fixed D-4) | Not connected; token reference cleared; `youtube.disconnect` audited |
+| 18 | Approve C v3 while disconnected | Worker idle ("the AQS YouTube channel is not connected"); job queued, 0 attempts, 0 bytes; R2 file kept |
+| 19 | Google OAuth app published (16 Dec, `docs/runbooks/youtube-oauth-publishing.md`); owner reconnected the channel (`youtube.connect` 20:03:58 and 20:05:42 UTC) | `/admin/youtube`: Connected, AQS Learning (`UCO4sXOHA80gOEoZfMg5l7_w`) |
+| 20 | Next worker runs | C v3 job `ready` at 20:07:00 UTC, YouTube `Cb-UX4Egfnk`, attempts 0, no error. R2 copy deleted at 20:07:01.37 (0.4 s later). No job queued, uploading or failed |
+| 21 | Unlisted | The worker refuses anything not `unlisted` (`worker.ts`: PermanentError). From outside: oEmbed 200 with author `@AQSLearning` (so not private), and absent from the channel's public feed (so not public) for all three test videos |
+| 22 | Admin review page of C v3 (release `ea08a41`) | D-2 wording ("automatically") and D-3 message ("The stored copy was deleted after the transfer to YouTube (video Cb-UX4Egfnk).") shown; no dead preview button |
+| 23 | 7-day check | Token issued 16 Dec 20:05 UTC under "In production". Check after 23 Dec that the worker still reports connected |
 
 ## Configuration change made during the test (staging)
 
@@ -54,6 +64,9 @@ Runbook §10 step 7 asks for the failure path with the channel disconnected. Tha
 All three fixes fail their new tests on the old code and pass with the fix (repository evidence). They are in their own pull request into `integration`. They are not yet deployed to staging.
 
 ## Data left on staging (all synthetic)
+
+- 16 Dec: C v3 transferred (`Cb-UX4Egfnk`), approved, not attached. Three Unlisted test videos on the channel: `aivL7JzIte8` (attached), `3kLWc_xRi74`, `Cb-UX4Egfnk`.
+- 16 Dec: Franco's temporary Platform Admin revoked (audited) and the second account's Org Admin role removed. Its Instructor and Learner roles in ZZ Test Org B stay as test fixtures (it owns the test course, submissions and certificate).
 
 - The course, its three lessons, and five submissions (A published; B v1 withdrawn; B v2 approved and transferred; C v1 withdrawn; C v2 rejected).
 - Two Unlisted test videos on the AQS channel: `aivL7JzIte8` (A) and `3kLWc_xRi74` (B v2). Delete them in YouTube Studio when no longer wanted; A is attached to the ZZ lesson.

@@ -133,8 +133,8 @@ Report counts only.
 | Core platform (orgs, roles, courses, enrolments, quizzes, certificates, invitations, email) | yes | green | deployed and verified (8–15 Dec) | |
 | Redesign phases 2–3 | yes | green | deployed and verified | D-2 breadcrumb deviation documented |
 | 14-course import | yes | green | imported and verified | `docs/progress/course-replacement-2026-12-15.md` |
-| R2 upload + YouTube worker (0032) | yes | green; independently reviewed by an AI reviewer, 8 findings fixed | **live journey verified 15 Dec** (`docs/progress/r2-youtube-live-test-2026-12-15.md`); three small frontend defects fixed in a separate PR, not yet on staging | human review of PR #66 never given (merged by the owner) |
-| LinkedIn removal | yes (this change) | pending | nothing to deploy server-side; provider already off | D42 amendment |
+| R2 upload + YouTube worker (0032) | yes | green | **live journey verified 15 Dec** (`docs/progress/r2-youtube-live-test-2026-12-15.md`); D-1–D-4 fixed and deployed to staging 16 Dec | human review of PR #66 never given (merged by the owner) |
+| LinkedIn removal | yes | green | deployed to staging 16 Dec; provider off | D42 amendment |
 | Company-domain admission | yes | green | not verified | needs a real domain + Cloud Identity Free |
 | Production | runbook draft only | — | — | `docs/runbooks/production-setup.md`; gate items open |
 
@@ -143,8 +143,8 @@ Report counts only.
 | # | Item | Owner of the next step |
 |---|---|---|
 | 1 | ~~Live R2 → YouTube journey on staging~~: run on 15 Dec, all checks passed except the channel-disconnect variant of the failure path (needs the channel owner). Defects D-1 to D-3 fixed in a separate PR | Done; owner may test personally. Review and merge the fix PR |
-| 2 | YouTube permission expiry (Testing status). Recommendation: publish the Google app without verification, then reconnect once (`docs/runbooks/youtube-oauth-publishing.md`). The staging channel is **disconnected** since 15 Dec 20:43 for the disconnect test; one ZZ job waits | Owner: publish and reconnect (5 minutes) |
-| 3 | PRs #99–#102 are green but cannot be merged: the "Release branches" ruleset needs a non-author approval, and Franco's account is not an admin. Then promote to staging | Owner: approve, or add a bypass for Franco's account (`docs/release/final-release-checklist.md` §6) |
+| 2 | ~~YouTube permission expiry~~: Google app published 16 Dec; owner reconnected the channel; the waiting video uploaded Unlisted (`Cb-UX4Egfnk`) and its R2 copy was deleted. Check after 23 Dec that the connection survived 7 days | Done (agent re-checks after 23 Dec) |
+| 3 | ~~PRs #99–#102~~: merged into `integration` and promoted to staging on 16 Dec (PR #103, `ea08a41`, bundle `index-DUbN9Bpp.js`). D-2 and D-3 verified live; the D-1 fix is in the deployed code (a live UI run needs an interrupted instructor upload) | Done |
 | 4 | Company-domain admission test (4-1 to 4-8) | Owner: a domain with DNS control + Cloud Identity Free |
 | 5 | Legal documents, sign-in sentence, contact details, photos, two tutorial videos | Owner (business and legal content) |
 | 6 | Product decisions: spelling T1/T2, 8-4, CFI-3, 1-11, gate G-B | Owner |
