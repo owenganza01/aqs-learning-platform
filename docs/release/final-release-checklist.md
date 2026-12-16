@@ -4,6 +4,9 @@ Evidence labels: **R** repository, **CI** GitHub Actions, **S** staging, **O** o
 
 ## 1. Code and branches
 
+**Update 16 Dec:** the owner added a merge bypass. #99–#102 merged into `integration`; #103 promoted to `feature/first-release` (`ea08a41`), deployed by Render (bundle `index-DUbN9Bpp.js`). D-2 and D-3 verified live; the D-1 fix is in the deployed chunks. Blocker 6.1 is resolved. The rows below record the state before.
+
+
 | # | Item | State |
 |---|---|---|
 | 1.1 | PR #99: LinkedIn removal (D42 amendment), technical handover, staging evidence, runbook corrections | CI green (R, CI). **Merge blocked by the "Release branches" rule:** it needs one approving review from someone other than the author (see §6) |
