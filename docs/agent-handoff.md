@@ -20,6 +20,7 @@ Updated 15 December 2026 (evening) by Franco's Claude. **The consolidated state 
   - Rejected/withdrawn rows backdated 8 days to trigger cleanup.
   - One job set to `failed` by SQL for the retry test.
 - Staging configuration change: secret `AQS_YOUTUBE_CHANNEL_URL` set to the public channel address; gate 2 needs it.
+- 16 Dec: owner added a GitHub merge bypass. PRs #99–#105 merged, release promoted to staging (#103, `ea08a41`). Google OAuth app published; owner reconnected the channel; C v3 uploaded Unlisted (`Cb-UX4Egfnk`) and its R2 copy deleted. Franco's temporary Platform Admin revoked; second account's Org Admin role removed (Instructor and Learner kept as fixtures). Staging work is complete; remaining items are the CM5 production gate and a 7-day connection check after 23 Dec.
 - Later on 15 Dec (owner instruction: Claude owns completion):
   - D-4: Disconnect failed under safeupdate. Migration 0034 (PR #101) applied on staging; Disconnect verified.
   - Channel **disconnected** for the disconnect test. ZZ clip C v3 is approved and waits (worker idle, R2 kept).

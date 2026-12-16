@@ -56,13 +56,18 @@ Evidence labels: **R** repository, **CI** GitHub Actions, **S** staging, **O** o
 
 | Item | When | How |
 |---|---|---|
-| Platform Admin for `manz…@gmail.com` (Franco) | After the post-deploy check of D-2/D-3, which needs an admin page | `private.revoke_platform_admin(<id>, '<operator>', 'Temporary test access ended')` (audited) |
-| Org Admin, Instructor, Learner roles of Franco's second account in ZZ Test Org B | With the above | Delete its `membership_roles` and `organization_memberships` rows in ZZ Test Org B |
+| Platform Admin for `manz…@gmail.com` (Franco) | **Done 16 Dec** | Revoked with `private.revoke_platform_admin` (audited); `/admin` now refuses the account (staging evidence). Two Platform Admins remain (owner accounts) |
+| Org Admin role of Franco's second account in ZZ Test Org B | **Done 16 Dec** | Removed. Instructor and Learner stay as ZZ test fixtures (the account owns the test course, submissions and certificate) |
 | Two Unlisted test videos on the AQS channel | When no longer wanted | YouTube Studio (channel owner) |
 | ZZ data on staging | Kept as synthetic test data | — |
 
 ## 6. Genuine blockers (owner)
 
-1. **GitHub review rule.** The "Release branches" ruleset (`master`, `integration`, `feature/first-release`) needs one approving review from someone other than the author. Franco's account has write access, not admin, so no PR it opens can be merged. Either approve the PRs, or add a bypass (GitHub → repository Settings → Rules → Rulesets → "Release branches" → Bypass list → Add bypass → the "Write" repository role or the user `FrancoDivin`).
-2. **Google OAuth app publishing and channel reconnect** (`docs/runbooks/youtube-oauth-publishing.md`, three steps). Ends the 7-day expiry and completes the disconnect test.
+Staging is complete. What remains is item 3 (production gate) and one time-based check: after 23 Dec, confirm the YouTube connection survived 7 days.
+
+Content note (16 Dec): the public catalogue is empty for users outside the ZZ organisations because no public course is published on staging (the 14 published courses are organisation-only). That is a content choice, not a defect.
+
+
+1. ~~**GitHub review rule.**~~ **Resolved 16 Dec:** the owner added a bypass; PRs #99–#105 merged after CI. The "Release branches" ruleset (`master`, `integration`, `feature/first-release`) needs one approving review from someone other than the author. Franco's account has write access, not admin, so no PR it opens can be merged. Either approve the PRs, or add a bypass (GitHub → repository Settings → Rules → Rulesets → "Release branches" → Bypass list → Add bypass → the "Write" repository role or the user `FrancoDivin`).
+2. ~~**Google OAuth app publishing and channel reconnect**~~ **Resolved 16 Dec:** the app was published by the agent (Editor role) and the owner reconnected the channel; the waiting video uploaded Unlisted and its R2 copy was deleted. (`docs/runbooks/youtube-oauth-publishing.md`, three steps). Ends the 7-day expiry and completes the disconnect test.
 3. **Before production (unchanged CM5 gate):** legal texts, AQS-owned accounts, plans, domain, production branch, email provider, independent security review, written go-live approval.
