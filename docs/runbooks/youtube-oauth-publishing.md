@@ -22,6 +22,16 @@ Sources: Google's OAuth production-readiness overview (the 7-day limit applies t
 
 **Private-upload lock:** Google documents that uploads from unverified API projects may be locked as private until a YouTube API audit. The live staging test (15 Dec) shows our project's uploads arrive **Unlisted** (`isUnlisted: true` on both test videos), so the lock does not apply to this project today. The worker refuses anything that is not Unlisted (`worker.ts`, "the video is … not unlisted"), so a future lock would fail loudly and keep the R2 file; it would never publish wrongly. If that happens, apply for the audit (YouTube API Services audit form).
 
+## Done on 16 December 2026 (staging evidence, Google Cloud project `aqs-learning-local`)
+
+Owner instruction of 16 Dec: proceed with the Google Cloud work using Franco's Editor role.
+
+- Branding: filled the three empty links needed to publish: home page `https://aqs-learning-staging.onrender.com/`, privacy `…/privacy`, terms `…/terms` (the owner's provisional legal texts). Added `aqs-learning-staging.onrender.com` to the authorised domains (`onrender.com` is a public suffix). **No logo**, because a logo would force verification.
+- Audience: **Publish app → Confirm**. The status now reads **In production**. Undo: Audience → **Back to testing**.
+- Data Access is unchanged. The YouTube scopes are requested at run time, not declared, so Google treats the app as unverified (the warning screen and the 100-user lifetime cap apply).
+- The same project holds the staging Supabase Google sign-in client ("AQS staging (Supabase)"). Sign-in only asks for openid, email and profile, so it gets no unverified warning. Staging Google sign-in is now open to any Google account, as email sign-up already is.
+- **Remaining:** the reconnect (step 2 below) must be done by a Google account that can act as the AQS channel: its owner, or a Manager of the channel's Brand Account. Permissions granted in YouTube Studio only are not enough for the API. Tokens issued from now on do not expire after 7 days.
+
 ## What the owner does (once, about 5 minutes)
 
 Only the Google Cloud project owner can do steps 1–2, and only the channel owner can do step 3.
