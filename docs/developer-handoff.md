@@ -1,5 +1,8 @@
 # Developer handoff: CM2, CM3 and CM5
 
+> **Superseded (15 December 2026).** The current, authoritative state and rules are in
+> `docs/technical-handover.md`. This file is kept as history.
+
 > **History (CM2, CM3, CM5).** Since 1 December 2026 the working rules are in `CLAUDE.md`
 > and the AQS Parallel Implementation & Integration Agreement. Two rules below no longer apply:
 > the `cm2/`, `cm3/`, `cm5/` branch names, and developers writing migrations (Owen is now the

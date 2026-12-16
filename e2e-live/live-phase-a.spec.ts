@@ -89,9 +89,9 @@ for (const { path, submit, form } of [
     await expect(page.getByRole('button', { name: /with email/i })).toHaveCount(0)
     await expect(page.locator('main button[type="submit"]')).toHaveCount(1)
     await expect(emailForm.getByRole('button', { name: submit })).toBeVisible()
-    // Google and LinkedIn in one group (Apple excluded, D42 final), named by its visible heading
+    // Google in its group (Apple excluded, D42 final; LinkedIn removed 15 Dec 2026: changed assertion), named by its visible heading
     const group = page.getByRole('group', { name: 'Or continue with' })
-    await expect(group.getByRole('button')).toHaveText(['Continue with Google', 'Continue with LinkedIn'])
+    await expect(group.getByRole('button')).toHaveText(['Continue with Google'])
     await settleAnimations(page) // the form slides in by 4 px
     const [formBox, groupBox] = [await emailForm.boundingBox(), await group.boundingBox()]
     expect(formBox!.y + formBox!.height).toBeLessThanOrEqual(groupBox!.y + 1)
@@ -103,12 +103,13 @@ test('A.1 keyboard order on sign-in: email form first, then the providers', asyn
   await page.goto('/sign-in')
   await page.getByLabel('Email address').focus()
   const order: string[] = []
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 4; i++) {
     await page.keyboard.press('Tab')
     order.push(await page.evaluate(() => (document.activeElement as HTMLElement).innerText || (document.activeElement as HTMLInputElement).name))
   }
   // P7 (#69): "Forgot your password?" belongs to the email form, so it comes before the providers.
-  expect(order).toEqual(['password', 'Sign in', 'Forgot your password?', 'Continue with Google', 'Continue with LinkedIn'])
+  // D42 amendment (15 Dec 2026, changed assertion): LinkedIn removed, so Google is the last provider stop.
+  expect(order).toEqual(['password', 'Sign in', 'Forgot your password?', 'Continue with Google'])
 })
 
 test.describe('A.1 with VITE_AUTH_PROVIDERS=google', () => {

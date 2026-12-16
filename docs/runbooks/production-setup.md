@@ -51,8 +51,8 @@ Follow `docs/runbooks/production-migrations.md` (CM5-2) step by step. Do not con
    - **Verification:** the client is listed with exactly that redirect URI.
    - **Rollback:** delete the client.
 2. **Provider:**
-   - **Action:** Authentication → Providers → Google: the owner enters the client ID and secret (configuration names `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`). Email sign-up stays **off** (D15).
-   - **Verification:** Google shows "Enabled", and Email shows sign-up disabled.
+   - **Action:** Authentication → Providers → Google: the owner enters the client ID and secret (configuration names `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID`, `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET`). Email with a password stays **on** for learners (D42 final and its 15 Dec amendment: sign-in and sign-up are Google and email only; LinkedIn, Apple and Facebook stay disabled; staff invitations and domain admission are Google-only). Match staging: email confirmation on, Auth email rate 5 an hour, minimum password length as on staging.
+   - **Verification:** Google and Email show "Enabled"; LinkedIn (OIDC), Apple and Facebook show disabled.
    - **Rollback:** disable the provider.
 3. **URLs:**
    - **Action:** Authentication → URL configuration: Site URL `https://<domain>`; Redirect URLs `https://<domain>/auth/callback**` only. No `localhost` in production.
@@ -65,12 +65,26 @@ Follow `docs/runbooks/production-migrations.md` (CM5-2) step by step. Do not con
 ## 4. Edge Functions
 Deploy from the merged `integration` commit `<commit>` only.
 
-| Function | Deploy command (performed by the owner or Claude with the owner) | Secrets and settings it needs (names only) |
-| --- | --- | --- |
-| `invitations` | `npx supabase functions deploy invitations --project-ref <production-project-ref>` | `SITE_URL`, `ALLOWED_ORIGINS`; `RESEND_API_KEY` and `EMAIL_FROM` only if RB7 chooses email |
-| `media-url` | `npx supabase functions deploy media-url --project-ref <production-project-ref>` | `ALLOWED_ORIGINS` |
-| `youtube-verify` | `npx supabase functions deploy youtube-verify --project-ref <production-project-ref>` | `ALLOWED_ORIGINS`, `AQS_YOUTUBE_CHANNEL_URL` (the `author_url` value YouTube returns for the AQS channel, as recorded in the staging test) |
-| `storage-cleanup` | **Not deployed** until retention is decided (`docs/cm2-cleanup-activation.md`, Blocked) | — |
+Corrected on 15 December 2026 against the code and the staging deployment (13 functions; staging evidence). Settings are read by the code named; the names come from `Deno.env` reads in `supabase/functions/*` and `_shared` (`ALLOWED_ORIGINS` is read by every function through `_shared/http.ts`).
+
+| Function | Purpose | Settings it needs (names only) | Scheduled by pg_cron |
+| --- | --- | --- | --- |
+| `invitations` | send/accept invitations | `SITE_URL`, `ALLOWED_ORIGINS` | — |
+| `media-url` | signed links for course files | `ALLOWED_ORIGINS` | — |
+| `organisation-request` | public workspace request form | `ALLOWED_ORIGINS`, `AQS_REQUEST_HASH_SALT` | — |
+| `domain-verify` | company-domain DNS check | `ALLOWED_ORIGINS` | — |
+| `email-send` | sends the email outbox through Gmail SMTP | `EMAIL_PROVIDER`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `GMAIL_SMTP_USER`, `GMAIL_SMTP_APP_PASSWORD`, `EMAIL_SEND_SECRET`, `SITE_URL` | `aqs-email-send`, every 5 min |
+| `email-webhook` | delivery events (only if Resend is chosen) | `RESEND_WEBHOOK_SECRET` | — |
+| `certificate-generate` | makes certificate PDFs | `CERT_GENERATE_SECRET` | `aqs-certificate-generate`, every 15 min |
+| `certificate-url` | signed link to a learner's certificate | `ALLOWED_ORIGINS` | — |
+| `certificate-verify` | public certificate check | `ALLOWED_ORIGINS` | — |
+| `r2-upload` | signed R2 links for video upload and preview | `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `SITE_URL` | — |
+| `youtube-connect` | Google consent for the AQS channel | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_CHANNEL_ID`, `SITE_URL` | — |
+| `youtube-upload` | worker: R2 → YouTube Unlisted, then R2 cleanup | `R2_*` (as above), `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_CHANNEL_ID`, `YOUTUBE_UPLOAD_SECRET` | `aqs-youtube-upload`, every minute |
+| `youtube-verify` | gate 2 technical check | `AQS_YOUTUBE_CHANNEL_URL` (exactly the `author_url` YouTube's oEmbed returns for the channel; staging: `https://www.youtube.com/@AQSLearning`, set 15 Dec) | — |
+| `storage-cleanup` | **Not deployed** until retention is decided (`docs/cm2-cleanup-activation.md`) | `CLEANUP_SECRET`, `CLEANUP_DELETE_ENABLED`, `CLEANUP_MAX_PER_RUN` | — |
+
+Deploy command for each: `npx supabase functions deploy <name> --project-ref <production-project-ref>`, from the approved commit only. The scheduled jobs call their function with a secret kept in Supabase Vault (see `docs/runbooks/email-scheduler-and-daily-limit.md`, `docs/runbooks/certificates.md`, `docs/runbooks/r2-youtube-staging.md` §5). The YouTube OAuth app must be **In production** before the channel is connected (`docs/runbooks/youtube-oauth-publishing.md`).
 
 - **Action:** `npx supabase secrets set --project-ref <production-project-ref> SITE_URL=https://<domain> ALLOWED_ORIGINS=https://<domain>`. Any secret value is entered by the owner at the prompt or from the password manager, never in shell history or a file in Git.
 - **Expected:** each function is listed as deployed, with "Verify JWT" **off** (they check sessions themselves; `supabase/config.toml`).

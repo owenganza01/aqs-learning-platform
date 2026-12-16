@@ -57,11 +57,8 @@ test('each provider button shows its own logo, hidden from screen readers', asyn
   const google = page.getByRole('button', { name: 'Continue with Google' })
   await expect(google.locator('svg[aria-hidden="true"]')).toHaveCount(1)
   await expect(google.locator('svg path')).toHaveCount(4)
-  for (const [name, colour] of [['LinkedIn', '#0A66C2']] as const) {
-    const button = page.getByRole('button', { name: `Continue with ${name}` })
-    await expect(button.locator('svg[aria-hidden="true"]')).toHaveCount(1)
-    await expect(button.locator('svg path')).toHaveAttribute('fill', colour)
-  }
+  // D42 amendment (15 Dec 2026, changed assertion): LinkedIn was removed, so there is no LinkedIn button or logo
+  await expect(page.getByRole('button', { name: /LinkedIn/ })).toHaveCount(0)
   // The email option is not a provider: no logo
   await expect(page.getByRole('button', { name: 'Sign in with Email' }).locator('svg')).toHaveCount(0)
 })
