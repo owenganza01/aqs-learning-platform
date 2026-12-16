@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { Card, CardHeader } from '../components/ui'
+import { LEGAL_PAGES_AVAILABLE } from '../content/public-site'
 import { publicHeaderNav } from '../lib/public-navigation'
 
 export default function HelpPage() {
@@ -37,6 +38,27 @@ export default function HelpPage() {
               <strong>Contact details coming soon.</strong>
             </p>
           </Card>
+
+          {LEGAL_PAGES_AVAILABLE ? (
+            <Card padding="md">
+              <CardHeader title="Legal & Privacy" size="sm" />
+              <p style={{ color: 'var(--color-text)', margin: '0 0 var(--space-12)' }}>
+                Read our{' '}
+                <Link to="/terms" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>
+                  Terms of Use
+                </Link>
+                ,{' '}
+                <Link to="/privacy" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>
+                  Privacy Policy
+                </Link>
+                , and{' '}
+                <Link to="/cookies" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>
+                  Cookie Policy
+                </Link>
+                .
+              </p>
+            </Card>
+          ) : null}
         </div>
       </div>
     </PublicLayout>

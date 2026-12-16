@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth-context'
 import styles from '../../pages/NoticePages.module.css'
 import { rpc } from '../api'
 import { LoadingBlock } from '../components/States'
+import { LegalFooter } from '../components/LegalFooter'
 import { useSession } from '../session-context'
 import { useAction, useResource } from '../useResource'
 import { formatDate } from '../../lib/format-date'
@@ -187,6 +188,7 @@ function InviteFlow({ token }: { token: string | null }) {
           {content}
         </section>
       </div>
+      <LegalFooter />
     </AuthLayout>
   )
 }

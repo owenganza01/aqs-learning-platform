@@ -26,6 +26,34 @@ test('the sign-up card shows the same notice', async ({ page }) => {
   await expect(page.locator('[data-provisional="true"]').getByRole('link')).toHaveText(['Terms of Use', 'Privacy Policy'])
 })
 
+test('invitation, password-reset, and public entry pages link to Terms of Use, Privacy Policy and Cookie Policy', async ({ page }) => {
+  await mockSupabase(page, {
+    tables: {
+      ...sessionTables(),
+      courses: () => ({ json: [{ ...COURSE, owner_type: 'platform', status: 'published', enrollment_policy: 'open', publication_requested_at: null }] }),
+    },
+  })
+  for (const path of [`/invite#t=${'z'.repeat(43)}`, '/forgot-password', '/reset-password']) {
+    await page.goto(path)
+    const notice = page.locator('[data-provisional="true"]')
+    await expect(notice.getByRole('link', { name: 'Terms of Use' })).toHaveAttribute('href', '/terms')
+    await expect(notice.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+    await expect(page.getByRole('link', { name: 'Cookie Policy' })).toHaveAttribute('href', '/cookies')
+  }
+  await page.goto(`/invite#t=${'z'.repeat(43)}`)
+  await page.getByRole('link', { name: 'Terms of Use' }).click()
+  await expect(page).toHaveURL(/\/terms$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Terms of Use' })).toBeVisible()
+
+  for (const path of ['/', '/catalog', `/courses/${COURSE.id}`, '/get-started', '/request-workspace', '/verify-certificate', '/about', '/contact', '/help']) {
+    await page.goto(path)
+    const footer = page.getByRole('contentinfo')
+    await expect(footer.getByRole('link', { name: 'Terms of Use', exact: true })).toHaveAttribute('href', '/terms')
+    await expect(footer.getByRole('link', { name: 'Privacy Policy', exact: true })).toHaveAttribute('href', '/privacy')
+    await expect(footer.getByRole('link', { name: 'Cookie Policy', exact: true })).toHaveAttribute('href', '/cookies')
+  }
+})
+
 for (const path of ['/terms', '/privacy', '/cookies']) {
   test(`${path} opens for a signed-out visitor and says its content is provisional`, async ({ page }) => {
     await mockSupabase(page, { tables: sessionTables() })
