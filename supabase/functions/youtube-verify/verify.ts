@@ -95,6 +95,8 @@ type Rpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknow
 export type Deps = {
   /** An RPC made as the caller; creating it checks the session (401 when there is none). */
   callerRpc: Rpc
+  /** An RPC made with the secret key: only record_youtube_check (0035, AQS-SEC-04). */
+  serviceRpc: Rpc
   fetch: FetchLike
   /** AQS_YOUTUBE_CHANNEL_URL (hosted configuration, not a secret). */
   channelUrl: string
@@ -122,12 +124,15 @@ export async function verify(body: Record<string, unknown>, deps: Deps): Promise
   const { submissionId, youtubeId } = parseRequest(body)
   if (!deps.channelUrl.trim()) throw new FunctionError('unavailable', 'This service is not configured.')
 
-  // Platform Admins only: the review queue refuses anyone else (42501), and the submission must be
-  // one this Platform Admin may see (public course; 0019 refuses organisation-only courses).
-  const queue = await deps.callerRpc('video_review_queue', { p_status: 'approved_for_publication' })
-  if (queue.error) throw fromDbError(queue.error)
-  const detail = await deps.callerRpc('video_submission_detail', { p_submission: submissionId })
-  if (detail.error) throw fromDbError(detail.error)
+  // 0035 (AQS-SEC-04): the caller's own session asks; the database refuses anyone who is not a
+  // Platform Admin (42501) or a submission that is not waiting for publication on a public course
+  // (22023), and returns the caller's id. Nothing is looked up or recorded before this.
+  const target = await deps.callerRpc('youtube_check_target', { p_submission: submissionId })
+  if (target.error) throw fromDbError(target.error)
+  const actor = typeof target.data === 'string' ? target.data : ''
+  if (!isUuid(actor)) {
+    throw new FunctionError('unavailable', 'This service is not available right now.')
+  }
 
   const found = await lookup(youtubeId, deps.fetch, deps.timeoutMs)
   const match = found.outcome === 'found' ? channelMatch(found.authorUrl, deps.channelUrl) : null
@@ -140,10 +145,12 @@ export async function verify(body: Record<string, unknown>, deps: Deps): Promise
     reason: found.reason,
     signal_only: true,
   }
-  // Recorded as the caller (0020, Q-1): the row names the Platform Admin who ran the check, and
-  // the database refuses the write if the caller is not a Platform Admin.
-  const recorded = await deps.callerRpc('record_youtube_check', {
+  // 0035 (AQS-SEC-04): only this function writes the check, with the secret key, so the outcome is
+  // always this lookup's. The row and the audit entry still name the Platform Admin who asked (0020,
+  // Q-1); the database re-checks that person.
+  const recorded = await deps.serviceRpc('record_youtube_check', {
     p_submission: submissionId,
+    p_actor: actor,
     p_youtube_id: youtubeId,
     p_outcome: found.outcome,
     p_details: details,

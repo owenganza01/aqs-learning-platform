@@ -221,8 +221,15 @@ select pg_temp.act_as(pg_temp.u('c04'));
 select throws_ok($$ select public.attach_verified_youtube(pg_temp.id('s1'), 'abcdefghijk', pg_temp.conf('en')) $$,
   '42501', null, '52 the instructor cannot attach the video');
 select pg_temp.act_as(pg_temp.u('c02'));
--- The reviewing Platform Admin runs the technical check (youtube-verify records it), as at gate 2 today.
-select public.record_youtube_check(pg_temp.id('s1'), 'abcdefghijk', 'found', '{"channel_match": true}'::jsonb);
+-- The reviewing Platform Admin runs the technical check: youtube-verify asks as that person, then
+-- records the lookup with the secret key naming them (0035, AQS-SEC-04).
+select public.youtube_check_target(pg_temp.id('s1'));
+reset role;
+set local role service_role;
+select public.record_youtube_check(pg_temp.id('s1'), pg_temp.u('c02'), 'abcdefghijk', 'found', '{"channel_match": true}'::jsonb);
+reset role;
+set local role authenticated;
+select pg_temp.act_as(pg_temp.u('c02'));
 select lives_ok($$ select public.attach_verified_youtube(pg_temp.id('s1'), 'abcdefghijk', pg_temp.conf('en')) $$,
   '53 a Platform Admin confirms the publication');
 select is(pg_temp.yt(pg_temp.id('v1')), 'abcdefghijk', '54 the YouTube video is attached to the lesson');

@@ -1,6 +1,6 @@
 import { FunctionError, newInvitationToken, tokenHashLiteral } from '../_shared/core.ts'
 import { Buffer } from 'node:buffer'
-import nodemailer from 'npm:nodemailer@6.9.16'
+import nodemailer from 'npm:nodemailer@10.6.7'
 import { GMAIL_SMTP, gmailSmtpProvider, providerSettings, resendProvider, secretMatches } from '../_shared/email-provider.ts'
 import { adminClient, serve } from '../_shared/http.ts'
 import { batchSize, runSend } from './send.ts'

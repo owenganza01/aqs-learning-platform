@@ -1108,7 +1108,8 @@ export type Database = {
       r2_selftest_allowed: { Args: Record<PropertyKey, never>; Returns: boolean }
       r2_upload_target: { Args: { p_submission: string }; Returns: { r2_key: string | null; bytes_total: number | null; content_type: string | null }[] }
       reattach_master_youtube: { Args: { p_lesson: string; p_youtube_id: string; p_confirmations: Json; p_reason: string }; Returns: undefined }
-      record_youtube_check: { Args: { p_submission: string; p_youtube_id: string; p_outcome: string; p_details: Json }; Returns: string }
+      record_youtube_check: { Args: { p_submission: string; p_actor: string; p_youtube_id: string; p_outcome: string; p_details: Json }; Returns: string }
+      youtube_check_target: { Args: { p_submission: string }; Returns: string }
       remove_course_staff: { Args: { p_course: string; p_user: string }; Returns: undefined }
       remove_lesson_preview: { Args: { p_lesson: string }; Returns: undefined }
       remove_organization_domain: { Args: { p_domain_id: string }; Returns: undefined }
