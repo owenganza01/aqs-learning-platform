@@ -384,8 +384,10 @@ reset role;
 set local role service_role;
 select lives_ok($$ select pg_temp.check_as(pg_temp.id('s2'), pg_temp.u('9e1'), 'AAAAAAAAAAA', 'found', '{"channel_match": true}') $$,
   'youtube-verify (secret key) records a lookup result for a Platform Admin');
+reset role;
 select is(pg_temp.checker(pg_temp.id('s2')), pg_temp.u('9e1'),
   'the lookup names the Platform Admin who recorded it (0020)');
+set local role service_role;
 select throws_ok($$ select pg_temp.check_as(pg_temp.id('s2'), pg_temp.u('9e1'), 'AAAAAAAAAAA', 'maybe', '{}') $$, '22023', null,
   'an unknown lookup outcome is refused');
 select throws_ok($$ select pg_temp.check_as(pg_temp.id('s2'), pg_temp.u('9e1'), 'not-an-id', 'found', '{}') $$, '22023', null,
