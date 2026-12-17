@@ -429,6 +429,8 @@ test('Gmail SMTP: success returns the message id; the PDF attachment and reply-t
 test('Gmail SMTP failures: sign-in and quota stop the run; temporary ones retry; permanent ones do not', async () => {
   const fail = (err) => gmailSmtpProvider(async () => { throw err }).send({ from: 'a@gmail.com', to: 'b@example.test', subject: 's', text: 't', html: 'h' })
   assert.deepEqual(await fail({ code: 'EAUTH', responseCode: 535 }), { ok: false, retry: true, stopBatch: true, reason: 'SMTP refused the sign-in (App Password) (535)', status: 535 })
+  // SEC-02: nodemailer 8+ reports missing credentials as ENOAUTH (was NoAuth); still a sign-in problem that stops the run.
+  assert.deepEqual(await fail({ code: 'ENOAUTH' }), { ok: false, retry: true, stopBatch: true, reason: 'SMTP refused the sign-in (App Password)', status: undefined })
   const quota = await fail({ code: 'EMESSAGE', responseCode: 550, response: '550 5.4.5 Daily user sending limit exceeded' })
   assert.equal(quota.retry, true); assert.equal(quota.stopBatch, true)
   const temp = await fail({ responseCode: 451, response: '451 4.3.0 try again' })

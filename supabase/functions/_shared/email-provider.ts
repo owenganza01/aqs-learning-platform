@@ -170,7 +170,8 @@ export type SmtpSend = (message: {
 
 /**
  * How an SMTP failure is handled (Gmail):
- *   authentication refused (EAUTH, 534, 535): the App Password is wrong or revoked -> retry later, stop the run;
+ *   authentication refused (EAUTH, 534, 535) or no credentials (ENOAUTH, nodemailer 8+): the App Password is
+ *     wrong, revoked or missing -> retry later, stop the run;
  *   daily quota or rate limit (5.4.5, 421, 454, 4.7.x): retry later, stop the run;
  *   other temporary replies (4xx) and connection or timeout errors: retry later;
  *   permanent replies (5xx, e.g. an invalid recipient): the message is refused -> no retry.
@@ -181,7 +182,7 @@ export function classifySmtpError(error: unknown): { retry: boolean; stopBatch: 
   const code = typeof e.code === 'string' ? e.code : ''
   const status = typeof e.responseCode === 'number' ? e.responseCode : undefined
   const reply = typeof e.response === 'string' ? e.response : ''
-  if (code === 'EAUTH' || status === 534 || status === 535) {
+  if (code === 'EAUTH' || code === 'ENOAUTH' || status === 534 || status === 535) {
     return { retry: true, stopBatch: true, reason: `SMTP refused the sign-in (App Password)${status ? ` (${status})` : ''}`, status }
   }
   if (/\b5\.4\.5\b|\b4\.7\.\d+\b/.test(reply) || status === 421 || status === 454) {
