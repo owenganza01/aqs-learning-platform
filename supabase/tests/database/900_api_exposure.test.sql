@@ -13,7 +13,7 @@
 -- lists in the same pull request, so any unplanned exposure fails here.
 -- Per-migration test files check their own objects; this file checks the whole.
 --
--- Last updated for: migration 0004 (lists kept current through 0027).
+-- Last updated for: migration 0004 (lists kept current through 0035).
 -- =============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -264,7 +264,7 @@ select set_eq(
             ('public.lesson_caption_status(uuid)'),  -- 0019 (D39)
             ('public.lesson_spoken_language(uuid)'),  -- 0019 (D39)
             ('public.submission_media_access(text, uuid)'),  -- 0019 (D39)
-            ('public.record_youtube_check(uuid, text, text, jsonb)'),  -- 0020 (Q-1), Platform Admin only
+            ('public.youtube_check_target(uuid)'),  -- 0035 (AQS-SEC-04), Platform Admin only (read by youtube-verify as the caller)
             ('public.organization_requests(text)'),  -- 0021 (WP3), Platform Admin only
             ('public.organization_request_detail(uuid)'),  -- 0021 (WP3), Platform Admin only
             ('public.start_organization_request_review(uuid)'),  -- 0021 (WP3), Platform Admin only
@@ -399,7 +399,8 @@ select set_eq(
             ('public.lesson_caption_status(uuid)'),  -- 0019 (D39)
             ('public.lesson_spoken_language(uuid)'),  -- 0019 (D39)
             ('public.submission_media_access(text, uuid)'),  -- 0019 (D39)
-            ('public.record_youtube_check(uuid, text, text, jsonb)'),  -- 0020 (Q-1), signed-in Platform Admin only
+            ('public.record_youtube_check(uuid, uuid, text, text, jsonb)'),  -- 0035 (AQS-SEC-04), service_role only (youtube-verify)
+            ('public.youtube_check_target(uuid)'),  -- 0035 (AQS-SEC-04)
             ('public.submit_organization_request(jsonb, text)'),  -- 0021 (WP3), service_role only (organisation-request)
             ('public.organization_requests(text)'),  -- 0021 (WP3)
             ('public.organization_request_detail(uuid)'),  -- 0021 (WP3)

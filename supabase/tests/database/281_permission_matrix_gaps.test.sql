@@ -315,7 +315,9 @@ select set_eq(
             -- 0032 (R2 temporary storage, YouTube worker and channel connection)
             ('youtube_claim_job'), ('youtube_save_progress'), ('youtube_record_ready'), ('youtube_record_failure'),
             ('youtube_mark_r2_deleted'), ('r2_cleanup_batch'), ('r2_mark_deleted'), ('r2_mark_uploaded'),
-            ('youtube_connect_complete'), ('youtube_worker_connection'), ('youtube_connection_broken') $$,
+            ('youtube_connect_complete'), ('youtube_worker_connection'), ('youtube_connection_broken'),
+            -- 0035 (AQS-SEC-04): the gate 2 check, written only by youtube-verify
+            ('record_youtube_check') $$,
   'service_role executes only the listed service functions (hosted Supabase grants EXECUTE on new functions by default, so each migration must revoke it)');
 select is_empty(
   $$ select c.oid::regclass::text from pg_class c
