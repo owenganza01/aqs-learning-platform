@@ -21,7 +21,7 @@ begin
   end loop;
 end $$;
 
-select plan(32);
+select plan(33);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-0000000008a0', 'pa8@example.test', '{}'),
@@ -72,15 +72,15 @@ set local role authenticated;
 
 -- 3-8. Invitations: any approved provider that proves the invited address
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a1","role":"authenticated"}', true);
-select is((select count(*)::int from public.preview_invitation('token-r1-lnkd-0123456789abcdefghijklmnopq')), 1, 'a verified LinkedIn account previews its own invitation');
-select lives_ok($$ select public.accept_invitation('token-r1-lnkd-0123456789abcdefghijklmnopq') $$, 'a verified LinkedIn account accepts its own invitation');
+select is((select count(*)::int from public.preview_invitation('token-r1-lnkd-0123456789abcdefghijklmnopq')), 0, 'LinkedIn is excluded (D42 amended 15 Dec, 0036): a verified LinkedIn account cannot preview its own invitation');
+select throws_ok($$ select public.accept_invitation('token-r1-lnkd-0123456789abcdefghijklmnopq') $$, '42501', null, 'LinkedIn is excluded (0036): a verified LinkedIn account cannot accept its own invitation');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a2","role":"authenticated"}', true);
 select throws_ok($$ select public.accept_invitation('token-r1-appl-0123456789abcdefghijklmnopq') $$, '42501', null, 'Apple is excluded (D42 final): an Apple identity cannot accept, even for its own address');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a3","role":"authenticated"}', true);
 select lives_ok($$ select public.accept_invitation('token-r1-pwok-0123456789abcdefghijklmnopq') $$, 'a confirmed email account accepts its own invitation');
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a4","role":"authenticated"}', true);
 select throws_ok($$ select public.accept_invitation('token-r1-pwno-0123456789abcdefghijklmnopq') $$, '42501', null, 'an unconfirmed email account cannot accept');
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a1","role":"authenticated"}', true);
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-0000000008a3","role":"authenticated"}', true);
 select throws_ok($$ select public.accept_invitation('token-r1-appl-0123456789abcdefghijklmnopq') $$, '42501', null, 'a verified account cannot accept someone else''s invitation');
 
 -- 9-11. Linking another provider no longer removes eligibility; amendment (a)
@@ -115,7 +115,9 @@ select is(public.claim_domain_membership() ->> 'status', 'already_member', 'and 
 -- 19-20. Roles are still enforced independently: the invited role is what is granted, nothing more
 reset role;
 select is((select count(*)::int from public.membership_roles r join public.organization_memberships m on m.id = r.membership_id
-            where m.user_id = '00000000-0000-4000-8000-0000000008a1'), 1, 'the LinkedIn member has exactly one role');
+            where m.user_id = '00000000-0000-4000-8000-0000000008a3'), 1, 'the email member has exactly the invited role');
+select is((select count(*)::int from public.organization_memberships where user_id = '00000000-0000-4000-8000-0000000008a1'), 0,
+  'LinkedIn is excluded (0036): the LinkedIn-only account never became a member');
 select ok(not exists (select 1 from public.platform_admins where user_id in
             ('00000000-0000-4000-8000-0000000008a1', '00000000-0000-4000-8000-0000000008a2', '00000000-0000-4000-8000-0000000008a3', '00000000-0000-4000-8000-0000000008a5')),
   'no sign-in method grants platform admin');
