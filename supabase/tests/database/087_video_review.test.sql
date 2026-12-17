@@ -4,7 +4,8 @@
 -- SIMULATED: the sandbox's storage.objects stand-in. Inserting into storage.objects as
 -- `authenticated` stands for an upload through the Storage API with the person's token (the API
 -- applies the same row rules); a missing row stands for a failed upload. The YouTube lookup is
--- recorded through record_youtube_check exactly as the youtube-verify Edge Function does.
+-- recorded through record_youtube_check exactly as the youtube-verify Edge Function does
+-- (from 0035: with the secret key, naming the Platform Admin that youtube_check_target returned).
 --
 -- People: PA1 9e0, PA2 9e1 Platform Admins | Org A: ADM 9e2, AD2 9e3 org admins | INS 9e4
 --         instructor (course staff) | IN2 9e5 instructor (not staff) | LRN 9e6 learner
@@ -75,11 +76,16 @@ $$;
 create function pg_temp.reattach_count(p_lesson uuid) returns int language sql security definer as $$
   select count(*)::int from private.video_master_reattachments where lesson_id = p_lesson;
 $$;
--- The youtube-verify Edge Function's write. From 0020 (Q-1) it runs as the signed-in Platform
--- Admin (security definer here only so the fixture can act as that person).
+-- The youtube-verify Edge Function's write. From 0035 (AQS-SEC-04) it uses the secret key and names
+-- the signed-in person it acts for (security definer here stands for the secret key).
 create function pg_temp.check(p_sub uuid, p_id text, p_outcome text, p_match boolean) returns void language sql security definer as $$
-  select public.record_youtube_check(p_sub, p_id, p_outcome, jsonb_build_object('channel_match', p_match));
+  select public.record_youtube_check(p_sub, (select auth.uid()), p_id, p_outcome, jsonb_build_object('channel_match', p_match));
 $$;
+-- 0035: the same write with an explicit actor, as the secret key (service_role).
+create function pg_temp.check_as(p_sub uuid, p_actor uuid, p_id text, p_outcome text, p_details jsonb) returns uuid language sql as $$
+  select public.record_youtube_check(p_sub, p_actor, p_id, p_outcome, p_details);
+$$;
+grant execute on function pg_temp.check_as(uuid, uuid, text, text, jsonb) to service_role;
 -- 0020 (Q-1): who the latest check of a submission names.
 create function pg_temp.checker(p_sub uuid) returns uuid language sql security definer as $$
   select checked_by from private.youtube_checks where submission_id = p_sub order by seq desc limit 1;
@@ -139,7 +145,7 @@ create function pg_temp.conf_master(p_lang text) returns jsonb language sql immu
 $$;
 grant execute on function pg_temp.req(), pg_temp.conf(text), pg_temp.conf_master(text) to authenticated, service_role;
 
-select plan(229);
+select plan(237);
 
 -- Setup ------------------------------------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -370,22 +376,28 @@ select throws_ok($$ select public.attach_verified_youtube(pg_temp.id('s2'), 'AAA
   'AQS: run the technical check for this video first (it must be less than 10 minutes old)', 'attach needs a technical check');
 
 -- 80-103. Technical check and gate 2 (publication verification) --------------------------------------------------------
-select lives_ok($$ select public.record_youtube_check(pg_temp.id('s2'), 'AAAAAAAAAAA', 'found', '{"channel_match": true}') $$,
-  'a Platform Admin records a lookup result');
-select is(pg_temp.checker(pg_temp.id('s2')), pg_temp.u('9e1'),
-  'the lookup names the Platform Admin who recorded it (0020)');
-select throws_ok($$ select public.record_youtube_check(pg_temp.id('s2'), 'AAAAAAAAAAA', 'maybe', '{}') $$, '22023', null,
-  'an unknown lookup outcome is refused');
-select throws_ok($$ select public.record_youtube_check(pg_temp.id('s2'), 'not-an-id', 'found', '{}') $$, '22023', null,
-  'a lookup needs an 11-character video ID');
-select throws_ok($$ select public.record_youtube_check(gen_random_uuid(), 'AAAAAAAAAAA', 'found', '{}') $$, '22023', null,
-  'a lookup for an unknown submission is refused (ids from a request are checked in the database)');
-select throws_ok($$ select public.record_youtube_check(pg_temp.id('s2'), 'AAAAAAAAAAA', 'found', '{"channel_match": "yes"}') $$,
-  '22023', null, 'channel_match is true, false or null');
+select is(public.youtube_check_target(pg_temp.id('s2')), pg_temp.u('9e1'),
+  '0035: youtube_check_target returns the signed-in Platform Admin who asks');
+select throws_ok($$ select public.record_youtube_check(pg_temp.id('s2'), pg_temp.u('9e1'), 'AAAAAAAAAAA', 'found', '{"channel_match": true}') $$,
+  '42501', null, '0035 (AQS-SEC-04): a signed-in Platform Admin cannot write a lookup result directly');
 reset role;
 set local role service_role;
-select throws_ok($$ select public.record_youtube_check(pg_temp.id('s2'), 'AAAAAAAAAAA', 'found', '{"channel_match": true}') $$,
-  '42501', null, 'the secret key cannot record a lookup: a check needs a person behind it (0020)');
+select lives_ok($$ select pg_temp.check_as(pg_temp.id('s2'), pg_temp.u('9e1'), 'AAAAAAAAAAA', 'found', '{"channel_match": true}') $$,
+  'youtube-verify (secret key) records a lookup result for a Platform Admin');
+select is(pg_temp.checker(pg_temp.id('s2')), pg_temp.u('9e1'),
+  'the lookup names the Platform Admin who recorded it (0020)');
+select throws_ok($$ select pg_temp.check_as(pg_temp.id('s2'), pg_temp.u('9e1'), 'AAAAAAAAAAA', 'maybe', '{}') $$, '22023', null,
+  'an unknown lookup outcome is refused');
+select throws_ok($$ select pg_temp.check_as(pg_temp.id('s2'), pg_temp.u('9e1'), 'not-an-id', 'found', '{}') $$, '22023', null,
+  'a lookup needs an 11-character video ID');
+select throws_ok($$ select pg_temp.check_as(gen_random_uuid(), pg_temp.u('9e1'), 'AAAAAAAAAAA', 'found', '{}') $$, '22023', null,
+  'a lookup for an unknown submission is refused (ids from a request are checked in the database)');
+select throws_ok($$ select pg_temp.check_as(pg_temp.id('s2'), pg_temp.u('9e1'), 'AAAAAAAAAAA', 'found', '{"channel_match": "yes"}') $$,
+  '22023', null, 'channel_match is true, false or null');
+select throws_ok($$ select pg_temp.check_as(pg_temp.id('s2'), null, 'AAAAAAAAAAA', 'found', '{"channel_match": true}') $$,
+  '42501', null, '0035: the secret key cannot record a lookup with no person behind it (0020 kept)');
+select throws_ok($$ select pg_temp.check_as(pg_temp.id('s2'), pg_temp.u('9e6'), 'AAAAAAAAAAA', 'found', '{"channel_match": true}') $$,
+  '42501', null, '0035: the secret key cannot record a lookup for someone who is not a Platform Admin');
 reset role;
 set local role authenticated;
 select pg_temp.act_as(pg_temp.u('9e1'));
@@ -424,8 +436,12 @@ select throws_ok($$ select public.attach_verified_youtube(pg_temp.id('s2'), 'AAA
   'AQS: the technical check reports a different channel; only AQS channel videos can be attached',
   'blocking mode: a channel mismatch blocks the attachment');
 select pg_temp.check(pg_temp.id('s2'), 'AAAAAAAAAAA', 'found', null);
+select throws_ok($$ select public.attach_verified_youtube(pg_temp.id('s2'), 'AAAAAAAAAAA', pg_temp.conf('rw')) $$, '22023',
+  'AQS: the technical check reports a different channel; only AQS channel videos can be attached',
+  '0035 (AQS-SEC-04): blocking mode: a check without a channel comparison blocks the attachment');
+select pg_temp.check(pg_temp.id('s2'), 'AAAAAAAAAAA', 'found', true);
 select lives_ok($$ select public.attach_verified_youtube(pg_temp.id('s2'), 'AAAAAAAAAAA', pg_temp.conf('rw')) $$,
-  'blocking mode: found, no mismatch and every confirmation: the verifier attaches the video');
+  'blocking mode: found, same channel and every confirmation: the verifier attaches the video');
 select ok(pg_temp.st(pg_temp.id('s2')) = 'published' and pg_temp.sf(pg_temp.id('s2'), 'is_master') = 'true'
           and pg_temp.yt(pg_temp.id('v1')) = 'AAAAAAAAAAA', 'the submission is published, is the master, and the lesson shows it');
 select is(pg_temp.attested(pg_temp.id('v1')), pg_temp.u('9e1'),
@@ -828,9 +844,13 @@ select ok(not exists (select 1 from (values ('public.video_submissions'), ('publ
                        cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) p(priv)
                        where has_table_privilege(r.rol, t.tbl, p.priv)),
   'no client role (service_role included) has any privilege on the 0019 tables');
-select ok(has_function_privilege('authenticated', 'public.record_youtube_check(uuid, text, text, jsonb)', 'EXECUTE')
-          and not has_function_privilege('service_role', 'public.record_youtube_check(uuid, text, text, jsonb)', 'EXECUTE')
-          and not has_function_privilege('anon', 'public.record_youtube_check(uuid, text, text, jsonb)', 'EXECUTE')
+select ok(has_function_privilege('service_role', 'public.record_youtube_check(uuid, uuid, text, text, jsonb)', 'EXECUTE')
+          and not has_function_privilege('authenticated', 'public.record_youtube_check(uuid, uuid, text, text, jsonb)', 'EXECUTE')
+          and not has_function_privilege('anon', 'public.record_youtube_check(uuid, uuid, text, text, jsonb)', 'EXECUTE')
+          and to_regprocedure('public.record_youtube_check(uuid, text, text, jsonb)') is null
+          and has_function_privilege('authenticated', 'public.youtube_check_target(uuid)', 'EXECUTE')
+          and not has_function_privilege('anon', 'public.youtube_check_target(uuid)', 'EXECUTE')
+          and not has_function_privilege('service_role', 'public.youtube_check_target(uuid)', 'EXECUTE')
           and not exists (select 1 from pg_proc p
                            where p.pronamespace = 'private'::regnamespace
                              and p.proname in ('valid_language', 'valid_note', 'requirements_error', 'valid_requirements',
@@ -838,7 +858,7 @@ select ok(has_function_privilege('authenticated', 'public.record_youtube_check(u
                                                'admin_submission', 'require_youtube_check', 'caller_opened', 'video_settings_audit')
                              and (has_function_privilege('authenticated', p.oid, 'EXECUTE')
                                   or has_function_privilege('service_role', p.oid, 'EXECUTE'))),
-  'from 0020 the lookup recorder runs only as the signed-in person (never the secret key), and no client role runs the 0019 private helpers');
+  'from 0035 the lookup recorder runs only with the secret key (the 0020 session signature is gone), only a signed-in person asks for a check, and no client role runs the 0019 private helpers');
 
 -- 204-209. 0020 (Q-1): the check names the Platform Admin who ran it ----------------------------------------------------------
 set local role authenticated;
@@ -857,8 +877,21 @@ select pg_temp.act_as(pg_temp.u('9e2'));
 select throws_ok($$ select pg_temp.check(pg_temp.id('s2'), 'NNNNNNNNNNN', 'found', true) $$, '42501', 'AQS: not permitted',
   'an Organization Admin cannot record a check');
 set local role anon;
-select throws_ok($$ select public.record_youtube_check(pg_temp.id('s2'), 'OOOOOOOOOOO', 'found', '{}'::jsonb) $$, '42501', null,
+select throws_ok($$ select public.record_youtube_check(pg_temp.id('s2'), pg_temp.u('9e1'), 'OOOOOOOOOOO', 'found', '{}'::jsonb) $$, '42501', null,
   'signed-out visitors cannot record a check');
+select throws_ok($$ select public.youtube_check_target(pg_temp.id('s2')) $$, '42501', null,
+  '0035: signed-out visitors cannot ask for a check');
+reset role;
+set local role authenticated;
+select pg_temp.act_as(pg_temp.u('9e6'));
+select throws_ok($$ select public.youtube_check_target(pg_temp.id('s2')) $$, '42501', 'AQS: not permitted',
+  '0035: a learner cannot ask for a check');
+select pg_temp.act_as(pg_temp.u('9e2'));
+select throws_ok($$ select public.youtube_check_target(pg_temp.id('s2')) $$, '42501', 'AQS: not permitted',
+  '0035: an Organization Admin cannot ask for a check');
+select pg_temp.act_as(pg_temp.u('9e0'));
+select throws_ok($$ select public.youtube_check_target(gen_random_uuid()) $$, '22023', null,
+  '0035: a check for an unknown submission is refused before any lookup');
 reset role;
 
 select * from finish();

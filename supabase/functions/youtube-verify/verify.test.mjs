@@ -13,21 +13,29 @@ const CHANNEL = 'https://www.youtube.com/@AQSLearning'
 const response = (status, body) => async () => ({ status, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) })
 const oembed = (author_url) => response(200, { title: 'ZZ Test lesson', author_name: 'ZZ Channel', author_url })
 
-/** A fake database: the caller RPCs succeed for a Platform Admin; record_youtube_check is captured. */
-function fakeDb({ platformAdmin = true, canSee = true, recordError = null } = {}) {
-  const calls = { caller: [], record: null }
+const PA = '00000000-0000-4000-8000-0000000000e1'
+
+/**
+ * A fake database (0035, AQS-SEC-04): the caller's session may only ask youtube_check_target, which
+ * refuses a non-Platform-Admin (42501) or a submission not waiting on a public course (22023) and
+ * returns the caller's id; record_youtube_check is reachable only through the secret key (serviceRpc).
+ */
+function fakeDb({ platformAdmin = true, canSee = true, recordError = null, actor = PA } = {}) {
+  const calls = { caller: [], service: [], record: null }
   return {
     calls,
     callerRpc: async (fn, args) => {
       calls.caller.push(fn)
-      if (fn === 'video_review_queue' && !platformAdmin) return { data: null, error: { code: '42501', message: 'AQS: not permitted' } }
-      if (fn === 'video_submission_detail' && !canSee) return { data: null, error: { code: '42501', message: 'AQS: not permitted' } }
-      if (fn === 'record_youtube_check') {
-        // 0020 (Q-1): recorded as the caller, so the row names the Platform Admin who ran it.
-        calls.record = { fn, args }
-        return recordError ? { data: null, error: recordError } : { data: '00000000-0000-4000-8000-0000000000c1', error: null }
-      }
-      return { data: fn === 'video_review_queue' ? [] : { submission: { id: args.p_submission } }, error: null }
+      if (fn !== 'youtube_check_target') return { data: null, error: { code: '42501', message: 'permission denied for function ' + fn } }
+      if (!platformAdmin) return { data: null, error: { code: '42501', message: 'AQS: not permitted' } }
+      if (!canSee) return { data: null, error: { code: '22023', message: 'AQS: unknown submission, or not waiting for publication' } }
+      assert.equal(args.p_submission, SUB)
+      return { data: actor, error: null }
+    },
+    serviceRpc: async (fn, args) => {
+      calls.service.push(fn)
+      calls.record = { fn, args }
+      return recordError ? { data: null, error: recordError } : { data: '00000000-0000-4000-8000-0000000000c1', error: null }
     },
   }
 }
@@ -35,17 +43,19 @@ function fakeDb({ platformAdmin = true, canSee = true, recordError = null } = {}
 const run = (fetch, db = fakeDb(), extra = {}) =>
   v.verify({ submissionId: SUB, youtubeId: YT }, { ...db, fetch, channelUrl: CHANNEL, ...extra })
 
-test('found, same channel: channel_match true, recorded through record_youtube_check as the caller', async () => {
+test('found, same channel: channel_match true; the caller asks, the secret key records, naming the caller', async () => {
   const db = fakeDb()
   const r = await run(oembed(CHANNEL), db)
   assert.equal(r.outcome, 'found')
   assert.equal(r.channelMatch, true)
   assert.equal(r.signalOnly, true)
   assert.equal(r.checkId, '00000000-0000-4000-8000-0000000000c1')
-  assert.deepEqual(db.calls.caller, ['video_review_queue', 'video_submission_detail', 'record_youtube_check'])
+  assert.deepEqual(db.calls.caller, ['youtube_check_target'])
+  assert.deepEqual(db.calls.service, ['record_youtube_check'])
   const { fn, args } = db.calls.record
   assert.equal(fn, 'record_youtube_check')
   assert.equal(args.p_submission, SUB)
+  assert.equal(args.p_actor, PA, 'the record names the Platform Admin the database returned (0020 kept)')
   assert.equal(args.p_youtube_id, YT)
   assert.equal(args.p_outcome, 'found')
   assert.equal(args.p_details.channel_match, true)
@@ -127,7 +137,7 @@ test('submission the Platform Admin may not see (e.g. organisation-only course) 
       fetched = true
       return { status: 200, text: async () => '{}' }
     }, db),
-    (e) => e instanceof FunctionError && e.status === 403,
+    (e) => e instanceof FunctionError && e.status === 400 && /waiting for publication/.test(e.message),
   )
   assert.equal(fetched, false)
   assert.equal(db.calls.record, null)
@@ -148,6 +158,31 @@ test('no session refused with 401 before any lookup or record', async () => {
   )
   assert.equal(fetched, false)
   assert.equal(db.calls.record, null)
+})
+
+test('0035 (AQS-SEC-04): an unusable id from the database stops the check before any lookup or record', async () => {
+  for (const actor of [null, '', 'not-a-uuid', 42]) {
+    const db = fakeDb({ actor })
+    let fetched = false
+    await assert.rejects(
+      run(async () => {
+        fetched = true
+        return { status: 200, text: async () => '{}' }
+      }, db),
+      (e) => e instanceof FunctionError && e.status === 503,
+    )
+    assert.equal(fetched, false)
+    assert.deepEqual(db.calls.service, [])
+  }
+})
+
+test('0035 (AQS-SEC-04): the outcome recorded is always this lookup\'s, never one supplied in the request', async () => {
+  const db = fakeDb()
+  await v.verify({ submissionId: SUB, youtubeId: YT, outcome: 'found', channel_match: true, details: { channel_match: true } },
+    { ...db, fetch: response(404, 'Not Found'), channelUrl: CHANNEL })
+  assert.equal(db.calls.record.args.p_outcome, 'not_found')
+  assert.equal(db.calls.record.args.p_details.channel_match, null)
+  assert.deepEqual(db.calls.caller, ['youtube_check_target'], 'the caller session never writes the check')
 })
 
 test('database refusal of the record (e.g. not waiting for publication) is passed on', async () => {

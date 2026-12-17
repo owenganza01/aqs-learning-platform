@@ -70,7 +70,7 @@ All authoring functions call `private.lock_course_for_edit` (course staff, draft
 | Corrections to published courses (propose / decide) | Platform courses | Own org (decide) | Propose | No | `propose_course_correction`, `decide_course_correction`, `private.caller_is_correction_approver` (0009a) | `075:102` and the rest of `075` |
 | Clone a published course | Platform courses | If staff | Yes | No | `clone_course` | `075:258` |
 | Archive | Platform courses | Own org only (a PA only if also OA there, Q-07-10) | No | No | `archive_course` (0013) | `055:200`, `281 "archive_course(Org B course): Org B's admin only (Q-07-10)"` |
-| Video review queue, gates, YouTube check | Yes (public courses) | No | Submit only | No | `video_review_queue`, `start_content_review`, `decide_content_review`, `record_youtube_check`, `attach_verified_youtube` (0019/0020) | `087:333`, `087:335`, `087:373`, `281 "domain registration and the video review queue: Platform Admins only"` |
+| Video review queue, gates, YouTube check | Yes (public courses) | No | Submit only | No | `video_review_queue`, `start_content_review`, `decide_content_review`, `youtube_check_target`, `attach_verified_youtube` (0019/0020/0035; `record_youtube_check` is service_role only from 0035) | `087:333`, `087:335`, `087` section 80-103, `281 "domain registration and the video review queue: Platform Admins only"` |
 | Caption confirmation (org-only courses) | No | Own org, not the requester | No | No | `confirm_lesson_captions` (0019) | `087:690` and nearby |
 
 ## 5. Learning: catalogue, enrolment, content, progress
@@ -118,7 +118,7 @@ All authoring functions call `private.lock_course_for_edit` (course staff, draft
 | Update objects | Nobody (no UPDATE rule) | no policy | `080:154` |
 | `invitations` function | Anyone signed in; the database decides (acts as the caller) | `create_invitation`, `revoke_invitation` | `tests/api/invitations.api.test.mjs` (staging script, not run here); DB side as section 2 |
 | `media-url` | Signed in; signs only what `media_access` / `submission_media_access` returned as the caller | `callerClient`, `kinds.ts` | `supabase/functions/media-url/kinds.test.mjs` |
-| `youtube-verify` | Platform Admins (the DB checks) | `record_youtube_check` as the caller | `supabase/functions/youtube-verify/verify.test.mjs`, `087:373` |
+| `youtube-verify` | Platform Admins (the DB checks) | `youtube_check_target` as the caller, then `record_youtube_check` with the secret key naming that caller (0035, AQS-SEC-04) | `supabase/functions/youtube-verify/verify.test.mjs`, `087` sections 80-103 and 204-215 |
 | `domain-verify` | Platform Admins; result written by the service function after the caller's own checks | `domain_verification_target` (caller), `record_domain_verification` (service) | `supabase/functions/domain-verify/verify.test.mjs`, `096` |
 | `organisation-request` | Anyone (public form); rate limit (M1/L1 with WS-ONBOARD) | `submit_organization_request` (service only) | `supabase/functions/organisation-request/request.test.mjs`, `095` |
 | `storage-cleanup` | Scheduler with `CLEANUP_SECRET` only | `secretMatches`, service-only functions | `tests/unit/storage-cleanup.test.mjs`, `085` |
