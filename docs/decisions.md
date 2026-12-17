@@ -1010,6 +1010,8 @@ LinkedIn provider.
 - Database: migration 0029's `caller_verified_email('invitation')` still accepts a `linkedin_oidc` identity for
   learner invitations. It is unreachable while the provider is disabled (no such identity can be created), so no
   migration is added; remove it in a later migration if that function is next changed.
+  *Update 18 December 2026:* migration 0036 removes that branch (security audit finding AQS-SEC-17); learner
+  invitations now accept Google or a verified email identity only.
 - Staff access is unchanged: Google-only (D33, D40).
 
 **Amended 1 December 2026 (owner decision, scope clarification; superseded for Apple by the final decision above).** Owen replaced Facebook with LinkedIn.
