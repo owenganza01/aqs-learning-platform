@@ -23,7 +23,8 @@
     "db:types": "bash scripts/db-sandbox/generate-types.sh",
     "check:db-types": "bash scripts/db-sandbox/generate-types.sh --check",
     "test:staging": "node tests/api/staging-checks.mjs",
-    "test:staging:guards": "node --test tests/api/staging-checks.guards.test.mjs"
+    "test:staging:guards": "node --test tests/api/staging-checks.guards.test.mjs tests/api/auth-config-checks.test.mjs",
+    "test:auth-config": "node tests/api/auth-config-checks.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",
