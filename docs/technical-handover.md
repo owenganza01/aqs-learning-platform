@@ -105,7 +105,7 @@ This section replaces the 15 December snapshot. Evidence labels as above.
 | Invitation email | staging, 18 Dec: a real Org Admin invitation was accepted by Gmail SMTP on the first attempt, arrived in the inbox, and its link carried the token only in the `#` fragment; the invite page refused it for a different signed-in account |
 | Sign-in: Google and email with password only; Confirm email on; anonymous sign-in refused; weak passwords refused by the server; sign-in redirects limited to the staging site | staging, 18 Dec (`npm run test:auth-config`: 10 passed) |
 | Security fixes released 16–18 Dec: migrations 0035 and 0036, function and dependency updates (PRs #109–#116) | CI and staging |
-| Daily limits on workspace-request emails and documents (migration 0037, PR #117) | CI; staging (see the agent handoff for the apply record) |
+| Daily limits on workspace-request emails and documents (migration 0037, PR #117) | CI; applied on staging 18 Dec 21:07 UTC and read back (`docs/agent-handoff.md`) |
 | Legal pages render the supplied documents word for word, marked provisional | repository and staging |
 
 ### Temporary access
