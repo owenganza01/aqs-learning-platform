@@ -1,6 +1,6 @@
 # AQS Learning Platform: technical handover (authoritative)
 
-Consolidated 15 December 2026 by Franco's Claude, under the owner's handover instruction of 15 December 2026
+Consolidated 15 December 2026, close-out state updated 18 December 2026, by Franco's Claude, under the owner's handover instruction of 15 December 2026
 ("take ownership of the AQS technical completion process").
 This file replaces the scattered handover notes as the **single starting point**.
 `docs/decisions.md` remains the authoritative product record; where this file and `decisions.md` disagree,
@@ -33,7 +33,7 @@ Standing rules (owner instructions of 9, 14 and 15 December 2026):
 - Never grant Platform Admin (F6: owner-run, audited SQL only).
 - Do not weaken tests, RLS, tenant isolation, the D39 two-gate video review or branch protection.
 - Applied migrations are never edited (T1).
-- Branch rule on `integration` and `feature/first-release`: one approving review by someone other than the author. Owen reviews and merges.
+- Branch rule on `integration` and `feature/first-release`: one approving review by someone other than the author. Since 16 Dec the owner has granted a merge bypass: Franco's Claude merges after CI is green.
 
 Order of authority: the owner's latest written decision → `docs/decisions.md` → the approved plan (P1–P22) → `CLAUDE.md` → this file → `docs/agent-handoff.md` → `AGENTS.md`.
 
@@ -60,10 +60,7 @@ Roles: Platform Admin, Organization Admin, Instructor, Learner. Each client orga
 - **Release:** a pull request `integration` → `feature/first-release`. Merging it auto-deploys staging on Render.
 - **`master`:** not used.
 
-State on 15 December 2026, 18:00 UTC (repository evidence):
-- `integration` is at `070a726` (#96).
-- `feature/first-release` is at `8cb48bf` (#98, merged straight into the release branch). It is 9 commits ahead of `integration`; all are merge commits or #98.
-- The next promotion therefore needs `feature/first-release` merged back into `integration`, or #98 cherry-picked.
+State: see section 5. `feature/first-release` is promoted from `integration` with a merge commit, so both carry the same code after each release.
 
 CI (`.github/workflows`), three required checks:
 1. lint, build and unit tests;
@@ -93,65 +90,57 @@ Report counts only.
 - **Courses:** the 14 AQS courses are organisation-owned (ZZ Test Org B on staging), members-only, with assigned enrolment (owner B2B decision, 15 Dec).
 - **Email:** Gmail SMTP on development and staging. Delivery tracking stops at "accepted". A provider with webhooks (Resend) is an owner decision.
 
-## 5. Staging state (staging evidence, checked 15 December 2026 unless marked)
+## 5. Close-out state (18 December 2026)
 
-| Area | State |
+This section replaces the 15 December snapshot. Evidence labels as above.
+
+### Delivered and verified
+
+| Area | Evidence |
 |---|---|
-| Migrations | 0001–0031 and 0033 applied. **0032 applied on 15 Dec** (owner approval of `00b976d`, backup and checks recorded in `docs/runbooks/r2-youtube-staging.md`). **0034 applied on 15 Dec 20:4x UTC** (D-4, PR #101; same SQL-editor procedure; rollback file in `supabase/rollbacks/`). Latest version `20261215120000`. |
-| Database functions of 0032 | All 26 identical to the repository: the same fingerprint of their bodies on staging and in a sandbox built from the migrations (`d726a0d0…`, 15 Dec). |
-| Edge Functions | 13 deployed. `r2-upload`, `youtube-connect` and `youtube-upload` were deployed on 15 Dec; their code is identical to `feature/first-release` (repository diff: none) and includes the eight review fixes (`54c8c44`, `c25896d`). |
-| Edge secrets (names only) | `AQS_YOUTUBE_CHANNEL_URL` (added 15 Dec during the live test; a public address), `SITE_URL`, `ALLOWED_ORIGINS`, `AQS_REQUEST_HASH_SALT`, `EMAIL_*`, `GMAIL_SMTP_*`, `CERT_GENERATE_SECRET`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `YOUTUBE_CHANNEL_ID`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_UPLOAD_SECRET` |
-| pg_cron | `aqs-email-send` (every 5 min), `aqs-certificate-generate` (every 15 min), `aqs-youtube-upload` (every minute). All active. The worker answers HTTP 200 with its secret (60 runs in the last hour, no failures). |
-| YouTube channel | **Connected** ("AQS Learning", 15 Dec 01:19 UTC). The Google app is External in **Testing** status, so the permission **expires 7 days after connection, around 22 Dec 01:19 UTC**. A Platform Admin then reconnects on `/admin/youtube`. Publishing the app removes this limit (owner decision). |
-| R2 bucket | CORS allows `PUT, GET, HEAD` with `content-type` from the staging site only (preflight 204). Other origins get 403. Anonymous reads are refused, and the `r2.dev` public address is not enabled. |
-| Website | Render build has `VITE_VIDEO_STORE=r2` (the compiled switch defaults to `r2`). CSP allows the R2 host. Served bundle `index-Dp1iVIZd.js`. |
-| Accounts | 6 Auth users. 2 Platform Admins, both the owner's Google accounts. Org B has an Org Admin and an Instructor (owner's accounts). Email/password users exist and signed in on 15 Dec. |
-| Data | ZZ Test Org A and Org B, ZZ Test Kestrel Training Ltd, and the 14 imported courses (56 modules, 339 lessons, 14 quizzes). Synthetic certificate data. "ZZ R2 YouTube Test Course" (Org B) with five synthetic video submissions from the live test, and two Unlisted test videos on the AQS channel. |
+| Core platform: organisations, roles, courses, enrolments, quizzes, certificates, invitations, email | staging, 8–18 Dec |
+| Workspace request → approval → active workspace | staging |
+| 14-course import, organisation-only with assigned enrolment | staging (`docs/progress/course-replacement-2026-12-15.md`) |
+| R2 → YouTube video journey, D39 gate 1 and gate 2 by a Platform Admin who is not the submitter | staging, 15–18 Dec: both ZZ clips checked against the AQS channel and attached; a video from another channel was refused at gate 2 |
+| Invitation email | staging, 18 Dec: a real Org Admin invitation was accepted by Gmail SMTP on the first attempt, arrived in the inbox, and its link carried the token only in the `#` fragment; the invite page refused it for a different signed-in account |
+| Sign-in: Google and email with password only; Confirm email on; anonymous sign-in refused; weak passwords refused by the server; sign-in redirects limited to the staging site | staging, 18 Dec (`npm run test:auth-config`: 10 passed) |
+| Security fixes released 16–18 Dec: migrations 0035 and 0036, function and dependency updates (PRs #109–#116) | CI and staging |
+| Daily limits on workspace-request emails and documents (migration 0037, PR #117) | CI; applied on staging 18 Dec 21:07 UTC and read back (`docs/agent-handoff.md`) |
+| Legal pages render the supplied documents word for word, marked provisional | repository and staging |
 
-### Verified on staging earlier (reported in `docs/agent-handoff.md` with evidence, 8–15 Dec)
+### Temporary access
+Franco's account has **no** Platform Admin role on staging (last temporary grant revoked 18 Dec 09:09 UTC,
+audited). Two Platform Admins remain, both the owner's accounts.
 
-- Organisation request → approval → active workspace.
-- Domain screens.
-- Email delivery (queued, sent, deduplicated, crash recovery).
-- Invitations.
-- Certificates end to end.
-- Role boundaries.
-- The redesign (phases 2 and 3).
-- The 14-course import and its learner access rules.
-- **The R2 → YouTube journey end to end (15 Dec):** submit, preview from R2, review by a second Platform Admin, automatic Unlisted upload, R2 deletion, gate 2, attach, playback, cleanup, failure and retry, and the D39 self-review refusal. Evidence: `docs/progress/r2-youtube-live-test-2026-12-15.md`.
+### Not complete (and why)
 
-### Not yet verified on staging
-
-- Signed-in Org Admin and Instructor dashboards after the latest deploy.
-- Company-domain admission with a real domain.
-- A public course in the catalogue.
-
-## 6. Status by area
-
-| Area | Implemented in code | CI | Staging | Notes |
-|---|---|---|---|---|
-| Core platform (orgs, roles, courses, enrolments, quizzes, certificates, invitations, email) | yes | green | deployed and verified (8–15 Dec) | |
-| Redesign phases 2–3 | yes | green | deployed and verified | D-2 breadcrumb deviation documented |
-| 14-course import | yes | green | imported and verified | `docs/progress/course-replacement-2026-12-15.md` |
-| R2 upload + YouTube worker (0032) | yes | green | **live journey verified 15 Dec** (`docs/progress/r2-youtube-live-test-2026-12-15.md`); D-1–D-4 fixed and deployed to staging 16 Dec | human review of PR #66 never given (merged by the owner) |
-| LinkedIn removal | yes | green | deployed to staging 16 Dec; provider off | D42 amendment |
-| Company-domain admission | yes | green | not verified | needs a real domain + Cloud Identity Free |
-| Production | runbook draft only | — | — | `docs/runbooks/production-setup.md`; gate items open |
-
-## 7. Open items and owners
-
-| # | Item | Owner of the next step |
+| Item | Why it is not done | Who acts next |
 |---|---|---|
-| 1 | ~~Live R2 → YouTube journey on staging~~: run on 15 Dec, all checks passed except the channel-disconnect variant of the failure path (needs the channel owner). Defects D-1 to D-3 fixed in a separate PR | Done; owner may test personally. Review and merge the fix PR |
-| 2 | ~~YouTube permission expiry~~: Google app published 16 Dec; owner reconnected the channel; the waiting video uploaded Unlisted (`Cb-UX4Egfnk`) and its R2 copy was deleted. Check after 23 Dec that the connection survived 7 days | Done (agent re-checks after 23 Dec) |
-| 3 | ~~PRs #99–#102~~: merged into `integration` and promoted to staging on 16 Dec (PR #103, `ea08a41`, bundle `index-DUbN9Bpp.js`). D-2 and D-3 verified live; the D-1 fix is in the deployed code (a live UI run needs an interrupted instructor upload) | Done |
-| 4 | Company-domain admission test (4-1 to 4-8) | Owner: a domain with DNS control + Cloud Identity Free |
-| 5 | Legal documents, sign-in sentence, contact details, photos, two tutorial videos | Owner (business and legal content) |
-| 6 | Product decisions: spelling T1/T2, 8-4, CFI-3, 1-11, gate G-B | Owner |
-| 7 | Paid items if wanted: Supabase Pro (leaked-password protection), Resend (delivery events) | Owner (cost) |
-| 8 | ~~Auth email rate of 5 an hour on staging~~: already set (checked 15 Dec, staging evidence) | Done |
-| 9 | Independent human security review (Q-7) | Owner arranges |
-| 10 | Production set-up (CM5) | Owner approval, step by step |
+| Final legal documents | Need the owner's and the adviser's decisions; review pack ready: `docs/legal/legal-review-pack.md` | Owner, legal adviser |
+| Data retention, deletion and anonymisation | The retention periods and certificate handling are owner and legal decisions | Owner, legal adviser |
+| Remaining security hardening | Tracked in the security register held outside the public repository; some items need owner-held accounts (Cloudflare, GitHub settings) | Owner |
+| Company-domain admission with a real domain | Needs a domain with DNS control and Cloud Identity Free | Owner |
+| YouTube connection 7-day check | Time-based: check after 23 Dec that the channel is still connected | Agent or owner |
+| About, Contact, tutorials, photo rights, public claims | Owner content (`docs/legal/README.md`, `src/content/public-site.ts`) | Owner |
+| Independent human security review (Q-7) | Must be a person outside the project | Owner |
+| Production | Not created. The owner deploys production (`docs/runbooks/production-setup.md`) | Owner |
+
+## 6. Limitations (current, by design or by plan)
+
+- Staging is on the Supabase Free plan: no leaked-password check, no session time limits, no downloadable backups.
+- Email goes through one Gmail account (application and Auth emails), limited to 150 application emails a day
+  (0033) plus Supabase's Auth limit of 5 an hour. Delivery is tracked only to "accepted by Gmail".
+- Synthetic test clips have no captions; the caption check of D39 needs a human for real videos.
+- The public catalogue is empty for people outside the ZZ organisations: the 14 courses are organisation-only.
+
+## 7. Release procedure used
+
+1. Pull request into `integration`; CI green (lint, build and unit; database; browser).
+2. Merge with the owner-granted bypass (`gh pr merge N --merge --admin`).
+3. Staging migration: the SQL taken from `git show upstream/integration:<path>`, applied in one transaction
+   with its `supabase_migrations.schema_migrations` row, then read back. Rollback files in `supabase/rollbacks/`.
+4. Promotion pull request `integration` → `feature/first-release`; Render deploys staging automatically.
+5. Check the served bundle and the pages on staging.
 
 ## 8. Where things are documented
 
@@ -167,6 +156,7 @@ Report counts only.
 | `docs/progress/autonomous-run-2026-12-15.md` | Last consolidated run report (14–15 Dec) |
 | `docs/progress/course-replacement-2026-12-15.md` | Course import record |
 | `docs/auth-providers.md` | Sign-in providers |
+| `docs/legal/legal-review-pack.md` | Issues in the provisional legal documents and questions for the legal adviser |
 | `docs/security/` | Advisor exceptions and security notes |
 | `docs/owner/` | Owner decision register and authorisation checklist |
 | `docs/developer-handoff.md`, `docs/cm*-*.md`, `docs/staging-update-pack-*.md` | **History** (CM1–CM5 era); not current instructions |

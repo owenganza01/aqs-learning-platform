@@ -3,7 +3,19 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
-Updated 15 December 2026 (evening) by Franco's Claude. **The consolidated state is `docs/technical-handover.md`.**
+Updated 18 December 2026 (close-out) by Franco's Claude. **The consolidated state is `docs/technical-handover.md` §5–§7.**
+
+- Migration 0037 (PR #117, merged as `944bef1`) applied on staging at 21:07 UTC in one transaction with its history row
+  `20261219120000`, SQL taken from `upstream/integration`. Read back: `request_daily_limit` 30, the new claimer and
+  the document caps present, both functions service-role only, no anonymous-executable public function, no public
+  table without RLS. The email worker's next run (21:10 UTC) answered 200 with no error. Rollback:
+  `supabase/rollbacks/0037_request_abuse_limits.rollback.sql`, then delete history row `20261219120000`.
+- 18 Dec, earlier: D39 gate 2 completed on both ZZ clips and a real invitation email was verified (temporary Platform
+  Admin granted by the owner and revoked 09:09 UTC, audited). Staging Auth checks: `npm run test:auth-config`, 10 passed.
+- Legal review pack for the adviser: `docs/legal/legal-review-pack.md`.
+
+### Earlier: 15 December 2026
+Updated 15 December 2026 (evening) by Franco's Claude.
 
 - Owner handover instruction (15 Dec): Franco's Claude owns the remaining technical completion; production only with
   the owner's explicit approval.
