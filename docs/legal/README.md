@@ -45,8 +45,14 @@ No page, style or route changes when a document is replaced.
 - The documents name the platform both "AQS Learning" and "AQS E-Learning", and the operator "Africa
   Quantitative Sciences".
 - The Privacy Policy states that data is hosted in Rwanda only (section 13).
-- The Cookie Policy says no functional storage is used. The video player still remembers the playback
-  position in the browser (tracker task 5-6, not done).
+- The Cookie Policy says no functional storage is used. The video player keeps the playback position in
+  memory only (task 5-6, done). Instructors' resumable video uploads keep their progress in local storage
+  until the upload completes (essential to the upload; see `legal-review-pack.md`, L-15).
+
+## Review pack for the legal adviser
+
+`docs/legal/legal-review-pack.md` (18 December 2026): every point where the documents differ from the platform,
+the facts about the data held and the providers used, and the questions for the adviser.
 
 ## The sign-in notice
 
