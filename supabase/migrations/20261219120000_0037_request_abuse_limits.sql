@@ -22,8 +22,9 @@
 --       - the documents registered from all callers together would pass 500 MB.
 --     The refusals use 0025's error code and messages (54000: "too many requests from this connection" and
 --     "the request service is busy"), so the organisation-request function and the form need no change.
---     Requests without documents are not affected. Per-file (10 MB) and per-request (5 files) limits are
---     unchanged.
+--     Requests without documents, and resends that 0025 answers as duplicates (same contact and
+--     organisation name within ten minutes; nothing new is stored), are not affected. Per-file (10 MB) and
+--     per-request (5 files) limits are unchanged.
 --   * private.organization_request_document_bytes: hashed address, bytes and time of each stored request
 --     with documents, for the per-address cap. No raw address. Rows older than a day are pruned on the
 --     next submission. No client role can reach it.
@@ -224,6 +225,16 @@ begin
   if v_bytes > 0 then
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('aqs.org_request:' || p_ip_hash, 0));
     perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('aqs.org_request:all', 0));
+    -- A resend that 0025 will answer as a duplicate stores nothing, so it is not counted or refused here.
+    if exists (select 1 from private.organization_requests r
+                where r.contact_email = lower(private.request_text(p_request, 'contact_email'))::extensions.citext
+                  and lower(r.organization_name) = lower(private.request_text(p_request, 'organization_name'))
+                  and r.submitted_at > now() - interval '10 minutes') then
+      v_bytes := 0;
+    end if;
+  end if;
+
+  if v_bytes > 0 then
     delete from private.organization_request_document_bytes where recorded_at < now() - interval '1 day';
     if (select coalesce(sum(b.bytes), 0) from private.organization_request_document_bytes b
          where b.ip_hash = p_ip_hash and b.recorded_at > now() - interval '24 hours') + v_bytes
