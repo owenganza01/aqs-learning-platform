@@ -130,13 +130,14 @@ test.describe('header and footer destinations', () => {
     await expect(page.getByRole('main')).not.toContainText(/info@aqs\.rw|788 000 000/)
   })
 
-  test('Contact shows "Contact details coming soon." and the approved address, no Sample marks and no form', async ({ page }) => {
+  test('Contact shows the approved email, phone and address, no Sample marks and no form', async ({ page }) => {
     await page.goto('/contact')
     await expect(page.getByRole('heading', { level: 1, name: 'Contact AQS' })).toBeVisible()
     await expect(page.locator('[data-sample-content]')).toHaveCount(0)
-    // Owner decision, 7 December 2026: no placeholder email or phone.
-    await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
-    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+    // Owner decision, 21 December 2026: the approved email and phone, shown as the owner wrote them.
+    await expect(page.getByText('Contact details coming soon.', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'ganzaowen23@gmail.com' })).toHaveAttribute('href', 'mailto:ganzaowen23@gmail.com')
+    await expect(page.getByRole('link', { name: '0780803666' })).toHaveAttribute('href', 'tel:0780803666')
     await expect(page.getByRole('heading', { level: 2, name: 'Address' })).toBeVisible()
     await expect(page.getByText('Kigali, Rwanda', { exact: true })).toBeVisible() // owner-confirmed address
     await expect(page.locator('form')).toHaveCount(0)
