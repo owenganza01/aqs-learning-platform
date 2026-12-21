@@ -442,6 +442,10 @@ select set_eq(
             ('public.claim_certificates(integer)'),  -- 0026 (A11), service_role only
             ('public.record_certificate_result(uuid, boolean, text)'),  -- 0026 (A11), service_role only
             ('public.verify_certificate(text)'),  -- 0026 (A11), service_role only
+            ('public.retention_plan()'),  -- 0038 (OD-12), service_role only (retention-run)
+            ('public.retention_apply(uuid[])'),  -- 0038 (OD-12), service_role only (retention-run)
+            ('public.retention_record_dry_run()'),  -- 0038 (OD-12), service_role only (retention-run)
+            ('public.retention_caller_ok(text)'),  -- 0038 (OD-12), service_role only (retention-run)
             ('private.enqueue_email(text, text, jsonb, text, uuid)'),  -- 0024 (email outbox contract), no client role
             ('public.email_claim_batch(integer)'),  -- 0024, service_role only (email-send)
             ('public.email_mark_accepted(uuid, text)'),  -- 0024, service_role only (email-send)

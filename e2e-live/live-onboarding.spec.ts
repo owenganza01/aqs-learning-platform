@@ -183,11 +183,22 @@ test.describe('request a workspace (public, signed out)', () => {
     expect(body.challenge_token).toBe('test-turnstile-token-1')
   })
 
-  test('OD-14: Send waits while the security check has failed, and says what to do', async ({ page }) => {
+  test('OD-14: Send waits while Cloudflare has not passed the browser, and says what to do', async ({ page }) => {
     await page.addInitScript(() => {
       ;(window as unknown as { __turnstileMode: string }).__turnstileMode = 'error'
     })
     const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    await page.goto('/request-workspace')
+    await fillValid(page)
+    await page.getByRole('button', { name: 'Review request' }).click()
+    await expect(page.getByText("The security check didn't pass. Reload the page and try again. If it still fails, try another browser or your phone.")).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send request' })).toBeDisabled()
+    expect(mock.calls.filter((c) => c.kind === 'functions')).toHaveLength(0)
+  })
+
+  test('OD-14: if Cloudflare\'s script cannot load, Send waits and the connection message is shown', async ({ page }) => {
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    await page.route('https://challenges.cloudflare.com/**', (route) => route.abort())
     await page.goto('/request-workspace')
     await fillValid(page)
     await page.getByRole('button', { name: 'Review request' }).click()
