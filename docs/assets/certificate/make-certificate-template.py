@@ -1,7 +1,35 @@
 """AQS certificate template background, A4 landscape at 300 dpi (3508 x 2480 px).
-Static design only: the platform draws the learner's name, course, organisation, date,
-certificate ID and signatory on top at the placements listed in the Phase 2 report."""
-from PIL import Image, ImageDraw, ImageFont
+Static design only: the platform draws the learner's name, course, organisation, date and
+certificate ID on top (placements in README.md).
+
+Reproducible from this repository alone (owner-approved design, 22 December 2026):
+  pip install pillow fonttools brotli
+  python3 docs/assets/certificate/make-certificate-template.py --check
+builds the template into a temporary folder and checks that every pixel matches
+AQS-certificate-template-A4-landscape.png. Without --check it writes the template (and, with
+--preview, a review image with sample text) into the folder given by --out (default: current folder).
+Inputs: the Inter, Source Serif 4 and IBM Plex Mono fonts in public/fonts (fixed weights are cut
+from the variable fonts) and the logo mark mark.png in this folder."""
+import argparse
+import os
+import sys
+import tempfile
+
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+from PIL import Image, ImageChops, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+APPROVED = os.path.join(HERE, 'AQS-certificate-template-A4-landscape.png')
+
+ap = argparse.ArgumentParser()
+ap.add_argument('--out', default='.')
+ap.add_argument('--preview', action='store_true')
+ap.add_argument('--check', action='store_true')
+args = ap.parse_args()
+OUT = tempfile.mkdtemp() if args.check else args.out
+F = os.path.join(tempfile.mkdtemp(), '')
 
 W, H = 3508, 2480
 NAVY = (30, 58, 95)
@@ -10,7 +38,21 @@ INK = (17, 24, 39)
 MUTED = (100, 110, 125)
 RULE = (214, 219, 226)
 PAPER = (255, 255, 255)
-F = 'fonts/'
+
+
+def cut(src, out, wght=None):
+    f = TTFont(os.path.join(REPO, 'public', 'fonts', src))
+    f.flavor = None
+    if wght is not None:
+        f = instancer.instantiateVariableFont(f, {'wght': wght})
+    f.save(F + out)
+
+
+cut('inter/inter-latin-wght-normal.woff2', 'inter-400.ttf', 400)
+cut('inter/inter-latin-wght-normal.woff2', 'inter-600.ttf', 600)
+if args.preview:
+    cut('source-serif-4/source-serif-4-latin-wght-normal.woff2', 'serif-600.ttf', 600)
+    cut('ibm-plex-mono/ibm-plex-mono-latin-400-normal.woff2', 'ibm-plex-mono-latin-400-normal.ttf')
 
 
 def font(name, px):
@@ -39,7 +81,7 @@ d.rectangle([m, m, W - m, H - m], outline=NAVY, width=10)
 d.rectangle([m + 40, m + 40, W - m - 40, H - m - 40], outline=RULE, width=4)
 
 # Logo mark and wordmark, centred at the top.
-mark = Image.open('mark.png').convert('RGBA')
+mark = Image.open(os.path.join(HERE, 'mark.png')).convert('RGBA')
 mark = mark.resize((170, 170), Image.LANCZOS)
 wm1, wm2 = font('inter-600.ttf', 92), font('inter-600.ttf', 30)
 gap = 34
@@ -90,7 +132,16 @@ for i, t in enumerate(lines):
     tw = d.textlength(t, font=note)
     d.text((W - 420 - tw, sy - 30 + i * 50), t, font=note, fill=MUTED)
 
-img.save('AQS-certificate-template-A4-landscape.png', dpi=(300, 300))
+img.save(os.path.join(OUT, 'AQS-certificate-template-A4-landscape.png'), dpi=(300, 300))
+
+if args.check:
+    approved = Image.open(APPROVED).convert('RGB')
+    diff = ImageChops.difference(img.convert('RGB'), approved).getbbox()
+    print('MATCH: every pixel equals the approved template' if diff is None else f'DIFFERENT in area {diff}')
+    sys.exit(0 if diff is None else 1)
+if not args.preview:
+    print('written to', OUT)
+    sys.exit(0)
 
 # Preview with sample field text, for review only (never uploaded as a template).
 prev = img.copy()
@@ -103,5 +154,5 @@ sig = font('inter-400.ttf', 46)
 p.text((sx + (sw - p.textlength('Name, Head of Training', font=sig)) / 2, sy - 75), 'Name, Head of Training', font=sig, fill=INK)
 p.rectangle([0, 0, W, 90], fill=(255, 237, 213))
 centred(p, 18, 'REVIEW PREVIEW \u2014 SAMPLE TEXT, NOT A CERTIFICATE', font('inter-600.ttf', 44), (154, 52, 18))
-prev.save('AQS-certificate-template-preview-with-sample-fields.png')
+prev.save(os.path.join(OUT, 'AQS-certificate-template-preview-with-sample-fields.png'))
 print('done')
