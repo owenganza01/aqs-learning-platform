@@ -72,12 +72,14 @@ for (const width of [1440, 390]) {
     await openCatalog(page)
     await expect(page.getByText('Showing 1–12 of 30 courses')).toBeVisible()
     await settleAnimations(page)
-    // YouTube's own player document (tutorial embeds) is third-party markup; axe skips the inside of that frame only.
+    // YouTube's own player document (tutorial embeds) is third-party markup; axe skips that frame; its title is checked separately below.
     const result = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-      .exclude(['iframe[src^="https://www.youtube-nocookie.com/"]', 'html'])
+      .exclude('iframe[src^="https://www.youtube-nocookie.com/"]')
       .analyze()
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+    const ytTitles = await page.locator('iframe[src^="https://www.youtube-nocookie.com/"]').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''))
+    expect(ytTitles.every((t) => t.trim().length > 0)).toBe(true)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
   })
 }
