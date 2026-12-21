@@ -8,6 +8,8 @@ import { HomeRedirect, RequireOrgRole, RequirePlatformAdmin, RequireSignedIn } f
 import { SessionProvider } from './SessionProvider'
 import { ConnectionProvider } from './components/Connection'
 import { LiveAccessDenied, LiveSignInRequired } from './pages/LiveNotices'
+import { DocumentTitle } from './components/DocumentTitle'
+import { PageErrorBoundary } from './components/PageErrorBoundary'
 
 /*
  * Routes of the live application (Supabase configured). Paths match the approved previews so
@@ -71,7 +73,9 @@ const AboutPage = lazy(() => import('../pages/AboutPage'))
 const ContactPage = lazy(() => import('../pages/ContactPage'))
 
 function Page({ children }: { children: ReactNode }) {
+  // Phase 3 (audit E13): a page whose code fails to load shows a reload message, not a blank screen.
   return (
+    <PageErrorBoundary>
     <Suspense
       fallback={
         <main id="main-content" style={{ maxWidth: 960, margin: 'var(--space-48) auto', padding: '0 var(--space-16)' }}>
@@ -81,6 +85,7 @@ function Page({ children }: { children: ReactNode }) {
     >
       {children}
     </Suspense>
+    </PageErrorBoundary>
   )
 }
 
@@ -89,6 +94,7 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
     <SessionProvider>
       <ConnectionProvider>
       <AuthErrorRedirect />
+      <DocumentTitle />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/sign-in" element={<Page><LiveSignInPage /></Page>} />

@@ -112,3 +112,17 @@
   box-shadow: var(--focus-ring);
   border-radius: var(--radius-sm);
 }
+
+/* Phase 3 (audit E20): when underline tabs are wider than the row (phones), the edge that hides more tabs
+ * fades out, so people can see the row scrolls. The Tabs component sets the data attributes. */
+.underline[data-more-right='true'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+
+.underline[data-more-left='true'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+}
+
+.underline[data-more-left='true'][data-more-right='true'] {
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}

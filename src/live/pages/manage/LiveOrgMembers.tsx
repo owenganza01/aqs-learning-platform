@@ -50,15 +50,18 @@ export default function LiveOrgMembers() {
   const columns: Array<TableColumn<OrgMember>> = [
     {
       key: 'name',
-      header: 'Name',
+      header: 'Name and email',
       render: (m) => (
+        // Phase 3 (audit E15): the email sits under the name, as in Figma, so the row actions fit on one line.
         <div className={styles.nameCell}>
           <Avatar name={m.fullName || m.email} size="sm" decorative />
-          <span className={styles.name}>{m.fullName || '—'}</span>
+          <span className={styles.nameStack}>
+            <span className={styles.name}>{m.fullName || '—'}</span>
+            <span className={styles.muted}>{m.email}</span>
+          </span>
         </div>
       ),
     },
-    { key: 'email', header: 'Email', render: (m) => <span className={styles.muted}>{m.email}</span> },
     {
       key: 'roles',
       header: 'Roles',
