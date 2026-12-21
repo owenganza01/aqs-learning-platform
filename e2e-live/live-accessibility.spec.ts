@@ -112,7 +112,12 @@ async function expectAccessible(page: Page) {
   // Live screens finish rendering after their mocked requests resolve.
   await page.waitForTimeout(500)
   await settleAnimations(page)
-  const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+  // YouTube's own player document (inside the tutorial embeds on /catalog) is third-party markup AQS cannot
+  // change; axe skips the inside of that frame only. The <iframe> element and its title are still checked.
+  const result = await new AxeBuilder({ page })
+    .withTags(WCAG_TAGS)
+    .exclude(['iframe[src^="https://www.youtube-nocookie.com/"]', 'html'])
+    .analyze()
   const summary = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)
   expect(summary).toEqual([])
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)

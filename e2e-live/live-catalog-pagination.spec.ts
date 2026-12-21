@@ -72,7 +72,11 @@ for (const width of [1440, 390]) {
     await openCatalog(page)
     await expect(page.getByText('Showing 1–12 of 30 courses')).toBeVisible()
     await settleAnimations(page)
-    const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+    // YouTube's own player document (tutorial embeds) is third-party markup; axe skips the inside of that frame only.
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .exclude(['iframe[src^="https://www.youtube-nocookie.com/"]', 'html'])
+      .analyze()
     expect(result.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
   })

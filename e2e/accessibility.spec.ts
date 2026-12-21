@@ -58,7 +58,12 @@ for (const width of [1440, 390]) {
         await page.waitForLoadState('networkidle')
 
         await settleAnimations(page)
-        const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+        // YouTube's own player document (inside the embed) is third-party markup AQS cannot change, so axe skips
+        // the inside of that frame only. The <iframe> element itself, with its title, is still checked (frame-title).
+        const result = await new AxeBuilder({ page })
+          .withTags(WCAG_TAGS)
+          .exclude(['iframe[src^="https://www.youtube-nocookie.com/"]', 'html'])
+          .analyze()
         const summary = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)
         expect(summary).toEqual([])
 
