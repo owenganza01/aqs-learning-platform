@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { Card, CardHeader } from '../components/ui'
-import { LEGAL_PAGES_AVAILABLE } from '../content/public-site'
+import { CONTACT_CONTENT, LEGAL_PAGES_AVAILABLE } from '../content/public-site'
 import { publicHeaderNav } from '../lib/public-navigation'
 
 export default function HelpPage() {
@@ -34,8 +34,14 @@ export default function HelpPage() {
             <CardHeader title="Account & Sign-In Support" size="sm" />
             <p style={{ color: 'var(--color-text)', margin: '0 0 var(--space-12)' }}>
               Sign in using your email address and password or Google authentication. If you need further assistance or need to report an issue, please reach out to our team.{' '}
-              {/* Owner decision, 7 December 2026: no placeholder support address until real details are approved. */}
-              <strong>Contact details coming soon.</strong>
+              {/* Owner decision, 21 December 2026: the approved contact email (no placeholder before that). */}
+              {CONTACT_CONTENT.email ? (
+                <a href={`mailto:${CONTACT_CONTENT.email}`} style={{ color: 'var(--color-blue)', fontWeight: 600 }}>
+                  {CONTACT_CONTENT.email}
+                </a>
+              ) : (
+                <strong>Contact details coming soon.</strong>
+              )}
             </p>
           </Card>
 

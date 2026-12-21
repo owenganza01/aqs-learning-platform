@@ -112,10 +112,10 @@ export const CONTACT_CONTENT: {
   /** When AQS replies, only if AQS wants it published. */
   replyTimes: string | null
 } = {
-  // Owner decision, 7 December 2026: no email or phone until real details are approved; the
-  // Contact page shows "Contact details coming soon." instead.
-  email: null,
-  phone: null,
+  // Owner decision, 21 December 2026: these are the approved public contact details. The phone is shown
+  // exactly as the owner wrote it.
+  email: 'ganzaowen23@gmail.com',
+  phone: '0780803666',
   address: 'Kigali, Rwanda',
   replyTimes: 'We reply on working days, Monday to Friday, 08:00 to 17:00 (Kigali time).',
 }
