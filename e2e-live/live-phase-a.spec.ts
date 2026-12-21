@@ -186,25 +186,27 @@ test('A.2 the completed state has one h1 naming the course', async ({ page }) =>
   await expect(page.locator('h1')).toContainText(COURSE.title)
 })
 
-/* ------------------------------------------------------------------ A.3 tutorials below the courses */
+/* ------------------------------------------------------------------ A.3 tutorials */
+// A.3 showed one compact "coming soon" line while no tutorial video existed. Owner, 21 December 2026: both videos
+// now exist, so the page shows the two tutorial cards with their players, and no empty frame or notice.
 
 for (const signedIn of [false, true]) {
   for (const width of [1440, 390]) {
-    test(`A.3 /catalog (${signedIn ? 'signed in' : 'signed out'}, ${width} px): courses first, one compact tutorials line, no empty video frame`, async ({ page }) => {
+    test(`A.3 /catalog (${signedIn ? 'signed in' : 'signed out'}, ${width} px): the two tutorials play their videos, no empty frame, no overflow`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       if (signedIn) await asLearner(page)
       else await mockSupabase(page, learner({ enrolled: false }))
       await page.goto('/catalog')
-      const course = page.getByRole('heading', { name: COURSE.title })
-      await expect(course).toBeVisible()
+      await expect(page.getByRole('heading', { name: COURSE.title })).toBeVisible()
       await expect(page.getByText('Video coming later')).toHaveCount(0)
-      await expect(page.locator('iframe')).toHaveCount(0)
-      const notice = page.getByTestId('tutorials-coming')
-      await expect(notice).toBeVisible()
-      await expect(notice).toContainText(/tutorial/i)
-      const [c, n] = [await course.boundingBox(), await notice.boundingBox()]
-      expect(n!.y).toBeGreaterThan(c!.y)
-      expect(n!.height).toBeLessThan(120)
+      await expect(page.getByTestId('tutorials-coming')).toHaveCount(0)
+      const frames = page.getByRole('list', { name: 'Platform tutorials' }).locator('iframe')
+      await expect(frames).toHaveCount(2)
+      for (const frame of await frames.all()) {
+        await expect(frame).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?/)
+        const box = await frame.boundingBox()
+        expect(box!.width).toBeGreaterThan(200)
+      }
       expect(await overflow(page)).toBeLessThanOrEqual(0)
     })
   }

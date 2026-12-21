@@ -31,17 +31,21 @@ test.describe('public Courses page (development preview)', () => {
     await expect(page.getByRole('button', { name: /^enrol|^enroll/i })).toHaveCount(0)
   })
 
-  test('the two tutorials are listed apart from the courses and say the video is coming later', async ({ page }) => {
+  // Owner, 21 December 2026: both tutorials now have their AQS video (Unlisted on the AQS channel).
+  test('the two tutorials are listed apart from the courses and play their AQS videos', async ({ page }) => {
     await page.goto(CATALOG)
     const tutorials = page.getByRole('list', { name: 'Platform tutorials' }).getByRole('article')
     await expect(tutorials.getByRole('heading', { level: 3 })).toHaveText([
       'Getting around AQS as a learner',
       'Getting around AQS as an Organization Admin',
     ])
-    await expect(tutorials.getByText('Coming later', { exact: true })).toHaveCount(2)
-    // No approved video yet: nothing plays and nothing pretends to
-    await expect(page.locator('iframe')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /play/i })).toHaveCount(0)
+    await expect(tutorials.getByText('Coming later', { exact: true })).toHaveCount(0)
+    const frames = tutorials.locator('iframe')
+    await expect(frames).toHaveCount(2)
+    // Privacy-enhanced embeds, captions on by default (D39)
+    await expect(frames.nth(0)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/LITNVRHwjdw\?.*cc_load_policy=1/)
+    await expect(frames.nth(1)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/EVS42AWrRtM\?.*cc_load_policy=1/)
+    await expect(frames.nth(0)).toHaveAttribute('title', 'Video: Getting around AQS as a learner')
   })
 
   test('organization-only sample courses are not listed', async ({ page }) => {
