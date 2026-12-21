@@ -58,9 +58,16 @@ for (const width of [1440, 390]) {
         await page.waitForLoadState('networkidle')
 
         await settleAnimations(page)
-        const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+        // YouTube's own player document (inside the tutorial embeds) is third-party markup AQS cannot change, so axe
+        // skips those frames (a frame-path exclusion did not reach it in CI); their titles are checked just below.
+        const result = await new AxeBuilder({ page })
+          .withTags(WCAG_TAGS)
+          .exclude('iframe[src^="https://www.youtube-nocookie.com/"]')
+          .analyze()
         const summary = result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)
         expect(summary).toEqual([])
+        const ytTitles = await page.locator('iframe[src^="https://www.youtube-nocookie.com/"]').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''))
+        expect(ytTitles.every((t) => t.trim().length > 0)).toBe(true)
 
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         expect(overflow).toBeLessThanOrEqual(0)
