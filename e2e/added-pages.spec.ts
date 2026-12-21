@@ -199,7 +199,8 @@ test('Help shows the approved contact email, not a placeholder address', async (
   await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(1)
   await expect(page.getByRole('link', { name: 'ganzaowen23@gmail.com' })).toHaveAttribute('href', 'mailto:ganzaowen23@gmail.com')
   await expect(page.getByRole('main')).not.toContainText('support@aqs-learning.com')
-  for (const title of ['Getting Started as a Learner', 'Organization Workspaces & Invitations', 'Account & Sign-In Support']) {
+  // Phase 3 (W11): sentence-case card titles.
+  for (const title of ['Getting started as a learner', 'Organization workspaces and invitations', 'Account and sign-in support']) {
     await expect(page.getByText(title, { exact: true })).toBeVisible()
   }
   await expect(page.getByRole('main').getByRole('link', { name: 'request a workspace', exact: true })).toHaveAttribute('href', '/request-workspace')

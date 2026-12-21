@@ -106,8 +106,11 @@ function Builder({
       {!editable ? (
         <div className={styles.notice}>
           <Banner tone="info">
+            {/* Phase 3 (W33): one reason per case. */}
             {course.status === 'draft'
-              ? 'Read only: the course is waiting for approval, or you are not its course staff.'
+              ? course.staff.some((s) => s.userId === userId)
+                ? 'Read only: the course is waiting for approval.'
+                : 'Read only: you aren’t one of this course’s staff.'
               : 'Read only: quizzes of a published course are frozen. Typos in questions can be fixed with a correction.'}
           </Banner>
         </div>

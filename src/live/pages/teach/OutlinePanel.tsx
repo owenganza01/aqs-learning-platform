@@ -25,12 +25,15 @@ function move<T>(list: T[], index: number, by: -1 | 1): T[] {
 export function OutlinePanel({
   course,
   editable,
+  isStaff = true,
   selectedId,
   onSelect,
   onChanged,
 }: {
   course: AuthoringCourse
   editable: boolean
+  /** Phase 3 (W32): says why the outline is locked. */
+  isStaff?: boolean
   selectedId: string | null
   onSelect: (lessonId: string) => void
   onChanged: () => void
@@ -52,7 +55,15 @@ export function OutlinePanel({
       {dialog}
       <CardHeader
         title="Modules"
-        subtitle={editable ? 'Use the arrows to reorder modules and lessons.' : 'The outline is locked while the course is not an editable draft.'}
+        subtitle={
+          editable
+            ? 'Use the arrows to reorder modules and lessons.'
+            : !isStaff
+              ? 'You can’t edit this course because you aren’t one of its course staff.'
+              : course.status !== 'draft'
+                ? 'The outline is locked because this course is no longer a draft.'
+                : 'The outline is locked while the course is not an editable draft.'
+        }
         headingLevel="h2"
         size="md"
       />

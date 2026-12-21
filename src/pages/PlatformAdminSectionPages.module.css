@@ -92,3 +92,16 @@
   margin-top: var(--space-16);
   margin-bottom: var(--space-24);
 }
+
+/* Phase 3 (audit E14): the platform report fits at 1366 px. */
+.reportName {
+  display: inline-block;
+  min-width: 10rem;
+}
+
+.subHeader {
+  display: block;
+  color: var(--color-text-subtle);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}

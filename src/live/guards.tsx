@@ -28,7 +28,7 @@ export function RequireSignedIn() {
   if (!authAvailable) {
     return (
       <FullPage>
-        <ErrorBanner error={new AppError('unavailable', 'Sign-in is not configured for this site.')} />
+        <ErrorBanner error={new AppError('unavailable', "Sign-in isn't available on this site right now. Please try again later.")} />
       </FullPage>
     )
   }
@@ -46,7 +46,7 @@ export function RequireSignedIn() {
 export function RequirePlatformAdmin() {
   const { me } = useSession()
   if (me.state !== 'ready' || !me.data) return null
-  if (!me.data.isPlatformAdmin) return <LiveAccessDenied />
+  if (!me.data.isPlatformAdmin) return <LiveAccessDenied scope="platform" />
   return <Outlet />
 }
 

@@ -79,7 +79,7 @@ export function AppShell({
   const userMenuRef = useRef<HTMLDivElement>(null)
   const userButtonRef = useRef<HTMLButtonElement>(null)
   const userMenuId = useId()
-  const settingsTo = navItems.find((item) => !item.unavailable && /\/settings$/.test(item.to))?.to
+  const settingsItem = navItems.find((item) => !item.unavailable && /\/settings$/.test(item.to))
   const wasOpenRef = useRef(false)
 
   // Close user profile dropdown on click outside or Escape
@@ -407,10 +407,11 @@ export function AppShell({
                   </Link>
                   {/* Settings only where this workspace has a working settings page (its own sidebar link):
                       no menu item may lead nowhere (refinement plan, Phase 3). */}
-                  {settingsTo ? (
-                    <Link to={settingsTo} className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}>
+                  {settingsItem ? (
+                    <Link to={settingsItem.to} className={styles.dropdownItem} onClick={() => setUserMenuOpen(false)}>
                       <Icon name="settings" size={16} />
-                      <span>Settings</span>
+                      {/* Phase 2 W2: the item is named like the page it opens (e.g. "Organization details"). */}
+                      <span>{settingsItem.label}</span>
                     </Link>
                   ) : null}
                   <Link

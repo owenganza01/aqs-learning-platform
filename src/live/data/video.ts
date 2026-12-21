@@ -283,7 +283,7 @@ async function accessToken(): Promise<string> {
 
 function apiUrl(): string {
   const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? ''
-  if (!url) throw new AppError('unavailable', 'The service is not configured for this site.')
+  if (!url) throw new AppError('unavailable', "This feature isn't available on this site right now.")
   return url
 }
 
@@ -326,9 +326,9 @@ export async function resumableUpload(
       const status = (error as { originalResponse?: { getStatus(): number } | null }).originalResponse?.getStatus?.() ?? 0
       if (status === 413) rejectDone(new UploadError('too-large', 'The file is larger than this site allows. Choose a smaller file.'))
       else if (status === 409) rejectDone(new UploadError('refused', 'A file already exists at this path; start the upload again.'))
-      else if (status === 401 || status === 403) rejectDone(new UploadError('refused', 'The upload was refused. Sign in again, or check that the course is still an editable draft.'))
+      else if (status === 401 || status === 403) rejectDone(new UploadError('refused', 'The upload was refused. Sign in again, or check that the course is still a draft you can edit.'))
       else if (status === 0) rejectDone(new UploadError('network', 'The upload stopped: the connection was lost. Choose the same file again to resume.'))
-      else rejectDone(new UploadError('refused', `The upload failed (HTTP ${status}). Try again.`))
+      else rejectDone(new UploadError('refused', 'The upload failed. Please try again.'))
     },
   })
   const previous: PreviousUpload[] = await upload.findPreviousUploads().catch(() => [])
@@ -354,7 +354,7 @@ async function uploadSmall(bucket: string, path: string, blob: Blob) {
   const { error } = await client()
     .storage.from(bucket)
     .upload(path, blob, { contentType: 'text/vtt', upsert: false, cacheControl: String(UPLOAD_CACHE_SECONDS) })
-  if (error) throw new UploadError('refused', `The caption upload failed (${error.message}).`)
+  if (error) throw new UploadError('refused', 'The caption file could not be uploaded. Please try again.')
 }
 
 function mapBeginError(error: unknown): never {

@@ -122,8 +122,8 @@ export async function certificateFileUrl(kind: 'certificate' | 'template', id: s
 }
 
 /** The template drawn with sample data and the given (unsaved) placements, as a PDF blob. */
-export async function previewTemplate(id: string, placements: Placements, dateLocale: string): Promise<Blob> {
-  const { pdf } = await callFunction<{ pdf: string; width: number; height: number }>('certificate-url', { kind: 'preview', id, placements, dateLocale })
+export async function previewTemplate(id: string, placements: Placements, dateLocale: string, sampleOrganization?: string): Promise<Blob> {
+  const { pdf } = await callFunction<{ pdf: string; width: number; height: number }>('certificate-url', { kind: 'preview', id, placements, dateLocale, sampleOrganization })
   const binary = atob(pdf)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)

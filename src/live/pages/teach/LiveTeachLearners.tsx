@@ -54,7 +54,10 @@ export default function LiveTeachLearners() {
       <PageHeader title="Learners" description="Progress and quiz results for the courses you teach." />
       <Loaded resource={courses} label="Loading courses" loading="table">
         {(list) => {
-          const published = list.filter((c) => c.status !== 'draft')
+          // Phase 3 (W35, audit E3): published courses first, archived ones last; the picker opens on a published course.
+          const published = list
+            .filter((c) => c.status !== 'draft')
+            .sort((a, b) => Number(a.status === 'archived') - Number(b.status === 'archived'))
           if (published.length === 0) {
             return <EmptyState title="No learners yet" description="Learners appear here once a course is published and they enroll." />
           }
@@ -67,7 +70,7 @@ export default function LiveTeachLearners() {
                   label="Course"
                   value={selected}
                   onChange={(e) => setCourseId(e.target.value)}
-                  options={published.map((c) => ({ value: c.id, label: c.title }))}
+                  options={published.map((c) => ({ value: c.id, label: c.status === 'archived' ? `${c.title} (archived)` : c.title }))}
                 />
               </div>
               <CourseLearners key={selected} courseId={selected} />

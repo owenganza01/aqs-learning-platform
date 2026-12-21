@@ -149,7 +149,7 @@ export default function LivePlatformOrganizationDetail() {
       ) : null}
 
       <Card as="section" padding="lg" aria-label="Status" className={styles.panel}>
-        <CardHeader title="Status" subtitle="Draft while being set up; active when learners may join; suspended hides everything." headingLevel="h2" size="md" />
+        <CardHeader title="Status" subtitle="Draft: being set up. Active: members can use the workspace. Suspended: members lose access until it’s reactivated." headingLevel="h2" size="md" />
         {org.status === 'draft' ? (
           <>
             <p className={styles.muted}>Activation needs an Organization Admin who accepted their invitation.</p>

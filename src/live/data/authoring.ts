@@ -255,7 +255,7 @@ async function upload(bucket: string, path: string, file: File): Promise<void> {
 async function uploadWithProgress(bucket: string, path: string, body: Blob, onProgress: (fraction: number) => void): Promise<void> {
   const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? ''
   const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined) ?? ''
-  if (!base || !key) throw new AppError('unavailable', 'The service is not configured for this site.')
+  if (!base || !key) throw new AppError('unavailable', "This feature isn't available on this site right now.")
   const { data } = await client().auth.getSession()
   const token = data.session?.access_token
   if (!token) throw new AppError('forbidden', 'Sign in again to continue.')
@@ -288,7 +288,7 @@ async function uploadWithProgress(bucket: string, path: string, body: Blob, onPr
         // Not JSON: keep the status.
       }
       if (xhr.status === 401 || xhr.status === 403) {
-        reject(new AppError('forbidden', `The upload was refused (${message}). Sign in again, or check that the course is still an editable draft.`))
+        reject(new AppError('forbidden', 'The upload was refused. Sign in again, or check that the course is still a draft you can edit.'))
       } else {
         reject(toAppError({ code: 'P0001', message: `AQS: the upload failed (${message})` }))
       }
