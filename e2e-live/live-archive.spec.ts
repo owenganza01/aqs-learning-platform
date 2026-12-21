@@ -154,3 +154,12 @@ test("an Organization Admin is not offered Archive on an organization course tha
   await expect(page.getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Archive course' })).toHaveCount(0)
 })
+// Phase 3 staging check (22 Dec 2026): the tab title uses the heading's words, not its status badge.
+test('the course editor tab title leaves out the status badge', async ({ page }) => {
+  await signIn(page)
+  const course = publishedCourse({ id: ORG_COURSE, ownerType: 'organization', orgId: ORG.id, staff: [USER.id] })
+  await mockSupabase(page, { tables: editorTables(course, ['org_admin']), rpc: assignRpc })
+  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}`)
+  await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
+  await expect(page).toHaveTitle('Safety basics · AQS E-Learning')
+})

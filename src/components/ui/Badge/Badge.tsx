@@ -15,5 +15,10 @@ type BadgeProps = {
  * Colour is never the only signal: the badge text always states the status.
  */
 export function Badge({ tone = 'neutral', dot = false, children }: BadgeProps) {
-  return <span className={cx(styles.badge, styles[tone], dot && styles.dot)}>{children}</span>
+  // data-badge: the browser-tab title leaves badges out of a page heading (DocumentTitle).
+  return (
+    <span className={cx(styles.badge, styles[tone], dot && styles.dot)} data-badge="">
+      {children}
+    </span>
+  )
 }
