@@ -68,8 +68,15 @@ async function asLearner(page: Page, o?: Parameters<typeof learner>[0]): Promise
 
 async function axe(page: Page) {
   await settleAnimations(page)
-  const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+  // YouTube's own player document (tutorial embeds on /catalog) is third-party markup AQS cannot change, so axe
+  // skips those frames; their titles are checked directly instead.
+  const result = await new AxeBuilder({ page })
+    .withTags(WCAG_TAGS)
+    .exclude('iframe[src^="https://www.youtube-nocookie.com/"]')
+    .analyze()
   expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`)).toEqual([])
+  const ytTitles = await page.locator('iframe[src^="https://www.youtube-nocookie.com/"]').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''))
+  expect(ytTitles.every((t) => t.trim().length > 0)).toBe(true)
 }
 
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
