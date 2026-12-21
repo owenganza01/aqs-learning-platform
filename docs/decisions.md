@@ -1061,6 +1061,14 @@ Auth settings changes until Owen separately approves each design and change.
 - **Execution (owner, 23 November 2026).** The owner directs implementation personally; Franco is no longer involved. Work runs in parallel across phases wherever dependencies allow.
 - **Not authorised by this entry:** applying migrations, deploying functions or the frontend, setting secrets, creating or paying for external accounts, changing hosted configuration, changing staging or real data, and commits, pushes or merges. Each needs its own explicit owner authorisation.
 
+## D44 — Course taglines and the AQS certificate design (owner decisions, 21–22 December 2026)
+
+*Source: the owner's answers in chat during Master Prompt 3 (21 December 2026) and the certificate approval (22 December 2026). Settled requirements, not proposals.*
+
+- **Course taglines.** Each course may have one optional short sentence (a tagline) that is shown on the course card and the course page. It is stored in the database (`courses.tagline`, migration 0039), not in the repository, because the repository is public and courses can be private. Only an Organization Admin of the owning organization (or a Platform Admin, for platform courses) can set it, through `public.set_course_tagline`. Every change is audited. Setting a tagline does not unpublish a course or change any other course content. Applied on staging on 21 December 2026 after a verified backup; the 14 approved courses have their taglines.
+- **Certificate design.** The owner approved the AQS certificate design (`AQS-certificate-template-A4-landscape.png`, A4 landscape, 3508 × 2480 px, SHA-256 `f9acaa4a…b814`). The platform draws the learner name, course title, organization name, completion date and certificate ID on it. On 22 December 2026 it was uploaded and made the active template for ZZ Test Org B on staging. Certificates issued before then keep their earlier design. No signatory name is set; a name and title need a separate owner decision.
+- **Not authorised by this entry:** production changes of any kind, and making this design the template for any other organization.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
@@ -1113,6 +1121,7 @@ The older entries listed here keep their original text. This index records how l
 | D42 final | D42 amendment (15 December 2026) | LinkedIn removed: sign-in and sign-up are Google and email with a password only; the provider stays disabled in Supabase Auth. |
 | D15, D26 | D42 | Reported owner approval, 12 November 2026: Google, Apple, Facebook and email with a password for sign-up and sign-in; staff access (invitations, domain admission) stays Google-only through D33; no hosted setting changed. Owner's written confirmation pending. D15's and D26's text is unchanged. |
 | D7, D14, D27, D30, D34 (F4), D32 (L9), 0021 (3-4, 3-6), 7-2 | D43 | Owner decisions of 23 November 2026: the implemented interface is the design baseline (C1); approving an organisation application activates it and sends the Org Admin invitations, still accepted only through D33 (C2); Global Admin = Platform Admin, no new roles (C3); charts move to one library (C4); certificates with organisation templates are in scope (A11). Earlier entries' text is unchanged. |
+| D7, D43 (A11) | D44 | Owner decisions of 21–22 December 2026: optional course taglines stored in the database and set only by Organization Admins (migration 0039); the AQS certificate design approved and active for ZZ Test Org B on staging. Earlier entries' text is unchanged. |
 
 ### Owner confirmations — 22 October 2026
 
