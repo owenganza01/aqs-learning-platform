@@ -157,6 +157,9 @@ export function checkRequest(form: WorkspaceRequestForm, files: File[] = []): Pa
 
 export const FORM_VERSION = 2
 
+/** The Turnstile action the organisation-request function expects (OD-14 b). */
+export const CHALLENGE_ACTION = 'request_workspace'
+
 /** The body the organisation-request function expects (the documents travel separately). */
 export function requestBody(form: WorkspaceRequestForm, startedAt: number, honeypot: string): Record<string, unknown> {
   const t = (v: string) => v.trim()

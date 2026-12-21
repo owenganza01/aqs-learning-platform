@@ -24,6 +24,11 @@ services:
       # Unset: Supabase Storage, as before. Never put an R2 key here.
       - key: VITE_VIDEO_STORE
         sync: false
+      # OD-14 (b), 21 Dec 2026: Cloudflare Turnstile site key for the "Request a workspace" form. Public by
+      # design (it is in the page). Unset: no security check is shown. The secret key lives only in the
+      # organisation-request function's secrets (TURNSTILE_SECRET_KEY). challenges.cloudflare.com is in the CSP.
+      - key: VITE_TURNSTILE_SITE_KEY
+        sync: false
     routes:
       - type: rewrite
         source: /*
@@ -31,7 +36,7 @@ services:
     headers:
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.supabase.co; media-src https://*.supabase.co https://e24d46b66a05c07a11810bb5b58274a8.r2.cloudflarestorage.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://e24d46b66a05c07a11810bb5b58274a8.r2.cloudflarestorage.com; frame-src https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+        value: "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.supabase.co; media-src https://*.supabase.co https://e24d46b66a05c07a11810bb5b58274a8.r2.cloudflarestorage.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://e24d46b66a05c07a11810bb5b58274a8.r2.cloudflarestorage.com; frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
       - path: /*
         name: X-Frame-Options
         value: DENY

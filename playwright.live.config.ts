@@ -23,6 +23,8 @@ export default defineConfig({
       VITE_DATA_MODE: 'live',
       // D42: every sign-in method on, so the tests cover each flow against the mocked Auth API.
       VITE_AUTH_PROVIDERS: 'google,email',
+      // OD-14 (b): Cloudflare's documented always-passes TEST site key. The script itself is faked in mock-supabase.ts.
+      VITE_TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
     },
   },
 })
