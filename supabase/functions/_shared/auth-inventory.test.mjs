@@ -13,6 +13,8 @@ const configToml = readFileSync(join(functionsDir, '..', 'config.toml'), 'utf8')
 
 // session:   a signed-in user; callerClient() verifies the JWT with getClaims and requires role authenticated.
 // secret:    a scheduler; the named header is compared in constant time (secretMatches) with a secret of 32+ characters.
+// vault-secret: a scheduler whose shared secret lives only in Vault; the database compares the named header
+//            (public.retention_caller_ok, 32+ characters) and the function holds no secret of its own.
 // signature: a provider webhook; the Svix signature is verified before anything is recorded.
 // public:    callable without a session by design; the reason is recorded here.
 const INVENTORY = {
@@ -30,6 +32,7 @@ const INVENTORY = {
     alsoSession: true,
   },
   'r2-upload': { kind: 'session' },
+  'retention-run': { kind: 'vault-secret', header: 'x-retention-secret' },
   'storage-cleanup': { kind: 'secret', header: 'x-cleanup-secret' },
   'youtube-connect': { kind: 'session' },
   'youtube-upload': { kind: 'secret', header: 'x-youtube-secret' },
@@ -70,6 +73,12 @@ for (const [name, entry] of Object.entries(INVENTORY)) {
     if (entry.kind === 'secret') {
       assert.match(index, /secretMatches\(/, `${name}: secretMatches`)
       assert.ok(code.includes(`'${entry.header}'`), `${name}: reads ${entry.header}`)
+      assert.doesNotMatch(index, /callerClient\(/, `${name}: a scheduler function never accepts a user session`)
+    }
+    if (entry.kind === 'vault-secret') {
+      assert.ok(index.includes(`'${entry.header}'`), `${name}: reads ${entry.header}`)
+      assert.match(index, /checkCaller\(/, `${name}: checks the caller before anything else`)
+      assert.match(index, /'retention_caller_ok'/, `${name}: the database compares the secret`)
       assert.doesNotMatch(index, /callerClient\(/, `${name}: a scheduler function never accepts a user session`)
     }
     if (entry.kind === 'signature') {

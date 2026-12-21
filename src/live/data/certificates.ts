@@ -137,7 +137,7 @@ export async function downloadCertificate(id: string): Promise<void> {
 }
 
 export type Verification =
-  | { valid: true; participantName: string; courseTitle: string; organizationName: string; completedOn: string }
+  | { valid: true; participantName: string | null; courseTitle: string; organizationName: string; completedOn: string }
   | { valid: false }
 
 /** Public check of a certificate ID (no session needed). */

@@ -470,3 +470,8 @@ verify_jwt = false
 
 [functions.youtube-connect]
 verify_jwt = false
+
+# 0038 (OD-12) retention-run: server-to-server only (pg_cron). It has no secret of its own: the database
+# compares the x-retention-secret header with the Vault secret aqs_retention_secret (retention_caller_ok).
+[functions.retention-run]
+verify_jwt = false

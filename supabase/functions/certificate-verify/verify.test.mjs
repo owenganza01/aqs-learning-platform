@@ -21,6 +21,11 @@ test('a valid code returns only the minimal fields', async () => {
   assert.deepEqual(out, { valid: true, participantName: 'ZZ Lea', courseTitle: 'ZZ Course', organizationName: 'ZZ Org', completedOn: '2026-11-23' })
 })
 
+test('0038: a deactivated holder\'s certificate is valid with the name withheld (null)', async () => {
+  const out = await verify({ code: 'K7QM-3XPA-9RTD-W2HF' }, async () => ({ data: [{ valid: true, participant_name: null, course_title: 'ZZ Course', organization_name: 'ZZ Org', completed_on: '2026-11-23' }], error: null }))
+  assert.deepEqual(out, { valid: true, participantName: null, courseTitle: 'ZZ Course', organizationName: 'ZZ Org', completedOn: '2026-11-23' })
+})
+
 test('an unknown code answers valid: false and nothing else', async () => {
   const out = await verify({ code: 'K7QM-3XPA-9RTD-W2HF' }, async () => ({ data: [{ valid: false, participant_name: null, course_title: null, organization_name: null, completed_on: null }], error: null }))
   assert.deepEqual(out, { valid: false })
