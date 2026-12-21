@@ -164,6 +164,58 @@ test.describe('request a workspace (public, signed out)', () => {
     await expect(page.getByLabel('Country')).toHaveValue('Kenya')
   })
 
+  test('OD-14: the review step shows the security check and sends its token with the request', async ({ page }) => {
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    await page.goto('/request-workspace')
+    await fillValid(page)
+    // Cloudflare's script loads only on the review step, never while the person fills in the form.
+    await expect(page.getByTestId('turnstile')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Review request' }).click()
+    const review = page.getByRole('region', { name: 'Check your request' })
+    await expect(review.getByRole('heading', { name: 'Security check' })).toBeVisible()
+    const check = review.getByTestId('turnstile')
+    await expect(check).toHaveAttribute('data-sitekey', '1x00000000000000000000AA')
+    await expect(check).toHaveAttribute('data-action', 'request_workspace')
+    await expect(page.getByRole('button', { name: 'Send request' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Send request' }).click()
+    await expect(page.getByText('REQ-F001AB')).toBeVisible()
+    const body = mock.calls.filter((c) => c.kind === 'functions')[0].body as Record<string, unknown>
+    expect(body.challenge_token).toBe('test-turnstile-token-1')
+  })
+
+  test('OD-14: Send waits while the security check has failed, and says what to do', async ({ page }) => {
+    await page.addInitScript(() => {
+      ;(window as unknown as { __turnstileMode: string }).__turnstileMode = 'error'
+    })
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    await page.goto('/request-workspace')
+    await fillValid(page)
+    await page.getByRole('button', { name: 'Review request' }).click()
+    await expect(page.getByText("The security check couldn't load. Check your internet connection, then reload the page.")).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send request' })).toBeDisabled()
+    expect(mock.calls.filter((c) => c.kind === 'functions')).toHaveLength(0)
+  })
+
+  test('OD-14: a refused security check is explained and a fresh check (new token) is used for the next send', async ({ page }) => {
+    let calls = 0
+    const mock = await mockSupabase(page, {
+      functions: {
+        'organisation-request': () =>
+          ++calls === 1
+            ? { status: 400, json: { error: { kind: 'invalid', message: "The security check didn't work. Please complete the security check again, then send your request. If you can't see a security check, reload the page." } } }
+            : { json: { reference: 'REQ-F001AB' } },
+      },
+    })
+    await page.goto('/request-workspace')
+    await fillValid(page)
+    await reviewAndSend(page)
+    await expect(page.getByText(/The security check didn't work/)).toBeVisible()
+    await page.getByRole('button', { name: 'Send request' }).click()
+    await expect(page.getByText('REQ-F001AB')).toBeVisible()
+    const tokens = mock.calls.filter((c) => c.kind === 'functions').map((c) => (c.body as Record<string, unknown>).challenge_token)
+    expect(tokens).toEqual(['test-turnstile-token-1', 'test-turnstile-token-2'])
+  })
+
   test('too many requests from one network is explained', async ({ page }) => {
     await mockSupabase(page, {
       functions: { 'organisation-request': () => ({ status: 429, json: { error: { kind: 'rule', message: 'Too many requests from this network. Please try again later.' } } }) },

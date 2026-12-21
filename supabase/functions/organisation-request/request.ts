@@ -10,6 +10,9 @@ import { FunctionError, fromDbError, isUuid, MAX_JSON_BODY_BYTES, readBodyLimite
  *   - a minimum fill time: submitted less than MIN_FILL_MS after the form opened -> the same;
  *   - a per-address limit enforced by the database (public.submit_organization_request), keyed
  *     on a salted SHA-256 hash of the caller's address. The raw address is never stored or sent.
+ *   - when TURNSTILE_SECRET_KEY is set (OD-14 (b), owner choice 21 Dec 2026), a Cloudflare Turnstile
+ *     token, checked with Siteverify for our own hostnames and action before anything is validated
+ *     or stored. The token is never stored. Siteverify down, or our secret wrong -> 503, not counted.
  * Every field is validated here and again in the database. Field errors name the field
  * ("contact_email: Enter a valid work email address.") so the form can point at it.
  */
@@ -315,6 +318,55 @@ export async function checkDocuments(files: IncomingFile[]): Promise<CheckedDocu
 type DbResult = { data: unknown; error: { code?: string; message?: string } | null }
 type Registered = { reference: string; request_id: string; duplicate: boolean; documents: Array<{ id: string; object_path: string; sha256: string }> }
 
+/* ------------------------------------------------------------------ Turnstile (OD-14 b) */
+
+export const CHALLENGE_ACTION = 'request_workspace'
+/** Cloudflare's documented maximum token length. */
+export const CHALLENGE_TOKEN_MAX = 2048
+export const SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+/** The Siteverify fields this function reads. */
+export type ChallengeAnswer = { success?: unknown; hostname?: unknown; action?: unknown; 'error-codes'?: unknown }
+export type ChallengeCheck = { verify: (token: string) => Promise<ChallengeAnswer>; hostnames: string[]; action: string }
+
+/** Error codes that mean our side or Cloudflare's is broken, not the applicant. */
+const CHALLENGE_SERVICE_ERRORS = new Set(['missing-input-secret', 'invalid-input-secret', 'bad-request', 'internal-error'])
+
+/** The hostnames a token may come from: the hosts of ALLOWED_ORIGINS. */
+export function challengeHostnames(allowedOrigins: string): string[] {
+  const hosts: string[] = []
+  for (const part of allowedOrigins.split(',')) {
+    try {
+      const host = new URL(part.trim()).hostname
+      if (host && !hosts.includes(host)) hosts.push(host)
+    } catch {
+      // not an origin: ignored
+    }
+  }
+  return hosts
+}
+
+const challengeRefusal = () =>
+  new FunctionError('invalid', "The security check didn't work. Please complete the security check again, then send your request. If you can't see a security check, reload the page.")
+const challengeUnavailable = () => new FunctionError('unavailable', "Requests can't be sent right now. Please try again later.")
+
+/** 'ok', 'refused' (the applicant's token) or 'unavailable' (Siteverify or our configuration). */
+export async function checkChallenge(token: unknown, check: ChallengeCheck): Promise<'ok' | 'refused' | 'unavailable'> {
+  if (typeof token !== 'string' || token.length === 0 || token.length > CHALLENGE_TOKEN_MAX) return 'refused'
+  let answer: ChallengeAnswer
+  try {
+    answer = await check.verify(token)
+  } catch {
+    return 'unavailable'
+  }
+  if (answer?.success === true) {
+    if (check.hostnames.length > 0 && !check.hostnames.includes(String(answer.hostname))) return 'refused'
+    if (answer.action !== check.action) return 'refused'
+    return 'ok'
+  }
+  const codes = Array.isArray(answer?.['error-codes']) ? (answer['error-codes'] as unknown[]) : []
+  return codes.some((c) => CHALLENGE_SERVICE_ERRORS.has(String(c))) ? 'unavailable' : 'refused'
+}
+
 export type Deps = {
   address: string
   salt: string
@@ -329,6 +381,8 @@ export type Deps = {
   confirm?: (requestId: string, ids: string[]) => Promise<DbResult>
   /** public.record_organization_request_attempt: count a refused submission (P10 L1). Best effort. */
   recordAttempt?: (ipHash: string) => Promise<void>
+  /** Present only when TURNSTILE_SECRET_KEY is set: every submission must then pass the check. */
+  challenge?: ChallengeCheck
 }
 
 export type Result = { reference: string; documentsStored?: number; documentsFailed?: number }
@@ -361,6 +415,11 @@ export async function handle(body: Record<string, unknown>, deps: Deps, files: I
   if (looksAutomated(body, deps.now)) {
     await refuse(new FunctionError('invalid', ''))
     return { reference: decoyReference() }
+  }
+  if (deps.challenge) {
+    const outcome = await checkChallenge(body.challenge_token, deps.challenge)
+    if (outcome === 'unavailable') throw challengeUnavailable()
+    if (outcome === 'refused') throw await refuse(challengeRefusal())
   }
   let payload: RequestPayload | LegacyRequestPayload
   let documents: CheckedDocument[]
