@@ -15,21 +15,23 @@ export function DocumentTitle() {
       document.title = SITE_NAME
       return
     }
-    let frame = 0
+    // A short timer, not requestAnimationFrame: animation frames do not run in tabs that are not painted
+    // (background or embedded tabs), and the title must still follow the page there (staging check, 21 Dec).
+    let timer: ReturnType<typeof setTimeout> | undefined
     const update = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
         const heading = document.querySelector('main h1') ?? document.querySelector('h1')
         const next = titleFromHeading(heading instanceof HTMLElement ? heading.innerText : heading?.textContent)
         if (document.title !== next) document.title = next
-      })
+      }, 50)
     }
     update()
     const observer = new MutationObserver(update)
     observer.observe(document.body, { childList: true, subtree: true, characterData: true })
     return () => {
       observer.disconnect()
-      cancelAnimationFrame(frame)
+      clearTimeout(timer)
     }
   }, [pathname])
   return null
