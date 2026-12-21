@@ -9,12 +9,14 @@ type ProgressBarProps = {
   label: string
   /** Hide the label row (the label is still announced to screen readers). */
   hideLabel?: boolean
+  /** Shorter visible text when the full label repeats what is next to it (Phase 3, W20); `label` stays the accessible name. */
+  visibleLabel?: string
   /** Shows "42%" on the right. Default true. */
   showValue?: boolean
   tone?: 'default' | 'success'
 }
 
-export function ProgressBar({ value, label, hideLabel = false, showValue = true, tone = 'default' }: ProgressBarProps) {
+export function ProgressBar({ value, label, hideLabel = false, visibleLabel, showValue = true, tone = 'default' }: ProgressBarProps) {
   const id = useId()
   const clamped = Math.min(100, Math.max(0, Math.round(value)))
 
@@ -22,9 +24,15 @@ export function ProgressBar({ value, label, hideLabel = false, showValue = true,
     <div className={cx(styles.wrapper, tone === 'success' && styles.success)}>
       {!hideLabel ? (
         <div className={styles.labelRow}>
-          <span id={id} className={styles.label}>
-            {label}
-          </span>
+          {visibleLabel ? (
+            <span className={styles.label} aria-hidden="true">
+              {visibleLabel}
+            </span>
+          ) : (
+            <span id={id} className={styles.label}>
+              {label}
+            </span>
+          )}
           {showValue ? (
             <span className={styles.value} aria-hidden="true">
               {clamped}%
@@ -38,7 +46,7 @@ export function ProgressBar({ value, label, hideLabel = false, showValue = true,
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={clamped}
-        {...(hideLabel ? { 'aria-label': label } : { 'aria-labelledby': id })}
+        {...(hideLabel || visibleLabel ? { 'aria-label': label } : { 'aria-labelledby': id })}
       >
         <div className={styles.fill} style={{ width: `${clamped}%` }} />
       </div>
