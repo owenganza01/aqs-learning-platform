@@ -105,8 +105,38 @@ export async function signIn(page: Page) {
   await page.addInitScript((value) => localStorage.setItem('sb-127-auth-token', value), JSON.stringify(session))
 }
 
+const FAKE_TURNSTILE = `
+(() => {
+  let n = 0
+  window.turnstile = {
+    render(el, opts) {
+      n += 1
+      const id = 'fake-' + n
+      const box = document.createElement('div')
+      box.setAttribute('data-testid', 'turnstile')
+      box.setAttribute('data-sitekey', opts.sitekey)
+      box.setAttribute('data-action', opts.action || '')
+      box.textContent = 'Fake security check'
+      el.appendChild(box)
+      const token = 'test-turnstile-token-' + n
+      setTimeout(() => {
+        if (window.__turnstileMode === 'error') opts['error-callback'] && opts['error-callback']()
+        else opts.callback && opts.callback(token)
+      }, 50)
+      return id
+    },
+    remove() {},
+  }
+})()
+`
+
 export async function mockSupabase(page: Page, partial: Partial<Omit<Mock, 'calls'>> = {}): Promise<Mock> {
   const mock: Mock = { tables: {}, rpc: {}, functions: {}, storage: {}, calls: [], ...partial }
+  // Cloudflare Turnstile (OD-14 b) is never contacted from tests: a fake script answers in its place. Each render
+  // gives a new token "test-turnstile-token-<n>". Set window.__turnstileMode = 'error' (addInitScript) to fail.
+  await page.route('https://challenges.cloudflare.com/**', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }),
+  )
   await page.route(`${API}/**`, async (route: Route) => {
     const request = route.request()
     const url = new URL(request.url())

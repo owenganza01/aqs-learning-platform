@@ -172,29 +172,32 @@ test.describe('About and Contact (approved content)', () => {
     await expect(page).toHaveURL(/\/contact$/)
   })
 
-  // Owner decision, 7 December 2026: no placeholder email or phone; "Contact details coming soon." instead.
-  test('Contact shows "Contact details coming soon." instead of email and phone, with no Sample marks and no form', async ({ page }) => {
+  // Owner decision, 21 December 2026: the approved email and phone replace "Contact details coming soon.".
+  test('Contact shows the approved email and phone, with no Sample marks and no form', async ({ page }) => {
     await page.goto('/contact')
     await expect(page.getByText('Sample content · not approved.')).toHaveCount(0)
     await expect(page.locator('[data-sample-content]')).toHaveCount(0)
-    await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
-    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+    await expect(page.getByText('Contact details coming soon.', { exact: true })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'ganzaowen23@gmail.com' })).toHaveAttribute('href', 'mailto:ganzaowen23@gmail.com')
+    await expect(page.getByRole('link', { name: '0780803666' })).toHaveAttribute('href', 'tel:0780803666')
+    await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(2)
     await expect(page.getByRole('main')).not.toContainText(/info@aqs\.rw|788 000 000/)
     await expect(page.getByRole('textbox')).toHaveCount(0)
     await expect(page.locator('form')).toHaveCount(0)
   })
 })
 
-// Owner decision, 7 December 2026: no placeholder support address on Help; the other Help content stays.
-test('Help shows "Contact details coming soon." instead of a support email', async ({ page }) => {
+// Owner decision, 21 December 2026: Help points to the approved contact email; the other Help content stays.
+test('Help shows the approved contact email, not a placeholder address', async ({ page }) => {
   await page.goto('/help')
   const heading = page.getByRole('heading', { level: 1, name: 'Help & Support' })
   await expect(heading).toBeVisible()
   // The heading does not overlap the line under it (PR #67 audit).
   const [h1, intro] = [await heading.boundingBox(), await heading.locator('xpath=following-sibling::p[1]').boundingBox()]
   expect(h1!.y + h1!.height).toBeLessThanOrEqual(intro!.y + 1)
-  await expect(page.getByText('Contact details coming soon.', { exact: true })).toBeVisible()
-  await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(0)
+  await expect(page.getByText('Contact details coming soon.', { exact: true })).toHaveCount(0)
+  await expect(page.locator('a[href^="mailto:"], a[href^="tel:"]')).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'ganzaowen23@gmail.com' })).toHaveAttribute('href', 'mailto:ganzaowen23@gmail.com')
   await expect(page.getByRole('main')).not.toContainText('support@aqs-learning.com')
   for (const title of ['Getting Started as a Learner', 'Organization Workspaces & Invitations', 'Account & Sign-In Support']) {
     await expect(page.getByText(title, { exact: true })).toBeVisible()

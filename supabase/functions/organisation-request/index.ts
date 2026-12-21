@@ -1,6 +1,6 @@
 import { corsHeaders, FunctionError } from '../_shared/core.ts'
 import { adminClient, callerClient } from '../_shared/http.ts'
-import { callerAddress, documentUrl, rateLimitKey, DOCUMENTS_BUCKET, handle, readSubmission } from './request.ts'
+import { callerAddress, challengeHostnames, documentUrl, rateLimitKey, CHALLENGE_ACTION, DOCUMENTS_BUCKET, handle, readSubmission, SITEVERIFY_URL, type ChallengeCheck } from './request.ts'
 
 /*
  * organisation-request (WP3 task 3-2; extended 23 November 2026 by WS-ONBOARD for migration 0025):
@@ -30,8 +30,25 @@ import { callerAddress, documentUrl, rateLimitKey, DOCUMENTS_BUCKET, handle, rea
  *   only, audited) before signing.
  *
  * Environment variables read (names only): SUPABASE_URL, SUPABASE_PUBLISHABLE_KEYS or SUPABASE_ANON_KEY,
- * SUPABASE_SECRET_KEYS or SUPABASE_SERVICE_ROLE_KEY, ALLOWED_ORIGINS, AQS_REQUEST_HASH_SALT.
+ * SUPABASE_SECRET_KEYS or SUPABASE_SERVICE_ROLE_KEY, ALLOWED_ORIGINS, AQS_REQUEST_HASH_SALT, and the optional
+ * TURNSTILE_SECRET_KEY (OD-14 b, 21 Dec 2026): when set, every submission needs a Turnstile token that
+ * Cloudflare's Siteverify accepts for a host in ALLOWED_ORIGINS. Unset, the form works as before.
  */
+
+/** Cloudflare Siteverify with the secret from the function's environment; 8 seconds at most. */
+function turnstileCheck(secret: string, remoteIp: string): ChallengeCheck {
+  return {
+    action: CHALLENGE_ACTION,
+    hostnames: challengeHostnames(Deno.env.get('ALLOWED_ORIGINS') ?? ''),
+    verify: async (token) => {
+      const form = new URLSearchParams({ secret, response: token })
+      if (remoteIp) form.set('remoteip', remoteIp)
+      const res = await fetch(SITEVERIFY_URL, { method: 'POST', body: form, signal: AbortSignal.timeout(8000) })
+      if (!res.ok) throw new Error(`siteverify ${res.status}`)
+      return await res.json()
+    },
+  }
+}
 
 Deno.serve(async (req) => {
   const cors = corsHeaders(req.headers.get('Origin'), Deno.env.get('ALLOWED_ORIGINS') ?? '')
@@ -56,8 +73,11 @@ Deno.serve(async (req) => {
     }
     let client: ReturnType<typeof adminClient> | undefined
     const db = () => (client ??= adminClient())
+    const address = callerAddress(req.headers)
+    const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY') ?? ''
     return json(200, await handle(body, {
-      address: rateLimitKey(callerAddress(req.headers)),
+      address: rateLimitKey(address),
+      challenge: turnstileSecret ? turnstileCheck(turnstileSecret, address) : undefined,
       salt: Deno.env.get('AQS_REQUEST_HASH_SALT') ?? '',
       now: Date.now(),
       submit: async (payload, ipHash) => {

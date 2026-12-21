@@ -365,3 +365,82 @@ test('M1: the rate-limit key is the IPv4 address or the IPv6 /64 prefix', async 
   assert.equal(rateLimitKey('unknown'), 'unknown')
   assert.equal(rateLimitKey('1:2:3'), '1:2:3')
 })
+
+// OD-14 (b), owner choice 21 Dec 2026: Cloudflare Turnstile on the request form. Fake Siteverify only.
+const challenge = (answer, calls = []) => ({
+  hostnames: ['aqs-learning-staging.onrender.com'],
+  action: r.CHALLENGE_ACTION,
+  verify: async (token) => {
+    calls.push(token)
+    if (answer instanceof Error) throw answer
+    return answer
+  },
+})
+const passing = { success: true, hostname: 'aqs-learning-staging.onrender.com', action: 'request_workspace', 'error-codes': [] }
+
+test('challenge: without a configured check the form works as before (no token needed)', async () => {
+  const db = fakeDb()
+  assert.deepEqual(await r.handle(valid(), deps(db)), { reference: 'REQ-ABC123' })
+})
+
+test('challenge: a passing token for our host and action is checked once, then the request is stored', async () => {
+  const db = fakeDb()
+  const calls = []
+  const out = await r.handle(valid({ challenge_token: 'tok-1' }), deps(db, { challenge: challenge(passing, calls) }))
+  assert.deepEqual(out, { reference: 'REQ-ABC123' })
+  assert.deepEqual(calls, ['tok-1'])
+  assert.equal(db.calls.length, 1)
+  assert.equal('challenge_token' in db.calls[0].payload, false, 'the token is never stored')
+})
+
+test('challenge: a missing, empty or oversized token is refused, counted, and Siteverify is not called', async () => {
+  for (const token of [undefined, '', 42, 'x'.repeat(r.CHALLENGE_TOKEN_MAX + 1)]) {
+    const db = fakeDb()
+    const calls = []
+    const counted = []
+    const body = valid(token === undefined ? {} : { challenge_token: token })
+    await assert.rejects(r.handle(body, deps(db, { challenge: challenge(passing, calls), recordAttempt: async (h) => { counted.push(h) } })), (e) => e instanceof FunctionError && e.kind === 'invalid' && /security check/.test(e.message))
+    assert.equal(calls.length, 0)
+    assert.equal(db.calls.length, 0)
+    assert.equal(counted.length, 1)
+  }
+})
+
+test('challenge: a failed, expired, reused, foreign-host or wrong-action answer is refused and stores nothing', async () => {
+  const answers = [
+    { success: false, 'error-codes': ['invalid-input-response'] },
+    { success: false, 'error-codes': ['timeout-or-duplicate'] },
+    { ...passing, hostname: 'evil.example.test' },
+    { ...passing, action: 'login' },
+    { ...passing, success: 'true' },
+  ]
+  for (const answer of answers) {
+    const db = fakeDb()
+    await assert.rejects(r.handle(valid({ challenge_token: 't' }), deps(db, { challenge: challenge(answer) })), (e) => e instanceof FunctionError && e.kind === 'invalid' && /security check/.test(e.message))
+    assert.equal(db.calls.length, 0)
+  }
+})
+
+test('challenge: our own configuration error or Siteverify being down is "unavailable" and not counted against the applicant', async () => {
+  for (const answer of [new Error('network'), { success: false, 'error-codes': ['invalid-input-secret'] }, { success: false, 'error-codes': ['internal-error'] }]) {
+    const db = fakeDb()
+    const counted = []
+    await assert.rejects(r.handle(valid({ challenge_token: 't' }), deps(db, { challenge: challenge(answer), recordAttempt: async (h) => { counted.push(h) } })), (e) => e instanceof FunctionError && e.kind === 'unavailable')
+    assert.equal(db.calls.length, 0)
+    assert.equal(counted.length, 0)
+  }
+})
+
+test('challenge: the honeypot still answers like a success before any Siteverify call', async () => {
+  const db = fakeDb()
+  const calls = []
+  const out = await r.handle(valid({ company_fax: 'bot' }), deps(db, { challenge: challenge(passing, calls) }))
+  assert.match(out.reference, /^REQ-[0-9A-F]{6}$/)
+  assert.equal(calls.length, 0)
+  assert.equal(db.calls.length, 0)
+})
+
+test('challenge: the allowed hostnames come from ALLOWED_ORIGINS', () => {
+  assert.deepEqual(r.challengeHostnames('https://aqs-learning-staging.onrender.com, http://localhost:5173 ,not a url'), ['aqs-learning-staging.onrender.com', 'localhost'])
+  assert.deepEqual(r.challengeHostnames(''), [])
+})

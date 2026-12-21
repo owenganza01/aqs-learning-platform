@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, t
 import { Link } from 'react-router'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { Banner, Button, ButtonLink, Select, TextArea, TextField } from '../components/ui'
+import { Turnstile } from '../components/ui/Turnstile'
+import { CHALLENGE_ACTION } from '../lib/workspace-request'
 import { cx } from '../lib/cx'
 import { publicHeaderNav } from '../lib/public-navigation'
 import {
@@ -47,6 +49,8 @@ type Props = {
   submit: SubmitWorkspaceRequest
   /** Shown above the form: the development preview says that nothing is sent. */
   notice?: ReactNode
+  /** Cloudflare Turnstile site key (OD-14 b). When set, the review step shows the security check and Send waits for it. */
+  challengeSiteKey?: string
 }
 
 const FIELD_IDS: Record<FieldName, string> = {
@@ -73,7 +77,7 @@ const FIELD_IDS: Record<FieldName, string> = {
 
 type Step = 'form' | 'review'
 
-export default function RequestWorkspacePage({ submit, notice }: Props) {
+export default function RequestWorkspacePage({ submit, notice, challengeSiteKey }: Props) {
   const headingId = useId()
   const [form, setForm] = useState<WorkspaceRequestForm>(EMPTY_REQUEST)
   const [files, setFiles] = useState<File[]>([])
@@ -83,6 +87,9 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<SubmitResult | null>(null)
   const [startedAt] = useState(() => Date.now())
+  // Turnstile tokens are single use: after any failed send the check starts again (a new key remounts it).
+  const [challengeToken, setChallengeToken] = useState<string | null>(null)
+  const [challengeRound, setChallengeRound] = useState(0)
   const inFlight = useRef(false)
   const honeypot = useRef<HTMLInputElement>(null)
   const honeypotValue = useRef('')
@@ -140,10 +147,16 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
     setProblem(null)
     setSending(true)
     try {
-      const answer = await submit(requestBody(form, startedAt, honeypotValue.current), files)
+      const body = requestBody(form, startedAt, honeypotValue.current)
+      if (challengeSiteKey) body.challenge_token = challengeToken
+      const answer = await submit(body, files)
       setResult(answer)
       requestFocus('done')
     } catch (caught) {
+      if (challengeSiteKey) {
+        setChallengeToken(null)
+        setChallengeRound((n) => n + 1)
+      }
       const error = toAppError(caught)
       const { field, text } = splitFieldMessage(error.message)
       if (error.kind === 'invalid' && field) {
@@ -200,7 +213,20 @@ export default function RequestWorkspacePage({ submit, notice }: Props) {
                 ) : null}
 
                 {step === 'review' ? (
-                  <Review form={form} files={files} headingRef={reviewRef} sending={sending} onEdit={() => setStep('form')} onSend={onSend} />
+                  <Review
+                    form={form}
+                    files={files}
+                    headingRef={reviewRef}
+                    sending={sending}
+                    onEdit={() => setStep('form')}
+                    onSend={onSend}
+                    challenge={
+                      challengeSiteKey ? (
+                        <Turnstile key={challengeRound} siteKey={challengeSiteKey} action={CHALLENGE_ACTION} onToken={setChallengeToken} />
+                      ) : null
+                    }
+                    waitingForChallenge={Boolean(challengeSiteKey) && !challengeToken}
+                  />
                 ) : null}
 
                 <form className={cx(styles.form, step === 'review' && styles.hidden)} onSubmit={onReview} noValidate aria-describedby="req-required-note" hidden={step === 'review'}>
@@ -444,10 +470,14 @@ type ReviewProps = {
   sending: boolean
   onEdit: () => void
   onSend: () => void
+  /** The security check, when one is configured. */
+  challenge?: ReactNode
+  /** True while the security check has no valid answer: Send waits. */
+  waitingForChallenge?: boolean
 }
 
 /** Brief Part 5: the applicant sees everything once more before it is sent. */
-function Review({ form, files, headingRef, sending, onEdit, onSend }: ReviewProps) {
+function Review({ form, files, headingRef, sending, onEdit, onSend, challenge, waitingForChallenge = false }: ReviewProps) {
   const t = (v: string) => v.trim()
   const admins = form.proposed_admins.filter((a) => t(a.email)).map((a) => (t(a.name) ? `${t(a.name)} (${t(a.email)})` : t(a.email)))
   const rows: Array<[string, string]> = [
@@ -493,8 +523,19 @@ function Review({ form, files, headingRef, sending, onEdit, onSend }: ReviewProp
           </dl>
         </section>
       ))}
+      {challenge ? (
+        <section className={styles.reviewGroup} aria-labelledby="req-challenge-title">
+          <h3 className={styles.groupTitle} id="req-challenge-title">
+            Security check
+          </h3>
+          <p className={styles.doneLead} id="req-challenge-hint">
+            This check stops automated requests. It usually completes by itself in a few seconds.
+          </p>
+          {challenge}
+        </section>
+      ) : null}
       <div className={styles.actions}>
-        <Button loading={sending} disabled={sending} onClick={onSend}>
+        <Button loading={sending} disabled={sending || waitingForChallenge} aria-describedby={waitingForChallenge ? 'req-challenge-hint' : undefined} onClick={onSend}>
           Send request
         </Button>
         <Button variant="secondary" disabled={sending} onClick={onEdit}>
