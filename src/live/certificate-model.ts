@@ -29,11 +29,12 @@ export const FIELD_LABEL: Record<CertificateFieldKey, string> = {
   signatory: 'Signatory',
 }
 
-/** Sample data for the editor and the preview (no real person). */
+/** Sample data for the editor and the preview: placeholders, no invented person (Phase 3, W38). The editor
+ *  shows the organization's own name and the date in the chosen format. */
 export const SAMPLE: Record<CertificateFieldKey, string> = {
-  participant_name: 'Jordan Example',
-  course_title: 'Sample Course Title',
-  organization_name: 'Sample Organisation',
+  participant_name: 'Learner name',
+  course_title: 'Course title',
+  organization_name: 'Organization name',
   completion_date: '23 November 2026',
   certificate_id: 'SAMP-LE23-CERT-ABCD',
   signatory: 'Signatory name',
@@ -54,6 +55,15 @@ export const DATE_LOCALES = [
   { value: 'es-ES', label: '23 de noviembre de 2026 (Spanish)' },
   { value: 'de-DE', label: '23. November 2026 (German)' },
 ]
+
+/** The sample completion date (23 November 2026) in a date format (Phase 3, W39). */
+export function sampleDate(locale: string): string {
+  try {
+    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(Date.UTC(2026, 10, 23, 12))
+  } catch {
+    return SAMPLE.completion_date
+  }
+}
 
 export const FONTS: Array<{ value: FontName; label: string }> = [
   { value: 'sans', label: 'Sans serif' },

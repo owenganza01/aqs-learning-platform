@@ -69,7 +69,7 @@ export default function LiveInstructorDashboard() {
                 </Card>
                 <Card padding="lg">
                   {summary ? (
-                    <BarChart title="Quiz pass share" description="Learners who passed each course's quizzes, out of those who tried." unit="percent" labelHeading="Course" valueHeading="Passed" data={quizPassShareByCourse(titled)} emptyMessage="No quiz attempts yet." />
+                    <BarChart title="Quiz pass rate" description="Learners who passed each course's quizzes, out of those who tried." unit="percent" labelHeading="Course" valueHeading="Passed" data={quizPassShareByCourse(titled)} emptyMessage="No quiz attempts yet." />
                   ) : (
                     <p className={styles.courseMeta}>Course figures are not available right now.</p>
                   )}

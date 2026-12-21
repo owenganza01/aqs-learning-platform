@@ -84,7 +84,7 @@ function putPart(url: string, blob: Blob, onSent: (bytes: number) => void, signa
       signal.xhrs.delete(xhr)
       const etag = xhr.getResponseHeader('ETag')
       if (xhr.status >= 200 && xhr.status < 300 && etag) resolve(etag)
-      else if (xhr.status >= 200 && xhr.status < 300) reject(new AppError('unavailable', 'The video store did not confirm a part (ETag not readable). The bucket CORS rule must expose ETag.'))
+      else if (xhr.status >= 200 && xhr.status < 300) reject(new AppError('unavailable', 'The upload could not be confirmed. Please try again, or tell AQS support if it keeps happening.'))
       else reject(new PartRefused(xhr.status))
     }
     xhr.onerror = () => {
@@ -145,7 +145,7 @@ export function r2Upload(submissionId: string, file: File, onProgress: (sent: nu
       const r = await callFunction<{ parts: Link[] }>('r2-upload', { action: 'parts', submission_id: submissionId, upload_id: st.uploadId, part_numbers: batch })
       for (const l of r.parts) links.set(l.n, l.url)
       const url = links.get(n)
-      if (!url) throw new AppError('unknown', 'No upload link was issued for a part. Try again.')
+      if (!url) throw new AppError('unknown', 'The upload could not continue. Please try again.')
       links.delete(n)
       return url
     }

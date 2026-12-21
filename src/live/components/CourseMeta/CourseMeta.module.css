@@ -1,0 +1,56 @@
+/* Phase 3 course presentation (Phase 2 section D): tagline and labels, shared by the catalog, the
+   dashboards and the course page. Existing tokens only. */
+.tagline {
+  margin: var(--space-8) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
+  /* At most two lines on cards. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) 0;
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-subtle);
+  font-size: var(--text-meta);
+  line-height: 18px;
+}
+
+.labels li + li::before {
+  content: '·';
+  padding: 0 var(--space-8);
+  color: var(--color-text-subtle);
+}
+
+.structure {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-meta);
+  line-height: 18px;
+}
+
+/* On the dark course-page hero. */
+.onDark.tagline,
+.onDark .tagline {
+  color: inherit;
+  opacity: 0.9;
+  font-size: var(--text-lead, var(--text-body));
+  line-height: var(--leading-lead);
+  display: block;
+  overflow: visible;
+}
+
+.onDark.labels,
+.onDark .labels,
+.onDark.labels li + li::before {
+  color: inherit;
+}

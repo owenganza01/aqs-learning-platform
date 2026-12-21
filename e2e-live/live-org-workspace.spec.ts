@@ -20,7 +20,7 @@ const LINK = 'http://localhost/invite#t=zz-test-link'
 const PAGES = [
   { path: '/o/abc/manage', heading: 'ZZ Training Co overview' },
   { path: '/o/abc/manage/members', heading: 'Members' },
-  { path: '/o/abc/manage/invitations', heading: 'Invitations' },
+  { path: '/o/abc/manage/invitations', heading: 'Invitations and domains' }, // Phase 3 (W37)
   { path: '/o/abc/manage/settings', heading: 'Organization details' },
 ]
 

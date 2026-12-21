@@ -124,7 +124,7 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
             ) : null}
             {lesson.body ? (
               <section className={styles.section} aria-label="Lesson text">
-                <LessonText body={lesson.body} className={styles.aboutText} />
+                <LessonText body={lesson.body} className={styles.lessonBody} />
               </section>
             ) : null}
             {lesson.resources.some((r) => r.downloadable) ? (

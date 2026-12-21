@@ -151,7 +151,7 @@ function StorageCheck() {
       </div>
       {result ? (
         <div role="status">
-          <Banner tone={result.ok ? 'success' : 'danger'}>{result.ok ? `All ${result.checks.length} checks passed for ${result.bucket}.` : `Some checks failed for ${result.bucket}.`}</Banner>
+          <Banner tone={result.ok ? 'success' : 'danger'}>{result.ok ? `All ${result.checks.length} checks passed.` : 'Some checks failed.'}</Banner>
           <ul className={sectionStyles.list}>
             {result.checks.map((c) => (
               <li key={c.name}>

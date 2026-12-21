@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Badge, Banner, ButtonLink, EmptyState, ProgressBar, StatCard, Tabs, type TabItem } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
+import { CourseLabels, CourseStructure, CourseTagline } from '../../components/CourseMeta/CourseMeta'
 import styles from '../../../pages/LearnerDashboardPage.module.css'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
@@ -180,6 +181,8 @@ function SectionHeader({
   )
 }
 
+export const COURSE_TINTS = TINTS
+
 export function CourseImage({ course, tint, wide = false, hero = false }: { course: CourseSummary; tint: string; wide?: boolean; hero?: boolean }) {
   const url = publicThumbnailUrl(course.thumbnailPath)
   const className = cx(styles.image, hero && styles.heroImage, tint, wide && styles.imageWide)
@@ -247,6 +250,7 @@ function EnrolledCard({ course, tint }: { course: EnrolledCourse; tint: string }
       <CourseImage course={course.course} tint={tint} />
       <div className={styles.cardBody}>
         <h3 className={styles.cardTitle}>{course.course.title}</h3>
+        <CourseTagline course={course.course} />
         <p className={styles.meta}>
           {meta.join(' · ')}
           {next ? (
@@ -274,10 +278,10 @@ function CatalogCard({ course, tint }: { course: CourseSummary; tint: string }) 
       <CourseImage course={course} tint={tint} />
       <div className={styles.cardBody}>
         <h3 className={styles.cardTitle}>{course.title}</h3>
-        {course.summary ? <p className={styles.description}>{course.summary}</p> : null}
-        <p className={styles.byline}>
-          {countOf(course.moduleCount, 'module')} · {countOf(course.lessonCount, 'lesson')}
-        </p>
+        {/* Phase 3 (W16, Phase 2 section D): tagline and labels, no summary paragraph. */}
+        <CourseTagline course={course} />
+        <CourseLabels course={course} />
+        <CourseStructure course={course} />
         <ButtonLink variant="text" iconEnd="arrowRight" to={`/courses/${course.id}`} className={styles.viewCourse}>
           View course
           <span className="visually-hidden"> {course.title}</span>

@@ -17,21 +17,21 @@ export default function HelpPage() {
 
         <div style={{ display: 'grid', gap: 'var(--space-24)' }}>
           <Card padding="md">
-            <CardHeader title="Getting Started as a Learner" size="sm" />
+            <CardHeader title="Getting started as a learner" size="sm" />
             <p style={{ color: 'var(--color-text)', margin: '0 0 var(--space-12)' }}>
-              Explore available courses in our <Link to="/catalog" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>Public Catalog</Link>. Once enrolled, access all your progress and lessons directly from your <Link to="/learn" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>Learner Dashboard</Link>.
+              Explore available courses in our <Link to="/catalog" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>public course catalog</Link>. Once enrolled, access all your progress and lessons directly from your <Link to="/learn" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>learner dashboard</Link>.
             </p>
           </Card>
 
           <Card padding="md">
-            <CardHeader title="Organization Workspaces & Invitations" size="sm" />
+            <CardHeader title="Organization workspaces and invitations" size="sm" />
             <p style={{ color: 'var(--color-text)', margin: '0 0 var(--space-12)' }}>
               If your team invited you to an organization workspace, click the invitation link received via email. For organizations seeking a dedicated training environment, you can <Link to="/request-workspace" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>request a workspace</Link>.
             </p>
           </Card>
 
           <Card padding="md">
-            <CardHeader title="Account & Sign-In Support" size="sm" />
+            <CardHeader title="Account and sign-in support" size="sm" />
             <p style={{ color: 'var(--color-text)', margin: '0 0 var(--space-12)' }}>
               Sign in using your email address and password or Google authentication. If you need further assistance or need to report an issue, please reach out to our team.{' '}
               {/* Owner decision, 21 December 2026: the approved contact email (no placeholder before that). */}

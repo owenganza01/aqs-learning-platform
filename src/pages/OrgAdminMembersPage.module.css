@@ -84,3 +84,22 @@
     align-self: stretch;
   }
 }
+
+/* Phase 3 (audit E15): name and email stacked; row actions stay on one line on wide screens. */
+.nameStack {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1024px) {
+  .actions,
+  .actions .badges,
+  .accessActions {
+    flex-wrap: nowrap;
+  }
+
+  .actions :is(button, a) {
+    white-space: nowrap;
+  }
+}

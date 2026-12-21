@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Badge, Banner, ButtonLink, Card, EmptyState, ProgressBar, Select, Tabs, type TabItem } from '../../../components/ui'
+import { CourseTagline } from '../../components/CourseMeta/CourseMeta'
 import styles from '../../../pages/MyCoursesPage.module.css'
 import { LiveShell } from '../../components/LiveShell'
 import { Loaded } from '../../components/States'
@@ -67,6 +68,7 @@ function CourseList({ items, now }: { items: EnrolledCourse[]; now: number }) {
               <div className={styles.summary}>
                 <div>
                   <h2 className={styles.courseTitle}>{course.title}</h2>
+                  <CourseTagline course={course} />
                   <p className={styles.meta}>
                     {progress.done} of {countOf(progress.total, 'lesson')} completed
                     {enrollment.dueAt ? ` · Due ${formatDate(enrollment.dueAt)}` : ''}
@@ -79,7 +81,8 @@ function CourseList({ items, now }: { items: EnrolledCourse[]; now: number }) {
                   <Badge tone="danger">Overdue</Badge>
                 ) : null}
               </div>
-              <ProgressBar label={`${course.title} progress`} value={progress.percent} />
+              {/* Phase 3 (W20): the title is right above, so the visible label is "Progress". */}
+              <ProgressBar label={`${course.title} progress`} visibleLabel="Progress" value={progress.percent} />
               {progress.next ? (
                 <ButtonLink variant="primary" to={lessonHref(course.id, progress.next.lesson)} className={styles.action}>
                   {progress.done === 0 ? 'Start' : 'Resume'}

@@ -4,7 +4,7 @@ import { COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
 // CM3-4 (G15, owner approval 4 November 2026): on narrow screens the lesson's Overview and
-// Documents open in a bottom sheet (Notes stays deferred). Focus stays in the sheet, Escape closes
+// Documents also open in a bottom sheet (the lesson text itself stays on the page, Phase 3 / audit E1) (Notes stays deferred). Focus stays in the sheet, Escape closes
 // it and focus returns to the button. Against the MOCKED Supabase API, synthetic data.
 
 const READING = COURSE.course_modules[0].lessons[0]
@@ -42,7 +42,9 @@ test.describe('at 390 px', () => {
 
   test('the sheet shows Overview and Documents only, traps focus, closes with Escape and returns focus', async ({ page }) => {
     await open(page)
-    await expect(page.getByRole('region', { name: 'Lesson text' })).toBeHidden() // inline text moves into the sheet
+    // Phase 3 (audit E1): the lesson text stays on the page on phones; the sheet still offers it too.
+    await expect(page.getByRole('region', { name: 'Lesson text' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Lesson text' }).getByText('ZZ Regression predicts one value from another.')).toBeVisible()
     const button = page.getByRole('button', { name: 'Lesson details' })
     await button.click()
     const sheet = page.getByRole('dialog', { name: READING.title })

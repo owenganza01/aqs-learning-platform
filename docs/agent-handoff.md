@@ -3,7 +3,19 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
-Updated 18 December 2026 (close-out) by Franco's Claude. **The consolidated state is `docs/technical-handover.md` §5–§7.**
+Updated 21 December 2026 (finalisation phase closed by the owner) by Claude.
+
+- **Finalisation scope (owner brief, 21 Dec) closed on staging.** Record: project doc `AQS_Finalisation_Record_2026-12-21.md`.
+  - Turnstile (OD-14 b, request form only): PRs #120/#125; `TURNSTILE_SECRET_KEY` set by the owner. Staging: no or fake
+    token refused (400); a real token stored REQ-B6F45D (ZZ test request, still in the admin queue).
+  - R2: lifecycle rule `abort-incomplete-multipart` (1 day) enabled (owner's dashboard copy).
+  - Contact email and phone (PR #121); About text confirmed final by the owner.
+  - Tutorials: interim clips `LITNVRHwjdw` and `EVS42AWrRtM` (PR #124). Real videos and courses come after production.
+  - Retention OD-12 (PR #122): migration 0038 applied on staging (history `20261221120000`), Edge Function `retention-run`,
+    cron `aqs-retention-run` 02:17 UTC in **delete** mode (owner approved). Runbook `docs/runbooks/retention.md`.
+    Pre-apply copies in schema `aqs_backup_0038` (drop when no longer needed; holds personal data).
+- Still time-based: YouTube 7-day check after 23 Dec 20:05 UTC (scheduled).
+- Next phase: production (CM5 gate, `docs/release/final-release-checklist.md` §6 item 3). Needs the owner's explicit approval.
 
 - Migration 0037 (PR #117, merged as `944bef1`) applied on staging at 21:07 UTC in one transaction with its history row
   `20261219120000`, SQL taken from `upstream/integration`. Read back: `request_daily_limit` 30, the new claimer and

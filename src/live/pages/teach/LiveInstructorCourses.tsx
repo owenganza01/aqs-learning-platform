@@ -79,7 +79,7 @@ export default function LiveInstructorCourses() {
               <Table
                 caption="Your courses"
                 columns={columns}
-                rows={list}
+                rows={studioOrder(list)}
                 getRowKey={(c) => c.id}
                 emptyMessage={<EmptyState title="No courses yet" description="Use Create course to start your first draft." />}
               />
@@ -89,4 +89,10 @@ export default function LiveInstructorCourses() {
       </Loaded>
     </LiveShell>
   )
+}
+
+/** Phase 3 (audit E3): published courses first, then drafts, archived courses last; titles A–Z within each. */
+const STUDIO_RANK: Record<TeachCourse['status'], number> = { published: 0, draft: 1, archived: 2 }
+function studioOrder(list: TeachCourse[]): TeachCourse[] {
+  return [...list].sort((a, b) => STUDIO_RANK[a.status] - STUDIO_RANK[b.status] || a.title.localeCompare(b.title))
 }

@@ -70,7 +70,7 @@ test('PNG template: the image fills a page of the template size, then the text',
   assert.deepEqual(parsed.getPage(0).getSize(), { width: 842, height: 595 })
   const content = contentText(out.pdf)
   assert.ok(content.includes('Do'), 'the image is drawn')
-  assert.ok(content.includes(hex('Jordan Example')))
+  assert.ok(content.includes(hex('Learner name')), 'the sample participant placeholder is drawn (Phase 3, W38: no invented person)')
   assert.ok(content.includes(hex('ZZ Director')), 'the optional signatory line is drawn')
   assert.equal(out.fields.length, 6)
 })

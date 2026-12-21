@@ -27,6 +27,9 @@ const FILTERS: Array<{ id: RequestStatus; label: string }> = [
 
 export default function LiveOrganizationRequests() {
   const [filter, setFilter] = useState<RequestStatus>('new')
+  // Phase 3 (W51, audit E18): each tab shows how many requests it holds, as in Figma.
+  const all = useResource(() => requestQueue(), 'requests:counts')
+  const countFor = (status: RequestStatus) => (all.state === 'ready' ? all.data.filter((r) => r.status === status).length : undefined)
   return (
     <LiveShell shell={platformShell()}>
       <PageHeader title="Workspace requests" description="Organisations asking for an AQS workspace. Review each one before approving it." />
@@ -36,7 +39,7 @@ export default function LiveOrganizationRequests() {
             label="Filter workspace requests"
             value={filter}
             onChange={(id) => setFilter(id as RequestStatus)}
-            items={FILTERS.map((f) => ({ id: f.id, label: f.label, content: <Queue key={f.id} status={f.id} /> }))}
+            items={FILTERS.map((f) => ({ id: f.id, label: f.label, count: countFor(f.id), content: <Queue key={f.id} status={f.id} /> }))}
           />
         </div>
       </Card>

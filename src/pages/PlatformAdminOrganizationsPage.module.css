@@ -66,3 +66,9 @@
   font-size: 0.875rem;
   color: var(--color-text-muted);
 }
+
+/* Phase 3 (W51): the count after each status filter, as in Figma. */
+.filterCount {
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}

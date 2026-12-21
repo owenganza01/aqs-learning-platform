@@ -12,6 +12,7 @@ import {
   pointToFraction,
   REQUIRED_FIELDS,
   SAMPLE,
+  sampleDate,
   type CertificateFieldKey,
   type Placement,
   type Placements,
@@ -19,11 +20,12 @@ import {
 import { ActionFeedback } from '../../components/States'
 import { certificateFileUrl, previewTemplate, templateActions, type CertificateTemplate } from '../../data/certificates'
 import { useAction } from '../../useResource'
+import { useCurrentOrg } from '../../org-context'
 import styles from './Certificates.module.css'
 
 /*
  * Field placement editor (0026, A11). The template is shown at its page shape with one box per field,
- * filled with sample data ("Jordan Example"). Boxes are dragged with a pointer, or moved with the arrow
+ * filled with sample data ("Learner name", the organization's own name). Boxes are dragged with a pointer, or moved with the arrow
  * keys (Shift for bigger steps); every setting also has a labelled input (the accessible alternative).
  * PNG and JPEG templates are shown as the background; a PDF's page cannot be drawn in the browser
  * without a PDF library, so its outline is shown and "Preview with sample data" draws the real result
@@ -56,6 +58,9 @@ export function CertificateTemplateEditor({ template, onSaved, onClose }: { temp
   const [name, setName] = useState(template.name)
   const [placements, setPlacements] = useState<Placements>(template.placements)
   const [dateLocale, setDateLocale] = useState(template.dateLocale)
+  // Phase 3 (W38, W39): the organization's own name and the date in the chosen format; no invented person.
+  const org = useCurrentOrg()
+  const sample = { ...SAMPLE, organization_name: org.name || SAMPLE.organization_name, completion_date: sampleDate(dateLocale) }
   const [pageSize, setPageSize] = useState(pageSizeValue(template.pageWidth, template.pageHeight))
   const [selected, setSelected] = useState<CertificateFieldKey>('participant_name')
   const [background, setBackground] = useState<string | null>(null)
@@ -128,7 +133,7 @@ export function CertificateTemplateEditor({ template, onSaved, onClose }: { temp
   const preview = useAction(async () => {
     const problem = placementsError(placements)
     if (problem) throw Object.assign(new Error(problem), { code: '22023', message: `AQS: ${problem}` })
-    const blob = await previewTemplate(template.id, placements, dateLocale)
+    const blob = await previewTemplate(template.id, placements, dateLocale, org.name)
     setPreviewUrl(URL.createObjectURL(blob))
   })
 
@@ -176,7 +181,7 @@ export function CertificateTemplateEditor({ template, onSaved, onClose }: { temp
                   onPointerUp={onPointerUp}
                   onPointerCancel={onPointerUp}
                 >
-                  <span className={styles.fieldText}>{key === 'signatory' ? placements.signatory?.text || SAMPLE.signatory : SAMPLE[key]}</span>
+                  <span className={styles.fieldText}>{key === 'signatory' ? placements.signatory?.text || SAMPLE.signatory : sample[key]}</span>
                 </button>
               )
             })}
@@ -247,7 +252,7 @@ export function CertificateTemplateEditor({ template, onSaved, onClose }: { temp
           {placements.signatory ? (
             <TextField
               label="Signatory line"
-              hint="For example: Dr Sam Example, Head of Training"
+              hint="For example: Name, Head of Training"
               value={placements.signatory.text}
               maxLength={120}
               onChange={(e) => update('signatory', { text: e.target.value })}

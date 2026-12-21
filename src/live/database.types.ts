@@ -225,6 +225,7 @@ export type Database = {
           published_at: string | null
           archived_by: string | null
           archived_at: string | null
+          tagline: string | null
         }
         Insert: {
           id?: string
@@ -247,6 +248,7 @@ export type Database = {
           published_at?: string | null
           archived_by?: string | null
           archived_at?: string | null
+          tagline?: string | null
         }
         Update: {
           id?: string
@@ -269,6 +271,7 @@ export type Database = {
           published_at?: string | null
           archived_by?: string | null
           archived_at?: string | null
+          tagline?: string | null
         }
         Relationships: []
       }
@@ -1108,8 +1111,6 @@ export type Database = {
       r2_selftest_allowed: { Args: Record<PropertyKey, never>; Returns: boolean }
       r2_upload_target: { Args: { p_submission: string }; Returns: { r2_key: string | null; bytes_total: number | null; content_type: string | null }[] }
       reattach_master_youtube: { Args: { p_lesson: string; p_youtube_id: string; p_confirmations: Json; p_reason: string }; Returns: undefined }
-      record_youtube_check: { Args: { p_submission: string; p_actor: string; p_youtube_id: string; p_outcome: string; p_details: Json }; Returns: string }
-      youtube_check_target: { Args: { p_submission: string }; Returns: string }
       remove_course_staff: { Args: { p_course: string; p_user: string }; Returns: undefined }
       remove_lesson_preview: { Args: { p_lesson: string }; Returns: undefined }
       remove_organization_domain: { Args: { p_domain_id: string }; Returns: undefined }
@@ -1124,6 +1125,7 @@ export type Database = {
       retry_youtube_upload: { Args: { p_submission: string }; Returns: undefined }
       revoke_invitation: { Args: { p_invitation: string }; Returns: undefined }
       revoke_org_role: { Args: { p_org: string; p_user: string; p_role: Database['public']['Enums']['org_role'] }; Returns: undefined }
+      set_course_tagline: { Args: { p_course: string; p_tagline: string }; Returns: undefined }
       set_course_thumbnail: { Args: { p_course: string; p_content_type: string }; Returns: string }
       set_domain_admission_paused: { Args: { p_domain_id: string; p_paused: boolean }; Returns: undefined }
       set_lesson_body: { Args: { p_lesson: string; p_body: string }; Returns: undefined }
@@ -1148,6 +1150,7 @@ export type Database = {
       withdraw_course_correction: { Args: { p_correction: string }; Returns: undefined }
       withdraw_course_publication_request: { Args: { p_course: string }; Returns: undefined }
       withdraw_video_submission: { Args: { p_submission: string }; Returns: undefined }
+      youtube_check_target: { Args: { p_submission: string }; Returns: string }
       youtube_connect_begin: { Args: { p_state_hash: string }; Returns: undefined }
       youtube_connection_status: { Args: Record<PropertyKey, never>; Returns: { status: string | null; channel_id: string | null; channel_title: string | null; connected_at: string | null; connected_by_name: string | null; last_error: string | null }[] }
       youtube_disconnect: { Args: Record<PropertyKey, never>; Returns: undefined }

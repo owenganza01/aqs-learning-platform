@@ -22,10 +22,10 @@ export class AppError extends Error {
 const GENERIC: Record<AppErrorKind, string> = {
   forbidden: 'You do not have permission to do that.',
   invalid: 'Please check what you entered and try again.',
-  rule: 'That could not be done.',
-  'not-found': 'We could not find that.',
+  rule: "That didn't work. Please try again.",
+  'not-found': "We couldn't find what you were looking for.",
   network: 'We could not reach the server. Check your connection and try again.',
-  unavailable: 'The service is not configured for this site.',
+  unavailable: "This feature isn't available on this site right now.",
   unknown: 'Something went wrong. Please try again.',
 }
 

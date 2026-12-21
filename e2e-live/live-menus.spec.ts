@@ -128,7 +128,10 @@ test('account menu: keyboard, Escape and Settings only where it leads somewhere'
   await page.keyboard.press('Enter')
   await expect(button).toHaveAttribute('aria-expanded', 'true')
   await expect(page.locator('[role="menu"], [role="menuitem"]')).toHaveCount(0)
-  await expect(page.getByRole('link', { name: 'Settings', exact: true })).toHaveAttribute('href', `/o/${ORG.slug}/manage/settings`)
+  // Phase 3 (W2): the item is named like the page it opens.
+  const menu = page.locator(`#${await button.getAttribute('aria-controls')}`)
+  await expect(menu.getByRole('link', { name: 'Organization details', exact: true })).toHaveAttribute('href', `/o/${ORG.slug}/manage/settings`)
+  await expect(menu.getByRole('link', { name: 'Settings', exact: true })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(button).toHaveAttribute('aria-expanded', 'false')
   await expect(button).toBeFocused()

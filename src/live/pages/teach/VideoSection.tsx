@@ -76,9 +76,17 @@ function PublicVideo({ course, lesson, editable, onChanged }: { course: Authorin
     <div className={styles.stack}>
       {dialog}
       <p className={styles.muted}>
-        {lesson.youtubeId
-          ? `Published on the AQS YouTube channel (video ${lesson.youtubeId}).`
-          : 'Public courses use the AQS YouTube channel: submit your video file, AQS reviews it and publishes it as Unlisted.'}
+        {lesson.youtubeId ? (
+          <>
+            {/* Phase 3 (W31): no raw video id; a link instead. */}
+            Published on the AQS YouTube channel.{' '}
+            <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(lesson.youtubeId)}`} target="_blank" rel="noopener noreferrer">
+              Watch on YouTube
+            </a>
+          </>
+        ) : (
+          'Public courses use the AQS YouTube channel: submit your video file, AQS reviews it and publishes it as Unlisted.'
+        )}
       </p>
       {lesson.videoPath ? (
         <Banner tone="warning">
@@ -241,7 +249,7 @@ function SubmissionForm({
       <ActionFeedback error={submit.error} />
       <label className={base.dropzone}>
         {file ? `Selected: ${file.name} (${formatBytes(file.size)})` : resume ? 'Choose the same video file' : replacing ? 'Choose the replacement video file' : 'Choose the video file'}
-        <span className={base.dropzoneHint}>MP4 or WebM, up to 500 MB (the current plan may allow less). The upload can be paused and resumed.</span>
+        <span className={base.dropzoneHint}>MP4 or WebM, up to 500 MB. The upload can be paused and resumed.</span>
         <input
           type="file"
           accept="video/mp4,video/webm"
@@ -299,7 +307,7 @@ function SubmissionForm({
       <TextArea id={`note-${id}`} label="Notes for the reviewer" optional rows={3} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       <label className={styles.row}>
         <input type="checkbox" checked={attest} onChange={(e) => setAttest(e.target.checked)} />
-        <span>I confirm this course and video contain nothing sensitive, so they may be published on YouTube (Q-07-5).</span>
+        <span>I confirm this course and video contain nothing sensitive, so they may be published on YouTube.</span>
       </label>
       {progress !== null && submit.busy ? <ProgressBar value={progress} label="Upload progress" /> : null}
       <div className={styles.row}>
@@ -370,7 +378,7 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
       {editable ? (
         <label className={base.dropzone}>
           Upload a video file
-          <span className={base.dropzoneHint}>MP4 or WebM, up to 500 MB (the current plan may allow less).</span>
+          <span className={base.dropzoneHint}>MP4 or WebM, up to 500 MB.</span>
           <input
             type="file"
             accept="video/mp4,video/webm"

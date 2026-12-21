@@ -34,7 +34,7 @@ test('1-3 and 1-4/4-6: workspace pages have no help card or bell, and the menu s
   await signIn(page)
   await mockSupabase(page, orgAdmin())
   await page.goto('/o/abc/manage/invitations')
-  await expect(page.getByRole('heading', { level: 1, name: 'Invitations' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Invitations and domains', exact: true })).toBeVisible()
   const nav = page.getByRole('navigation', { name: 'Workspace' })
   // Task 4-6 (P4): domain admission exists, so the design's label is back (1-4 shortened it until then).
   await expect(nav.getByRole('link', { name: 'Invitations and domains', exact: true })).toBeVisible()

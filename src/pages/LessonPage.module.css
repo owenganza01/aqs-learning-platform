@@ -210,6 +210,45 @@
   margin-top: var(--space-12);
 }
 
+/* Phase 3 (Phase 1 audit E1, E8): the text of a reading lesson is the lesson itself, so it is set in the
+   body size and colour, with real headings and lists (LessonText). Same tokens as the rest of the app. */
+.lessonBody {
+  margin: var(--space-8) 0 0;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  max-width: 72ch;
+}
+
+.lessonBody > * {
+  margin: 0;
+}
+
+.lessonBody > * + * {
+  margin-top: var(--space-12);
+}
+
+.lessonBody h3 {
+  margin-top: var(--space-24);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text);
+}
+
+.lessonBody h3:first-child {
+  margin-top: 0;
+}
+
+.lessonBody ul {
+  padding-left: var(--space-24);
+  list-style: disc;
+}
+
+.lessonBody li + li {
+  margin-top: var(--space-4);
+}
+
 .attachments {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
