@@ -6,13 +6,18 @@ import { NoticeFrame } from '../../pages/NoticePages'
  * them says why access was refused beyond the neutral sentence, or names a permission.
  */
 
-export function LiveAccessDenied() {
+export function LiveAccessDenied({ scope = 'organization' }: { scope?: 'organization' | 'platform' }) {
   return (
     <NoticeFrame sample={false} title="You don't have access to this page" action={<ButtonLink to="/home">Go to my dashboard</ButtonLink>}>
-      <p>
-        This page is only for people with the right role in this organization. If you think you should have access, ask
-        your organization administrator.
-      </p>
+      {/* Phase 3 (W50): Platform Admin pages say so; the organization wording stays for organization pages. */}
+      {scope === 'platform' ? (
+        <p>This page is for AQS Platform Admins only.</p>
+      ) : (
+        <p>
+          This page is only for people with the right role in this organization. If you think you should have access, ask
+          your organization administrator.
+        </p>
+      )}
     </NoticeFrame>
   )
 }

@@ -293,7 +293,9 @@ test('queue: public-course submissions by status, with a link to each', async ({
   await expect(page.getByRole('link', { name: 'Open Lecture one' })).toHaveAttribute('href', `/admin/video-reviews/${SUB}`)
   await page.getByRole('tab', { name: 'In review' }).click()
   await expect.poll(() => asked.includes('in_review')).toBe(true)
-  expect(new Set(asked)).toEqual(new Set(['submitted', 'in_review']))
+  // Phase 3 (W51): each tab shows its count, so every listed status is asked for once for the counts.
+  expect(new Set(asked)).toEqual(new Set(['submitted', 'in_review', 'approved_for_publication', 'published']))
+  await expect(page.getByRole('tab', { name: /^Submitted\s*1$/ })).toBeVisible()
 })
 
 test('gate 1: start the review, then request changes with a reason the instructor will see', async ({ page }) => {
@@ -312,7 +314,7 @@ test('gate 1: start the review, then request changes with a reason the instructo
   await page.goto(`/admin/video-reviews/${SUB}`)
   await expect(page.getByText('ZZ recorded in the studio')).toBeVisible()
   await page.getByRole('button', { name: 'Start the review' }).click()
-  const gate = page.getByRole('region', { name: 'Gate 1: content review' })
+  const gate = page.getByRole('region', { name: 'Step 1: content review' })
   await expect(gate.getByRole('button', { name: 'Request changes' })).toBeDisabled()
   await expect(gate.getByRole('button', { name: 'Approve for publication processing' })).toBeDisabled()
   await gate.getByLabel('Reason').fill('ZZ Please re-record the second half.')
@@ -336,7 +338,7 @@ test('gate 2: a failed check and a channel mismatch block Attach; a found check 
     },
   })
   await page.goto(`/admin/video-reviews/${SUB}`)
-  const gate = page.getByRole('region', { name: 'Gate 2: publication verification' })
+  const gate = page.getByRole('region', { name: 'Step 2: check on YouTube' })
   await gate.getByLabel('YouTube link or video ID').fill('https://youtu.be/AbCdEfGhI_1')
   await confirmAll(gate)
   const attach = gate.getByRole('button', { name: 'Attach to the lesson' })
@@ -344,12 +346,12 @@ test('gate 2: a failed check and a channel mismatch block Attach; a found check 
 
   await check.click()
   await expect(gate.getByText(/Not found: YouTube did not find this video/)).toBeVisible()
-  await expect(gate.getByText('Technical signal, not proof')).toBeVisible()
+  await expect(gate.getByText('Automatic check: confirm it yourself in YouTube Studio')).toBeVisible()
   await expect(attach).toBeDisabled()
 
   await check.click()
   await expect(gate.getByText(/a DIFFERENT channel/)).toBeVisible()
-  await expect(gate.getByText(/blocks attaching/)).toBeVisible()
+  await expect(gate.getByText(/so this video can’t be attached yet/)).toBeVisible()
   await expect(attach).toBeDisabled()
 
   await check.click()
@@ -380,12 +382,12 @@ test('master re-attach: needs the master download link, a reason and the extra c
     },
   )
   await page.goto(`/admin/video-reviews/${SUB}`)
-  const gate = page.getByRole('region', { name: 'Master re-attach' })
+  const gate = page.getByRole('region', { name: 'Replace the YouTube video' })
   await gate.getByLabel('YouTube link or video ID').fill('NewNewNew_2')
   await confirmAll(gate)
   await gate.getByRole('button', { name: 'Run the technical check' }).click()
   await expect(gate.getByText(/matches the AQS channel address/)).toBeVisible()
-  const button = gate.getByRole('button', { name: 'Re-attach the master' })
+  const button = gate.getByRole('button', { name: 'Replace video' })
   await expect(button).toBeDisabled()
   await gate.getByLabel('Reason for the re-attach').fill('ZZ The first upload was removed by mistake.')
   await expect(button).toBeDisabled() // still needs the master download
@@ -504,7 +506,7 @@ for (const width of [1440, 390]) {
     test('publication verification has no axe violations', async ({ page }) => {
       await asPlatformAdmin(page, { video_submission_detail: () => ({ json: detail('approved_for_publication') }) })
       await page.goto(`/admin/video-reviews/${SUB}`)
-      await expect(page.getByRole('region', { name: 'Gate 2: publication verification' })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Step 2: check on YouTube' })).toBeVisible()
       await scan(page, 'publication-verification')
     })
 

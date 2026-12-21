@@ -241,3 +241,8 @@
   margin: var(--space-48) auto;
   padding: 0 var(--space-16);
 }
+
+/* Phase 3 (audit E16): keyboard focus on the hidden file input shows on the drop zone. */
+.templateDropzone:focus-within {
+  box-shadow: var(--focus-ring);
+}

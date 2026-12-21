@@ -142,7 +142,8 @@ export const PLATFORM_TUTORIALS: PlatformTutorial[] = [
     description: 'Find a course, enroll, and work through its lessons and quizzes.',
     spokenLanguage: 'en',
     // Owner, 21 December 2026: interim clip on the AQS channel (Unlisted) until the real walkthroughs exist.
-    youtubeId: 'LITNVRHwjdw',
+    // Phase 2 W14: this is the clip YouTube titles "Getting around AQS as a learner".
+    youtubeId: 'EVS42AWrRtM',
   },
   {
     id: 'org-admin',
@@ -150,6 +151,7 @@ export const PLATFORM_TUTORIALS: PlatformTutorial[] = [
     description: "Manage your organization's workspace: members, invitations and course assignments.",
     spokenLanguage: 'en',
     // Owner, 21 December 2026: interim clip on the AQS channel (Unlisted) until the real walkthroughs exist.
-    youtubeId: 'EVS42AWrRtM',
+    // Phase 2 W14: this is the clip YouTube titles "Getting around AQS as an Organization Admin".
+    youtubeId: 'LITNVRHwjdw',
   },
 ]

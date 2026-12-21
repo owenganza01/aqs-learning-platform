@@ -140,3 +140,12 @@
     gap: var(--space-4);
   }
 }
+
+/* Phase 3 (audit E17): the instructor's checklist inside a detail row (video review detail). */
+.checklist {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

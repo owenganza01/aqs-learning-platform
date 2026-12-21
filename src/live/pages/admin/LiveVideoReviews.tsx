@@ -32,6 +32,11 @@ function waitingFor(since: string | null): string {
 
 export default function LiveVideoReviews() {
   const [filter, setFilter] = useState<SubmissionStatus>('submitted')
+  // Phase 3 (W51, audit E18): each tab shows how many submissions it holds, as in Figma.
+  const counts = useResource(
+    async () => new Map(await Promise.all(FILTERS.map(async (f) => [f.id, (await reviewQueue(f.id)).length] as const))),
+    'video-reviews:counts',
+  )
 
   return (
     <LiveShell shell={platformShell()}>
@@ -50,7 +55,7 @@ export default function LiveVideoReviews() {
             label="Filter video submissions"
             value={filter}
             onChange={(id) => setFilter(id as SubmissionStatus)}
-            items={FILTERS.map((f) => ({ id: f.id, label: f.label, content: <Queue key={f.id} status={f.id} /> }))}
+            items={FILTERS.map((f) => ({ id: f.id, label: f.label, count: counts.state === 'ready' ? counts.data.get(f.id) : undefined, content: <Queue key={f.id} status={f.id} /> }))}
           />
         </div>
       </Card>

@@ -143,7 +143,7 @@ function Editor({
               <div className={styles.tabBody}>
                 {course.modules.length > 0 || editable ? (
                   <div className={base.layout}>
-                    <OutlinePanel course={course} editable={editable} selectedId={selected?.id ?? null} onSelect={setSelectedId} onChanged={onChanged} />
+                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} selectedId={selected?.id ?? null} onSelect={setSelectedId} onChanged={onChanged} />
                     {selected ? (
                       <LessonPanel
                         key={`${selected.id}:${selected.title}:${selected.body.length}`}

@@ -36,7 +36,7 @@ function orgColumns(): Array<TableColumn<ReportRow>> {
       ),
     },
     { key: 'status', header: 'Status', render: (r) => (r.orgStatus ? <Badge tone={ORG_STATUS[r.orgStatus].tone}>{ORG_STATUS[r.orgStatus].label}</Badge> : null) },
-    { key: 'admins', header: 'Organization Admins', align: 'right', render: (r) => r.activeOrgAdmins },
+    { key: 'admins', header: <>Organization<br />Admins</>, align: 'right', render: (r) => r.activeOrgAdmins },
     { key: 'instructors', header: 'Instructors', align: 'right', render: (r) => r.activeInstructors },
     { key: 'learners', header: 'Learners', align: 'right', render: (r) => r.activeLearners },
     { key: 'courses', header: 'Published courses', align: 'right', render: (r) => r.coursesPublished },
@@ -114,6 +114,10 @@ export function LivePlatformOverview() {
 export default function LivePlatformOrganizations() {
   const [status, setStatus] = useState<OrgStatus | 'all'>('all')
   const report = useResource(() => platformReport(undefined, status === 'all' ? undefined : status), `orgs:${status}`)
+  // Phase 3 (W51, audit E18): each filter shows how many organizations it holds, as in Figma.
+  const everything = useResource(() => platformReport(), 'orgs:counts')
+  const countFor = (s: OrgStatus | 'all') =>
+    everything.state === 'ready' ? everything.data.filter((r) => r.orgId && (s === 'all' || r.orgStatus === s)).length : null
   return (
     <LiveShell shell={platformShell()}>
       <PageHeader
@@ -130,6 +134,7 @@ export default function LivePlatformOrganizations() {
           {(['all', 'draft', 'active', 'suspended'] as const).map((s) => (
             <Button key={s} size="sm" variant={status === s ? 'secondary' : 'neutral'} aria-pressed={status === s} onClick={() => setStatus(s)}>
               {s === 'all' ? 'All' : ORG_STATUS[s].label}
+              {countFor(s) !== null ? <span className={styles.filterCount}> {countFor(s)}</span> : null}
             </Button>
           ))}
         </div>
@@ -200,15 +205,16 @@ export function LiveOrganizationCreate() {
 export function LivePlatformReports() {
   const report = useResource(() => platformReport(), 'report-full')
   const columns: Array<TableColumn<ReportRow>> = [
-    { key: 'name', header: 'Organization', render: (r) => r.orgName ?? 'Platform courses' },
+    // Phase 3 (audit E14): two-line headers and a minimum name width, so the table fits at 1366 px as in Figma.
+    { key: 'name', header: 'Organization', render: (r) => <span className={sectionStyles.reportName}>{r.orgName ?? 'Platform courses'}</span> },
     { key: 'status', header: 'Status', render: (r) => (r.orgStatus ? ORG_STATUS[r.orgStatus].label : '—') },
     { key: 'created', header: 'Created', render: (r) => formatDate(r.createdAt) },
     { key: 'activated', header: 'Activated', render: (r) => formatDate(r.activatedAt) },
     { key: 'admins', header: 'Organization Admins', align: 'right', render: (r) => r.activeOrgAdmins ?? '—' },
     { key: 'instructors', header: 'Instructors', align: 'right', render: (r) => r.activeInstructors ?? '—' },
     { key: 'learners', header: 'Learners', align: 'right', render: (r) => r.activeLearners ?? '—' },
-    { key: 'invites', header: 'Pending invitations (admin / instructor / learner)', render: (r) => (r.orgId ? `${r.pendingOrgAdminInvites} / ${r.pendingInstructorInvites} / ${r.pendingLearnerInvites}` : '—') },
-    { key: 'courses', header: 'Courses (draft / published / archived)', render: (r) => `${r.coursesDraft} / ${r.coursesPublished} / ${r.coursesArchived}` },
+    { key: 'invites', header: <>Pending invitations<span className={sectionStyles.subHeader}>admin / instructor / learner</span></>, render: (r) => (r.orgId ? `${r.pendingOrgAdminInvites} / ${r.pendingInstructorInvites} / ${r.pendingLearnerInvites}` : '—') },
+    { key: 'courses', header: <>Courses<span className={sectionStyles.subHeader}>draft / published / archived</span></>, render: (r) => `${r.coursesDraft} / ${r.coursesPublished} / ${r.coursesArchived}` },
   ]
   return (
     <LiveShell shell={platformShell()}>

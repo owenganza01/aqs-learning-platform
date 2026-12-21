@@ -52,3 +52,15 @@ test('a preview draws the template with sample data and the unsaved placements',
   assert.equal(out.width, 842)
   await assert.rejects(handle({ kind: 'preview', id: ID, placements: {} }, deps([CERT])), (e) => e.status === 400)
 })
+
+test('Phase 3 (W38): a preview may show the caller\'s organization name; a bad value is refused before the database is asked', async () => {
+  const calls = []
+  await assert.rejects(handle({ kind: 'preview', id: ID, placements: PLACEMENTS, sampleOrganization: 42 }, deps([CERT], calls)), (e) => e.status === 400)
+  await assert.rejects(handle({ kind: 'preview', id: ID, placements: PLACEMENTS, sampleOrganization: 'x'.repeat(201) }, deps([CERT], calls)), (e) => e.status === 400)
+  assert.equal(calls.length, 0)
+  const out = await handle(
+    { kind: 'preview', id: ID, placements: PLACEMENTS, sampleOrganization: '  ZZ Training Co  ' },
+    deps([{ ...CERT, bucket: 'certificate-templates', template_kind: 'pdf', download: false }]),
+  )
+  assert.equal(Buffer.from(out.pdf, 'base64').subarray(0, 5).toString(), '%PDF-')
+})

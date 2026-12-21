@@ -18,6 +18,8 @@ import { orgAdminShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useAction, useResource } from '../../useResource'
 import { CertificateTemplateEditor } from './CertificateTemplateEditor'
+import { cx } from '../../../lib/cx'
+import base from '../../../pages/InstructorCoursePage.module.css'
 import styles from './Certificates.module.css'
 
 /*
@@ -151,18 +153,22 @@ function UploadCard({ orgId, onUploaded }: { orgId: string; onUploaded: (id: str
           <TextField label="Template name" value={name} maxLength={120} optional hint="For example: Standard certificate 2026" onChange={(e) => setName(e.target.value)} />
           <Select label="Page size" hint="For PDF templates, your PDF's own page size is used." value={pageSize} onChange={(e) => setPageSize(e.target.value)} options={PAGE_SIZES.map((p) => ({ value: p.value, label: p.label }))} />
         </div>
-        <label className={styles.fileLabel}>
-          Template file
-          <span className={styles.fileHint}>PDF, PNG or JPEG, up to 10 MB.</span>
+        {/* Phase 3 (audit E16): the same drop zone as the video upload, instead of the browser's plain picker. */}
+        <label className={cx(base.dropzone, styles.templateDropzone)}>
+          {file ? `Selected: ${file.name}` : 'Choose the template file'}
+          <span className={base.dropzoneHint}>PDF, PNG or JPEG, up to 10 MB.</span>
           <input
             type="file"
             accept="application/pdf,image/png,image/jpeg"
+            aria-label="Template file"
+            className="visually-hidden"
             aria-invalid={fileError ? true : undefined}
             onChange={(event) => {
               const chosen = event.target.files?.[0] ?? null
               const check = chosen ? templateFileCheck(chosen) : null
               setFileError(check && 'error' in check ? check.error : null)
               setFile(check && !('error' in check) ? chosen : null)
+              event.target.value = ''
             }}
           />
         </label>

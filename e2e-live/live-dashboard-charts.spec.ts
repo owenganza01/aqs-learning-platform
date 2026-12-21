@@ -105,7 +105,7 @@ for (const width of [1440, 768, 390]) {
   })
 }
 
-test('7-4 Instructor: completion and quiz pass share from the course summary of non-draft courses only', async ({ page }) => {
+test('7-4 Instructor: completion and quiz pass rate (Phase 3, W34) from the course summary of non-draft courses only', async ({ page }) => {
   const mock = await setup(page, 'instructor', {
     course_learning_summary: () => ({
       json: [
@@ -117,7 +117,7 @@ test('7-4 Instructor: completion and quiz pass share from the course summary of 
   await page.goto('/o/abc/teach')
   await expect(page.getByRole('heading', { level: 1, name: 'Your courses' })).toBeVisible()
   expect(await chartRows(page, 'Course completion')).toEqual(['ZZ Safety basics|50%'])
-  expect(await chartRows(page, 'Quiz pass share')).toEqual(['ZZ Safety basics|67%'])
+  expect(await chartRows(page, 'Quiz pass rate')).toEqual(['ZZ Safety basics|67%'])
   const calls = mock.calls.filter((c) => c.kind === 'rpc' && c.name.endsWith('learning_summary'))
   expect(calls.length).toBeGreaterThan(0)
   expect(calls.every((c) => c.name === 'course_learning_summary')).toBe(true)

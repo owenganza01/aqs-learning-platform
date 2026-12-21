@@ -119,6 +119,7 @@ function InvitationLinkResult({ sent, email }: { sent: InvitationSent; email: st
 export default function LiveOrgInvitations() {
   const org = useCurrentOrg()
   const list = useResource(async () => ({ rows: await listInvitations(org.id, { emailStatus: true }), loadedAt: Date.now() }), org.id)
+  const [showRevoked, setShowRevoked] = useState(false)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<OrgRole>('learner')
   const [sent, setSent] = useState<{ result: InvitationSent; email: string } | null>(null)
@@ -181,7 +182,8 @@ export default function LiveOrgInvitations() {
   return (
     <LiveShell shell={orgAdminShell(org.slug, org.name)}>
       {dialog}
-      <PageHeader title="Invitations" description="Invite people to your organization and track their invitations." />
+      {/* Phase 3 (W37): the page also manages the approved domains, so the heading matches the sidebar. */}
+      <PageHeader title="Invitations and domains" description="Invite people to your organization and track their invitations." />
 
       <Card as="section" padding="lg" aria-label="Invite someone" className={styles.panel}>
         <CardHeader title="Invite someone" subtitle="They sign in with the Google account for this address." headingLevel="h2" size="md" />
@@ -235,17 +237,29 @@ export default function LiveOrgInvitations() {
       <ActionFeedback error={act.error} success={sent ? null : message} />
       <section aria-label="Invitations" className={styles.panel}>
         <Loaded resource={list} label="Loading invitations" loading="table">
-          {({ rows, loadedAt }) => (
-            <div className={styles.tableWrap}>
-              <Table
-                caption="Invitations"
-                columns={columns}
-                rows={rows.map((i) => ({ ...i, shown: i.status === 'pending' && Date.parse(i.expiresAt) <= loadedAt ? 'expired' : i.status }))}
-                getRowKey={(i) => i.id}
-                emptyMessage={<EmptyState title="No invitations yet" description="Send the first one with the form above. Each invitation link works for seven days." />}
-              />
-            </div>
-          )}
+          {({ rows, loadedAt }) => {
+            // Phase 3 (audit E10): revoked invitations are hidden unless asked for, so the active ones stand out.
+            const revoked = rows.filter((i) => i.status === 'revoked').length
+            const visible = showRevoked ? rows : rows.filter((i) => i.status !== 'revoked')
+            return (
+              <>
+                <div className={styles.tableWrap}>
+                  <Table
+                    caption="Invitations"
+                    columns={columns}
+                    rows={visible.map((i) => ({ ...i, shown: i.status === 'pending' && Date.parse(i.expiresAt) <= loadedAt ? 'expired' : i.status }))}
+                    getRowKey={(i) => i.id}
+                    emptyMessage={<EmptyState title="No invitations yet" description="Send the first one with the form above. Each invitation link works for seven days." />}
+                  />
+                </div>
+                {revoked > 0 ? (
+                  <Button variant="text" size="sm" aria-pressed={showRevoked} onClick={() => setShowRevoked((v) => !v)}>
+                    {showRevoked ? 'Hide revoked invitations' : `Show revoked invitations (${revoked})`}
+                  </Button>
+                ) : null}
+              </>
+            )
+          }}
         </Loaded>
       </section>
 

@@ -9,6 +9,8 @@ import { Loaded } from '../../components/States'
 import { CATALOG_PAGE_SIZE, listCatalogPage } from '../../data/learning'
 import { learnerShell } from '../../navigation'
 import { useResource } from '../../useResource'
+import { CourseLabels, CourseStructure, CourseTagline } from '../../components/CourseMeta/CourseMeta'
+import { COURSE_TINTS, CourseImage } from './LiveLearnerDashboard'
 import { PLATFORM_TUTORIALS } from '../../../content/public-site'
 import { PlatformTutorials, TutorialsComingNotice } from '../../../pages/catalog/PlatformTutorials'
 
@@ -82,13 +84,15 @@ export default function LiveCatalog() {
               ) : (
                 <>
                   <ul className={styles.grid} aria-labelledby="catalog-courses-heading">
-                    {courses.map((course) => (
+                    {courses.map((course, index) => (
                       <li key={course.id}>
+                        {/* Phase 3 (W16, Phase 2 section D): artwork → title → tagline → labels → structure → badge → action. */}
                         <Card as="article" className={styles.card}>
+                          <CourseImage course={course} tint={COURSE_TINTS[index % COURSE_TINTS.length]} />
                           <h3 className={styles.courseTitle}>{course.title}</h3>
-                          <p className={styles.meta}>
-                            {countOf(course.moduleCount, 'module')} · {countOf(course.lessonCount, 'lesson')}
-                          </p>
+                          <CourseTagline course={course} />
+                          <CourseLabels course={course} />
+                          <CourseStructure course={course} />
                           <div className={styles.badges}>
                             <Badge tone={course.visibility === 'public' ? 'info' : 'neutral'}>
                               {course.visibility === 'public' ? 'Public' : 'Your organization'}

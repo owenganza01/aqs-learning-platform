@@ -13,6 +13,8 @@ export interface CourseSummary {
   title: string
   slug: string
   summary: string
+  /** 0039 (Phase 3): one-line tagline, or null. Course data behind the course row rules. */
+  tagline: string | null
   thumbnailPath: string | null
   visibility: 'public' | 'organization'
   enrollmentPolicy: 'open' | 'assigned'
@@ -53,6 +55,7 @@ type CourseRow = {
   title: string
   slug: string
   summary: string
+  tagline?: string | null
   thumbnail_path: string | null
   visibility: CourseSummary['visibility']
   enrollment_policy: CourseSummary['enrollmentPolicy']
@@ -67,7 +70,7 @@ type CourseRow = {
   }> | null
 }
 
-const COURSE_COLUMNS = 'id, title, slug, summary, thumbnail_path, visibility, enrollment_policy, owner_type, org_id, status'
+const COURSE_COLUMNS = 'id, title, slug, summary, tagline, thumbnail_path, visibility, enrollment_policy, owner_type, org_id, status'
 const OUTLINE = 'course_modules(id, title, position, lessons(id, title, type, position, is_preview))'
 
 function outlineOf(row: CourseRow): OutlineModule[] {
@@ -90,6 +93,7 @@ function summaryOf(row: CourseRow): CourseSummary {
     title: row.title,
     slug: row.slug,
     summary: row.summary,
+    tagline: row.tagline ?? null,
     thumbnailPath: row.thumbnail_path,
     visibility: row.visibility,
     enrollmentPolicy: row.enrollment_policy,

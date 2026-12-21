@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { Link, useParams } from 'react-router'
 import { PublicLayout } from '../../../components/layout/PublicLayout'
 import { Banner, Button, ButtonLink, Card, Icon } from '../../../components/ui'
@@ -6,6 +6,9 @@ import { useAuth } from '../../../lib/auth-context'
 import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
 import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
+import { CourseLabels, CourseTagline } from '../../components/CourseMeta/CourseMeta'
+import { courseLabels, courseStructure, objectivesFrom } from '../../course-presentation'
+import { myCertificates } from '../../data/certificates'
 import styles from '../../../pages/CourseDetailPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { query } from '../../api'
@@ -42,13 +45,22 @@ type DetailData = {
   previews: Map<string, string>
   /** A10: course documents the database lets this person see (none when signed out or not enrolled). */
   documents: LessonContent['resources']
+  /** Phase 3 (W17): the objectives from the course's own "About this course" lesson, when the person may read it. */
+  objectives: string[]
+  /** Phase 3 (W19): the person's certificate for this course, if one was issued. */
+  certificateId: string | null
 }
+
+/** The approved courses open with an "About this course" lesson that lists the objectives. */
+const ABOUT_LESSON = /^about this course$/i
 
 async function loadDetail(courseId: string, userId: string | null): Promise<DetailData | null> {
   const detail = await getCourseDetail(courseId)
   if (!detail) return null
   const previewIds = detail.outline.flatMap((m) => m.lessons).filter((l) => l.isPreview).map((l) => l.id)
-  const [enrollment, done, previews, documents] = await Promise.all([
+  const aboutLesson = detail.outline[0]?.lessons[0]
+  const aboutId = aboutLesson && ABOUT_LESSON.test(aboutLesson.title.trim()) ? aboutLesson.id : null
+  const [enrollment, done, previews, documents, about] = await Promise.all([
     userId ? myEnrollmentFor(userId, courseId) : Promise.resolve(null),
     userId ? myCompletedLessons(userId, [courseId]) : Promise.resolve(new Map<string, Set<string>>()),
     previewIds.length
@@ -57,13 +69,21 @@ async function loadDetail(courseId: string, userId: string | null): Promise<Deta
         )
       : Promise.resolve([]),
     userId ? getCourseDocuments(courseId) : Promise.resolve([]),
+    // Row rules decide: nothing comes back when the person may not read the lesson.
+    aboutId
+      ? query<Array<{ body: string }>>((db) => db.from('lesson_contents').select('body').eq('lesson_id', aboutId))
+      : Promise.resolve([]),
   ])
+  const certificates = userId && enrollment?.status === 'completed' ? ((await myCertificates()) ?? []) : []
+  const certificate = certificates.find((c) => c.courseId === courseId)
   return {
     detail,
     enrollment,
     done: done.get(courseId) ?? new Set(),
     previews: new Map(previews.map((p) => [p.lesson_id, p.body])),
     documents,
+    objectives: objectivesFrom(about[0]?.body),
+    certificateId: certificate?.id ?? null,
   }
 }
 
@@ -96,19 +116,22 @@ export default function LiveCourseDetail() {
 
 function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signedIn: boolean; onChanged: () => void }) {
   const { course, outline, instructors } = data.detail
-  const structure = `${countOf(course.moduleCount, 'module')} · ${countOf(course.lessonCount, 'lesson')}`
+  const structure = courseStructure(course)
+  const about = courseLabels(course.summary).about
   const thumbnail = publicThumbnailUrl(course.thumbnailPath)
   const enrolled = data.enrollment !== null
 
   return (
     <>
+      {/* Phase 3 (W17, Phase 2 section D): title → tagline → labels (shown once) → action. */}
       <section className={cx(styles.hero, 'on-dark')} aria-labelledby="course-title">
         <div className={cx(styles.container, styles.heroInner)}>
           <div className={styles.heroText}>
             <h1 className={styles.heroTitle} id="course-title">
               {course.title}
             </h1>
-            {course.summary ? <p className={styles.heroSummary}>{course.summary}</p> : null}
+            <CourseTagline course={course} onDark className={styles.heroSummary} />
+            <CourseLabels course={course} onDark className={styles.heroLabels} />
             <ul className={styles.heroMeta} aria-label="Course details">
               {instructors.length > 0 ? (
                 <li>
@@ -130,12 +153,44 @@ function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signed
                 <CourseArtwork title={course.title} tone="dark" />
               </div>
             )}
-            <figcaption>
-              <p className={styles.imageMeta}>{structure}</p>
-            </figcaption>
           </figure>
         </div>
       </section>
+
+      {about || data.objectives.length > 0 ? (
+        <section className={styles.learn} aria-label="About this course">
+          <div className={styles.container}>
+            {about ? (
+              <>
+                <h2 className={cx('text-section', styles.sectionTitle)} id="about-heading">
+                  About this course
+                </h2>
+                <p className={styles.aboutCourse}>{about}</p>
+              </>
+            ) : null}
+            {data.objectives.length > 0 ? (
+              <>
+                <h2 className={cx('text-section', styles.sectionTitle, about && styles.learnSecond)} id="learn-heading">
+                  What you will be able to do
+                </h2>
+                <ul
+                  className={cx(styles.outcomes, styles.outcomesLive)}
+                  style={{ '--outcome-rows': Math.ceil(data.objectives.length / 2) } as CSSProperties}
+                >
+                  {data.objectives.map((objective) => (
+                    <li key={objective} className={styles.outcome}>
+                      <span className={styles.checkCircle} aria-hidden="true">
+                        <Icon name="check" size={14} strokeWidth={2.5} />
+                      </span>
+                      {objective}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       <div className={styles.lower}>
         <div className={cx(styles.container, styles.lowerInner)}>
@@ -143,7 +198,6 @@ function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signed
             <h2 className={cx('text-section', styles.sectionTitle)} id="content-heading">
               Course content
             </h2>
-            <p className={styles.contentMeta}>{structure}</p>
             <ModuleList
               courseId={course.id}
               modules={outline}
@@ -154,7 +208,7 @@ function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signed
             {enrolled ? <Attachments resources={data.documents} title="Course documents" /> : null}
           </section>
 
-          <aside className={styles.sidebar} aria-label="About this course">
+          <aside className={styles.sidebar} aria-label="Instructors">
             {instructors.length > 0 ? (
               <Card as="section" padding="md" className={styles.sideCard} aria-labelledby="instructor-heading">
                 <h2 className={styles.sideTitle} id="instructor-heading">
@@ -196,7 +250,17 @@ function EnrolControl({ data, signedIn, onChanged }: { data: DetailData; signedI
             ? 'You completed this course.'
             : `${progress.done} of ${countOf(progress.total, 'lesson')} completed.`}
         </p>
-        {progress.next ? (
+        {/* Phase 3 (W19): a completed course offers its next steps. */}
+        {data.enrollment.status === 'completed' ? (
+          <div className={styles.completedActions}>
+            {outline[0]?.lessons[0] ? (
+              <ButtonLink to={lessonHref(course.id, outline[0].lessons[0])} variant={data.certificateId ? 'secondary' : 'primary'}>
+                Review course
+              </ButtonLink>
+            ) : null}
+            {data.certificateId ? <ButtonLink to={`/certificates/${data.certificateId}`}>View certificate</ButtonLink> : null}
+          </div>
+        ) : progress.next ? (
           <ButtonLink to={lessonHref(course.id, progress.next.lesson)} className={styles.enroll}>
             {progress.done === 0 ? 'Start course' : 'Continue course'}
           </ButtonLink>

@@ -11,9 +11,11 @@ import { renderCertificate, SAMPLE_DATA, toBase64, type PdfLib, type TemplateKin
  * is the service key used, to sign a URL or read the template (index.ts).
  *   { kind: 'certificate', id }  -> { url, expiresAt }   15-minute signed download (certificate-<code>.pdf)
  *   { kind: 'template', id }     -> { url, expiresAt }   15-minute signed URL (editor background)
- *   { kind: 'preview', id, placements, dateLocale? }
+ *   { kind: 'preview', id, placements, dateLocale?, sampleOrganization? }
+ *     sampleOrganization (Phase 3, W38): the caller's organization name to show in the preview, at most
+ *     200 characters. It is only drawn on the sample; nothing is stored.
  *                                -> { pdf (base64), width, height }   the template drawn with sample
- *                                   data ("Jordan Example") and the given, unsaved placements
+ *                                   data ("Learner name") and the given, unsaved placements
  */
 
 export const LIFETIME_SECONDS = 15 * 60
@@ -53,6 +55,9 @@ export async function handle(body: Record<string, unknown>, deps: Deps) {
     if (body.dateLocale !== undefined && (typeof body.dateLocale !== 'string' || !LOCALE.test(body.dateLocale))) {
       throw new FunctionError('invalid', 'Choose a date format.')
     }
+    if (body.sampleOrganization !== undefined && (typeof body.sampleOrganization !== 'string' || body.sampleOrganization.length > 200)) {
+      throw new FunctionError('invalid', 'Unknown organization name.')
+    }
   }
   const { data, error } = await deps.callerRpc('certificate_file_access', { p_kind: kind === 'certificate' ? 'certificate' : 'template', p_id: id })
   if (error) throw fromDbError(error)
@@ -77,7 +82,7 @@ export async function handle(body: Record<string, unknown>, deps: Deps) {
         placements: body.placements,
         dateLocale: (body.dateLocale as string | undefined) ?? access.date_locale,
       },
-      SAMPLE_DATA,
+      { ...SAMPLE_DATA, organizationName: (body.sampleOrganization as string | undefined)?.trim() || SAMPLE_DATA.organizationName },
     )
     return { pdf: toBase64(result.pdf), width: result.width, height: result.height }
   }

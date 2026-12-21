@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { cx } from '../../../lib/cx'
 import styles from './Tabs.module.css'
 
@@ -32,6 +32,26 @@ export function Tabs({ label, items, variant = 'underline', value, onChange, def
   const [internalValue, setInternalValue] = useState(defaultValue ?? items[0]?.id)
   const selectedId = value ?? internalValue
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const listRef = useRef<HTMLDivElement>(null)
+
+  // Phase 3 (audit E20): mark the edges that hide more tabs, so the row can show a fade there.
+  useEffect(() => {
+    const list = listRef.current
+    if (!list || variant !== 'underline') return
+    const update = () => {
+      const max = list.scrollWidth - list.clientWidth
+      list.dataset.moreLeft = String(max > 1 && list.scrollLeft > 1)
+      list.dataset.moreRight = String(max > 1 && list.scrollLeft < max - 1)
+    }
+    update()
+    list.addEventListener('scroll', update, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+    observer?.observe(list)
+    return () => {
+      list.removeEventListener('scroll', update)
+      observer?.disconnect()
+    }
+  }, [variant, items.length])
 
   const select = (id: string) => {
     if (value === undefined) setInternalValue(id)
@@ -56,7 +76,7 @@ export function Tabs({ label, items, variant = 'underline', value, onChange, def
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className={cx(styles.tablist, styles[variant])}>
+      <div ref={listRef} role="tablist" aria-label={label} className={cx(styles.tablist, styles[variant])}>
         {items.map((item, index) => {
           const isSelected = item.id === selected?.id
           return (

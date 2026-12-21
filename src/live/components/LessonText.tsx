@@ -1,8 +1,14 @@
 import type { ReactNode } from 'react'
+import { splitBlock } from './lesson-text-model'
 
 /*
  * Lesson text is stored as plain text (no HTML is ever rendered from the database). Blank lines
  * separate paragraphs; https:// and http:// addresses become links that open in a new tab.
+ *
+ * Phase 3 (Phase 1 audit E8): the approved courses write lists as lines starting with "• " and
+ * section titles as a short line directly above their text ("Who this course is for", "Apply it").
+ * Those are shown as real lists and headings. The text itself is never changed: every line is
+ * rendered, in order, exactly as stored.
  */
 const URL_PATTERN = /(https?:\/\/[^\s<>"')]+)/g
 
@@ -19,15 +25,29 @@ function withLinks(text: string): ReactNode[] {
 }
 
 export function LessonText({ body, className }: { body: string; className?: string }) {
-  const paragraphs = body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
-  if (paragraphs.length === 0) return null
+  const blocks = body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+  if (blocks.length === 0) return null
   return (
     <div className={className}>
-      {paragraphs.map((paragraph, index) => (
-        <p key={index} style={{ whiteSpace: 'pre-line' }}>
-          {withLinks(paragraph)}
-        </p>
-      ))}
+      {blocks.map((block, blockIndex) =>
+        splitBlock(block).map((part, partIndex) => {
+          const key = `${blockIndex}-${partIndex}`
+          if (part.kind === 'heading') return <h3 key={key}>{withLinks(part.text)}</h3>
+          if (part.kind === 'list')
+            return (
+              <ul key={key}>
+                {part.items.map((item, itemIndex) => (
+                  <li key={itemIndex}>{withLinks(item)}</li>
+                ))}
+              </ul>
+            )
+          return (
+            <p key={key} style={{ whiteSpace: 'pre-line' }}>
+              {withLinks(part.text)}
+            </p>
+          )
+        }),
+      )}
     </div>
   )
 }

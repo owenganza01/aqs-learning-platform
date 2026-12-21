@@ -164,7 +164,7 @@ test('gate 2 for R2: a failed transfer can be retried; a finished one offers its
     },
   })
   await page.goto(`/admin/video-reviews/${SUB}`)
-  const gate = page.getByRole('region', { name: 'Gate 2: publication verification' })
+  const gate = page.getByRole('region', { name: 'Step 2: check on YouTube' })
   await expect(gate.getByText(/The transfer to YouTube stopped: The video is private, not unlisted/)).toBeVisible()
   await expect(gate.getByText('Download the approved file')).toHaveCount(0) // no manual upload steps for R2
   // Staging finding D-2 (15 Dec 2026): the subtitle says the upload is automatic for R2, never "by hand"
@@ -202,7 +202,7 @@ test('YouTube page: channel status, connect goes to Google, the outcome is expla
 
   const storage = page.getByRole('region', { name: 'Video storage check' })
   await storage.getByRole('button', { name: 'Run the storage check' }).click()
-  await expect(storage.getByText('Some checks failed for aqs-staging-video-uploads.')).toBeVisible()
+  await expect(storage.getByText('Some checks failed.', { exact: true })).toBeVisible()
   await expect(storage.getByRole('listitem').filter({ hasText: "account's buckets" }).getByText('Fail')).toBeVisible()
   expect(mock.calls.find((c) => c.name === 'r2-upload')?.body).toEqual({ action: 'selftest' })
 

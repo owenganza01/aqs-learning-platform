@@ -505,3 +505,37 @@
 .hero .accessNote {
   color: var(--color-border-strong);
 }
+
+/* Phase 3 (W17, W19, Phase 2 section D): live course page additions, existing tokens only. */
+.heroLabels {
+  margin-top: var(--space-16);
+}
+
+.aboutCourse {
+  max-width: 760px;
+  margin-top: var(--space-16);
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.learnSecond {
+  margin-top: var(--space-40);
+}
+
+/* The design shows 6 outcomes in 3 rows; the approved courses have 5 to 7, filled down two columns. */
+.outcomesLive {
+  grid-template-rows: repeat(var(--outcome-rows, 3), auto);
+}
+
+.completedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+@media (max-width: 767px) {
+  .outcomesLive {
+    grid-template-rows: none;
+  }
+}

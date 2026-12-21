@@ -224,6 +224,14 @@ function LessonContentView({
           {/* A.2: the lesson is the page's subject, so its title is the one h1 (the course title is h2). */}
           <h1 className={styles.lessonTitle}>{lesson.title}</h1>
 
+          {/* Phase 3 (Phase 1 audit E1): the lesson text is the lesson, so it stays on the page at every
+              width. The approved sheet (CM3-4, G15) still offers Overview and Documents on narrow screens. */}
+          {data.content.body ? (
+            <section className={styles.section} aria-label="Lesson text">
+              <LessonText body={data.content.body} className={styles.lessonBody} />
+            </section>
+          ) : null}
+
           {/* CM3-4 (G15): on narrow screens Overview and Documents open in the sheet. */}
           <div className={sheetStyles.mobileOnly}>
             <Button variant="secondary" onClick={() => setSheetOpen(true)}>
@@ -233,19 +241,13 @@ function LessonContentView({
               open={sheetOpen}
               onClose={() => setSheetOpen(false)}
               title={lesson.title}
-              overview={data.content.body ? <LessonText body={data.content.body} className={styles.aboutText} /> : <p>This lesson has no text.</p>}
+              overview={data.content.body ? <LessonText body={data.content.body} className={styles.lessonBody} /> : <p>This lesson has no text.</p>}
               documents={data.content.resources.some((r) => r.downloadable) ? <Attachments resources={data.content.resources} /> : <p>No documents for this lesson.</p>}
               documentCount={data.content.resources.filter((r) => r.downloadable).length}
             />
           </div>
 
           <div className={sheetStyles.desktopOnly}>
-            {data.content.body ? (
-              <section className={styles.section} aria-label="Lesson text">
-                <LessonText body={data.content.body} className={styles.aboutText} />
-              </section>
-            ) : null}
-
             {data.content.resources.length > 0 ? <Attachments resources={data.content.resources} /> : null}
           </div>
         </article>

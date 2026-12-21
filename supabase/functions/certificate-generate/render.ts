@@ -188,11 +188,11 @@ export type CertificateData = {
 }
 export type DrawnField = { key: FieldKey; text: string; size: number; x: number; y: number; width: number }
 
-/** Sample data for previews (no real person). */
+/** Sample data for previews: placeholders, no invented person (Phase 3, W38). */
 export const SAMPLE_DATA: CertificateData = {
-  participantName: 'Jordan Example',
-  courseTitle: 'Sample Course Title',
-  organizationName: 'Sample Organisation',
+  participantName: 'Learner name',
+  courseTitle: 'Course title',
+  organizationName: 'Organization name',
   completedAt: '2026-11-23T12:00:00Z',
   certificateCode: 'SAMP-LE23-CERT-ABCD',
 }

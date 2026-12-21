@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, TextArea, TextField, useConfirm } from '../../../components/ui'
 import base from '../../../pages/InstructorCoursePage.module.css'
+import local from './LiveOrganizationRequestDetail.module.css'
 import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
@@ -112,39 +113,49 @@ function Facts({ detail }: { detail: SubmissionDetail }) {
   return (
     <Card as="section" padding="md" aria-label="Submission">
       <CardHeader title="Submission" subtitle="Every opening of the file is recorded in the audit log." headingLevel="h2" size="md" />
-      <dl className={sectionStyles.list}>
+      {/* Phase 3 (audit E17): the same detail list as the request detail page; the checklist and notes are rows of it. */}
+      <dl className={local.fields}>
         <div>
-          <dt className={sectionStyles.muted}>File</dt>
+          <dt>File</dt>
           <dd>
             {s.fileName} · {s.contentType} · {formatBytes(s.sizeBytes)}
           </dd>
         </div>
         <div>
-          <dt className={sectionStyles.muted}>Spoken language</dt>
-          <dd>{s.spokenLanguage}</dd>
+          <dt>Spoken language</dt>
+          <dd>{languageName(s.spokenLanguage)}</dd>
         </div>
         <div>
-          <dt className={sectionStyles.muted}>Captions</dt>
+          <dt>Captions</dt>
           <dd>{s.captionSource === 'file' ? 'Timed caption file from the instructor' : 'YouTube automatic captions'}</dd>
         </div>
         <div>
-          <dt className={sectionStyles.muted}>Non-sensitive (instructor’s attestation)</dt>
+          <dt>Non-sensitive (instructor’s attestation)</dt>
           <dd>{s.nonSensitiveAttested ? 'Yes' : 'No'}</dd>
         </div>
+        {s.requirements ? (
+          <div>
+            <dt>The instructor’s checklist</dt>
+            <dd>
+              <ul className={local.checklist}>
+                {REQUIREMENT_KEYS.map((k) => (
+                  <li key={k}>
+                    <span aria-hidden="true">{s.requirements?.[k] === true ? '✓' : '✗'}</span>{' '}
+                    <span className="visually-hidden">{s.requirements?.[k] === true ? 'Confirmed: ' : 'Not confirmed: '}</span>
+                    {REQUIREMENT_LABELS[k]}
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        ) : null}
+        {note ? (
+          <div>
+            <dt>Instructor’s notes</dt>
+            <dd>{note}</dd>
+          </div>
+        ) : null}
       </dl>
-      {s.requirements ? (
-        <details>
-          <summary>The instructor’s checklist</summary>
-          <ul className={sectionStyles.list}>
-            {REQUIREMENT_KEYS.map((k) => (
-              <li key={k}>
-                {s.requirements?.[k] === true ? '✓' : '✗'} {REQUIREMENT_LABELS[k]}
-              </li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      {note ? <p>Instructor’s notes: {note}</p> : null}
       <ActionFeedback error={open.error} />
       {media ? (
         <div className={styles.stack}>
@@ -157,7 +168,7 @@ function Facts({ detail }: { detail: SubmissionDetail }) {
             onError={() => setMedia(null)}
           >
             <source src={media.video} />
-            {media.captions ? <track kind="captions" src={media.captions} srcLang={s.spokenLanguage} label={`Captions (${s.spokenLanguage})`} default /> : null}
+            {media.captions ? <track kind="captions" src={media.captions} srcLang={s.spokenLanguage} label={`Captions (${languageName(s.spokenLanguage)})`} default /> : null}
           </video>
           <p className={styles.muted}>The preview link expires after 15 minutes; open it again if it stops.</p>
         </div>
@@ -188,9 +199,9 @@ function GateOne({ detail, disabled, onChanged }: { detail: SubmissionDetail; di
   })
 
   return (
-    <Card as="section" padding="md" aria-label="Gate 1: content review">
+    <Card as="section" padding="md" aria-label="Step 1: content review">
       {dialog}
-      <CardHeader title="Gate 1: content review" subtitle="Decide whether AQS may publish this video" headingLevel="h2" size="md" />
+      <CardHeader title="Step 1: content review" subtitle="Decide whether AQS may publish this video" headingLevel="h2" size="md" />
       <ActionFeedback error={act.error} />
       {s.status === 'submitted' ? (
         <div>
@@ -206,7 +217,7 @@ function GateOne({ detail, disabled, onChanged }: { detail: SubmissionDetail; di
           </label>
           <label className={styles.row}>
             <input type="checkbox" checked={captionPlan} disabled={disabled} onChange={(e) => setCaptionPlan(e.target.checked)} />
-            <span>The caption plan suits the spoken language ({s.spokenLanguage})</span>
+            <span>The caption plan suits the spoken language ({languageName(s.spokenLanguage)})</span>
           </label>
           <TextArea
             id="gate1-reason"
@@ -244,9 +255,9 @@ function GateOne({ detail, disabled, onChanged }: { detail: SubmissionDetail; di
 }
 
 const OUTCOME_TEXT: Record<TechnicalCheck['outcome'], string> = {
-  found: 'Found: YouTube answered for this video',
+  found: 'Found on YouTube',
   not_found: 'Not found: YouTube did not find this video',
-  not_embeddable: 'Not embeddable: embedding appears to be off',
+  not_embeddable: 'Embedding seems to be off',
   error: 'Error: the check could not be completed',
 }
 
@@ -270,7 +281,7 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
   const blocking = detail.lookupMode === 'blocking'
   const checkOk = !!check && check.youtubeId === youtubeId && (!blocking || (check.outcome === 'found' && check.channelMatch !== false))
   const ready = !!youtubeId && !!check && check.youtubeId === youtubeId && checkOk && confirmationsComplete(values, reattach) && (!reattach || (downloaded && reason.trim().length > 0))
-  const title = reattach ? 'Master re-attach' : 'Gate 2: publication verification'
+  const title = reattach ? 'Replace the YouTube video' : 'Step 2: check on YouTube'
   const headingId = reattach ? 'reattach-heading' : 'gate2-heading'
 
   return (
@@ -309,7 +320,7 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
         </li>
         <li>In YouTube Studio, signed in to the AQS channel, upload it and set visibility to Unlisted, “Allow embedding” on and the audience.</li>
         <li>
-          Publish captions in the spoken language ({s.spokenLanguage}) and read them through, or upload the instructor’s caption file and spot-check it.
+          Publish captions in the spoken language ({languageName(s.spokenLanguage)}) and read them through, or upload the instructor’s caption file and spot-check it.
         </li>
         <li>Paste the video link below, run the technical check, then confirm each item with a note.</li>
       </ol>
@@ -338,7 +349,7 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
       {check ? (
         <div role="status" className={base.file}>
           <span>
-            <Badge tone="neutral">Technical signal, not proof</Badge> {OUTCOME_TEXT[check.outcome]}
+            <Badge tone="neutral">Automatic check: confirm it yourself in YouTube Studio</Badge> {OUTCOME_TEXT[check.outcome]}
           </span>
           <span className={base.fileMeta}>
             Video {check.youtubeId} · channel:{' '}
@@ -351,7 +362,7 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
           </span>
         </div>
       ) : null}
-      {check && !checkOk && check.youtubeId === youtubeId ? <Banner tone="danger">The technical check blocks attaching this video (lookup mode: blocking).</Banner> : null}
+      {check && !checkOk && check.youtubeId === youtubeId ? <Banner tone="danger">The automatic YouTube check failed, so this video can’t be attached yet.</Banner> : null}
       <fieldset className={`${styles.stack} ${styles.confirmations}`} disabled={disabled}>
         <legend className={base.sectionTitle}>Confirmations (each needs a note)</legend>
         {confirmationKeys(reattach).map((key) => (
@@ -390,7 +401,7 @@ function Verification({ detail, reattach, disabled, onChanged }: { detail: Submi
             }, reattach ? 'The new YouTube video is attached to the published lesson.' : 'The video is attached to the lesson.')
           }
         >
-          {reattach ? 'Re-attach the master' : 'Attach to the lesson'}
+          {reattach ? 'Replace video' : 'Attach to the lesson'}
         </Button>
       </div>
     </Card>
@@ -413,7 +424,7 @@ function History({ detail }: { detail: SubmissionDetail }) {
       </ul>
       {detail.reattachments.length > 0 ? (
         <>
-          <h3 className={base.sectionTitle}>Re-attaches</h3>
+          <h3 className={base.sectionTitle}>Replacements</h3>
           <ul className={sectionStyles.list}>
             {detail.reattachments.map((r) => (
               <li key={r.createdAt}>
@@ -459,4 +470,13 @@ function AutoTransfer({ transfer, disabled, onRetried, onUse }: { transfer: Uplo
       ) : null}
     </div>
   )
+}
+
+/** Phase 3 (W42): a language name instead of its code ("en" → "English"); the code if the browser has no name. */
+function languageName(code: string): string {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code
+  } catch {
+    return code
+  }
 }
