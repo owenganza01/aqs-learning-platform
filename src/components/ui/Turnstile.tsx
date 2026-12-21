@@ -55,7 +55,8 @@ type Props = {
 export function Turnstile({ siteKey, action, onToken }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const report = useRef(onToken)
-  const [failed, setFailed] = useState(false)
+  // 'load': Cloudflare's script did not load. 'challenge': it loaded, but Cloudflare did not pass this browser.
+  const [failed, setFailed] = useState<null | 'load' | 'challenge'>(null)
 
   useEffect(() => {
     report.current = onToken
@@ -74,18 +75,18 @@ export function Turnstile({ siteKey, action, onToken }: Props) {
           theme: 'light',
           size: 'flexible',
           callback: (token) => {
-            setFailed(false)
+            setFailed(null)
             report.current(token)
           },
           'expired-callback': () => report.current(null),
           'error-callback': () => {
-            setFailed(true)
+            setFailed('challenge')
             report.current(null)
           },
         })
       })
       .catch(() => {
-        if (!cancelled) setFailed(true)
+        if (!cancelled) setFailed('load')
       })
     return () => {
       cancelled = true
@@ -96,8 +97,13 @@ export function Turnstile({ siteKey, action, onToken }: Props) {
   return (
     <div>
       <div ref={box} />
-      {failed ? (
+      {failed === 'load' ? (
         <p role="alert">The security check couldn&apos;t load. Check your internet connection, then reload the page.</p>
+      ) : failed === 'challenge' ? (
+        <p role="alert">
+          The security check didn&apos;t pass. Reload the page and try again. If it still fails, try another browser or your
+          phone.
+        </p>
       ) : null}
     </div>
   )
