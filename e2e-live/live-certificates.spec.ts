@@ -224,6 +224,20 @@ test('public: a certificate ID can be checked; the answer is minimal', async ({ 
   expect(mock.calls.filter((c) => c.name === 'certificate-verify')).toHaveLength(2)
 })
 
+test('public: 0038 (OD-12) a deactivated holder\'s certificate is still valid, with the name withheld', async ({ page }) => {
+  await mockSupabase(page, {
+    functions: {
+      'certificate-verify': () => ({ json: { valid: true, participantName: null, courseTitle: COURSE.title, organizationName: ORG.name, completedOn: '2026-11-20' } }),
+    },
+  })
+  await page.goto('/verify-certificate')
+  await page.getByRole('textbox', { name: 'Certificate ID' }).fill('K7QM-3XPA-9RTD-W2HF')
+  await page.getByRole('button', { name: 'Check certificate' }).click()
+  await expect(page.getByText('This certificate is valid.')).toBeVisible()
+  await expect(page.getByText('Name withheld (this account has been closed)')).toBeVisible()
+  await expect(page.getByText(COURSE.title)).toBeVisible()
+})
+
 for (const [name, open] of [
   ['learner certificates', async (page: Page) => { await asLearner(page); await page.goto('/certificates'); await expect(page.getByRole('list', { name: 'Your certificates' })).toBeVisible() }],
   ['org admin certificates with the editor', async (page: Page) => { await asOrgAdmin(page); await page.goto(`/o/${ORG.slug}/manage/certificates`); await page.getByRole('button', { name: 'Edit ZZ Classic' }).click(); await expect(page.getByRole('group', { name: /Certificate page/ })).toBeVisible() }],

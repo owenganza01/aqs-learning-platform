@@ -60,7 +60,7 @@ create function pg_temp.placements(p_size int) returns jsonb language sql securi
 $$;
 grant execute on function pg_temp.placements(int) to authenticated;
 
-select plan(81);
+select plan(83);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (pg_temp.u('c90'), 'ct-pa@example.test',   '{"full_name": "ZZ Pat Platform"}'),
@@ -441,6 +441,20 @@ select throws_ok($$ select pg_temp.upload('certificate-templates', pg_temp.id('o
 select pg_temp.act_as(pg_temp.u('c97'));
 select is((select count(*)::int from public.my_certificates()), 1,
   'the learner of a suspended organisation keeps reading their own certificate (P11)');
+
+
+-- 82-83. 0038 (OD-12, owner decision 21 Dec 2026): after the holder's account is deactivated, the code still
+-- checks as genuine but the name is no longer shown. (Kept last: it deactivates the learner.)
+reset role;
+update public.profiles set status = 'deactivated', deactivated_at = now()
+ where id = (select user_id from public.certificates where id = pg_temp.id('c1'));
+set local role service_role;
+select results_eq($$ select * from public.verify_certificate(pg_temp.s('code1')) $$,
+  $$ values (true, null::text, 'ZZ Certificate Course', 'ZZ Cert Org A', pg_temp.s('day1')::date) $$,
+  'a deactivated holder''s certificate is still valid, without the name');
+reset role;
+select is((select participant_name from public.certificates where id = pg_temp.id('c1')), 'ZZ Lea One',
+  'the certificate record itself is unchanged (the name is only hidden from the public check)');
 
 select * from finish();
 rollback;

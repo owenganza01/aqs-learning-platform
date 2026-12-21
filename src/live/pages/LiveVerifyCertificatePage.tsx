@@ -64,7 +64,8 @@ export default function LiveVerifyCertificatePage() {
               <dl className={styles.verifyResult}>
                 <div>
                   <dt>Awarded to</dt>
-                  <dd>{result.participantName}</dd>
+                  {/* 0038 (OD-12): the holder's account was deactivated, so the name is no longer shown. */}
+                  <dd>{result.participantName ?? 'Name withheld (this account has been closed)'}</dd>
                 </div>
                 <div>
                   <dt>Course</dt>

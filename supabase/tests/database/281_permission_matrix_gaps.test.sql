@@ -317,7 +317,9 @@ select set_eq(
             ('youtube_mark_r2_deleted'), ('r2_cleanup_batch'), ('r2_mark_deleted'), ('r2_mark_uploaded'),
             ('youtube_connect_complete'), ('youtube_worker_connection'), ('youtube_connection_broken'),
             -- 0035 (AQS-SEC-04): the gate 2 check, written only by youtube-verify
-            ('record_youtube_check') $$,
+            ('record_youtube_check'),
+            -- 0038 (OD-12): the retention-run function
+            ('retention_plan'), ('retention_apply'), ('retention_record_dry_run'), ('retention_caller_ok') $$,
   'service_role executes only the listed service functions (hosted Supabase grants EXECUTE on new functions by default, so each migration must revoke it)');
 select is_empty(
   $$ select c.oid::regclass::text from pg_class c
