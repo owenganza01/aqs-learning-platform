@@ -92,6 +92,7 @@ select set_eq(
             ('courses', 'visibility', 'anon', 'SELECT'),
             ('courses', 'enrollment_policy', 'anon', 'SELECT'),
             ('courses', 'published_at', 'anon', 'SELECT'),
+            ('courses', 'tagline', 'anon', 'SELECT'),  -- 0039 (Phase 3 course presentation)
             ('courses', 'id', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
             ('courses', 'owner_type', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
             ('courses', 'org_id', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
@@ -108,6 +109,7 @@ select set_eq(
             ('courses', 'publication_requested_at', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
             ('courses', 'published_at', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
             ('courses', 'archived_at', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
+            ('courses', 'tagline', 'authenticated', 'SELECT'),  -- 0039 (Phase 3 course presentation)
             ('course_modules', 'id', 'anon', 'SELECT'),
             ('course_modules', 'course_id', 'anon', 'SELECT'),
             ('course_modules', 'position', 'anon', 'SELECT'),
@@ -243,6 +245,7 @@ select set_eq(
             ('public.course_corrections(uuid)'),
             ('public.clone_course(uuid, text, text)'),
             ('public.set_course_thumbnail(uuid, text)'),
+            ('public.set_course_tagline(uuid, text)'),  -- 0039
             ('public.clear_course_thumbnail(uuid)'),
             ('public.set_lesson_video_upload(uuid, text, text, bigint)'),
             ('public.clear_lesson_video(uuid)'),
@@ -478,6 +481,7 @@ select set_eq(
             ('public.course_corrections(uuid)'),
             ('public.clone_course(uuid, text, text)'),
             ('public.set_course_thumbnail(uuid, text)'),
+            ('public.set_course_tagline(uuid, text)'),  -- 0039
             ('public.clear_course_thumbnail(uuid)'),
             ('public.set_lesson_video_upload(uuid, text, text, bigint)'),
             ('public.set_lesson_youtube(uuid, text, boolean)'),
