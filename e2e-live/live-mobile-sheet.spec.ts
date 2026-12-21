@@ -85,3 +85,9 @@ test('at 1440 px the lesson text stays inline and there is no sheet button (appr
   await expect(page.getByRole('button', { name: 'Lesson details' })).toBeHidden()
   await page.screenshot({ path: 'test-results/cm3-4-screens/lesson-1440.png' })
 })
+
+// Phase 3 (W1, WCAG 2.4.2): the browser tab is named after the page's main heading, on lesson pages too.
+test('the lesson page title follows its heading', async ({ page }) => {
+  await open(page)
+  await expect(page).toHaveTitle(`${READING.title} · AQS E-Learning`)
+})
