@@ -1,0 +1,54 @@
+# Render Blueprint for the AQS PRODUCTION frontend (owner approval, 22 December 2026, chat:
+# free Render address, Supabase project aqs-production on the Free plan, open to real users).
+# Same build, routes and security headers as staging (render.yaml), except:
+#   - the service is "aqs-learning" and deploys the `production` branch only;
+#   - no X-Robots-Tag: noindex, because the live site is public.
+# The VITE_ values are public (project URL, publishable key, Turnstile site key) and are entered in
+# Render (sync: false), never committed. No secret key belongs here.
+services:
+  - type: web
+    runtime: static
+    name: aqs-learning
+    branch: production
+    autoDeploy: true
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    pullRequestPreviewsEnabled: false
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: VITE_DATA_MODE
+        value: live
+      # 0032: 'r2' sends new lesson-video submissions to the private R2 bucket (signed links from the
+      # r2-upload Edge Function; the R2 host is in the CSP below). Set in the dashboard only after the
+      # migration, the Edge Functions and the storage check pass (docs/runbooks/r2-youtube-staging.md).
+      # Unset: Supabase Storage, as before. Never put an R2 key here.
+      - key: VITE_VIDEO_STORE
+        sync: false
+      # OD-14 (b), 21 Dec 2026: Cloudflare Turnstile site key for the "Request a workspace" form. Public by
+      # design (it is in the page). Unset: no security check is shown. The secret key lives only in the
+      # organisation-request function's secrets (TURNSTILE_SECRET_KEY). challenges.cloudflare.com is in the CSP.
+      - key: VITE_TURNSTILE_SITE_KEY
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://*.supabase.co; media-src https://*.supabase.co https://e24d46b66a05c07a11810bb5b58274a8.r2.cloudflarestorage.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://e24d46b66a05c07a11810bb5b58274a8.r2.cloudflarestorage.com; frame-src https://www.youtube-nocookie.com https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=()"
