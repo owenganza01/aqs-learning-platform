@@ -8,13 +8,25 @@ import { SITE_NAME, titleFromHeading } from '../document-title'
  * Pages load their data after they mount, so the title follows the heading as it appears or changes.
  * WCAG 2.4.2 (Page Titled).
  */
-/** The heading's own words: a status badge inside it (for example "Published") is not part of the title. */
+/**
+ * The heading's own words, as written: a status badge inside it (for example "Published") and anything
+ * hidden are left out, and CSS capitals (text-transform) are not copied into the title (Phase 4 staging
+ * check, 22 Dec 2026: a quiz heading shown in capitals gave the tab title "FINAL ASSESSMENT").
+ * Block-level parts become separate lines, so titleFromHeading can keep the first one.
+ */
 function headingWords(heading: Element | null): string | null {
   if (!heading) return null
-  if (!heading.querySelector('[data-badge]')) return heading instanceof HTMLElement ? heading.innerText : heading.textContent
-  const copy = heading.cloneNode(true) as Element
-  copy.querySelectorAll('[data-badge]').forEach((badge) => badge.remove())
-  return (copy.textContent ?? '').replace(/\s+/g, ' ')
+  const walk = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) return (node.nodeValue ?? '').replace(/\s+/g, ' ')
+    if (!(node instanceof HTMLElement)) return ''
+    if (node.hasAttribute('data-badge') || node.hidden || node.getAttribute('aria-hidden') === 'true') return ''
+    if (node.tagName === 'BR') return '\n'
+    const display = getComputedStyle(node).display
+    if (display === 'none') return ''
+    const inner = Array.from(node.childNodes, walk).join('')
+    return node === heading || display.startsWith('inline') ? inner : `\n${inner}\n`
+  }
+  return walk(heading)
 }
 
 export function DocumentTitle() {
