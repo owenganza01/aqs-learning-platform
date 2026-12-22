@@ -8,6 +8,15 @@ import { SITE_NAME, titleFromHeading } from '../document-title'
  * Pages load their data after they mount, so the title follows the heading as it appears or changes.
  * WCAG 2.4.2 (Page Titled).
  */
+/** The heading's own words: a status badge inside it (for example "Published") is not part of the title. */
+function headingWords(heading: Element | null): string | null {
+  if (!heading) return null
+  if (!heading.querySelector('[data-badge]')) return heading instanceof HTMLElement ? heading.innerText : heading.textContent
+  const copy = heading.cloneNode(true) as Element
+  copy.querySelectorAll('[data-badge]').forEach((badge) => badge.remove())
+  return (copy.textContent ?? '').replace(/\s+/g, ' ')
+}
+
 export function DocumentTitle() {
   const { pathname } = useLocation()
   useEffect(() => {
@@ -22,7 +31,7 @@ export function DocumentTitle() {
       clearTimeout(timer)
       timer = setTimeout(() => {
         const heading = document.querySelector('main h1') ?? document.querySelector('h1')
-        const next = titleFromHeading(heading instanceof HTMLElement ? heading.innerText : heading?.textContent)
+        const next = titleFromHeading(headingWords(heading))
         if (document.title !== next) document.title = next
       }, 50)
     }
