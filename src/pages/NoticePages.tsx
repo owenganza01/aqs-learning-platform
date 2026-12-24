@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ButtonLink, Card } from '../components/ui'
+import { ButtonLink, Card, SpotIllustration, type IllustrationName } from '../components/ui'
 import styles from './NoticePages.module.css'
 
 /*
@@ -15,16 +15,20 @@ export function NoticeFrame({
   children,
   action,
   sample = true,
+  illustration,
 }: {
   title: string
   children: ReactNode
   action: ReactNode
   sample?: boolean
+  /** Optional spot illustration above the heading (decorative). */
+  illustration?: IllustrationName
 }) {
   return (
     <main id="main-content" className={styles.page}>
       <div className={styles.wrap}>
         <Card padding="lg" className={styles.card} as="section" aria-labelledby="notice-heading">
+          {illustration ? <SpotIllustration name={illustration} className={styles.illustration} /> : null}
           <h1 id="notice-heading" className={styles.heading}>
             {title}
           </h1>

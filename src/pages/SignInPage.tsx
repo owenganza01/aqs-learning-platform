@@ -1,7 +1,6 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { AuthLayout, AuthPhotoImage } from '../components/layout/AuthLayout'
-import { AUTH_PHOTOS } from '../components/layout/auth-photos'
+import { AuthLayout } from '../components/layout/AuthLayout'
 import { Banner } from '../components/ui'
 import { AUTH_METHOD_ORDER, type AuthMethodId, type OAuthProviderId } from '../lib/auth-methods'
 import { cx } from '../lib/cx'
@@ -73,7 +72,7 @@ export function SignInView({
   )
 
   return (
-    <AuthLayout illustration={<AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+    <AuthLayout>
       {notice ? (
         <div className={styles.notice} id={noticeId}>
           {notice}

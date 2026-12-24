@@ -61,7 +61,7 @@ export default function LiveCatalog() {
       <Loaded resource={catalog} label="Loading courses">
         {({ courses, total }) => {
           if (total === 0 && !term) {
-            return <EmptyState title="No courses yet" description="New courses will appear here when they are published." />
+            return <EmptyState illustration="no-courses" title="No courses yet" description="New courses will appear here when they are published." />
           }
           const pageCount = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE))
           const start = total === 0 ? 0 : (page - 1) * CATALOG_PAGE_SIZE + 1
@@ -80,7 +80,7 @@ export default function LiveCatalog() {
                 </p>
               </div>
               {courses.length === 0 ? (
-                <EmptyState title="No matching courses" description={`No course title contains "${term}". Try another word.`} />
+                <EmptyState illustration="no-results" title="No matching courses" description={`No course title contains "${term}". Try another word.`} />
               ) : (
                 <>
                   <ul className={styles.grid} aria-labelledby="catalog-courses-heading">

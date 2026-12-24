@@ -1,0 +1,19 @@
+<svg width="160" height="120" viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.9" d="M30 68C30 61.4339 31.2933 54.9321 33.806 48.8658C36.3188 42.7995 40.0017 37.2876 44.6447 32.6447C49.2876 28.0017 54.7996 24.3188 60.8658 21.806C66.9321 19.2933 73.4339 18 80 18C86.5661 18 93.0679 19.2933 99.1342 21.806C105.2 24.3188 110.712 28.0017 115.355 32.6447C119.998 37.2876 123.681 42.7996 126.194 48.8658C128.707 54.9321 130 61.4339 130 68H125C125 62.0905 123.836 56.2389 121.575 50.7793C119.313 45.3196 115.998 40.3588 111.82 36.1802C107.641 32.0016 102.68 28.6869 97.2208 26.4254C91.7611 24.164 85.9095 23 80 23C74.0905 23 68.2389 24.164 62.7793 26.4254C57.3196 28.6869 52.3588 32.0016 48.1802 36.1802C44.0016 40.3588 40.6869 45.3196 38.4254 50.7792C36.164 56.2389 35 62.0905 35 68H30Z" fill="#1E3A5F"/>
+<rect opacity="0.6" x="32" y="58" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="40" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="48" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="56" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.6" x="64" y="58" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="72" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="80" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="88" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.6" x="96" y="58" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="104" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="112" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="120" y="62" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.6" x="128" y="58" width="1.5" height="10" fill="#1E3A5F"/>
+<rect x="30" y="92" width="100" height="1.5" fill="#C4CBD6"/>
+<rect x="80" y="70" width="54" height="3" rx="1.5" transform="rotate(-30 80 70)" fill="#E8743B"/>
+<circle cx="80" cy="68" r="5" fill="#1E3A5F"/>
+</svg>

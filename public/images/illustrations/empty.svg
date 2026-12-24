@@ -1,0 +1,22 @@
+<svg width="160" height="120" viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="30.75" y="34.75" width="82.5" height="54.5" rx="9.25" fill="white" stroke-width="1.5" stroke="#C4CBD6"/>
+<rect x="46.75" y="22.75" width="82.5" height="54.5" rx="9.25" fill="white" stroke-width="1.5" stroke="#C4CBD6"/>
+<rect x="58" y="36" width="40" height="6" rx="3" fill="#EFEDE6"/>
+<rect x="58" y="48" width="56" height="6" rx="3" fill="#EFEDE6"/>
+<path opacity="0.8" d="M111.202 94.9232C107.063 93.5787 103.417 91.0371 100.723 87.6201C98.0292 84.203 96.4092 80.0639 96.0678 75.7261C95.7264 71.3883 96.679 67.0467 98.8051 63.2503C100.931 59.4539 104.135 56.3733 108.012 54.3979C111.889 52.4225 116.265 51.6411 120.586 52.1525C124.907 52.6639 128.979 54.4452 132.288 57.2711C135.597 60.0969 137.993 63.8405 139.174 68.0283C140.355 72.2161 140.268 76.6601 138.923 80.7984L135.157 79.5747C136.26 76.1813 136.331 72.5372 135.363 69.1032C134.394 65.6692 132.429 62.5995 129.716 60.2823C127.003 57.9651 123.664 56.5044 120.12 56.085C116.577 55.6657 112.989 56.3064 109.81 57.9262C106.631 59.5461 104.004 62.0722 102.26 65.1853C100.517 68.2983 99.7357 71.8584 100.016 75.4154C100.296 78.9724 101.624 82.3665 103.833 85.1685C106.042 87.9704 109.032 90.0545 112.425 91.1571L111.202 94.9232Z" fill="#1E3A5F"/>
+<circle cx="118.5" cy="73.5" r="3.5" fill="#E8743B"/>
+<rect opacity="0.6" x="24" y="100" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="32" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="40" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="48" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.6" x="56" y="100" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="64" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="72" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="80" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.6" x="88" y="100" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="96" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="104" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="112" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.6" x="120" y="100" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="128" y="104" width="1.5" height="6" fill="#1E3A5F"/>
+</svg>

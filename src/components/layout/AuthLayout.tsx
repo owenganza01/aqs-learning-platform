@@ -1,20 +1,20 @@
 import type { ReactNode } from 'react'
 import { Wordmark } from './Wordmark'
-import type { AuthPhoto } from './auth-photos'
 import styles from './AuthLayout.module.css'
 
-/** The photo on the navy side: fills the space below the headline (cropped to fit); the file is 960 × 640. */
-export function AuthPhotoImage({ photo }: { photo: AuthPhoto }) {
-  return <img className={styles.photo} src={photo.src} alt={photo.alt} width={960} height={640} decoding="async" />
+/*
+ * The artwork on the ink side (Visual Excellence Direction A, "Orbit", 24 December 2026): the AQS
+ * progress ring with the clay dot and eight course subject marks around it. It is a CSS background,
+ * and the whole side is hidden below 900px, so phones do not download it. Decorative.
+ */
+export function AuthOrbit() {
+  return <div className={styles.orbit} aria-hidden="true" data-auth-orbit />
 }
 
 type AuthLayoutProps = {
   /** Card content: heading, sign-in button, small print. */
   children: ReactNode
-  /**
-   * The photo on the navy side. The designs use a photo that has not been
-   * exported as a separate asset yet, so a labelled placeholder shows instead.
-   */
+  /** The artwork on the ink side; the AQS orbit when not given. */
   illustration?: ReactNode
   mainId?: string
 }
@@ -33,11 +33,7 @@ export function AuthLayout({ children, illustration, mainId = 'main-content' }: 
       <aside className={styles.brandSide} aria-label="About AQS E-Learning">
         <p className={styles.eyebrow}>Learning that fits your life</p>
         <p className={styles.headline}>Learn at your pace, anywhere.</p>
-        <div className={styles.illustration}>
-          {illustration ?? (
-            <div className={styles.placeholder}>Photo placeholder</div>
-          )}
-        </div>
+        <div className={styles.illustration}>{illustration ?? <AuthOrbit />}</div>
       </aside>
     </div>
   )

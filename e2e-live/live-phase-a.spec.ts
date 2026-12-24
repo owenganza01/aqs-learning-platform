@@ -207,7 +207,15 @@ for (const signedIn of [false, true]) {
       await expect(page.getByRole('heading', { name: COURSE.title })).toBeVisible()
       await expect(page.getByText('Video coming later')).toHaveCount(0)
       await expect(page.getByTestId('tutorials-coming')).toHaveCount(0)
-      const frames = page.getByRole('list', { name: 'Platform tutorials' }).locator('iframe')
+      const list = page.getByRole('list', { name: 'Platform tutorials' })
+      // Visual Excellence (24 December 2026): posters first, no YouTube request until play is pressed.
+      await expect(list.locator('iframe')).toHaveCount(0)
+      for (const poster of await list.getByRole('button', { name: /^Play video: / }).all()) {
+        expect((await poster.boundingBox())!.width).toBeGreaterThan(200)
+      }
+      await list.getByRole('button', { name: /^Play video: / }).first().click()
+      await list.getByRole('button', { name: /^Play video: / }).first().click()
+      const frames = list.locator('iframe')
       await expect(frames).toHaveCount(2)
       for (const frame of await frames.all()) {
         await expect(frame).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?/)

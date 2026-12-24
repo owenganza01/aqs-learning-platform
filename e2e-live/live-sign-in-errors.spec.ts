@@ -63,24 +63,28 @@ test('each provider button shows its own logo, hidden from screen readers', asyn
   await expect(page.getByRole('button', { name: 'Sign in with Email' }).locator('svg')).toHaveCount(0)
 })
 
-test('the sign-in photo fills the navy side from below the words to its bottom and right edges', async ({ page }) => {
+// Visual Excellence Direction A (24 December 2026, owner approval V2): the photo is replaced by the AQS orbit
+// artwork, centred in the ink side below the words and never cropped.
+test('the sign-in artwork sits in the ink side below the words, centred, with no photo', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await mockSupabase(page)
   await page.goto('/sign-in')
   const side = page.getByRole('complementary', { name: 'About AQS E-Learning' })
-  const photo = side.getByRole('img')
-  await expect(photo).toBeVisible()
-  const [sideBox, photoBox, headlineBox] = await Promise.all([
+  await expect(side.getByRole('img')).toHaveCount(0)
+  const orbit = side.locator('[data-auth-orbit]')
+  await expect(orbit).toBeVisible()
+  await expect(orbit).toHaveCSS('background-image', /orbit\.svg/)
+  await expect(orbit).toHaveCSS('background-size', 'contain')
+  const [sideBox, artBox, headlineBox] = await Promise.all([
     side.boundingBox(),
-    photo.boundingBox(),
+    orbit.boundingBox(),
     side.getByText('Learn at your pace, anywhere.').boundingBox(),
   ])
-  if (!sideBox || !photoBox || !headlineBox) throw new Error('missing layout box')
-  expect(photoBox.y).toBeGreaterThan(headlineBox.y + headlineBox.height)
-  expect(Math.round(photoBox.x)).toBe(Math.round(sideBox.x))
-  expect(Math.round(photoBox.x + photoBox.width)).toBe(Math.round(sideBox.x + sideBox.width))
-  expect(Math.round(photoBox.y + photoBox.height)).toBe(Math.round(sideBox.y + sideBox.height))
-  await expect(photo).toHaveCSS('border-radius', '0px')
+  if (!sideBox || !artBox || !headlineBox) throw new Error('missing layout box')
+  expect(artBox.y).toBeGreaterThan(headlineBox.y + headlineBox.height)
+  expect(Math.abs(artBox.x + artBox.width / 2 - (sideBox.x + sideBox.width / 2))).toBeLessThanOrEqual(2)
+  expect(artBox.y + artBox.height).toBeLessThanOrEqual(sideBox.y + sideBox.height)
+  expect(artBox.height).toBeGreaterThan(300)
 })
 
 test('sign-in and sign-up each show one sign-in notice, the one from the legal footer (task 2-3)', async ({ page }) => {
