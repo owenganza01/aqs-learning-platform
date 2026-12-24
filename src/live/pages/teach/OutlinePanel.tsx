@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Badge, Button, Card, CardHeader, Icon, Select, TextField, highImpact, useConfirm, useTextPrompt } from '../../../components/ui'
 import { countOf } from '../../../lib/plural'
 import base from '../../../pages/InstructorCoursePage.module.css'
@@ -14,7 +14,17 @@ import styles from './CourseEditor.module.css'
  * Course outline (the "Modules" card of the approved course builder). Reordering uses Move up
  * and Move down buttons, which work by keyboard and screen reader; the design's drag handles
  * would need a pointer. Every change is a checked database function; the list reloads after it.
+ *
+ * UAT-D03 (audit of 24 December 2026): a move keeps keyboard focus on the moved item. The arrows are
+ * no longer disabled while a move is saved (a disabled button drops focus to the page, and the next
+ * key went to the hidden menu button); a second press waits instead. Once the reloaded outline shows
+ * the new order, focus returns to the same arrow, or to the item's other arrow at the top or bottom,
+ * and the outline's polite status message (ActionFeedback) says where the item now is.
  */
+
+type Moved = { kind: 'module' | 'lesson'; id: string; to: number; by: -1 | 1; before: AuthoringCourse }
+
+const arrowId = (id: string, dir: 'up' | 'down') => `outline-move-${id}-${dir}`
 
 function move<T>(list: T[], index: number, by: -1 | 1): T[] {
   const next = list.slice()
@@ -61,6 +71,41 @@ export function OutlinePanel({
     onChanged()
   })
   const lessonCount = course.modules.reduce((n, m) => n + m.lessons.length, 0)
+  const [moved, setMoved] = useState<Moved | null>(null)
+  const [announcement, setAnnouncement] = useState('')
+
+  async function reorder(kind: Moved['kind'], id: string, from: number, by: -1 | 1, save: () => Promise<unknown>) {
+    if (run.busy || moved) return
+    setAnnouncement('')
+    setMoved({ kind, id, to: from + by, by, before: course })
+    const done = await run.run(save)
+    if (!done.ok) setMoved(null) // refused: the order is unchanged and focus never left the arrow
+  }
+
+  // Once the reloaded outline shows the new order (or a different one: changed elsewhere meanwhile),
+  // announce where the item is and ask for focus. Adjusted during render, as React recommends for
+  // state that follows a prop; the effect below only moves focus.
+  const [focusTo, setFocusTo] = useState<{ id: string; dir: 'up' | 'down'; n: number } | null>(null)
+  if (moved) {
+    const parent = moved.kind === 'lesson' ? course.modules.find((m) => m.lessons.some((l) => l.id === moved.id)) : null
+    const list: Array<{ id: string; title: string }> = moved.kind === 'module' ? course.modules : (parent?.lessons ?? [])
+    const index = list.findIndex((item) => item.id === moved.id)
+    if (index === -1) {
+      setMoved(null) // the item is gone (changed elsewhere): nothing to return to
+    } else if (index === moved.to || course !== moved.before) {
+      setMoved(null)
+      setAnnouncement(`${list[index].title} moved to position ${index + 1} of ${list.length}${parent ? ` in ${parent.title}` : ''}.`)
+      setFocusTo((f) => ({ id: moved.id, dir: moved.by === -1 ? 'up' : 'down', n: (f?.n ?? 0) + 1 }))
+    }
+  }
+  useEffect(() => {
+    if (!focusTo) return
+    // The same arrow, or the item's other arrow once it is first or last (a disabled button cannot hold focus).
+    const preferred = document.getElementById(arrowId(focusTo.id, focusTo.dir)) as HTMLButtonElement | null
+    const other = document.getElementById(arrowId(focusTo.id, focusTo.dir === 'up' ? 'down' : 'up')) as HTMLButtonElement | null
+    ;(preferred && !preferred.disabled ? preferred : other)?.focus()
+  }, [focusTo])
+  const moving = run.busy || moved !== null
 
   return (
     <Card as="section" padding="md" aria-label="Course modules" className={base.outline}>
@@ -81,7 +126,7 @@ export function OutlinePanel({
         size="md"
       />
       <p className={base.outlineCount}>{countOf(course.modules.length, 'module')}</p>
-      <ActionFeedback error={run.error} />
+      <ActionFeedback error={run.error} success={announcement || null} />
 
       <ol className={base.moduleList}>
         {course.modules.map((module, moduleIndex) => (
@@ -95,17 +140,21 @@ export function OutlinePanel({
                 <>
                   <button
                     type="button"
+                    id={arrowId(module.id, 'up')}
                     className={styles.iconButton}
-                    disabled={moduleIndex === 0 || run.busy}
-                    onClick={() => run.run(() => authoring.reorderModules(course.id, move(course.modules, moduleIndex, -1).map((m) => m.id)))}
+                    disabled={moduleIndex === 0}
+                    aria-disabled={moving || undefined}
+                    onClick={() => reorder('module', module.id, moduleIndex, -1, () => authoring.reorderModules(course.id, move(course.modules, moduleIndex, -1).map((m) => m.id)))}
                   >
                     <Icon name="chevronUp" size={16} label={`Move ${module.title} up`} />
                   </button>
                   <button
                     type="button"
+                    id={arrowId(module.id, 'down')}
                     className={styles.iconButton}
-                    disabled={moduleIndex === course.modules.length - 1 || run.busy}
-                    onClick={() => run.run(() => authoring.reorderModules(course.id, move(course.modules, moduleIndex, 1).map((m) => m.id)))}
+                    disabled={moduleIndex === course.modules.length - 1}
+                    aria-disabled={moving || undefined}
+                    onClick={() => reorder('module', module.id, moduleIndex, 1, () => authoring.reorderModules(course.id, move(course.modules, moduleIndex, 1).map((m) => m.id)))}
                   >
                     <Icon name="chevronDown" size={16} label={`Move ${module.title} down`} />
                   </button>
@@ -168,17 +217,21 @@ export function OutlinePanel({
                     <>
                       <button
                         type="button"
+                        id={arrowId(lesson.id, 'up')}
                         className={styles.iconButton}
-                        disabled={lessonIndex === 0 || run.busy}
-                        onClick={() => run.run(() => authoring.reorderLessons(module.id, move(module.lessons, lessonIndex, -1).map((l) => l.id)))}
+                        disabled={lessonIndex === 0}
+                        aria-disabled={moving || undefined}
+                        onClick={() => reorder('lesson', lesson.id, lessonIndex, -1, () => authoring.reorderLessons(module.id, move(module.lessons, lessonIndex, -1).map((l) => l.id)))}
                       >
                         <Icon name="chevronUp" size={16} label={`Move ${lesson.title} up`} />
                       </button>
                       <button
                         type="button"
+                        id={arrowId(lesson.id, 'down')}
                         className={styles.iconButton}
-                        disabled={lessonIndex === module.lessons.length - 1 || run.busy}
-                        onClick={() => run.run(() => authoring.reorderLessons(module.id, move(module.lessons, lessonIndex, 1).map((l) => l.id)))}
+                        disabled={lessonIndex === module.lessons.length - 1}
+                        aria-disabled={moving || undefined}
+                        onClick={() => reorder('lesson', lesson.id, lessonIndex, 1, () => authoring.reorderLessons(module.id, move(module.lessons, lessonIndex, 1).map((l) => l.id)))}
                       >
                         <Icon name="chevronDown" size={16} label={`Move ${lesson.title} down`} />
                       </button>
