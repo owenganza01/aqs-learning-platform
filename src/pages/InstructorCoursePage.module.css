@@ -159,6 +159,11 @@
   cursor: pointer;
 }
 
+/* Keyboard focus on the hidden file input shows on its box (audit E16; every upload box since WP-8). */
+.dropzone:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
 .dropzoneHint {
   font-size: 0.8125rem;
   color: var(--color-text-muted);
