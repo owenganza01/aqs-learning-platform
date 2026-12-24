@@ -128,3 +128,12 @@ export async function callFunction<T>(name: string, body: Record<string, unknown
 export function errorMessage(error: unknown): string {
   return toAppError(error).message
 }
+
+/** Calls a function that a database may not have yet (0018, 0042); `missing` before that. */
+export async function rpcIfPresent<T>(fn: string, args: Record<string, unknown>): Promise<{ missing: true } | { missing: false; value: T }> {
+  const { data, error } = await client().rpc(fn, args)
+  noteCall(fn)
+  if (error?.code === 'PGRST202') return { missing: true } // Transition only: remove once 0018 is applied everywhere.
+  if (error) throw toAppError(error)
+  return { missing: false, value: data as T }
+}

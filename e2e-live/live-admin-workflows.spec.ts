@@ -249,6 +249,7 @@ test('Learners: two quizzes with the same title each keep their own results', as
 test('Members: while one change is being saved, another cannot be sent', async ({ page }) => {
   await organisation(page, [], {
     organization_members: () => ({ json: [{ user_id: 'u2', full_name: 'ZZ Member', email: 'member@zz-test.example', roles: ['learner'], member_since: '2026-10-01T00:00:00Z' }] }),
+    organization_suspended_members: () => ({ json: [] }),
     grant_org_role: () => ({ json: null }),
   })
   await page.route('**/rpc/grant_org_role', async (route) => {
@@ -262,4 +263,61 @@ test('Members: while one change is being saved, another cannot be sent', async (
   await expect(page.getByRole('button', { name: 'Suspend ZZ Member' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Remove ZZ Member', exact: true })).toBeDisabled()
   await expect(page.getByText('Added the Instructor role for ZZ Member.')).toBeVisible()
+})
+
+/* WP-8 (0044): an admin sees who is suspended and gives access back. */
+const person = (id: string, name: string, roles: string[]) => ({ user_id: id, full_name: name, email: `${id}@zz-test.example`, roles })
+const member = { ...person('u2', 'ZZ Member', ['learner']), member_since: '2026-10-01T00:00:00Z' }
+
+test('Members: a suspended member is listed, and lifting the suspension asks first and gives access back', async ({ page }) => {
+  const suspended = { ...person('u3', 'ZZ Paused', ['learner', 'instructor']), suspended_since: '2026-12-01T00:00:00Z' }
+  let lifted = false
+  const mock = await organisation(page, [], {
+    organization_members: () => ({ json: lifted ? [member, { ...suspended, member_since: '2026-10-01T00:00:00Z' }] : [member] }),
+    organization_suspended_members: () => ({ json: [...(lifted ? [] : [suspended]), { ...person('u4', 'ZZ Paused Admin', ['org_admin']), suspended_since: '2026-12-02T00:00:00Z' }] }),
+    set_membership_status: () => {
+      lifted = true
+      return { json: null }
+    },
+  })
+  await page.goto('/o/abc/manage/members')
+  await expect(page.getByRole('row', { name: /ZZ Member/ })).toBeVisible()
+  await expect(page.getByRole('table')).not.toContainText('ZZ Paused')
+  await page.getByRole('tab', { name: /^Suspended/ }).click()
+  const row = page.getByRole('row').filter({ hasText: 'u3@zz-test.example' })
+  const admin = page.getByRole('row').filter({ hasText: 'u4@zz-test.example' })
+  await expect(row).toContainText('1 Dec 2026')
+  await expect(admin).toContainText('Only AQS can change')
+  await expect(admin.getByRole('button')).toHaveCount(0)
+  const lift = row.getByRole('button', { name: 'Lift suspension of ZZ Paused' })
+  await lift.click()
+  const dialog = page.getByRole('dialog', { name: 'Lift the suspension of ZZ Paused?' })
+  await expect(dialog).toContainText('Learner and Instructor')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  expect(mock.calls.filter((c) => c.name === 'set_membership_status')).toEqual([])
+  await lift.click()
+  await dialog.getByRole('button', { name: 'Lift suspension' }).click()
+  await expect(page.getByText('ZZ Paused is a member again.')).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'set_membership_status').map((c) => c.body)).toEqual([{ p_org: ORG.id, p_user: 'u3', p_status: 'active' }])
+  await expect(row).toHaveCount(0)
+  await page.getByRole('tab', { name: /^All/ }).click()
+  await expect(row).toBeVisible()
+})
+
+test('Members: suspending says where to undo it; before the database has the list, the page works as it did', async ({ page }) => {
+  let present = true
+  await organisation(page, [], {
+    organization_members: () => ({ json: [member] }),
+    organization_suspended_members: () => (present ? { json: [] } : { status: 404, json: { code: 'PGRST202', message: 'Could not find the function' } }),
+  })
+  await page.goto('/o/abc/manage/members')
+  await page.getByRole('tab', { name: /^Suspended/ }).click()
+  await expect(page.getByText('Nobody is suspended')).toBeVisible()
+  await page.getByRole('tab', { name: /^All/ }).click()
+  await page.getByRole('button', { name: 'Suspend ZZ Member' }).click()
+  await expect(page.getByRole('dialog')).toContainText('You can lift the suspension later, under Suspended on this page.')
+  present = false
+  await page.reload()
+  await expect(page.getByRole('row', { name: /ZZ Member/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /^Suspended/ })).toHaveCount(0)
 })

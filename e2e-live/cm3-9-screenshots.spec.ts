@@ -60,6 +60,7 @@ const rpc = {
   my_quiz_status: () => ({ json: [{ attempts_used: 0, attempts_left: 3, best_score: null, passed: false, answers_revealed: false }] }),
   course_people: () => ({ json: [] }),
   my_enrolled_course_titles: () => ({ json: [] }),
+  organization_suspended_members: () => ({ json: [] }),
   organization_members: () => ({
     json: [{ user_id: USER.id, full_name: USER.name, email: USER.email, roles: ['org_admin', 'instructor'], status: 'active', created_at: '2026-10-01T00:00:00Z' }],
   }),
