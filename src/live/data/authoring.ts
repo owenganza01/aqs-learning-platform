@@ -1,5 +1,6 @@
 import { AppError, client, query, rpc, toAppError } from '../api'
 import { noteCall } from '../kept-data'
+import { resumeOptions, type OptionDraft, type SaveProgress } from './quiz-save'
 import { checkDocument } from '../components/DocumentUpload/document-files'
 import type { LessonType } from './learning'
 
@@ -553,20 +554,49 @@ export interface BuilderQuiz {
   questions: BuilderQuestion[]
 }
 
+const QUESTION_COLUMNS = 'id, prompt, type, position, quiz_options(id, label, position), quiz_question_explanations(body)'
+
+type QuestionRow = {
+  id: string
+  prompt: string
+  type: BuilderQuestion['type']
+  position: number
+  quiz_options: Array<{ id: string; label: string; position: number }> | null
+  quiz_question_explanations: OneOrMany<{ body: string }>
+}
+
+type KeyRow = { option_id: string; is_correct: boolean }
+
+function questionOf(q: QuestionRow, keys: KeyRow[]): BuilderQuestion {
+  const correct = new Map(keys.map((k) => [k.option_id, k.is_correct]))
+  return {
+    id: q.id,
+    prompt: q.prompt,
+    type: q.type,
+    position: q.position,
+    explanation: one(q.quiz_question_explanations)?.body ?? '',
+    options: (q.quiz_options ?? [])
+      .map((o) => ({ id: o.id, label: o.label, position: o.position, isCorrect: correct.get(o.id) ?? false }))
+      .sort((a, b) => a.position - b.position),
+  }
+}
+
+/** One question as the database holds it now (staff only: row rules, G8). */
+async function readQuestion(questionId: string): Promise<BuilderQuestion | null> {
+  const row = await query<QuestionRow | null>((db) => db.from('quiz_questions').select(QUESTION_COLUMNS).eq('id', questionId).maybeSingle())
+  if (!row) return null
+  const ids = (row.quiz_options ?? []).map((o) => o.id)
+  const keys = ids.length ? await query<KeyRow[]>((db) => db.from('quiz_option_keys').select('option_id, is_correct').in('option_id', ids)) : []
+  return questionOf(row, keys)
+}
+
 type BuilderRow = {
   id: string
   pass_mark: number
   max_attempts: number
   retake_after_pass: boolean
   reveal_policy: BuilderQuiz['revealPolicy']
-  quiz_questions: Array<{
-    id: string
-    prompt: string
-    type: BuilderQuestion['type']
-    position: number
-    quiz_options: Array<{ id: string; label: string; position: number }> | null
-    quiz_question_explanations: OneOrMany<{ body: string }>
-  }> | null
+  quiz_questions: QuestionRow[] | null
 }
 
 /** The quiz of a lesson with answer keys and explanations (staff only: row rules, G8). */
@@ -575,34 +605,22 @@ export async function getBuilderQuiz(lessonId: string, courseId: string): Promis
     query<BuilderRow | null>((db) =>
       db
         .from('quizzes')
-        .select('id, pass_mark, max_attempts, retake_after_pass, reveal_policy, quiz_questions(id, prompt, type, position, quiz_options(id, label, position), quiz_question_explanations(body))')
+        .select(`id, pass_mark, max_attempts, retake_after_pass, reveal_policy, quiz_questions(${QUESTION_COLUMNS})`)
         .eq('lesson_id', lessonId)
         .maybeSingle(),
     ),
-    query<Array<{ option_id: string; is_correct: boolean }>>((db) =>
+    query<KeyRow[]>((db) =>
       db.from('quiz_option_keys').select('option_id, is_correct').eq('course_id', courseId),
     ),
   ])
   if (!row) return null
-  const correct = new Map(keys.map((k) => [k.option_id, k.is_correct]))
   return {
     id: row.id,
     passMark: row.pass_mark,
     maxAttempts: row.max_attempts,
     retakeAfterPass: row.retake_after_pass,
     revealPolicy: row.reveal_policy,
-    questions: (row.quiz_questions ?? [])
-      .map((q) => ({
-        id: q.id,
-        prompt: q.prompt,
-        type: q.type,
-        position: q.position,
-        explanation: one(q.quiz_question_explanations)?.body ?? '',
-        options: (q.quiz_options ?? [])
-          .map((o) => ({ id: o.id, label: o.label, position: o.position, isCorrect: correct.get(o.id) ?? false }))
-          .sort((a, b) => a.position - b.position),
-      }))
-      .sort((a, b) => a.position - b.position),
+    questions: (row.quiz_questions ?? []).map((q) => questionOf(q, keys)).sort((a, b) => a.position - b.position),
   }
 }
 
@@ -620,27 +638,45 @@ export const quizAuthoring = {
   deleteQuestion: (questionId: string) => rpc('delete_quiz_question', { p_question: questionId }),
   reorderQuestions: (quizId: string, ids: string[]) => rpc('reorder_quiz_questions', { p_quiz: quizId, p_questions: ids }),
 
-  /** Save one question: text and type, options (added, changed, removed) and explanation. */
-  async saveQuestion(before: BuilderQuestion, after: Omit<BuilderQuestion, 'options'> & { options: Array<Omit<BuilderOption, 'id' | 'position'> & { id: string | null }> }) {
-    if (before.prompt !== after.prompt || before.type !== after.type) {
+  /**
+   * Save one question: text and type, options (added, changed, removed) and explanation. After a save
+   * that failed part-way, `progress` makes the next one continue from what the database holds (WP-4).
+   */
+  async saveQuestion(
+    before: BuilderQuestion,
+    after: { prompt: string; type: BuilderQuestion['type']; explanation: string; options: OptionDraft[] },
+    progress: SaveProgress,
+  ) {
+    let saved = before
+    let options = after.options
+    let remove = before.options.map((o) => o.id).filter((id) => !after.options.some((o) => o.id === id))
+    if (progress.unfinished) {
+      const current = await readQuestion(before.id)
+      if (!current) throw new AppError('not-found', 'This question no longer exists. Refresh the page.')
+      saved = current
+      ;({ options, remove } = resumeOptions(after.options, current.options, progress))
+    } else {
+      progress.original = new Set(before.options.map((o) => o.id))
+      progress.added = new Set()
+      progress.unfinished = true
+    }
+    if (saved.prompt !== after.prompt || saved.type !== after.type) {
       await rpc('update_quiz_question', { p_question: before.id, p_prompt: after.prompt, p_type: after.type })
     }
-    const keep = new Set(after.options.map((o) => o.id).filter(Boolean))
-    for (const old of before.options) {
-      if (!keep.has(old.id)) await rpc('delete_quiz_option', { p_option: old.id })
-    }
-    for (const option of after.options) {
+    for (const id of remove) await rpc('delete_quiz_option', { p_option: id })
+    for (const option of options) {
       if (option.id === null) {
-        await rpc('add_quiz_option', { p_question: before.id, p_label: option.label, p_is_correct: option.isCorrect })
+        progress.added.add(await rpc<string>('add_quiz_option', { p_question: before.id, p_label: option.label, p_is_correct: option.isCorrect }))
       } else {
-        const old = before.options.find((o) => o.id === option.id)
+        const old = saved.options.find((o) => o.id === option.id)
         if (old && (old.label !== option.label || old.isCorrect !== option.isCorrect)) {
           await rpc('update_quiz_option', { p_option: option.id, p_label: option.label, p_is_correct: option.isCorrect })
         }
       }
     }
-    if (before.explanation !== after.explanation) {
+    if (saved.explanation !== after.explanation) {
       await rpc('set_question_explanation', { p_question: before.id, p_body: after.explanation })
     }
+    progress.unfinished = false
   },
 }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Button, Card, CardHeader, Icon, Select, TextField, highImpact, useConfirm, useTextPrompt } from '../../../components/ui'
 import { countOf } from '../../../lib/plural'
 import base from '../../../pages/InstructorCoursePage.module.css'
+import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse } from '../../data/authoring'
 import type { LessonType } from '../../data/learning'
@@ -27,7 +28,10 @@ export function OutlinePanel({
   editable,
   isStaff = true,
   selectedId,
+  adding,
+  onAdding,
   onSelect,
+  onLessonAdded,
   onChanged,
 }: {
   course: AuthoringCourse
@@ -35,11 +39,15 @@ export function OutlinePanel({
   /** Phase 3 (W32): says why the outline is locked. */
   isStaff?: boolean
   selectedId: string | null
+  /** The module whose "Add lesson" form is open. */
+  adding: string | null
+  onAdding: (moduleId: string | null) => void
   onSelect: (lessonId: string) => void
+  /** WP-4: a new lesson opens at once. */
+  onLessonAdded: (lessonId: string) => void
   onChanged: () => void
 }) {
   const [moduleTitle, setModuleTitle] = useState('')
-  const [adding, setAdding] = useState<string | null>(null)
   const [lessonTitle, setLessonTitle] = useState('')
   const [lessonType, setLessonType] = useState<LessonType>('reading')
   // CM3-1 (G16): one accessible confirmation instead of window.confirm.
@@ -178,12 +186,15 @@ export function OutlinePanel({
                   className={styles.addForm}
                   onSubmit={async (event) => {
                     event.preventDefault()
-                    if ((await run.run(() => authoring.addLesson(module.id, lessonTitle.trim(), lessonType))).ok) {
+                    await run.run(async () => {
+                      const id = await authoring.addLesson(module.id, lessonTitle.trim(), lessonType)
                       setLessonTitle('')
-                      setAdding(null)
-                    }
+                      onAdding(null)
+                      onLessonAdded(id)
+                    })
                   }}
                 >
+                  <FocusOnOpen target={`new-lesson-${module.id}`} />
                   <TextField id={`new-lesson-${module.id}`} label="Lesson title" value={lessonTitle} required maxLength={200} onChange={(e) => setLessonTitle(e.target.value)} />
                   <Select
                     id={`new-lesson-type-${module.id}`}
@@ -200,13 +211,13 @@ export function OutlinePanel({
                     <Button type="submit" size="sm" loading={run.busy}>
                       Add lesson
                     </Button>
-                    <Button variant="text" size="sm" onClick={() => setAdding(null)}>
+                    <Button variant="text" size="sm" onClick={() => onAdding(null)}>
                       Cancel
                     </Button>
                   </div>
                 </form>
               ) : (
-                <Button variant="text" size="sm" iconStart="plus" onClick={() => setAdding(module.id)}>
+                <Button variant="text" size="sm" iconStart="plus" onClick={() => onAdding(module.id)}>
                   Add lesson<span className="visually-hidden"> to {module.title}</span>
                 </Button>
               )
@@ -220,7 +231,12 @@ export function OutlinePanel({
           className={styles.addForm}
           onSubmit={async (event) => {
             event.preventDefault()
-            if ((await run.run(() => authoring.addModule(course.id, moduleTitle.trim()))).ok) setModuleTitle('')
+            const first = course.modules.length === 0
+            await run.run(async () => {
+              const id = await authoring.addModule(course.id, moduleTitle.trim())
+              setModuleTitle('')
+              if (first) onAdding(id)
+            })
           }}
         >
           <TextField id="new-module" label="New module title" value={moduleTitle} required maxLength={200} onChange={(e) => setModuleTitle(e.target.value)} />
