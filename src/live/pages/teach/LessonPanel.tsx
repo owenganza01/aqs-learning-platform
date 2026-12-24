@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Badge, Banner, Button, ButtonLink, Card, CardHeader, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
 import base from '../../../pages/InstructorCoursePage.module.css'
+import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
 import { formatBytes, LESSON_TYPE_LABEL } from '../../learner-model'
@@ -27,12 +28,17 @@ export function LessonPanel({
   lesson,
   editable,
   quizPath,
+  justAdded,
+  onOpened,
   onChanged,
 }: {
   course: AuthoringCourse
   lesson: AuthoringLesson
   editable: boolean
   quizPath: string
+  /** WP-4: opened because it was just added, so focus goes to its text (a quiz: to the quiz builder link). */
+  justAdded: boolean
+  onOpened: () => void
   onChanged: () => void
 }) {
   const { draft, base: savedText, dirty, edit, markSaved } = useDraft({ title: lesson.title, body: lesson.body })
@@ -56,6 +62,7 @@ export function LessonPanel({
   return (
     <Card as="section" padding="md" aria-label="Lesson editor" className={base.editor}>
       {dialog}
+      {justAdded ? <FocusOnOpen target={lesson.type === 'quiz' ? `quiz-${lesson.id}` : `body-${lesson.id}`} onDone={onOpened} /> : null}
       <CardHeader title="Lesson editor" subtitle={`${LESSON_TYPE_LABEL[lesson.type]} lesson`} headingLevel="h2" size="md" />
       <ActionFeedback error={run.error} success={saved} />
 
@@ -124,7 +131,7 @@ export function LessonPanel({
         <section className={base.quizSection} aria-label="Quiz">
           <h3 className={base.quizHeading}>Quiz</h3>
           <p className={styles.muted}>{lesson.quizId ? 'Questions, answers and settings.' : 'No questions yet.'}</p>
-          <ButtonLink to={quizPath} variant="secondary" size="sm">
+          <ButtonLink id={`quiz-${lesson.id}`} to={quizPath} variant="secondary" size="sm">
             Open quiz builder<span className="visually-hidden"> for {lesson.title}</span>
           </ButtonLink>
         </section>
