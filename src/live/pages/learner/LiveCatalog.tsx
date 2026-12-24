@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { PublicLayout } from '../../../components/layout/PublicLayout'
 import { Badge, ButtonLink, Card, EmptyState, Pagination, Skeleton, TextField } from '../../../components/ui'
 import { useAuth } from '../../../lib/auth-context'
@@ -49,6 +50,13 @@ export default function LiveCatalog() {
             ? 'The courses open to you from your organizations and the public catalog.'
             : 'Browse the public courses. You only need to sign in to enroll.'}
         </p>
+        {/* Independent review, 24 December 2026: the corporate courses stay for organizations, and visitors are told so. */}
+        {session ? null : (
+          <p className={styles.intro}>
+            AQS&apos;s corporate courses are for members of an organization, so they aren&apos;t listed here. If your organization uses
+            AQS, <Link to="/sign-in">sign in</Link> to see yours. To train your staff, <Link to="/request-workspace">request a workspace</Link>.
+          </p>
+        )}
       </header>
       {TUTORIAL_VIDEOS ? <PlatformTutorials /> : null}
       <h2 className={styles.sectionTitle} id="catalog-courses-heading">
@@ -61,7 +69,7 @@ export default function LiveCatalog() {
       <Loaded resource={catalog} label="Loading courses">
         {({ courses, total }) => {
           if (total === 0 && !term) {
-            return <EmptyState illustration="no-courses" title="No courses yet" description="New courses will appear here when they are published." />
+            return <EmptyState illustration="no-courses" title={session ? 'No courses yet' : 'No public courses yet'} description="New courses will appear here when they are published." />
           }
           const pageCount = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE))
           const start = total === 0 ? 0 : (page - 1) * CATALOG_PAGE_SIZE + 1

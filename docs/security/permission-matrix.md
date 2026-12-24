@@ -28,6 +28,7 @@ Abbreviations: **PA** Platform Admin · **OA** Org Admin of the organisation con
 | Activate / suspend an organisation | Yes | No | No | No | No | No | `set_organization_status` (0003) + P12 rule (0005b) | `020:162`, `045`, `281` (same row) |
 | Read memberships | Active Org Admin rows only (L11 P1) | All of own org | Own row | Own row | Own row | No | `organization_memberships_select`, `authz.platform_admin_sees_membership` (0006) | `042:98`, `020:169`, `020:214`, `281 "out reads no Org B memberships…"` |
 | Member directory (names, emails) | No (L11) | Own org, active members | No | No | No | No | `organization_members` (0006) | `042:129`, `042:137`, `281 "organization_members(Org B): Org B's admin only; Platform Admins get no member directory (L11)"` |
+| Suspended members (names, emails, roles), to lift a suspension (0044; not yet on staging) | No (L11) | Own org, suspended members | No | No | No | No | `organization_suspended_members`; lifting is `set_membership_status` (0003), audited | `042 "0044: ..."`, `281 "organization_suspended_members (0044)"` |
 
 ## 2. Manage users and assign roles
 
@@ -183,7 +184,7 @@ Same columns and abbreviations as sections 1 to 7. Everything not named "Yes" is
 | Application documents, history, ask for more information | PA | `organization_request_documents`, `_document_access`, `_history`, `request_more_information` | `098` |
 | Course files and pending uploads | Active course staff of a draft; an upload is cancelled by its uploader or course staff | `begin_`/`finish_course_resource_upload`, `begin_`/`finish_lesson_resource_upload`, `begin_`/`finish_course_thumbnail_upload`, `begin_`/`finish_lesson_video_upload`, `cancel_pending_upload` | `086`, `088`, `089`, `091` |
 | Quiz settings, questions, options, explanations; rename and reorder modules and lessons | Active course staff of a draft | `set_quiz_settings`, `add_quiz_question`, `add_quiz_option`, `delete_quiz_question`, `set_question_explanation`, `rename_*`, `reorder_*` | `050`, `070`; refusals **were UNTESTED**, now nine `281` rows |
-| See what a draft still needs before it can be proposed (0042, not yet on staging) | Active course staff of that draft only; an unknown id gets the same refusal | `course_publication_checklist` (read only; the rules are in `private.course_publication_problems`, which nobody can call) | `360`, `281`, `900` |
+| See what a draft still needs before it can be proposed (0042; on staging since 24 December 2026) | Active course staff of that draft only; an unknown id gets the same refusal | `course_publication_checklist` (read only; the rules are in `private.course_publication_problems`, which nobody can call) | `360`, `281`, `900` |
 | Course tagline | OA of the owning organisation; PA for platform courses; not archived | `set_course_tagline` | `340` |
 | Corrections: list, revert, withdraw | Course staff and the course's approver; withdraw by the proposer | `course_corrections`, `propose_correction_revert`, `withdraw_course_correction` | `075` |
 | Video submission: start, upload, withdraw, own list | Active course staff | `begin_video_submission`, `begin_r2_video_submission`, `r2_upload_target`, `finish_video_submission`, `withdraw_video_submission`, `my_video_submissions` | `087`, `320`, `321` |

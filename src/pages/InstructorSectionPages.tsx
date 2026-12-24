@@ -230,7 +230,7 @@ export function InstructorLearnersPage() {
     { key: 'course', header: 'Course', render: (r) => r.course },
     {
       key: 'enrolment',
-      header: 'Enrolment',
+      header: 'Enrollment',
       render: (r) => (r.enrolment === 'Completed' ? <Badge tone="success">Completed</Badge> : <Badge tone="info">Enrolled</Badge>),
     },
   ]
@@ -239,7 +239,7 @@ export function InstructorLearnersPage() {
       <PageHeader title="Learners" description="Learners enrolled in the courses you teach." />
       <Banner tone="warning">
         Development placeholder: which learner information an Instructor may see is not decided (F7, D31). This
-        proposal shows names and course enrolment only. Progress, quiz results, activity and email addresses are not
+        proposal shows names and course enrollment only. Progress, quiz results, activity and email addresses are not
         shown.
       </Banner>
       <section aria-label="Learner list" className={styles.panel}>
@@ -261,7 +261,7 @@ export function InstructorLearnersPage() {
             columns={columns}
             rows={visible}
             getRowKey={(r) => `${r.courseId}-${r.name}`}
-            emptyMessage={<EmptyState title="No learners yet" description="Learners appear here once they enrol." />}
+            emptyMessage={<EmptyState title="No learners yet" description="Learners appear here once they enroll." />}
           />
         </div>
       </section>

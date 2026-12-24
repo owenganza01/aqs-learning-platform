@@ -141,9 +141,9 @@ test('each file shows its progress; one failure is cancelled and retried while t
   release()
 
   await expect(materials(page).getByRole('status')).toContainText('2 files uploaded. 1 file could not be uploaded. Retry or remove it.')
-  await expect(materials(page).getByRole('status')).toContainText('zz-b.pdf: Upload failed: the upload failed (storage unavailable)')
+  await expect(materials(page).getByRole('status')).toContainText('zz-b.pdf: Upload failed: The upload failed (storage unavailable)')
   await expect(queue(page).getByRole('listitem')).toHaveCount(1)
-  await expect(queue(page).getByRole('listitem')).toContainText('Upload failed: the upload failed (storage unavailable)')
+  await expect(queue(page).getByRole('listitem')).toContainText('Upload failed: The upload failed (storage unavailable)')
   // The failed file's pending path was cancelled, never confirmed; the two good files were confirmed.
   const finished = mock.calls.filter((c) => c.name === 'finish_lesson_resource_upload').map((c) => (c.body as { p_path: string }).p_path)
   expect(finished).toEqual([pathFor('zz-a.pdf'), pathFor('zz-c.pdf')])
@@ -167,7 +167,7 @@ test('a file refused by Storage as too large says "Too large", and a confirmatio
   await materials(page).getByRole('button', { name: 'Upload 2 files' }).click()
   await expect(materials(page).getByRole('status')).toContainText('2 files could not be uploaded.')
   await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-big.pdf' })).toContainText('Too large:')
-  await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-lost.pdf' })).toContainText('the file did not arrive; upload it again')
+  await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-lost.pdf' })).toContainText('The file did not arrive; upload it again')
   expect(mock.calls.filter((c) => c.name === 'cancel_pending_upload')).toHaveLength(2)
 })
 

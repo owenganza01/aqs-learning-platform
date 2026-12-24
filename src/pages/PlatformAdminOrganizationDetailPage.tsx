@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { PageTrail } from '../components/layout/PageTrail'
 import { PageHeader } from '../components/layout/PageHeader'
 import { RoleShell } from '../components/layout/RoleShell'
 import { Badge, Banner, EmptyState, StatCard, Table, Tabs, TextField, type TableColumn } from '../components/ui'
@@ -56,14 +57,12 @@ export default function PlatformAdminOrganizationDetailPage() {
         </Banner>
       }
     >
-      <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-        <ol>
-          <li>
-            <Link to="/admin/organizations">Organizations</Link>
-          </li>
-          <li aria-current="page">{organization.name}</li>
-        </ol>
-      </nav>
+      <PageTrail
+        trail={[
+          { label: 'Organizations', to: '/admin/organizations' },
+          { label: organization.name },
+        ]}
+      />
 
       <PageHeader
         title={

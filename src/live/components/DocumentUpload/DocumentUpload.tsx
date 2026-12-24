@@ -3,6 +3,7 @@ import { Button, ProgressBar } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import { toAppError } from '../../api'
 import { formatBytes } from '../../learner-model'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { uploadCause } from '../upload-status'
 import { addToQueue, batchSummary, DOCUMENT_ACCEPT, DOCUMENT_HINT, MAX_DOCUMENTS_PER_BATCH, type DocumentIssue, type Queued } from './document-files'
 import styles from './DocumentUpload.module.css'
@@ -48,6 +49,8 @@ export function DocumentUpload({
   const [busy, setBusy] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [status, setStatus] = useState('')
+  // Chosen files that are not stored yet are lost when the page is left (WP-8); refused ones are no loss.
+  useUnsavedChanges(queue.some((item) => item.state.phase !== 'invalid'))
 
   const setQueue = (next: (q: Queued<File>[]) => Queued<File>[]) => {
     current.current = next(current.current)

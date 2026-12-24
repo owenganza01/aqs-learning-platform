@@ -27,6 +27,12 @@ create function pg_temp.u(p_suffix text) returns uuid language sql as $$ select 
 grant execute on function pg_temp.u(text) to anon, authenticated;
 create function pg_temp.id(p_name text) returns uuid language sql as $$ select current_setting('t.' || p_name)::uuid $$;
 grant execute on function pg_temp.id(text) to anon, authenticated;
+-- 0043: a reading needs content before its course can be proposed. The caller, its staff, gives it some.
+create function pg_temp.give_text(p_course uuid) returns void language sql as $$
+  select public.set_lesson_body(l.id, 'ZZ text') from public.lessons l left join public.lesson_contents b on b.lesson_id = l.id
+   where l.course_id = p_course and l.type = 'reading' and coalesce(b.body, '') = '';
+$$;
+grant execute on function pg_temp.give_text(uuid) to authenticated;
 create function pg_temp.p12_accept(p_org uuid, p_admin uuid) returns void language sql security definer as $p12$
   insert into public.invitations (org_id, email, role, token_hash, status, invited_by, accepted_by, accepted_at)
   select p_org, p.email, 'org_admin', sha256(convert_to('p12-fixture-' || p_org::text || p_admin::text, 'UTF8')),
@@ -63,11 +69,13 @@ select pg_temp.act_as(pg_temp.u('c13'));
 select set_config('t.co', public.create_course(pg_temp.id('org_a'), 'Members only course', 's-members-only')::text, true);
 select set_config('t.mo', public.add_course_module(pg_temp.id('co'), 'Module')::text, true);
 select public.add_lesson(pg_temp.id('mo'), 'Lesson', 'reading');
+select pg_temp.give_text(pg_temp.id('co'));
 select public.request_course_publication(pg_temp.id('co'));
 select set_config('t.cp', public.create_course(pg_temp.id('org_a'), 'Public open course', 's-public-open')::text, true);
 select public.update_course_details(pg_temp.id('cp'), 'Public open course', '', 'public', 'open');
 select set_config('t.mp', public.add_course_module(pg_temp.id('cp'), 'Module')::text, true);
 select public.add_lesson(pg_temp.id('mp'), 'Lesson', 'reading');
+select pg_temp.give_text(pg_temp.id('cp'));
 select public.request_course_publication(pg_temp.id('cp'));
 select pg_temp.act_as(pg_temp.u('c11'));
 select public.approve_course_publication(pg_temp.id('co'));

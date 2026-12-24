@@ -25,7 +25,7 @@ export function CaptionConfirmationPanel({ course }: { course: AuthoringCourse }
 
   return (
     <Card as="section" padding="md" aria-label="Caption confirmation">
-      <CardHeader title="Caption confirmation" subtitle="Organisation-only videos need confirmed timed captions before publication" headingLevel="h2" size="md" />
+      <CardHeader title="Caption confirmation" subtitle="Organization-only videos need confirmed timed captions before publication" headingLevel="h2" size="md" />
       <p className={styles.muted}>
         Watch each video with its captions shown, then check timing, accuracy and completeness. Your confirmation records your judgement and is
         audited; the system does not check caption quality. You cannot request publication of a course whose captions you confirmed yourself.

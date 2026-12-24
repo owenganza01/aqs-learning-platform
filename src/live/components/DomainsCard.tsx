@@ -56,7 +56,7 @@ export function DomainsCard({ orgId, mode, className }: { orgId: string; mode: M
             <Button size="sm" variant="secondary" onClick={async () => {
               const ok = await confirm(highImpact({
                 title: `Turn off admission for ${d.domain}?`,
-                happens: 'People signing in with this domain stop joining the organisation automatically.',
+                happens: 'People signing in with this domain stop joining the organization automatically.',
                 kept: 'Everyone who already joined stays a member.',
                 canUndo: true,
                 undo: 'You can turn it on again; the DNS record is checked again first.',
@@ -70,7 +70,7 @@ export function DomainsCard({ orgId, mode, className }: { orgId: string; mode: M
           <Button size="sm" variant="secondary" onClick={async () => {
             const ok = await confirm(highImpact({
               title: `Remove ${d.domain}?`,
-              happens: 'The domain is removed from this organisation and admission with it stops.',
+              happens: 'The domain is removed from this organization and admission with it stops.',
               kept: 'Everyone who already joined stays a member.',
               canUndo: false,
               undo: "This can't be undone, but the domain can be added again (with a new DNS record).",
@@ -125,7 +125,7 @@ export function DomainsCard({ orgId, mode, className }: { orgId: string; mode: M
         subtitle={
           platform
             ? 'People signing in with a verified domain join as learners, once admission is on. Add the domain, publish its DNS record, then verify.'
-            : 'People signing in with these domains join your organisation as learners. You can pause and resume admission; AQS adds and verifies domains.'
+            : 'People signing in with these domains join your organization as learners. You can pause and resume admission; AQS adds and verifies domains.'
         }
         headingLevel="h2"
         size="md"
@@ -158,7 +158,7 @@ export function DomainsCard({ orgId, mode, className }: { orgId: string; mode: M
             emptyMessage={
               <EmptyState
                 title="No email domains"
-                description={platform ? 'Add a domain the organisation owns to let its staff join by signing in.' : 'People join through invitations. AQS can add your organisation’s domain on request.'}
+                description={platform ? 'Add a domain the organization owns to let its staff join by signing in.' : 'People join through invitations. AQS can add your organization’s domain on request.'}
               />
             }
           />

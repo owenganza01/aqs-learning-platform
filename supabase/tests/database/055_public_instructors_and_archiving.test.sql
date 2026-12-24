@@ -47,6 +47,12 @@ create function pg_temp.id(p_name text) returns uuid language sql as $$ select c
 grant execute on function pg_temp.id(text) to anon, authenticated;
 -- P12 fixture helper (same as 050): records an accepted org_admin invitation so the
 -- organization may be activated.
+-- 0043: a reading needs content before its course can be proposed. The caller, its staff, gives it some.
+create function pg_temp.give_text(p_course uuid) returns void language sql as $$
+  select public.set_lesson_body(l.id, 'ZZ text') from public.lessons l left join public.lesson_contents b on b.lesson_id = l.id
+   where l.course_id = p_course and l.type = 'reading' and coalesce(b.body, '') = '';
+$$;
+grant execute on function pg_temp.give_text(uuid) to authenticated;
 create function pg_temp.p12_accept(p_org uuid, p_admin uuid) returns void language sql security definer as $p12$
   insert into public.invitations (org_id, email, role, token_hash, status, invited_by, accepted_by, accepted_at)
   select p_org, p.email, 'org_admin', sha256(convert_to('p12-fixture-' || p_org::text || p_admin::text, 'UTF8')),
@@ -61,6 +67,7 @@ begin
   perform pg_temp.act_as(p_staff);
   v_module := public.add_course_module(p_course, 'Module');
   perform public.add_lesson(v_module, 'Lesson', 'reading');
+  perform pg_temp.give_text(p_course);
   perform public.request_course_publication(p_course);
   perform pg_temp.act_as(p_approver);
   perform public.approve_course_publication(p_course);

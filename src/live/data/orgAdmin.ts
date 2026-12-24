@@ -1,4 +1,4 @@
-import { callFunction, client, query, rpc, toAppError } from '../api'
+import { callFunction, client, query, rpc, rpcIfPresent, toAppError } from '../api'
 import { collectPages } from '../paging'
 import type { OrgRole } from '../session-context'
 
@@ -29,7 +29,22 @@ export async function listMembers(orgId: string): Promise<OrgMember[]> {
   return rows.map((r) => ({ userId: r.user_id, fullName: r.full_name, email: r.email, roles: r.roles, memberSince: r.member_since }))
 }
 
-/** Memberships that are suspended or removed: counted only (P7 lists active members). */
+export interface SuspendedMember {
+  userId: string
+  fullName: string
+  email: string
+  roles: OrgRole[]
+  suspendedSince: string
+}
+
+/** Suspended members (0044), so an admin can lift a suspension; null before the database has the list. */
+export async function listSuspendedMembers(orgId: string): Promise<SuspendedMember[] | null> {
+  const answer = await rpcIfPresent<Array<{ user_id: string; full_name: string; email: string; roles: OrgRole[]; suspended_since: string }>>('organization_suspended_members', { p_org: orgId })
+  if (answer.missing) return null
+  return answer.value.map((r) => ({ userId: r.user_id, fullName: r.full_name, email: r.email, roles: r.roles, suspendedSince: r.suspended_since }))
+}
+
+/** Memberships that are suspended or removed, counted by the database. */
 export async function countInactiveMemberships(orgId: string): Promise<number> {
   // Counted by the database (a single request would stop at 1,000 rows).
   let result

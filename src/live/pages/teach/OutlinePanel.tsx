@@ -7,6 +7,7 @@ import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse } from '../../data/authoring'
 import type { LessonType } from '../../data/learning'
 import { LESSON_TYPE_LABEL } from '../../learner-model'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction } from '../../useResource'
 import styles from './CourseEditor.module.css'
 
@@ -70,6 +71,8 @@ export function OutlinePanel({
     await work()
     onChanged()
   })
+  // WP-8: half-typed names are work too. The outline stays on screen while the open lesson changes.
+  useUnsavedChanges(editable && (moduleTitle.trim() !== '' || (adding !== null && lessonTitle.trim() !== '')), 'lesson')
   const lessonCount = course.modules.reduce((n, m) => n + m.lessons.length, 0)
   const [moved, setMoved] = useState<Moved | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -272,7 +275,10 @@ export function OutlinePanel({
                     <Button type="submit" size="sm" loading={run.busy}>
                       Add lesson
                     </Button>
-                    <Button variant="text" size="sm" onClick={() => onAdding(null)}>
+                    <Button variant="text" size="sm" onClick={() => {
+                      setLessonTitle('')
+                      onAdding(null)
+                    }}>
                       Cancel
                     </Button>
                   </div>

@@ -123,17 +123,17 @@ export function checkRequest(form: WorkspaceRequestForm, files: File[] = []): Pa
   const errors: Partial<Record<FieldName, string>> = {}
   const t = (v: string) => v.trim()
   const between = (v: string, min: number, max: number) => t(v).length >= min && t(v).length <= max
-  if (!between(form.organization_name, 2, 200)) errors.organization_name = "Enter your organisation's name."
-  if (!form.organization_type) errors.organization_type = 'Choose the type of organisation.'
-  if (!between(form.organization_description, 10, 1000)) errors.organization_description = 'Describe your organisation and why you want a workspace (10 to 1,000 characters).'
-  if (!between(form.address, 5, 300)) errors.address = "Enter your organisation's address (5 to 300 characters)."
+  if (!between(form.organization_name, 2, 200)) errors.organization_name = "Enter your organization's name."
+  if (!form.organization_type) errors.organization_type = 'Choose the type of organization.'
+  if (!between(form.organization_description, 10, 1000)) errors.organization_description = 'Describe your organization and why you want a workspace (10 to 1,000 characters).'
+  if (!between(form.address, 5, 300)) errors.address = "Enter your organization's address (5 to 300 characters)."
   if (!between(form.country, 2, 100)) errors.country = 'Enter the country.'
   if (t(form.website) && !validWebsite(t(form.website))) errors.website = 'Enter a web address starting with http:// or https://.'
   if (!between(form.contact_name, 2, 200)) errors.contact_name = 'Enter your full name.'
   if (t(form.contact_email).length > 254 || !EMAIL.test(t(form.contact_email))) errors.contact_email = 'Enter a valid work email address.'
   if (!between(form.contact_role, 2, 120)) errors.contact_role = 'Enter your role.'
   if (t(form.contact_phone) && !validPhone(t(form.contact_phone))) errors.contact_phone = 'Enter a phone number with 7 to 15 digits, for example +250 788 123 456.'
-  if (!between(form.representative_name, 2, 200)) errors.representative_name = 'Enter the name of the person authorised to act for the organisation.'
+  if (!between(form.representative_name, 2, 200)) errors.representative_name = 'Enter the name of the person authorized to act for the organization.'
   if (!between(form.representative_title, 2, 120)) errors.representative_title = 'Enter their job title.'
   if (!form.learner_range) errors.learner_range = 'Choose the approximate number of learners.'
   if (form.training_needs.length > 1000) errors.training_needs = 'Keep this to 1,000 characters.'
@@ -147,11 +147,11 @@ export function checkRequest(form: WorkspaceRequestForm, files: File[] = []): Pa
   else if (!admins.some((a) => a.email)) errors.proposed_admins = 'Name at least one person to manage your workspace (it can be you).'
   if (!form.wants_domain_admission) errors.wants_domain_admission = 'Answer yes or no.'
   if (form.wants_domain_admission === 'yes' && !DOMAIN.test(t(form.email_domain).toLowerCase().replace(/^@/, ''))) {
-    errors.email_domain = "Enter your organisation's email domain, for example example.org."
+    errors.email_domain = "Enter your organization's email domain, for example example.org."
   }
   const docs = checkDocuments(files)
   if (docs) errors.documents = docs
-  if (!form.terms_accepted) errors.terms_accepted = 'Confirm that you accept the Terms of Use and may act for your organisation.'
+  if (!form.terms_accepted) errors.terms_accepted = 'Confirm that you accept the Terms of Use and may act for your organization.'
   return errors
 }
 

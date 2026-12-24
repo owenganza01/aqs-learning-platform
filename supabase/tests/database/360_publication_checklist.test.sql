@@ -1,4 +1,4 @@
--- Tests for migration 0042: the "Ready to publish" checklist (WP-4). For every publication rule, a
+-- Tests for migrations 0042 and 0043: the "Ready to publish" checklist (WP-4), and a reading's content (WP-8). For every publication rule, a
 -- course that breaks it lists the matching item and is refused with the same words, and a course that
 -- breaks none lists nothing and is accepted. The rules themselves are covered by 050, 070, 080, 086 and 087.
 -- Synthetic data only ("ZZ", example.test); one transaction, rolled back.
@@ -60,7 +60,7 @@ exception when others then return sqlstate;
 end $$;
 grant execute on function pg_temp.try_as(text) to authenticated;
 
-select plan(33);
+select plan(43);
 
 -- Fixture ----------------------------------------------------------------------------------------
 do $$
@@ -111,6 +111,8 @@ select set_config('t.ob', public.add_quiz_option(pg_temp.id('q1'), 'Any', false)
 select set_config('t.pm', public.add_course_module(pg_temp.id('cp'), 'Only')::text, true);
 select set_config('t.pr', public.add_lesson(pg_temp.id('pm'), 'Read', 'reading')::text, true);
 select set_config('t.pv', public.add_lesson(pg_temp.id('pm'), 'Watch', 'video')::text, true);
+select public.set_lesson_body(pg_temp.id('re'), 'Read this.');
+select public.set_lesson_body(pg_temp.id('pr'), 'Read this.');
 select pg_temp.act_as('adm');
 select public.add_course_staff(pg_temp.id('co'), pg_temp.id('adm'));
 reset role;
@@ -213,6 +215,40 @@ select is(pg_temp.check('co', 'ins', $$ update public.lesson_caption_tracks set 
   'captions_unconfirmed => refused as listed', 'captions confirmed before the latest upload');
 select is(pg_temp.check('co', 'adm', ''), 'captions_self => refused as listed',
   'P22: the admin who confirmed the captions is told another admin must; the instructor is not (test 1)');
+
+-- A reading without content (0043) -----------------------------------------------------------------------
+select is(pg_temp.check('co', 'ins', $$ delete from public.lesson_contents where lesson_id = pg_temp.id('re') $$),
+  'reading_empty => refused as listed', 'a reading that was never written');
+select is(pg_temp.check('cp', 'ins', $$ update public.lesson_contents set body = '' where lesson_id = pg_temp.id('pr') $$),
+  'reading_empty => refused as listed', 'the same in a public course');
+select is(pg_temp.check('co', 'ins', $$ update public.lesson_contents set body = E' \n\t ' where lesson_id = pg_temp.id('re') $$),
+  'reading_empty => refused as listed', 'spaces and empty lines are not text');
+select is(pg_temp.check('co', 'ins', $$ update public.lesson_contents set body = E'# \n--- ** ' || U&'\200B\00A0\FEFF' where lesson_id = pg_temp.id('re') $$),
+  'reading_empty => refused as listed', 'nor are formatting marks and invisible characters');
+select is(pg_temp.check('co', 'ins', $$ update public.lesson_contents set body = U&'\4F60\597D' where lesson_id = pg_temp.id('re') $$),
+  'nothing => accepted', 'text in another script is text');
+select is(pg_temp.check('co', 'ins', $$ delete from public.lesson_contents where lesson_id = pg_temp.id('re');
+    insert into storage.objects (bucket_id, name, metadata) values ('course-files', pg_temp.id('co') || '/00000000-0000-4000-8000-0000000000f2/guide.pdf', '{"size": 5}');
+    insert into public.lesson_resources (id, lesson_id, course_id, storage_path, file_name, content_type, size_bytes, downloadable, created_by)
+    values ('00000000-0000-4000-8000-0000000000f2', pg_temp.id('re'), pg_temp.id('co'), pg_temp.id('co') || '/00000000-0000-4000-8000-0000000000f2/guide.pdf', 'guide.pdf', 'application/pdf', 5, true, pg_temp.id('ins')) $$),
+  'nothing => accepted', 'a file learners can download is enough on its own');
+select is(pg_temp.check('co', 'ins', $$ delete from public.lesson_contents where lesson_id = pg_temp.id('re');
+    insert into storage.objects (bucket_id, name, metadata) values ('course-files', pg_temp.id('co') || '/00000000-0000-4000-8000-0000000000f2/guide.pdf', '{"size": 5}');
+    insert into public.lesson_resources (id, lesson_id, course_id, storage_path, file_name, content_type, size_bytes, downloadable, created_by)
+    values ('00000000-0000-4000-8000-0000000000f2', pg_temp.id('re'), pg_temp.id('co'), pg_temp.id('co') || '/00000000-0000-4000-8000-0000000000f2/guide.pdf', 'guide.pdf', 'application/pdf', 5, false, pg_temp.id('ins')) $$),
+  'reading_empty => refused as listed', 'a file learners cannot open is not (L7(a))');
+select is(pg_temp.check('co', 'ins', $$ delete from public.lesson_contents where lesson_id = pg_temp.id('re');
+    insert into public.lesson_resources (id, lesson_id, course_id, storage_path, file_name, content_type, size_bytes, downloadable, created_by)
+    values ('00000000-0000-4000-8000-0000000000f2', pg_temp.id('re'), pg_temp.id('co'), pg_temp.id('co') || '/00000000-0000-4000-8000-0000000000f2/guide.pdf', 'guide.pdf', 'application/pdf', 5, true, pg_temp.id('ins')) $$),
+  'file_missing => refused as listed', 'a file that is gone is named as such, once, and still stops the proposal');
+select is(pg_temp.check('co', 'ins', $$ delete from public.lesson_contents where lesson_id = pg_temp.id('re');
+    insert into storage.objects (bucket_id, name, metadata) values ('course-files', pg_temp.id('co') || '/00000000-0000-4000-8000-0000000000f2/guide.pdf', '{"size": 5}');
+    insert into public.lesson_resources (id, lesson_id, course_id, storage_path, file_name, content_type, size_bytes, downloadable, created_by)
+    values ('00000000-0000-4000-8000-0000000000f2', null, pg_temp.id('co'), pg_temp.id('co') || '/00000000-0000-4000-8000-0000000000f2/guide.pdf', 'guide.pdf', 'application/pdf', 5, true, pg_temp.id('ins')) $$),
+  'reading_empty => refused as listed', 'a course document does not fill a reading');
+select is(pg_temp.check('co', 'ins', $$ delete from public.lesson_contents where lesson_id = pg_temp.id('re');
+                                       delete from public.quiz_option_keys where option_id = pg_temp.id('oa') $$),
+  'reading_empty question_correct => refused as listed', 'an empty reading is listed with the rest, in lesson order');
 
 -- 28-29. Several at once: all of them, in course order, with where to fix each ------------------------
 select is(pg_temp.check('co', 'ins', $$ insert into public.course_modules (course_id, position, title) values (pg_temp.id('co'), 9, 'Spare');

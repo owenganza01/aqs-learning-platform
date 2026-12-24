@@ -16,9 +16,10 @@ import {
 import { formatDate } from '../../learner-model'
 import { orgAdminShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { CertificateTemplateEditor } from './CertificateTemplateEditor'
-import { cx } from '../../../lib/cx'
 import base from '../../../pages/InstructorCoursePage.module.css'
 import styles from './Certificates.module.css'
 
@@ -54,14 +55,16 @@ export default function LiveOrgCertificates() {
         <Banner tone="info">Certificates are not available yet.</Banner>
       ) : (
         <div className={styles.stack}>
-          <UploadCard
-            orgId={org.id}
-            onUploaded={(id) => {
-              setMessage('Template uploaded. Place the fields, then activate it.')
-              setEditing(id)
-              templates.reload()
-            }}
-          />
+          <UnsavedChanges message="The template file you chose isn't uploaded yet. If you leave now, you'll need to choose it again.">
+            <UploadCard
+              orgId={org.id}
+              onUploaded={(id) => {
+                setMessage('Template uploaded. Place the fields, then activate it.')
+                setEditing(id)
+                templates.reload()
+              }}
+            />
+          </UnsavedChanges>
 
           <Card as="section" padding="lg" aria-labelledby="templates-heading">
             <CardHeader title={<span id="templates-heading">Templates</span>} subtitle="One template is active at a time. Certificates already issued keep the design they were made with." headingLevel="h2" size="md" />
@@ -131,6 +134,7 @@ function UploadCard({ orgId, onUploaded }: { orgId: string; onUploaded: (id: str
   const [pageSize, setPageSize] = useState<string>(PAGE_SIZES[0].value)
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+  useUnsavedChanges(file !== null)
   const upload = useAction(async () => {
     if (!file) throw Object.assign(new Error('Choose a file.'), { code: '22023', message: 'AQS: Choose a PDF, PNG or JPEG file.' })
     const page = PAGE_SIZES.find((p) => p.value === pageSize) ?? PAGE_SIZES[0]
@@ -154,7 +158,7 @@ function UploadCard({ orgId, onUploaded }: { orgId: string; onUploaded: (id: str
           <Select label="Page size" hint="For PDF templates, your PDF's own page size is used." value={pageSize} onChange={(e) => setPageSize(e.target.value)} options={PAGE_SIZES.map((p) => ({ value: p.value, label: p.label }))} />
         </div>
         {/* Phase 3 (audit E16): the same drop zone as the video upload, instead of the browser's plain picker. */}
-        <label className={cx(base.dropzone, styles.templateDropzone)}>
+        <label className={base.dropzone}>
           {file ? `Selected: ${file.name}` : 'Choose the template file'}
           <span className={base.dropzoneHint}>PDF, PNG or JPEG, up to 10 MB.</span>
           <input
