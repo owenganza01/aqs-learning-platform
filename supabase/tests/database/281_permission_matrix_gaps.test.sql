@@ -81,7 +81,7 @@ create function pg_temp.only_staff() returns text language sql as $$
 $$;
 grant execute on function pg_temp.only_staff() to authenticated;
 
-select plan(50);
+select plan(63);
 
 -- Fixture ----------------------------------------------------------------------------------------
 do $$
@@ -190,6 +190,26 @@ select is(pg_temp.row_for($$ select public.add_lesson(pg_temp.id('ma'), 'More', 
   'ains=ok asus=42501 arem=42501 adeact=42501 aadm=42501',
   'add_lesson: staff whose membership is suspended or removed, or whose account is deactivated, are refused');
 
+-- WP-7 (24 December 2026): authoring functions whose refusals had no test ----------------------
+select is(pg_temp.edit_row($$ select public.set_quiz_settings(pg_temp.id('ql'), 60, 3, true, 'never') $$), pg_temp.only_staff(),
+  'set_quiz_settings: course staff only');
+select is(pg_temp.edit_row($$ select public.add_quiz_question(pg_temp.id('qa'), 'Three', 'single') $$), pg_temp.only_staff(),
+  'add_quiz_question: course staff only');
+select is(pg_temp.edit_row($$ select public.add_quiz_option(pg_temp.id('qq1'), 'new', false) $$), pg_temp.only_staff(),
+  'add_quiz_option: course staff only');
+select is(pg_temp.edit_row($$ select public.delete_quiz_question(pg_temp.id('qq2')) $$), pg_temp.only_staff(),
+  'delete_quiz_question: course staff only');
+select is(pg_temp.edit_row($$ select public.set_question_explanation(pg_temp.id('qq1'), 'Because.') $$), pg_temp.only_staff(),
+  'set_question_explanation: course staff only');
+select is(pg_temp.edit_row($$ select public.rename_lesson(pg_temp.id('la'), 'Renamed') $$), pg_temp.only_staff(),
+  'rename_lesson: course staff only');
+select is(pg_temp.edit_row($$ select public.rename_course_module(pg_temp.id('ma'), 'Renamed') $$), pg_temp.only_staff(),
+  'rename_course_module: course staff only');
+select is(pg_temp.edit_row($$ select public.reorder_lessons(pg_temp.id('ma'), array[pg_temp.id('ql'), pg_temp.id('va'), pg_temp.id('la')]) $$), pg_temp.only_staff(),
+  'reorder_lessons: course staff only');
+select is(pg_temp.edit_row($$ select public.reorder_course_modules(pg_temp.id('ca'), array[pg_temp.id('ma')]) $$), pg_temp.only_staff(),
+  'reorder_course_modules: course staff only');
+
 -- Course staff changes: the owning organisation's admins only ----------------------------------
 select is(pg_temp.row_for($$ select public.add_course_staff(pg_temp.id('ca'), pg_temp.id('ains2')) $$,
                           array['aadm', 'pa', 'ains', 'ains2', 'alrn', 'badm', 'bins', 'out']),
@@ -270,9 +290,70 @@ select is(pg_temp.row_for($$ select public.organization_members(pg_temp.id('nobo
 select is(pg_temp.row_for($$ select public.media_access('resource', pg_temp.id('nobody')) $$, array['ains', 'alrn']),
   'ains=42501 alrn=42501', 'media_access with an unknown id: 42501 (same as a file the caller may not open)');
 
+-- WP-7: every function a signed-in person can call that takes an id, called by someone with no
+-- membership, once with each real id and once with an unknown id. Both answers must be the same,
+-- message included, so a refusal never reveals that a record exists. New functions are covered
+-- without changing this test; one whose arguments cannot be built here fails it as "unchecked".
+create function pg_temp.existence_oracles() returns text language plpgsql as $f$
+declare
+  f record; v_name text; v_type text; v_args text; v_res text; v_unknown text; v_found text[] := '{}'; v_first boolean;
+begin
+  perform pg_temp.act_as('out');
+  for f in select p.proname, p.proargtypes::oid[] as types from pg_proc p
+            where p.pronamespace = 'public'::regnamespace
+              and has_function_privilege('authenticated', p.oid, 'EXECUTE')
+              and exists (select 1 from unnest(p.proargtypes::oid[]) t(o) where t.o in ('uuid'::regtype, 'uuid[]'::regtype))
+              and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
+            order by 1
+  loop
+    foreach v_name in array array['nobody', 'ca', 'cb', 'cs', 'ma', 'la', 'lb', 'va', 'ql', 'qa', 'qq1', 'o1', 'r1',
+                                  'org_a', 'org_b', 'org_s', 'org_d', 'inv_b', 'aadm']
+    loop
+      v_args := ''; v_first := true;
+      for i in 0 .. array_length(f.types, 1) - 1 loop
+        v_type := (f.types)[i]::regtype::text;
+        v_args := v_args || case when i > 0 then ', ' else '' end || case
+          when v_type = 'uuid' then format('%L::uuid', pg_temp.id(case when v_first then v_name else 'alrn' end))
+          when v_type = 'uuid[]' then format('array[%L]::uuid[]', pg_temp.id(v_name))
+          when v_type in ('integer', 'bigint', 'numeric') then '300'
+          when v_type = 'boolean' then 'true'
+          when v_type = 'jsonb' then $a$'{}'::jsonb$a$
+          when v_type = 'bytea' then $a$sha256('x')$a$
+          when v_type = 'timestamp with time zone' then $a$now() + interval '5 days'$a$
+          when exists (select 1 from pg_enum e where e.enumtypid = (f.types)[i])
+            then (select format('%L::%s', min(e.enumlabel::text), v_type) from pg_enum e where e.enumtypid = (f.types)[i])
+          else $a$'zz-text'$a$ end;
+        if v_type = 'uuid' then v_first := false; end if;
+      end loop;
+      begin
+        execute format('select count(*) from public.%I(%s)', f.proname, v_args) into v_res;
+        raise exception 'undo' using errcode = 'ZX999';
+      exception
+        when sqlstate 'ZX999' then v_res := 'ok ' || v_res;
+        when others then v_res := sqlstate || ' ' || sqlerrm;
+      end;
+      if v_name = 'nobody' then
+        v_unknown := v_res;
+        if v_res ~ '^(22P02|42883|42804|42601)' then v_found := v_found || (f.proname || ' unchecked'); end if;
+      elsif v_res is distinct from v_unknown then
+        v_found := v_found || (f.proname || ' ' || v_name);
+      end if;
+    end loop;
+  end loop;
+  return array_to_string(v_found, ', ');
+end $f$;
+select is(pg_temp.existence_oracles(), '',
+  'no function tells a person without access whether a record exists: real and unknown ids get the same answer');
+
 -- Platform-only functions ---------------------------------------------------------------------
 select is(pg_temp.row_for($$ select public.platform_report(null, null) $$, array['pa', 'aadm', 'ains', 'alrn', 'out', 'adeact']),
   'pa=ok aadm=42501 ains=42501 alrn=42501 out=42501 adeact=42501', 'platform_report: active Platform Admins only');
+select is(pg_temp.row_for($$ select public.youtube_disconnect() $$, array['pa', 'aadm', 'ains', 'alrn', 'out', 'adeact']),
+  'pa=ok aadm=42501 ains=42501 alrn=42501 out=42501 adeact=42501', 'youtube_disconnect: active Platform Admins only');
+select pg_temp.act_as('pa');
+select is(public.r2_selftest_allowed(), true, 'r2_selftest_allowed: true for a Platform Admin');
+select pg_temp.act_as('aadm');
+select is(public.r2_selftest_allowed(), false, 'r2_selftest_allowed: false for an Org Admin');
 select is(pg_temp.row_for($$ select public.create_organization('ZZ New', 'zz-new-org') $$, array['pa', 'aadm', 'out']) || ' '
        || pg_temp.row_for($$ select public.set_organization_status(pg_temp.id('org_b'), 'suspended') $$, array['pa', 'badm', 'aadm']),
   'pa=ok aadm=42501 out=42501 pa=ok badm=42501 aadm=42501', 'creating organisations and changing their status: Platform Admins only');
