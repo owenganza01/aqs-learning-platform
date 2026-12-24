@@ -109,7 +109,8 @@ select throws_ok($$ select public.set_course_tagline(pg_temp.id('t'), repeat('x'
 select throws_ok($$ select public.set_course_tagline(pg_temp.id('t'), E'Two\nlines') $$,
   '23514', null, 'a tagline is one line');
 select throws_ok($$ select public.set_course_tagline(gen_random_uuid(), 'A line.') $$,
-  'P0002', 'AQS: course not found', 'an unknown course is refused');
+  '42501', 'AQS: only an admin of this course''s owner can set its tagline',
+  'an unknown course gets the same refusal as another owner''s course (0041)');
 
 -- 12-15. The published course stays frozen otherwise ------------------------------------------------
 reset role;
