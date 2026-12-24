@@ -593,7 +593,7 @@ test.describe('the draft organization after approval', () => {
     await expect(card).toContainText('Kenya')
     await expect(card).toContainText('Test Contact · contact@zz-test.example')
     // 1-9 finding 6: one spelling on this page ("Organization", as in the page title)
-    await expect(page.locator('#main-content').getByText(/Organization/)).toHaveCount(0)
+    await expect(page.locator('#main-content').getByText(/Organisation/)).toHaveCount(0)
     await expect(card.getByRole('button')).toHaveCount(0)
     await expect(card.getByRole('textbox')).toHaveCount(0)
     expect(mock.calls.find((c) => c.name === 'organization_profile')?.body).toEqual({ p_org: ORG.id })

@@ -282,6 +282,7 @@ for (const width of WIDTHS) {
           organization_members: () => ({
             json: [{ user_id: USER.id, full_name: USER.name, email: USER.email, roles: ['org_admin'], status: 'active', created_at: '2026-10-01T00:00:00Z' }],
           }),
+          organization_suspended_members: () => ({ json: [] }),
         },
         functions: {
           invitations: () => ({ json: { invitationId: 'inv1', emailSent: false, link: 'http://localhost/invite#t=abc' } }),
