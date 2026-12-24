@@ -38,7 +38,7 @@ import { SUBMISSION_STATUS, transferText } from './video-status'
 export function VideoSection({ course, lesson, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; editable: boolean; onChanged: () => void }) {
   return (
     <section className={base.materials} aria-labelledby={`video-${lesson.id}`}>
-      <h3 id={`video-${lesson.id}`} className={base.sectionTitle}>
+      <h3 id={`video-${lesson.id}`} tabIndex={-1} className={base.sectionTitle}>
         Video
       </h3>
       {course.visibility === 'public' ? (

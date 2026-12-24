@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, CardHeader, Icon, Select, TextField, highImpact, useConfirm, useTextPrompt } from '../../../components/ui'
+import { Badge, Button, Card, CardHeader, Icon, Select, TextField, highImpact, useConfirm, useTextPrompt } from '../../../components/ui'
 import { countOf } from '../../../lib/plural'
 import base from '../../../pages/InstructorCoursePage.module.css'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
@@ -28,6 +28,7 @@ export function OutlinePanel({
   editable,
   isStaff = true,
   selectedId,
+  statusOf,
   adding,
   onAdding,
   onSelect,
@@ -39,6 +40,8 @@ export function OutlinePanel({
   /** Phase 3 (W32): says why the outline is locked. */
   isStaff?: boolean
   selectedId: string | null
+  /** WP-4: what a lesson still needs before the course can be proposed, or null. */
+  statusOf: (lessonId: string) => string | null
   /** The module whose "Add lesson" form is open. */
   adding: string | null
   onAdding: (moduleId: string | null) => void
@@ -155,6 +158,11 @@ export function OutlinePanel({
                       {LESSON_TYPE_LABEL[lesson.type]}
                       {lesson.isPreview ? ' · Preview' : lesson.previewRequested ? ' · Preview requested' : ''}
                     </span>
+                    {statusOf(lesson.id) ? (
+                      <span>
+                        <Badge tone="warning">{statusOf(lesson.id)}</Badge>
+                      </span>
+                    ) : null}
                   </button>
                   {editable ? (
                     <>

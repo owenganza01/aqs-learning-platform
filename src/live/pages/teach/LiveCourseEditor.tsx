@@ -6,8 +6,9 @@ import base from '../../../pages/InstructorCoursePage.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
+import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
-import { getAuthoringCourse, type AuthoringCourse } from '../../data/authoring'
+import { getAuthoringCourse, publicationChecklist, type AuthoringCourse } from '../../data/authoring'
 import { instructorShell, platformShell } from '../../navigation'
 import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
@@ -19,6 +20,7 @@ import { CourseDocumentsPanel } from './CourseDocumentsPanel'
 import styles from './CourseEditor.module.css'
 import { LessonPanel } from './LessonPanel'
 import { OutlinePanel } from './OutlinePanel'
+import { lessonStatus, type FixTarget } from './publication-checklist'
 import { courseStatus } from './teach-data'
 
 /*
@@ -75,7 +77,7 @@ function Editor({
   orgId,
   isPlatformAdmin,
   teachBase,
-  onChanged,
+  onChanged: reloadCourse,
 }: {
   course: AuthoringCourse
   userId: string
@@ -99,6 +101,13 @@ function Editor({
   const isStaff = course.staff.some((s) => s.userId === userId)
   const editable = isStaff && course.status === 'draft' && course.publicationRequestedAt === null
   const platform = course.ownerType === 'platform'
+  // WP-4: what is left before the course can be proposed; asked again after every change and when a tab opens.
+  const checklist = useResource(() => (editable ? publicationChecklist(course.id) : Promise.resolve(null)), `${course.id}:${editable}`)
+  const unmet = editable && checklist.state === 'ready' ? (checklist.data ?? []) : []
+  const onChanged = () => {
+    reloadCourse()
+    checklist.reload()
+  }
   // L2, P1, P22: who may approve publication of this course.
   const canApprove = platform ? isPlatformAdmin : isOrgAdmin || isPlatformAdmin
   // Q-P4-1: who may decide corrections (never Platform Admins for organization courses, L11 P3).
@@ -113,15 +122,42 @@ function Editor({
   const requested = params.get('tab')
   const tab: TabId = TAB_IDS.includes(requested as TabId) ? (requested as TabId) : 'content'
   // A copy, never the current object: a navigation that is held must leave the address as it was.
-  const setParam = (name: 'tab' | 'lesson', value: string) =>
+  const setParam = (changes: { tab?: TabId; lesson?: string }) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
-        next.set(name, value)
+        for (const [name, value] of Object.entries(changes)) next.set(name, value)
         return next
       },
       { replace: true },
     )
+  // WP-4: from a checklist item to the place that settles it, with focus there.
+  const [focusOn, setFocusOn] = useState<string | null>(null)
+  const goToFix = (target: FixTarget) => {
+    switch (target.to) {
+      case 'first-lesson':
+      case 'module': {
+        const moduleId = target.to === 'module' ? target.moduleId : (course.modules[0]?.id ?? null)
+        // The module's "Add lesson" form takes the focus itself when it opens.
+        setAdding(moduleId)
+        setFocusOn(moduleId ? null : 'new-module')
+        setParam({ tab: 'content' })
+        break
+      }
+      case 'lesson':
+        setJustAdded(null)
+        setFocusOn(`${target.part}-${target.lessonId}`)
+        setParam({ tab: 'content', lesson: target.lessonId })
+        break
+      case 'details':
+        setFocusOn({ cover: 'cover-image-heading', visibility: 'course-visibility', documents: `course-documents-${course.id}`, summary: 'course-summary' }[target.field])
+        setParam({ tab: 'details' })
+        break
+      case 'quiz':
+        break // A link: the quiz builder is a page of its own.
+    }
+  }
+  const focusHere = focusOn ? <FocusOnOpen target={focusOn} onDone={() => setFocusOn(null)} /> : null
 
   return (
     <>
@@ -158,7 +194,10 @@ function Editor({
         label="Course builder sections"
         value={tab}
         onChange={(id) => {
-          if (id !== tab) setParam('tab', id)
+          if (id === tab) return
+          setFocusOn(null)
+          setParam({ tab: id as TabId })
+          checklist.reload()
         }}
         items={[
           {
@@ -168,12 +207,12 @@ function Editor({
               <div className={styles.tabBody}>
                 {course.modules.length > 0 || editable ? (
                   <div className={base.layout}>
-                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} selectedId={selected?.id ?? null} adding={adding} onAdding={setAdding} onSelect={(id) => {
+                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} selectedId={selected?.id ?? null} statusOf={(id) => lessonStatus(unmet, id, course.visibility === 'public')} adding={adding} onAdding={setAdding} onSelect={(id) => {
                       setJustAdded(null)
-                      if (id !== selected?.id) setParam('lesson', id)
+                      if (id !== selected?.id) setParam({ lesson: id })
                     }} onLessonAdded={(id) => {
                       setJustAdded(id)
-                      setParam('lesson', id)
+                      setParam({ lesson: id })
                     }} onChanged={onChanged} />
                     {selected ? (
                       <LessonPanel
@@ -199,6 +238,7 @@ function Editor({
                 {!platform && isOrgAdmin && orgId === course.orgId && course.visibility === 'organization' && course.status === 'draft' ? (
                   <CaptionConfirmationPanel course={course} />
                 ) : null}
+                {focusHere}
               </div>
             ),
           },
@@ -211,15 +251,18 @@ function Editor({
                 {isStaff ? <CourseDocumentsPanel course={course} editable={editable} /> : null}
                 {!platform ? <StaffPanel course={course} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
                 {course.status === 'published' && !platform && isOrgAdmin ? <AssignPanel course={course} /> : null}
+                {focusHere}
               </div>
             ),
           },
           {
             id: 'publish',
             label: 'Publish',
+            count: unmet.length || undefined,
+            countLabel: 'left to do',
             content: (
               <div className={styles.panelGrid}>
-                <PublicationPanel course={course} userId={userId} isStaff={isStaff} canApprove={canApprove} teachBase={teachBase} onChanged={onChanged} />
+                <PublicationPanel course={course} userId={userId} isStaff={isStaff} canApprove={canApprove} canPreview={isStaff || canArchive} checklist={checklist} onFix={goToFix} teachBase={teachBase} onChanged={onChanged} />
                 {course.status === 'published' && (isStaff || canDecideCorrections) ? (
                   <CorrectionsPanel
                     key={selected?.id ?? 'course'}

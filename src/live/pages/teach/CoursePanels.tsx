@@ -9,8 +9,10 @@ import { authoring, slugify, type AuthoringCourse } from '../../data/authoring'
 import { publicThumbnailUrl } from '../../data/learning'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useDraft } from '../../useDraft'
-import { useAction, useResource } from '../../useResource'
+import { useAction, useResource, type Resource } from '../../useResource'
 import styles from './CourseEditor.module.css'
+import { ApprovalSummary, PublicationChecklist } from './PublicationChecklist'
+import type { ChecklistItem, FixTarget } from './publication-checklist'
 
 /* Panels of the course page below the builder: details, staff, publication and lifecycle. */
 
@@ -99,7 +101,7 @@ export function DetailsPanel({ course, editable, onChanged }: { course: Authorin
         (task 8-2) everywhere learners see it, and can be published without one.
       */}
       <section className={`${styles.stack} ${styles.spacedTop}`} aria-labelledby="cover-image-heading">
-        <h3 id="cover-image-heading" className="text-card-sm">
+        <h3 id="cover-image-heading" tabIndex={-1} className="text-card-sm">
           Cover image <span className={styles.muted}>(optional)</span>
         </h3>
         {thumb ? (
@@ -250,6 +252,9 @@ export function PublicationPanel({
   userId,
   isStaff,
   canApprove,
+  canPreview,
+  checklist,
+  onFix,
   teachBase,
   onChanged,
 }: {
@@ -257,6 +262,10 @@ export function PublicationPanel({
   userId: string
   isStaff: boolean
   canApprove: boolean
+  /** May open the lessons, not only the outline (L11 P3). */
+  canPreview: boolean
+  checklist: Resource<ChecklistItem[] | null>
+  onFix: (target: FixTarget) => void
   teachBase: string
   onChanged: () => void
 }) {
@@ -296,6 +305,9 @@ export function PublicationPanel({
       <ActionFeedback error={run.error} success={message} />
       <div className={styles.stack}>
         {course.status === 'draft' && !pending && isStaff ? (
+          <PublicationChecklist course={course} checklist={checklist} unjoinable={unjoinable} quizPath={(lessonId) => `${teachBase}/courses/${course.id}/quizzes/${lessonId}`} onFix={onFix} />
+        ) : null}
+        {course.status === 'draft' && !pending && isStaff ? (
           <div>
             {unjoinable ? (
               <Banner tone="warning">
@@ -319,6 +331,7 @@ export function PublicationPanel({
 
         {pending && canApprove && !proposer ? (
           <div className={styles.stack}>
+            <ApprovalSummary course={course} previewPath={canPreview ? `${teachBase}/courses/${course.id}/preview` : null} />
             {previewLessons.length > 0 ? (
               <div className={styles.stack}>
                 <p>Previews requested:</p>
