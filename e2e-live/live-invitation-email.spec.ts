@@ -50,7 +50,8 @@ test('a queued invitation says the email is on its way and shows no link', async
   await page.goto('/o/abc/manage/invitations')
   await page.getByLabel('Email address').fill('sam@example.test')
   await page.getByRole('button', { name: 'Send invitation' }).click()
-  await expect(page.getByText(/The email is on its way/)).toBeVisible()
+  // The sender runs every five minutes, so the page must not promise less.
+  await expect(page.getByText(/The email is on its way \(usually within a few minutes\)/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0)
   await expect(page.getByLabel('Invitation link', { exact: true })).toHaveCount(0)
 })

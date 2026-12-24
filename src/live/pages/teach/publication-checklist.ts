@@ -4,6 +4,8 @@
  * says where to fix it. The list advises: proposing is always possible, and the database decides.
  */
 
+import { refusalText } from '../../refusal-text.ts'
+
 export interface ChecklistItem {
   code: string
   moduleId: string | null
@@ -29,12 +31,6 @@ export interface DescribedItem {
   action: string
   about: string
   target: FixTarget | null
-}
-
-/** Database messages may end in a decision reference, such as "(D39)", which means nothing here. */
-function plain(message: string): string {
-  const text = message.replace(/\s*\([A-Z]\d+\)$/, '')
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`
 }
 
 export function describeItem(item: ChecklistItem, isPublic: boolean): DescribedItem {
@@ -94,7 +90,7 @@ export function describeItem(item: ChecklistItem, isPublic: boolean): DescribedI
       return details('The cover image file is missing. Add the image again, or remove it.', 'cover', 'for the cover image')
     default:
       // A rule added to the database before this page knows it: its own words, never silence.
-      return { text: plain(item.message), action: '', about: '', target: null }
+      return { text: `${refusalText(item.message)}.`, action: '', about: '', target: null }
   }
 }
 

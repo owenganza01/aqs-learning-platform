@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { noteCall } from './kept-data'
+import { refusalText } from './refusal-text'
 
 /*
  * Thin access layer for live data. Every write goes through a database function (T5); the
@@ -36,7 +37,9 @@ type DbError = { code?: string; message?: string; details?: string | null; hint?
 function friendly(message: string | undefined): string | null {
   if (!message) return null
   const match = /^AQS: (.+)$/s.exec(message.trim())
-  return match ? match[1] : null
+  if (!match) return null
+  // 'not permitted' alone stays as it is: toAppError replaces it with a fuller sentence.
+  return match[1] === 'not permitted' ? match[1] : refusalText(match[1])
 }
 
 export function toAppError(error: unknown): AppError {

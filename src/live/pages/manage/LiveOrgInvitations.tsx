@@ -44,7 +44,7 @@ export function SentNotice({ sent }: { sent: InvitationSent }) {
   return sent.emailSent ? (
     <Banner tone="success">
       {sent.emailQueued
-        ? 'Invitation created. The email is on its way (usually within a minute) and its progress shows in the list below. The invitation expires in seven days.'
+        ? 'Invitation created. The email is on its way (usually within a few minutes) and its progress shows in the list below. The invitation expires in seven days.'
         : 'Invitation sent. It expires in seven days.'}
     </Banner>
   ) : (
