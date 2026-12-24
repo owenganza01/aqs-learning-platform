@@ -133,6 +133,17 @@ test('organization page: cancelled profile edits are gone when the form opens ag
   await expect(profile.getByLabel('Country')).toHaveValue('Kenya')
 })
 
+test('organization page: cancelled edits are also gone when no profile was saved yet', async ({ page }) => {
+  await platform(page, { rpc: { organization_profile: () => ({ json: [] }) } })
+  await page.goto(`/admin/organizations/${ORG.id}`)
+  const profile = page.getByRole('region', { name: 'Profile' })
+  await profile.getByRole('button', { name: 'Add profile' }).click()
+  await profile.getByLabel('Country').fill('Wrong')
+  await profile.getByRole('button', { name: 'Cancel' }).click()
+  await profile.getByRole('button', { name: 'Add profile' }).click()
+  await expect(profile.getByLabel('Country')).toHaveValue('')
+})
+
 test('request review: leaving with unsaved notes asks first, and staying keeps them', async ({ page }) => {
   await platform(page)
   await page.goto(`/admin/requests/${REQ_ID}`)
@@ -248,5 +259,7 @@ test('Members: while one change is being saved, another cannot be sent', async (
   const button = page.getByRole('button', { name: 'Make Instructor ZZ Member' })
   await button.click()
   await expect(button).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Suspend ZZ Member' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Remove ZZ Member', exact: true })).toBeDisabled()
   await expect(page.getByText('Added the Instructor role for ZZ Member.')).toBeVisible()
 })

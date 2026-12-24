@@ -331,6 +331,8 @@ export default function LivePlatformOrganizationDetail() {
   )
 }
 
+const NO_PROFILE: Omit<OrganizationProfile, 'updatedAt'> = { organizationType: '', country: '', website: '', contactName: '', contactEmail: '' }
+
 /*
  * The organisation profile (WP3, task 3-5; 0021): type, country, website and primary contact.
  * Platform Admins edit it here; the organisation's Org Admins see it read-only in Org settings.
@@ -348,7 +350,7 @@ function ProfileCard({
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Omit<OrganizationProfile, 'updatedAt'>>(
-    profile ?? { organizationType: '', country: '', website: '', contactName: '', contactEmail: '' },
+    profile ?? NO_PROFILE,
   )
   const [error, setError] = useState<string | null>(null)
   const set = (key: keyof typeof draft, value: string) => setDraft((d) => ({ ...d, [key]: value }))
@@ -420,7 +422,7 @@ function ProfileCard({
           )}
           <Button variant="secondary" onClick={() => {
               // Always start from the saved profile: edits that were cancelled are gone.
-              if (profile) setDraft(profile)
+              setDraft(profile ?? NO_PROFILE)
               setError(null)
               setEditing(true)
             }}>
