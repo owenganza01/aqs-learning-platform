@@ -68,6 +68,7 @@
   color: var(--color-white);
   text-align: left;
   cursor: pointer;
+  container-type: inline-size;
 }
 
 .poster:focus-visible {
@@ -137,10 +138,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 480px) {
+/* The title can wrap to two lines at most; it never reaches the running time or the play button. */
+.posterTitle {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Narrow posters (two cards side by side, or a phone): the card heading below already names the
+   video, so the poster keeps only the small "AQS tutorial" line. */
+@container (max-width: 420px) {
   .posterTitle {
-    font-size: 17px;
-    line-height: 22px;
+    display: none;
+  }
+
+  .posterText {
+    right: var(--space-24);
   }
 }
 
