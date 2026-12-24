@@ -134,3 +134,27 @@ test("a page's code is fetched while the profile is still loading", async ({ pag
   held.release()
   await expect(main(page).getByText(COURSE.title).first()).toBeVisible()
 })
+
+for (const start of ['/my-courses', '/home']) {
+  test(`opening ${start}: code that arrives after the profile brings no second placeholder`, async ({ page }) => {
+    await learner(page)
+    await page.addInitScript(() => {
+      const seen: string[] = []
+      ;(window as unknown as { seen: string[] }).seen = seen
+      new MutationObserver(() => {
+        for (const el of document.querySelectorAll('[aria-busy="true"] .visually-hidden')) {
+          if (el.textContent && !seen.includes(el.textContent)) seen.push(el.textContent)
+        }
+      }).observe(document, { subtree: true, childList: true })
+    })
+    await page.route(/\/(LiveMyCourses|LiveLearnerDashboard)\.tsx/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      await route.fallback()
+    })
+    await page.goto(start)
+    await expect(main(page).getByText(COURSE.title).first()).toBeVisible()
+    const seen = await page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+    expect(seen).toContain('Loading your account')
+    expect(seen).not.toContain('Loading page')
+  })
+}
