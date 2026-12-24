@@ -31,6 +31,9 @@ export interface OrgCourse {
   publishedAt: string | null
   staffIds: string[]
   lessonCount: number
+  /** For the course list thumbnail (Direction A): the summary's category sets the cover. */
+  summary: string | null
+  thumbnailPath: string | null
 }
 
 type OrgCourseRow = {
@@ -41,6 +44,8 @@ type OrgCourseRow = {
   visibility: OrgCourse['visibility']
   publication_requested_at: string | null
   published_at: string | null
+  summary?: string | null
+  thumbnail_path?: string | null
   course_staff: Array<{ user_id: string }> | null
   course_modules: Array<{ lessons: Array<{ id: string }> | null }> | null
 }
@@ -84,7 +89,7 @@ export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]>
   const rows = await query<OrgCourseRow[]>((db) => {
     const q = db
       .from('courses')
-      .select('id, title, slug, status, visibility, publication_requested_at, published_at, course_staff(user_id), course_modules(lessons(id))')
+      .select('id, title, slug, status, visibility, publication_requested_at, published_at, summary, thumbnail_path, course_staff(user_id), course_modules(lessons(id))')
       .order('updated_at', { ascending: false })
     return orgId ? q.eq('org_id', orgId) : q.is('org_id', null)
   })
@@ -100,6 +105,8 @@ export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]>
     publishedAt: r.published_at,
     staffIds: (r.course_staff ?? []).map((s) => s.user_id),
     lessonCount: (r.course_modules ?? []).reduce((n, m) => n + (m.lessons?.length ?? 0), 0),
+    summary: r.summary ?? null,
+    thumbnailPath: r.thumbnail_path ?? null,
   }))
 }
 

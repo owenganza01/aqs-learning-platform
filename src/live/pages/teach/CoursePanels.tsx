@@ -96,7 +96,7 @@ export function DetailsPanel({ course, editable, onChanged }: { course: Authorin
           <img src={thumb} alt="" className={styles.thumbnail} />
         ) : !course.thumbnailPath ? (
           <div className={styles.thumbnail}>
-            <CourseArtwork title={course.title} />
+            <CourseArtwork title={course.title} summary={course.summary} />
           </div>
         ) : null}
         <p className={styles.muted}>

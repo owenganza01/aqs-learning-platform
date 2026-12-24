@@ -1,6 +1,6 @@
 import { useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
-import { Banner, Button, ButtonLink, Icon, ProgressBar } from '../../../components/ui'
+import { Banner, Button, ButtonLink, ProgressBar, SpotIllustration } from '../../../components/ui'
 import { isIssued } from '../../certificate-model'
 import { formatDate } from '../../learner-model'
 import styles from '../../../pages/CourseCompletionPage.module.css'
@@ -50,9 +50,7 @@ export default function LiveCompletion() {
       <div className={styles.wrap}>
         {completed ? (
           <section className={styles.card} aria-labelledby="completion-heading">
-            <span className={styles.badge} aria-hidden="true">
-              <Icon name="check" size={36} />
-            </span>
+            <SpotIllustration name="course-complete" className={styles.illustration} />
             <p className={styles.lead}>Congratulations!</p>
             <h1 id="completion-heading" className={styles.heading}>
               {data.data.title}

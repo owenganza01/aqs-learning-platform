@@ -3,6 +3,7 @@ import { Badge, ButtonLink, Card, CardHeader, EmptyState, Table, type TableColum
 import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
 import { query } from '../../api'
 import { Loaded } from '../../components/States'
+import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
 import { listOrgCourses, type OrgCourse } from '../../data/authoring'
 import { platformShell } from '../../navigation'
@@ -30,7 +31,15 @@ export default function LivePlatformCourses() {
   }, 'platform-courses')
 
   const columns: Array<TableColumn<OrgCourse>> = [
-    { key: 'title', header: 'Course', render: (c) => <span className={sectionStyles.strong}>{c.title}</span> },
+    {
+      key: 'title',
+      header: 'Course',
+      render: (c) => (
+        <CourseThumbRow course={c}>
+          <span className={sectionStyles.strong}>{c.title}</span>
+        </CourseThumbRow>
+      ),
+    },
     { key: 'lessons', header: 'Lessons', align: 'right', render: (c) => c.lessonCount },
     { key: 'status', header: 'Status', render: (c) => <Badge tone={courseStatus(c).tone}>{courseStatus(c).label}</Badge> },
     {

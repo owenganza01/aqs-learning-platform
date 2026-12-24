@@ -150,7 +150,7 @@ function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signed
               <img src={thumbnail} alt="" className={styles.imagePlaceholder} style={{ objectFit: 'cover' }} />
             ) : (
               <div className={styles.imagePlaceholder} aria-hidden="true" style={{ border: 0, padding: 0 }}>
-                <CourseArtwork title={course.title} tone="dark" />
+                <CourseArtwork title={course.title} summary={course.summary} />
               </div>
             )}
           </figure>

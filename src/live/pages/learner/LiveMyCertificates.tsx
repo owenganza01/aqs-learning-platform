@@ -73,7 +73,7 @@ export default function LiveMyCertificates() {
             )
           }
           if (shown.length === 0) {
-            return <EmptyState headingLevel="h2" title="No certificates yet" description="When you complete a course whose organization issues certificates, your certificate appears here and is emailed to you." />
+            return <EmptyState headingLevel="h2" illustration="certificate" title="No certificates yet" description="When you complete a course whose organization issues certificates, your certificate appears here and is emailed to you." />
           }
           return (
             <>

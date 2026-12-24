@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { AuthLayout, AuthPhotoImage } from '../../components/layout/AuthLayout'
-import { AUTH_PHOTOS } from '../../components/layout/auth-photos'
+import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Banner, Button, TextField } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { friendlyAuthError } from '../../lib/auth-errors'
@@ -123,7 +122,7 @@ export default function LiveResetPasswordPage() {
   }
 
   return (
-    <AuthLayout illustration={<AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+    <AuthLayout>
       {error ? (
         <div className={styles.notice}>
           <Banner tone="danger">{error}</Banner>

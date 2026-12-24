@@ -193,7 +193,7 @@ export default function LiveOrgMembers() {
                 columns={columns}
                 rows={paged.items}
                 getRowKey={(m) => m.userId}
-                emptyMessage={<EmptyState title="No members match" description="Try another name or email address, or choose a different tab." />}
+                emptyMessage={<EmptyState illustration="no-people" title="No members match" description="Try another name or email address, or choose a different tab." />}
               />
             </div>
             <Pagination

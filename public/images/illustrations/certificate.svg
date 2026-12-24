@@ -1,0 +1,16 @@
+<svg width="160" height="120" viewBox="0 0 160 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="22.75" y="20.75" width="114.5" height="76.5" rx="5.25" fill="white" stroke-width="1.5" stroke="#C4CBD6"/>
+<rect opacity="0.8" x="34" y="34" width="52" height="6" rx="3" fill="#1E3A5F"/>
+<rect x="34" y="46" width="70" height="4" rx="2" fill="#EFEDE6"/>
+<rect x="34" y="56" width="60" height="4" rx="2" fill="#EFEDE6"/>
+<path d="M128 71C128 79.2843 121.284 86 113 86C104.716 86 98 79.2843 98 71C98 62.7157 104.716 56 113 56C121.284 56 128 62.7157 128 71ZM102.5 71C102.5 76.799 107.201 81.5 113 81.5C118.799 81.5 123.5 76.799 123.5 71C123.5 65.201 118.799 60.5 113 60.5C107.201 60.5 102.5 65.201 102.5 71Z" fill="#E8743B"/>
+<rect x="104" y="82" width="6" height="14" rx="1" fill="#E8743B"/>
+<rect x="114" y="82" width="6" height="14" rx="1" fill="#E8743B"/>
+<rect opacity="0.6" x="34" y="84" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="42" y="88" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="50" y="88" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="58" y="88" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.6" x="66" y="84" width="1.5" height="10" fill="#1E3A5F"/>
+<rect opacity="0.35" x="74" y="88" width="1.5" height="6" fill="#1E3A5F"/>
+<rect opacity="0.35" x="82" y="88" width="1.5" height="6" fill="#1E3A5F"/>
+</svg>
