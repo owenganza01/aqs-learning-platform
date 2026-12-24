@@ -160,8 +160,17 @@ export const FORM_VERSION = 2
 /** The Turnstile action the organisation-request function expects (OD-14 b). */
 export const CHALLENGE_ACTION = 'request_workspace'
 
+/**
+ * UAT-D01: the server refuses a request sent sooner than this after it issued the page's start token
+ * (organisation-request MIN_FILL_MS, 4 s, by its own clock). A page that had to fetch a new token just
+ * before sending waits out the rest, measured with the page's monotonic clock, plus a margin.
+ */
+export const START_TOKEN_MIN_AGE_MS = 4500
+/** The server accepts a start token for a day; the page fetches a new one well before that. */
+export const START_TOKEN_REFRESH_MS = 20 * 60 * 60 * 1000
+
 /** The body the organisation-request function expects (the documents travel separately). */
-export function requestBody(form: WorkspaceRequestForm, startedAt: number, honeypot: string): Record<string, unknown> {
+export function requestBody(form: WorkspaceRequestForm, startToken: string | null, honeypot: string): Record<string, unknown> {
   const t = (v: string) => v.trim()
   return {
     // The 0025 form. Without it the function and the database apply the earlier (0021) form's rules, which keeps
@@ -186,7 +195,8 @@ export function requestBody(form: WorkspaceRequestForm, startedAt: number, honey
     proposed_admin_emails: form.proposed_admins.map((a) => t(a.email)).filter(Boolean),
     proposed_admins: form.proposed_admins.filter((a) => t(a.email)).map((a) => ({ name: t(a.name) || null, email: t(a.email) })),
     terms_accepted: form.terms_accepted,
-    started_at: startedAt,
+    // UAT-D01: when the form opened, signed by the server. The device's own clock is never sent.
+    start_token: startToken,
     company_fax: honeypot,
   }
 }
@@ -204,3 +214,5 @@ export function splitFieldMessage(message: string): { field: FieldName | null; t
 
 export type SubmitResult = { reference: string; documentsStored?: number; documentsFailed?: number }
 export type SubmitWorkspaceRequest = (body: Record<string, unknown>, documents: File[]) => Promise<SubmitResult>
+/** UAT-D01: asks the organisation-request function for a start token (`{ action: 'start' }`). */
+export type GetStartToken = () => Promise<string>

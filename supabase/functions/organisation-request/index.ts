@@ -1,6 +1,6 @@
 import { corsHeaders, FunctionError } from '../_shared/core.ts'
 import { adminClient, callerClient } from '../_shared/http.ts'
-import { callerAddress, challengeHostnames, documentUrl, rateLimitKey, CHALLENGE_ACTION, DOCUMENTS_BUCKET, handle, readSubmission, SITEVERIFY_URL, type ChallengeCheck } from './request.ts'
+import { callerAddress, challengeHostnames, documentUrl, issueStartToken, rateLimitKey, CHALLENGE_ACTION, DOCUMENTS_BUCKET, handle, readSubmission, SITEVERIFY_URL, type ChallengeCheck } from './request.ts'
 
 /*
  * organisation-request (WP3 task 3-2; extended 23 November 2026 by WS-ONBOARD for migration 0025):
@@ -10,7 +10,9 @@ import { callerAddress, challengeHostnames, documentUrl, rateLimitKey, CHALLENGE
  * STATUS: prepared only. Deploying it, applying migrations 0024 and 0025 and setting
  * AQS_REQUEST_HASH_SALT need the owner's explicit authorisation.
  *
- * POST application/json { ...request fields, started_at, company_fax (honeypot) }   (no documents)
+ * POST application/json { action: 'start' }  -> { startToken }   (UAT-D01: when the form opened, signed
+ *   by this function with a key derived from AQS_REQUEST_HASH_SALT; stores nothing, needs no session)
+ * POST application/json { ...request fields, start_token, company_fax (honeypot) }   (no documents)
  * POST multipart/form-data: field "request" = the same JSON; up to five files in "documents"
  *  -> { reference: 'REQ-XXXXXX', documentsStored?, documentsFailed? }
  * POST application/json { action: 'document_url', id } with the caller's session (Platform Admins)
@@ -70,6 +72,9 @@ Deno.serve(async (req) => {
           return error || !data ? null : data.signedUrl
         },
       }))
+    }
+    if (body.action === 'start') {
+      return json(200, { startToken: await issueStartToken(Deno.env.get('AQS_REQUEST_HASH_SALT') ?? '', Date.now()) })
     }
     let client: ReturnType<typeof adminClient> | undefined
     const db = () => (client ??= adminClient())

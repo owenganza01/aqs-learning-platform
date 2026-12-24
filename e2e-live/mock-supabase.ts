@@ -23,7 +23,17 @@ export interface Mock {
   calls: Array<{ kind: string; name: string; body: unknown; url: string; method?: string }>
   /** CM2-3: a small tus (resumable upload) server at /storage/v1/upload/resumable. */
   tus?: TusMock
+  /**
+   * UAT-D01: the request form's start token ({ action: 'start' } to organisation-request) is answered here,
+   * like Turnstile, so tests about the submission see only the submission in `calls`. Each start call
+   * is recorded in `starts`; `startToken` replaces the answer (for example a failure).
+   */
+  startToken?: Handler
+  starts?: number
 }
+
+/** UAT-D01: the start token the mock issues, numbered by call: `${FAKE_START_TOKEN}-<n>`. */
+export const FAKE_START_TOKEN = 'v1.test-start-token'
 
 /**
  * CM2-3: the resumable-upload endpoint. Every request is recorded in `requests` (method, headers,
@@ -163,6 +173,11 @@ export async function mockSupabase(page: Page, partial: Partial<Omit<Mock, 'call
       if (parts[2] === 'logout') return route.fulfill({ status: 204, headers: cors })
       if (parts[2] === 'user') return route.fulfill({ status: 200, headers: cors, json: { id: USER.id, email: USER.email } })
       return route.fulfill({ status: 200, headers: cors, json: {} })
+    }
+    if (kind === 'functions' && name === 'organisation-request' && (body as { action?: unknown } | null)?.action === 'start') {
+      mock.starts = (mock.starts ?? 0) + 1
+      const start = mock.startToken?.({ method: request.method(), url, body }) ?? { json: { startToken: `${FAKE_START_TOKEN}-${mock.starts}` } }
+      return route.fulfill({ status: start.status ?? 200, headers: cors, json: start.json })
     }
     mock.calls.push({ kind, name, body, url: url.toString(), method: request.method() })
     const handler = (mock as unknown as Record<string, Record<string, Handler>>)[kind]?.[name]
