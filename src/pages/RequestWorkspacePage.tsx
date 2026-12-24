@@ -18,12 +18,15 @@ import {
   organizationTypeLabel,
   requestBody,
   splitFieldMessage,
+  START_TOKEN_MIN_AGE_MS,
+  START_TOKEN_REFRESH_MS,
   type FieldName,
+  type GetStartToken,
   type SubmitResult,
   type SubmitWorkspaceRequest,
   type WorkspaceRequestForm,
 } from '../lib/workspace-request'
-import { toAppError } from '../live/api'
+import { AppError, toAppError } from '../live/api'
 import styles from './RequestWorkspacePage.module.css'
 
 /*
@@ -43,6 +46,12 @@ import styles from './RequestWorkspacePage.module.css'
  * (PDF, PNG or JPEG, up to five of 10 MB), the terms question, a review step before sending, and the
  * reference on the confirmation. Sending is disabled while a request is on its way; the server also
  * answers a repeat within ten minutes with the first reference instead of storing it twice.
+ *
+ * UAT-D01 (audit of 24 December 2026): the time the form opened is a token the server signs when the
+ * page loads (getStartToken), not the device's clock, so a device clock that runs fast or slow can no
+ * longer make a real applicant look like a bot. The page asks for a new token after any failed send
+ * and before a token gets old; when it has just fetched one, it waits out the server's minimum before
+ * sending. The confirmation appears only for a reference the server returned.
  */
 
 type Props = {
@@ -51,7 +60,14 @@ type Props = {
   notice?: ReactNode
   /** Cloudflare Turnstile site key (OD-14 b). When set, the review step shows the security check and Send waits for it. */
   challengeSiteKey?: string
+  /** UAT-D01: the organisation-request start token. Absent in the development preview, which sends nothing. */
+  getStartToken?: GetStartToken
 }
+
+/** A start token and when the page received it, on the page's monotonic clock (never the wall clock). */
+type StartToken = { token: string; receivedAt: number }
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const FIELD_IDS: Record<FieldName, string> = {
   organization_name: 'req-organization-name',
@@ -77,7 +93,7 @@ const FIELD_IDS: Record<FieldName, string> = {
 
 type Step = 'form' | 'review'
 
-export default function RequestWorkspacePage({ submit, notice, challengeSiteKey }: Props) {
+export default function RequestWorkspacePage({ submit, notice, challengeSiteKey, getStartToken }: Props) {
   const headingId = useId()
   const [form, setForm] = useState<WorkspaceRequestForm>(EMPTY_REQUEST)
   const [files, setFiles] = useState<File[]>([])
@@ -86,7 +102,29 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
   const [step, setStep] = useState<Step>('form')
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<SubmitResult | null>(null)
-  const [startedAt] = useState(() => Date.now())
+  // UAT-D01: asked for once when the page opens, and again after a failed send. A failure here is
+  // silent until Send, which tries once more and otherwise says the request couldn't be sent.
+  const startToken = useRef<Promise<StartToken | null> | null>(null)
+  const fetchStartToken = () => {
+    startToken.current = getStartToken
+      ? getStartToken().then((token) => ({ token, receivedAt: performance.now() }), () => null)
+      : Promise.resolve(null)
+    return startToken.current
+  }
+  useEffect(() => {
+    if (!startToken.current) void fetchStartToken()
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  async function readyStartToken(): Promise<string | null> {
+    if (!getStartToken) return null
+    let start = await (startToken.current ?? fetchStartToken())
+    if (!start || performance.now() - start.receivedAt > START_TOKEN_REFRESH_MS) start = await fetchStartToken()
+    if (!start) throw new AppError('unavailable', "Requests can't be sent right now. Please try again later.")
+    const early = START_TOKEN_MIN_AGE_MS - (performance.now() - start.receivedAt)
+    if (early > 0) await wait(early)
+    return start.token
+  }
   // Turnstile tokens are single use: after any failed send the check starts again (a new key remounts it).
   const [challengeToken, setChallengeToken] = useState<string | null>(null)
   const [challengeRound, setChallengeRound] = useState(0)
@@ -147,12 +185,13 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
     setProblem(null)
     setSending(true)
     try {
-      const body = requestBody(form, startedAt, honeypotValue.current)
+      const body = requestBody(form, await readyStartToken(), honeypotValue.current)
       if (challengeSiteKey) body.challenge_token = challengeToken
       const answer = await submit(body, files)
       setResult(answer)
       requestFocus('done')
     } catch (caught) {
+      void fetchStartToken() // UAT-D01: a fresh start token for the next attempt
       if (challengeSiteKey) {
         setChallengeToken(null)
         setChallengeRound((n) => n + 1)

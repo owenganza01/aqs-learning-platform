@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { mockSupabase, sessionTables, signIn, USER, type Handler, type Mock } from './mock-supabase.js'
+import { FAKE_START_TOKEN, mockSupabase, sessionTables, signIn, USER, type Handler, type Mock } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
 // Organisation onboarding (WP3, migration 0021 and the organisation-request Edge Function; extended by
@@ -137,9 +137,83 @@ test.describe('request a workspace (public, signed out)', () => {
       terms_accepted: true,
       company_fax: '',
     })
-    expect(typeof body.started_at).toBe('number')
+    // UAT-D01: the server's start token is sent, never the device's clock.
+    expect(body.start_token).toBe(`${FAKE_START_TOKEN}-1`)
+    expect(body).not.toHaveProperty('started_at')
     // Only the function was called: the page itself writes nothing to any table or database function.
     expect(mock.calls.filter((c) => c.kind !== 'functions')).toEqual([])
+  })
+
+  // UAT-D01 (audit of 24 December 2026): the form's start time is the server's signed token, so a device
+  // clock running fast or slow cannot turn a real request into a silent decoy.
+  test('D01: a device clock three hours fast still sends the server start token, and only a returned reference is confirmed', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = Date.now.bind(Date)
+      Date.now = () => real() + 3 * 60 * 60 * 1000
+    })
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    await page.goto('/request-workspace')
+    await expect.poll(() => mock.starts).toBe(1) // asked for once, when the page opens
+    await fillValid(page)
+    await reviewAndSend(page)
+    await expect(page.getByRole('heading', { name: 'Request received' })).toBeFocused({ timeout: 10_000 })
+    const sent = mock.calls.filter((c) => c.kind === 'functions')
+    expect(sent).toHaveLength(1)
+    expect((sent[0].body as Record<string, unknown>).start_token).toBe(`${FAKE_START_TOKEN}-1`)
+    expect(sent[0].body).not.toHaveProperty('started_at')
+  })
+
+  test('D01: if the start token could not be fetched, Send fetches one, waits the minimum, then sends', async ({ page }) => {
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    let failFirst = true
+    mock.startToken = () => (failFirst ? ((failFirst = false), { status: 503, json: { error: { kind: 'unavailable', message: 'down' } } }) : undefined)
+    await page.goto('/request-workspace')
+    await expect.poll(() => mock.starts).toBe(1)
+    await fillValid(page)
+    await page.getByRole('button', { name: 'Review request' }).click()
+    const pressed = Date.now()
+    await page.getByRole('button', { name: 'Send request' }).click()
+    await expect(page.getByRole('heading', { name: 'Request received' })).toBeFocused({ timeout: 10_000 })
+    expect(mock.starts).toBe(2)
+    const sent = mock.calls.filter((c) => c.kind === 'functions')
+    expect(sent).toHaveLength(1)
+    expect((sent[0].body as Record<string, unknown>).start_token).toBe(`${FAKE_START_TOKEN}-2`)
+    expect(Date.now() - pressed).toBeGreaterThanOrEqual(4000) // the server's minimum, by the page's own monotonic clock
+  })
+
+  test('D01: no start token at all -> nothing is sent and no confirmation appears; the answers are kept', async ({ page }) => {
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    mock.startToken = () => ({ status: 503, json: { error: { kind: 'unavailable', message: 'down' } } })
+    await page.goto('/request-workspace')
+    await fillValid(page)
+    await reviewAndSend(page)
+    await expect(page.getByText("Your request couldn't be sent right now. Please try again in a few minutes. Your answers are still here.")).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Request received' })).toHaveCount(0)
+    expect(mock.calls.filter((c) => c.kind === 'functions')).toHaveLength(0)
+    await page.getByRole('button', { name: 'Edit answers' }).click()
+    await expect(page.getByLabel('Country')).toHaveValue('Kenya')
+  })
+
+  test('D01: after a refused send the page fetches a new start token, and the next send uses it', async ({ page }) => {
+    let refuse = true
+    const mock = await mockSupabase(page, {
+      functions: {
+        'organisation-request': () =>
+          refuse
+            ? ((refuse = false), { status: 400, json: { error: { kind: 'invalid', message: 'This page was open for a long time. Please send your request again. If it still does not send, reload the page.' } } })
+            : { json: { reference: 'REQ-F001AB' } },
+      },
+    })
+    await page.goto('/request-workspace')
+    await fillValid(page)
+    await reviewAndSend(page)
+    await expect(page.getByText('This page was open for a long time. Please send your request again.', { exact: false })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Request received' })).toHaveCount(0)
+    await expect.poll(() => mock.starts).toBe(2)
+    await page.getByRole('button', { name: 'Send request' }).click()
+    await expect(page.getByRole('heading', { name: 'Request received' })).toBeFocused({ timeout: 10_000 })
+    const sent = mock.calls.filter((c) => c.kind === 'functions').map((c) => (c.body as Record<string, unknown>).start_token)
+    expect(sent).toEqual([`${FAKE_START_TOKEN}-1`, `${FAKE_START_TOKEN}-2`])
   })
 
   test('a field the server refuses is shown against that field', async ({ page }) => {
