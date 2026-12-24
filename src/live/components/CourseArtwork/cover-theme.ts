@@ -1,3 +1,8 @@
+/*
+ * Retired 24 December 2026: course covers no longer use this. Direction A takes the cover colour from the
+ * course category (course-cover.ts), never from the title. Kept only because its unit test predates the
+ * change; nothing in the app imports it.
+ */
 export type CoverTheme = 'ink' | 'sage' | 'clay' | 'amber'
 const THEMES: CoverTheme[] = ['ink', 'sage', 'clay', 'amber']
 

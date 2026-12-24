@@ -133,6 +133,8 @@ export type PlatformTutorial = {
   /** Spoken language of the video, for the caption preference (D39: every video has captions). */
   spokenLanguage: string
   youtubeId: string | null
+  /** Running time shown on the poster, as YouTube reports it (checked 24 December 2026). */
+  duration: string | null
 }
 
 export const PLATFORM_TUTORIALS: PlatformTutorial[] = [
@@ -144,6 +146,7 @@ export const PLATFORM_TUTORIALS: PlatformTutorial[] = [
     // Owner, 21 December 2026: interim clip on the AQS channel (Unlisted) until the real walkthroughs exist.
     // Phase 2 W14: this is the clip YouTube titles "Getting around AQS as a learner".
     youtubeId: 'EVS42AWrRtM',
+    duration: '0:31',
   },
   {
     id: 'org-admin',
@@ -153,5 +156,6 @@ export const PLATFORM_TUTORIALS: PlatformTutorial[] = [
     // Owner, 21 December 2026: interim clip on the AQS channel (Unlisted) until the real walkthroughs exist.
     // Phase 2 W14: this is the clip YouTube titles "Getting around AQS as an Organization Admin".
     youtubeId: 'LITNVRHwjdw',
+    duration: '0:31',
   },
 ]

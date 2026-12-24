@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { AuthLayout, AuthPhotoImage } from '../components/layout/AuthLayout'
-import { AUTH_PHOTOS } from '../components/layout/auth-photos'
+import { AuthLayout } from '../components/layout/AuthLayout'
 import { REQUEST_WORKSPACE_AVAILABLE } from '../content/public-site'
 import { AUTH_METHOD_ORDER, type AuthMethodId, type OAuthProviderId } from '../lib/auth-methods'
 import { cx } from '../lib/cx'
@@ -71,7 +70,7 @@ export function SignUpView({
   }, [confirmationSentTo])
 
   return (
-    <AuthLayout illustration={illustration ?? <AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+    <AuthLayout illustration={illustration}>
       {notice ? (
         <div className={styles.notice} id={noticeId}>
           {notice}

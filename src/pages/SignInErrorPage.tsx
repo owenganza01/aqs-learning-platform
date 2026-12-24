@@ -1,7 +1,6 @@
 import { useId } from 'react'
 import { Link } from 'react-router'
-import { AuthLayout, AuthPhotoImage } from '../components/layout/AuthLayout'
-import { AUTH_PHOTOS } from '../components/layout/auth-photos'
+import { AuthLayout } from '../components/layout/AuthLayout'
 import { Button } from '../components/ui'
 import { cx } from '../lib/cx'
 import { MockAuthFooter, MockAuthNotice } from './MockAuthParts'
@@ -18,7 +17,7 @@ export default function SignInErrorPage() {
   const noticeId = useId()
 
   return (
-    <AuthLayout illustration={<AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+    <AuthLayout>
       <MockAuthNotice id={noticeId} />
 
       <h1 className={cx('text-h2', styles.heading)}>We couldn't sign you in</h1>

@@ -196,7 +196,7 @@ export function CourseImage({ course, tint, wide = false, hero = false }: { cour
   // Task 8-2: no thumbnail yet, so the course's own artwork in AQS colours, not an empty box.
   return (
     <div className={className} aria-hidden="true">
-      <CourseArtwork title={course.title} />
+      <CourseArtwork title={course.title} summary={course.summary} />
     </div>
   )
 }

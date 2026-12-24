@@ -249,7 +249,7 @@ export default function LiveOrgInvitations() {
                     columns={columns}
                     rows={visible.map((i) => ({ ...i, shown: i.status === 'pending' && Date.parse(i.expiresAt) <= loadedAt ? 'expired' : i.status }))}
                     getRowKey={(i) => i.id}
-                    emptyMessage={<EmptyState title="No invitations yet" description="Send the first one with the form above. Each invitation link works for seven days." />}
+                    emptyMessage={<EmptyState illustration="invitation" title="No invitations yet" description="Send the first one with the form above. Each invitation link works for seven days." />}
                   />
                 </div>
                 {revoked > 0 ? (

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Badge, Card } from '../../components/ui'
 import { PLATFORM_TUTORIALS, type PlatformTutorial } from '../../content/public-site'
 import { youtubeEmbedUrl } from '../../live/components/VideoPlayer/player-model'
@@ -36,7 +37,13 @@ export function PlatformTutorials({ tutorials = PLATFORM_TUTORIALS }: { tutorial
   )
 }
 
+/*
+ * Visual Excellence (24 December 2026): an AQS poster shows first, and YouTube loads only when the
+ * person presses play, so the Courses page makes no YouTube request until then. The poster carries the
+ * tutorial's real title and running time.
+ */
 function TutorialVideo({ tutorial }: { tutorial: PlatformTutorial }) {
+  const [playing, setPlaying] = useState(false)
   if (!tutorial.youtubeId) {
     return (
       <div className={styles.unavailable}>
@@ -44,15 +51,45 @@ function TutorialVideo({ tutorial }: { tutorial: PlatformTutorial }) {
       </div>
     )
   }
+  if (!playing) {
+    return (
+      <button
+        type="button"
+        className={styles.poster}
+        onClick={() => setPlaying(true)}
+        aria-label={`Play video: ${tutorial.title}${tutorial.duration ? ` (${tutorial.duration})` : ''}`}
+        data-tutorial-poster={tutorial.id}
+      >
+        <svg className={styles.posterArt} viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <path d="M 247.9 -48.6 A 130 130 0 1 1 135.2 143.6" fill="none" stroke="#fff" strokeOpacity="0.1" strokeWidth="12" />
+          <path d="M 300.4 58.1 A 70 70 0 1 1 210.5 18.6" fill="none" stroke="#fff" strokeOpacity="0.22" strokeWidth="2.5" />
+          <circle cx="292" cy="28" r="5" fill="var(--aqs-clay-400)" />
+        </svg>
+        <span className={styles.posterText} aria-hidden="true">
+          <span className={styles.posterEyebrow}>AQS tutorial</span>
+          <span className={styles.posterTitle}>{tutorial.title}</span>
+        </span>
+        <span className={styles.play} aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" focusable="false">
+            <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />
+          </svg>
+        </span>
+        {tutorial.duration ? (
+          <span className={styles.duration} aria-hidden="true">
+            {tutorial.duration}
+          </span>
+        ) : null}
+      </button>
+    )
+  }
   const lang = typeof document !== 'undefined' ? document.documentElement.lang || 'en' : 'en'
   return (
     <div className={styles.frame}>
       <iframe
-        src={youtubeEmbedUrl(tutorial.youtubeId, tutorial.spokenLanguage, lang)}
+        src={`${youtubeEmbedUrl(tutorial.youtubeId, tutorial.spokenLanguage, lang)}&autoplay=1`}
         title={`Video: ${tutorial.title}`}
-        allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
         referrerPolicy="strict-origin-when-cross-origin"
-        loading="lazy"
         className={styles.iframe}
       />
     </div>

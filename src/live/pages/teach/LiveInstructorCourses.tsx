@@ -4,6 +4,7 @@ import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Table, type TableColumn } from '../../../components/ui'
 import styles from '../../../pages/InstructorCoursesPage.module.css'
 import { Loaded } from '../../components/States'
+import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
@@ -31,12 +32,12 @@ export default function LiveInstructorCourses() {
       key: 'course',
       header: 'Course',
       render: (c) => (
-        <div>
+        <CourseThumbRow course={c}>
           <p className={styles.courseTitle}>{c.title}</p>
           <p className={styles.courseMeta}>
             {countOf(c.lessonCount, 'lesson')} · {c.visibility === 'public' ? 'Public' : 'Organization only'}
           </p>
-        </div>
+        </CourseThumbRow>
       ),
     },
     { key: 'status', header: 'Status', render: (c) => <Badge tone={courseStatus(c).tone}>{courseStatus(c).label}</Badge> },

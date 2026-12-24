@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { AuthLayout, AuthPhotoImage } from '../../components/layout/AuthLayout'
-import { AUTH_PHOTOS } from '../../components/layout/auth-photos'
+import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Banner, Button } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import styles from '../../pages/NoticePages.module.css'
@@ -182,7 +181,7 @@ function InviteFlow({ token }: { token: string | null }) {
   }
 
   return (
-    <AuthLayout illustration={<AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+    <AuthLayout>
       <div className={styles.inviteStack}>
         <section className={styles.inviteBody} aria-labelledby="invite-heading">
           {content}

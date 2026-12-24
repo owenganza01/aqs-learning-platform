@@ -271,3 +271,11 @@ a {
   top: 0;
   z-index: 50;
 }
+
+/* Visual Excellence: a spot illustration placed by a page that has no module stylesheet of its own. */
+.spot-illustration {
+  display: block;
+  width: 160px;
+  height: 120px;
+  margin-bottom: var(--space-16);
+}

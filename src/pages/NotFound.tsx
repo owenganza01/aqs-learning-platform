@@ -1,10 +1,11 @@
-import { ButtonLink, Card } from '../components/ui'
+import { ButtonLink, Card, SpotIllustration } from '../components/ui'
 import styles from './StatusPage.module.css'
 
 export function NotFound() {
   return (
     <main className={styles.page}>
       <Card padding="lg" className={styles.card}>
+        <SpotIllustration name="not-found" className={styles.illustration} />
         <p className="eyebrow">Page not found</p>
         <h1 className={styles.title}>We couldn't find that page</h1>
         {/* A.10: plain wording that doesn't suggest an unfinished product, and two ways on. */}

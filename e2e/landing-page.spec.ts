@@ -42,43 +42,53 @@ test.describe('landing page content', () => {
     await expect(page.getByText(/Invited by your organization\? Sign in with the Google account for the email address the invitation was sent to\./)).toBeVisible()
   })
 
-  // Presentation snapshot (21 November 2026): the photo sits in a framed card with rounded corners,
-  // replacing the edge-to-edge, square-cornered photo of 12 November 2026.
-  test('the hero shows the office team photo, with alternative text, in a rounded frame', async ({ page }) => {
+  // Visual Excellence Direction A (24 December 2026, owner approval V1 and V2): the office photo is replaced
+  // by a mosaic of six course covers. Tiles show a category and a subject mark only, never a course title.
+  test('the hero shows the course mosaic, not a photo, with categories and marks only', async ({ page }) => {
     await page.goto('/')
-    const image = page.getByRole('img', { name: 'Four colleagues wearing headsets work together at laptops and a monitor in an office.' })
-    await expect(image).toBeVisible()
-    await expect(image).toHaveAttribute('src', '/images/landing/team-working-office.jpg')
-    expect(await image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1600)
-    await expect(image).toHaveCSS('object-fit', 'cover')
-    await expect(image).toHaveCSS('border-radius', '16px')
+    const hero = page.locator('figure').first()
+    const mosaic = hero.locator('[data-course-mosaic]')
+    await expect(mosaic).toBeVisible()
+    await expect(mosaic).toHaveAttribute('aria-hidden', 'true')
+    await expect(hero.locator('img')).toHaveCount(0)
+    await expect(page.locator('img[src*="team-working-office"]')).toHaveCount(0)
+    const tiles = mosaic.locator('[data-tile]')
+    await expect(tiles).toHaveCount(6)
+    const themes = await mosaic.locator('[data-cover-theme]').evaluateAll((els) => els.map((el) => el.getAttribute('data-cover-theme')))
+    expect([...themes].sort()).toEqual(['amber', 'blue', 'brick', 'clay', 'ink', 'sage'])
+    const labels = await mosaic.locator('svg text').allTextContents()
+    expect(labels.join(' ')).toContain('LEADERSHIP &')
+    expect(labels.join(' ')).not.toMatch(/Fundamentals|Essentials|Awareness/i)
     await expect(page.getByText('The learner dashboard, shown with sample data.')).toHaveCount(0)
   })
 
   for (const width of [1440, 1920]) {
-    test(`at ${width}px the framed photo sits beside the text, at most 580px wide, in a 4 : 3 frame`, async ({ page }) => {
+    test(`at ${width}px the course mosaic sits beside the text, at most 560px wide`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/')
-      const image = page.locator('img[src="/images/landing/team-working-office.jpg"]')
+      const mosaic = page.locator('[data-course-mosaic]')
       const text = page.getByRole('heading', { level: 1 }).locator('xpath=..')
-      const [photo, column] = [await image.boundingBox(), await text.boundingBox()]
-      expect(photo!.x).toBeGreaterThan(column!.x + column!.width)
-      expect(photo!.width).toBeLessThanOrEqual(580)
-      expect(Math.abs(photo!.width / photo!.height - 4 / 3)).toBeLessThan(0.02)
+      const [art, column] = [await mosaic.boundingBox(), await text.boundingBox()]
+      expect(art!.x).toBeGreaterThan(column!.x + column!.width)
+      expect(art!.width).toBeLessThanOrEqual(560)
+      expect(Math.abs(art!.width / art!.height - 560 / 563)).toBeLessThan(0.02)
       expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
     })
   }
 
-  test('below 1024px the framed photo keeps a 16 : 11 frame under the text', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
-    const image = page.locator('img[src="/images/landing/team-working-office.jpg"]')
-    const text = page.getByRole('heading', { level: 1 }).locator('xpath=..')
-    const [box, column] = [await image.boundingBox(), await text.boundingBox()]
-    expect(box && Math.abs(box.width / box.height - 16 / 11)).toBeLessThan(0.02)
-    expect(box!.y).toBeGreaterThanOrEqual(column!.y + column!.height - 1)
-    await expect(image).toHaveCSS('border-radius', '16px')
-  })
+  for (const width of [768, 390]) {
+    test(`at ${width}px the course mosaic sits under the text without overflowing`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/')
+      const mosaic = page.locator('[data-course-mosaic]')
+      const text = page.getByRole('heading', { level: 1 }).locator('xpath=..')
+      const [box, column] = [await mosaic.boundingBox(), await text.boundingBox()]
+      expect(box!.y).toBeGreaterThanOrEqual(column!.y + column!.height - 1)
+      expect(box!.x).toBeGreaterThanOrEqual(0)
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
+    })
+  }
 
   test('without published public courses the Courses block shows a neutral empty state', async ({ page }) => {
     await page.goto('/')

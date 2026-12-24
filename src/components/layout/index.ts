@@ -1,6 +1,5 @@
 export { PublicLayout } from './PublicLayout'
-export { AuthLayout, AuthPhotoImage } from './AuthLayout'
-export { AUTH_PHOTOS, type AuthPhoto } from './auth-photos'
+export { AuthLayout, AuthOrbit } from './AuthLayout'
 export { AppShell } from './AppShell'
 export { FocusLayout } from './FocusLayout'
 export { Wordmark } from './Wordmark'

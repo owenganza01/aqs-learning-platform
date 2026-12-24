@@ -8,7 +8,7 @@ import { NoticeFrame } from '../../pages/NoticePages'
 
 export function LiveAccessDenied({ scope = 'organization' }: { scope?: 'organization' | 'platform' }) {
   return (
-    <NoticeFrame sample={false} title="You don't have access to this page" action={<ButtonLink to="/home">Go to my dashboard</ButtonLink>}>
+    <NoticeFrame sample={false} illustration="access-denied" title="You don't have access to this page" action={<ButtonLink to="/home">Go to my dashboard</ButtonLink>}>
       {/* Phase 3 (W50): Platform Admin pages say so; the organization wording stays for organization pages. */}
       {scope === 'platform' ? (
         <p>This page is for AQS Platform Admins only.</p>

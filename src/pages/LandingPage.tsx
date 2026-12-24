@@ -1,11 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router'
 import { PublicLayout } from '../components/layout/PublicLayout'
-import { ButtonLink } from '../components/ui'
+import { ButtonLink, SpotIllustration } from '../components/ui'
 import { cx } from '../lib/cx'
 import { countOf } from '../lib/plural'
 import { publicHeaderNav } from '../lib/public-navigation'
-import { featuredCourses, type CourseSummary } from '../live/data/learning'
+import { featuredCourses, publicThumbnailUrl, type CourseSummary } from '../live/data/learning'
 import { LIVE_MODE } from '../live/mode'
 import {
   claimCleared,
@@ -15,6 +15,7 @@ import {
 import { HeroNetwork } from './landing/HeroNetwork'
 import styles from './LandingPage.module.css'
 import { CourseArtwork } from '../live/components/CourseArtwork/CourseArtwork'
+import { CourseMosaic } from '../components/marketing/CourseMosaic/CourseMosaic'
 
 /*
  * Public landing page: Concept C, "Two doors, one platform" (approved by the owner on 10 November
@@ -160,16 +161,8 @@ export function LandingPage() {
             </p>
           </div>
           <figure className={styles.heroMedia}>
-            {/* Photo: Pexels 7689856, "People working in the office" (client request, 12 November 2026). */}
-            <div className={styles.heroFrame}>
-              <img
-                src="/images/landing/team-working-office.jpg"
-                width={1600}
-                height={1066}
-                alt="Four colleagues wearing headsets work together at laptops and a monitor in an office."
-                className={styles.heroImage}
-              />
-            </div>
+            {/* Visual Excellence Direction A (24 December 2026): course covers by category, no photo. */}
+            <CourseMosaic />
           </figure>
         </div>
       </section>
@@ -188,7 +181,11 @@ export function LandingPage() {
                   <li key={course.id}>
                     <article className={styles.courseCard}>
                       <div className={styles.thumbnail}>
-                        <CourseArtwork title={course.title} />
+                        {publicThumbnailUrl(course.thumbnailPath) ? (
+                          <img src={publicThumbnailUrl(course.thumbnailPath) ?? undefined} alt="" className={styles.thumbnailImage} />
+                        ) : (
+                          <CourseArtwork title={course.title} summary={course.summary} />
+                        )}
                       </div>
                       <div className={styles.courseBody}>
                         <h3 className={styles.courseTitle}>{course.title}</h3>
@@ -211,6 +208,7 @@ export function LandingPage() {
           ) : (
             // Neutral empty state, in the catalog page's own words: no launch date is promised.
             <div className={styles.emptyCourses}>
+              <SpotIllustration name="no-courses" className={styles.emptyIllustration} />
               <h3 className={styles.emptyTitle}>No courses yet</h3>
               <p>New courses will appear here when they are published.</p>
               <p className={styles.emptyHint}>

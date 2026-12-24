@@ -86,7 +86,7 @@ function Queue({ status }: { status: SubmissionStatus }) {
     <Loaded resource={rows} label="Loading video submissions" loading="table">
       {(data) => (
         <div className={sectionStyles.tableWrap}>
-          <Table caption="Video submissions" columns={columns} rows={data} getRowKey={(r) => r.submissionId} emptyMessage={<EmptyState title="Nothing here" description="No video submission has this status." />} />
+          <Table caption="Video submissions" columns={columns} rows={data} getRowKey={(r) => r.submissionId} emptyMessage={<EmptyState illustration={status === 'submitted' || status === 'in_review' ? 'all-reviewed' : 'empty'} title="Nothing here" description="No video submission has this status." />} />
         </div>
       )}
     </Loaded>
