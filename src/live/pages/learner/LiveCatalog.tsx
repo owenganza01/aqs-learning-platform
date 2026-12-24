@@ -38,7 +38,7 @@ export default function LiveCatalog() {
   }, [search])
   const [paging, setPaging] = useState({ term: '', page: 1 })
   const page = paging.term === term ? paging.page : 1
-  const catalog = useResource(() => listCatalogPage(page, term), `catalog:${session?.user.id ?? 'anon'}:${term}:${page}`)
+  const catalog = useResource(() => listCatalogPage(page, term), `catalog:${session?.user.id ?? 'anon'}:${term}:${page}`, { keepAs: 'catalog' })
 
   const body: ReactNode = (
     <>

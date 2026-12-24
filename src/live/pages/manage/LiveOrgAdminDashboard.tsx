@@ -33,7 +33,7 @@ export default function LiveOrgAdminDashboard() {
       orgLearningSummary(org.id).catch(() => null),
     ])
     return { members, invitations, courses, summary, loadedAt: Date.now() }
-  }, org.id)
+  }, org.id, { keepAs: 'org-dashboard' })
   const base = `/o/${org.slug}`
 
   const columns: Array<TableColumn<OrgCourse>> = [

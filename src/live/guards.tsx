@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Navigate, Outlet, useLocation, useParams } from 'react-router'
 import { useAuth } from '../lib/auth-context'
 import { AppError } from './api'
 import { ErrorBanner, LoadingBlock } from './components/States'
 import { OrgContext } from './org-context'
 import { LiveAccessDenied, LiveInactiveAccount, LiveOrganizationUnavailable } from './pages/LiveNotices'
+import { preloadPage } from './page-code'
 import { activeMemberships, homePath, useSession, type OrgRole } from './session-context'
 
 /*
@@ -24,6 +25,10 @@ export function RequireSignedIn() {
   const { session, loading, authAvailable } = useAuth()
   const { me } = useSession()
   const location = useLocation()
+  const waiting = Boolean(session) && me.state === 'loading'
+  useEffect(() => {
+    if (waiting) preloadPage(location.pathname)
+  }, [waiting, location.pathname])
 
   if (!authAvailable) {
     return (

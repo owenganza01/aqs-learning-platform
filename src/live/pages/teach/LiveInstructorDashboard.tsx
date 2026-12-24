@@ -34,7 +34,7 @@ export default function LiveInstructorDashboard() {
     const list = await loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin'))
     const summary = await courseLearningSummary(list.filter((c) => c.status !== 'draft').map((c) => c.id)).catch(() => null)
     return { list, summary }
-  }, `${org.id}:${userId}`)
+  }, `${org.id}:${userId}`, { keepAs: 'teach-dashboard' })
   const base = `/o/${org.slug}/teach`
 
   return (

@@ -1,6 +1,7 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '../lib/auth-context'
 import { claimDomainMembership, type Admission } from './data/domains'
+import { forgetKept } from './kept-data'
 import { loadMe, SessionContext } from './session-context'
 import { useResource } from './useResource'
 
@@ -39,6 +40,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (admission.orgName) setJoined((current) => current ?? { userId, orgName: admission.orgName as string })
     return loadMe(userId)
   }, userId ?? 'signed-out')
+  // Nothing one person saw stays in memory for the next one, or after sign-out.
+  useEffect(() => forgetKept, [userId])
   const dismissJoined = useCallback(() => setJoined(null), [])
   const joinedOrg = joined && joined.userId === userId ? joined.orgName : null
   const value = useMemo(() => ({ me, userId, joinedOrg, dismissJoined }), [me, userId, joinedOrg, dismissJoined])
