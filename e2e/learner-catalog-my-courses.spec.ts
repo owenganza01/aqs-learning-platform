@@ -59,8 +59,8 @@ test.describe('public Courses page (development preview)', () => {
     await expect(frames).toHaveCount(2)
     await expect(frames.nth(0)).toHaveAttribute('src', /autoplay=1/)
     // Privacy-enhanced embeds, captions on by default (D39)
-    await expect(frames.nth(0)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/EVS42AWrRtM\?.*cc_load_policy=1/)
-    await expect(frames.nth(1)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/LITNVRHwjdw\?.*cc_load_policy=1/)
+    await expect(frames.nth(0)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/LITNVRHwjdw\?.*cc_load_policy=1/)
+    await expect(frames.nth(1)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/EVS42AWrRtM\?.*cc_load_policy=1/)
     await expect(frames.nth(0)).toHaveAttribute('title', 'Video: Getting around AQS as a learner')
   })
 
