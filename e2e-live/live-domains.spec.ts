@@ -88,7 +88,7 @@ test('4-4: a person admitted by company email sees "You\'ve joined" once; admiss
 })
 
 for (const answer of [{ status: 'not_eligible' }, { status: 'already_member', org_id: OTHER_ORG.id, org_name: OTHER_ORG.name }]) {
-  test(`4-4: answer "${answer.status}" shows nothing and names no organisation`, async ({ page }) => {
+  test(`4-4: answer "${answer.status}" shows nothing and names no organization`, async ({ page }) => {
     await asMember(page, 'learner', { claim_domain_membership: () => ({ json: answer }) })
     await page.goto('/learn')
     await page.waitForLoadState('networkidle')
@@ -200,7 +200,7 @@ for (const role of ['instructor', 'learner'] as const) {
   })
 }
 
-test('4-7: an Org Admin is refused another organisation\'s page', async ({ page }) => {
+test('4-7: an Org Admin is refused another organization\'s page', async ({ page }) => {
   const mock = await asMember(page, 'org_admin')
   await page.goto('/o/other/manage/invitations')
   await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible()

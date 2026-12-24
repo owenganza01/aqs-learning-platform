@@ -402,7 +402,7 @@ test('master re-attach: needs the master download link, a reason and the extra c
 
 // ---- Organisation-only courses: caption upload and Organization Admin confirmation -------------------
 
-test('organisation-only: course staff upload the caption track to its issued path, then finish', async ({ page }) => {
+test('organization-only: course staff upload the caption track to its issued path, then finish', async ({ page }) => {
   let uploaded = ''
   const mock = await openEditor(page, {
     visibility: 'organization',
@@ -430,7 +430,7 @@ test('organisation-only: course staff upload the caption track to its issued pat
   expect(mock.calls.map((c) => c.name)).toContain('finish_lesson_captions')
 })
 
-test('organisation-only: the Organization Admin opens the video with its captions, then confirms with a note', async ({ page }) => {
+test('organization-only: the Organization Admin opens the video with its captions, then confirms with a note', async ({ page }) => {
   const mock = await openEditor(page, {
     visibility: 'organization',
     videoPath: `${COURSE_ID}/${LESSON}/0000-org.mp4`,

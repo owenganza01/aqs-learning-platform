@@ -218,10 +218,10 @@ test.describe('instructor sections (development draft)', () => {
     expect(writes).toEqual([])
   })
 
-  test('Learners shows names and enrolment only, with no email, progress or activity column', async ({ page }) => {
+  test('Learners shows names and enrollment only, with no email, progress or activity column', async ({ page }) => {
     await page.goto('/o/sample-org/teach/learners')
     const table = page.getByRole('table', { name: 'Learners in your courses' })
-    await expect(table.getByRole('columnheader')).toHaveText(['Learner', 'Course', 'Enrolment'])
+    await expect(table.getByRole('columnheader')).toHaveText(['Learner', 'Course', 'Enrollment'])
     await expect(table).not.toContainText('@')
     await page.getByLabel('Course').selectOption('sample-planning')
     await expect(table.getByRole('row')).toHaveCount(3)

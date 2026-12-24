@@ -185,7 +185,7 @@ test('org admin: templates, field placement (keyboard and inputs), preview, save
   expect(mock.calls.find((c) => c.name === 'activate_certificate_template')?.body).toEqual({ p_template: TEMPLATE.id })
 })
 
-test('org admin: uploading a template stores the file in the organisation folder, then records it', async ({ page }) => {
+test('org admin: uploading a template stores the file in the organization folder, then records it', async ({ page }) => {
   const mock = await asOrgAdmin(page)
   await page.goto(`/o/${ORG.slug}/manage/certificates`)
   const upload = page.getByRole('region', { name: 'Upload a template' })

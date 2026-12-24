@@ -187,7 +187,7 @@ export default function LiveOrgInvitations() {
       <PageHeader title="Invitations and domains" description="Invite people to your organization and track their invitations." />
 
       <Card as="section" padding="lg" aria-label="Invite someone" className={styles.panel}>
-        <CardHeader title="Invite someone" subtitle="They sign in with the Google account for this address." headingLevel="h2" size="md" />
+        <CardHeader title="Invite someone" subtitle={role === 'learner' ? 'Learners sign in with this address, using Google or an email and password.' : 'Instructors sign in with the Google account for this address.'} headingLevel="h2" size="md" />
         {linkShown ? <InvitationLinkResult sent={sent.result} email={sent.email} /> : null}
         <form
           className={styles.form}

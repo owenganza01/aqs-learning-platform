@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 // The lessons are plain text for now, and the header's Sign in and Get started stay unavailable (D24).
 
 const COURSE = '/courses/sample-regression'
-const SAMPLE_NOTICE = 'Preview with sample course data. Enrolment is not connected yet.'
+const SAMPLE_NOTICE = 'Preview with sample course data. Enrollment is not connected yet.'
 
 test.describe('course detail page (development only)', () => {
   test('shows the course heading, the sample notice and that enrolling needs sign-in', async ({ page }) => {

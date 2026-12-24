@@ -43,6 +43,14 @@ test('email body escapes the organization name', () => {
   assert.ok(m.text.includes('a Learner'))
 })
 
+test('the invitation email says how each role signs in (D42): learners by Google or email, staff by Google', () => {
+  const learner = core.invitationEmail('Org', 'learner', 'https://x/invite#t=1', '2026-11-03T00:00:00Z').text
+  assert.match(learner, /using Google or an email and password/)
+  const staff = core.invitationEmail('Org', 'instructor', 'https://x/invite#t=1', '2026-11-03T00:00:00Z').text
+  assert.match(staff, /Sign in with the Google account for this email address/)
+  assert.doesNotMatch(staff, /password/)
+})
+
 test('CORS answers only allowed origins', () => {
   assert.equal(core.corsHeaders('https://evil.test', 'https://aqs.example')['Access-Control-Allow-Origin'], undefined)
   assert.equal(core.corsHeaders('https://aqs.example', 'https://aqs.example, http://localhost:5173')['Access-Control-Allow-Origin'], 'https://aqs.example')

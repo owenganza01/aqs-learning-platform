@@ -28,7 +28,7 @@ test.describe('public Courses page (development preview)', () => {
     await expect(page.getByText('Preview with sample courses', { exact: false })).toBeVisible()
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Platform tutorials', 'Public courses'])
     await expect(page.getByRole('list', { name: 'Public courses' }).getByRole('article')).toHaveCount(5)
-    await expect(page.getByRole('button', { name: /^enrol|^enroll/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^enrol/i })).toHaveCount(0)
   })
 
   // Owner, 21 December 2026: both tutorials now have their AQS video (Unlisted on the AQS channel).
@@ -142,10 +142,10 @@ test.describe('my courses (development draft)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'My courses' })).toBeVisible()
   })
 
-  test('the page offers no certificate and no enrolment control', async ({ page }) => {
+  test('the page offers no certificate and no enrollment control', async ({ page }) => {
     await page.goto(MY_COURSES)
     await expect(page.getByText(/certificate/i)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /enrol|enroll|certificate/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /enrol|certificate/i })).toHaveCount(0)
   })
 
   for (const width of [390, 768, 1440]) {

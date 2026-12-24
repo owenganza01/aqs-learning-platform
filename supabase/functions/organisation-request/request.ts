@@ -101,11 +101,11 @@ export function looksAutomated(body: Record<string, unknown>, now: number): bool
 
 /** Validate and normalise a submission. Throws a FunctionError naming the first bad field. */
 export function validateRequest(body: Record<string, unknown>): RequestPayload {
-  const organization_name = text(body, 'organization_name', 2, 200, true, "Enter your organisation's name.")!
-  const organization_type = text(body, 'organization_type', 1, 40, true, 'Choose the type of organisation.')!
-  if (!(ORGANIZATION_TYPES as readonly string[]).includes(organization_type)) throw fieldError('organization_type', 'Choose the type of organisation.')
-  const organization_description = text(body, 'organization_description', 10, 1000, true, 'Describe your organisation and why you want a workspace (10 to 1,000 characters).')!
-  const address = text(body, 'address', 5, 300, true, "Enter your organisation's address (5 to 300 characters).")!
+  const organization_name = text(body, 'organization_name', 2, 200, true, "Enter your organization's name.")!
+  const organization_type = text(body, 'organization_type', 1, 40, true, 'Choose the type of organization.')!
+  if (!(ORGANIZATION_TYPES as readonly string[]).includes(organization_type)) throw fieldError('organization_type', 'Choose the type of organization.')
+  const organization_description = text(body, 'organization_description', 10, 1000, true, 'Describe your organization and why you want a workspace (10 to 1,000 characters).')!
+  const address = text(body, 'address', 5, 300, true, "Enter your organization's address (5 to 300 characters).")!
   const country = text(body, 'country', 2, 100, true, 'Enter the country.')!
   const website = text(body, 'website', 4, 300, false, 'Enter a web address starting with http:// or https://.')
   if (website !== null && !validWebsite(website)) throw fieldError('website', 'Enter a web address starting with http:// or https://.')
@@ -117,7 +117,7 @@ export function validateRequest(body: Record<string, unknown>): RequestPayload {
   const phoneMessage = 'Enter a phone number with 7 to 15 digits, for example +250 788 123 456.'
   const contact_phone = text(body, 'contact_phone', 6, 40, false, phoneMessage)
   if (contact_phone !== null && !validPhone(contact_phone)) throw fieldError('contact_phone', phoneMessage)
-  const representative_name = text(body, 'representative_name', 2, 200, true, 'Enter the name of the person authorised to act for the organisation.')!
+  const representative_name = text(body, 'representative_name', 2, 200, true, 'Enter the name of the person authorized to act for the organization.')!
   const representative_title = text(body, 'representative_title', 2, 120, true, 'Enter their job title.')!
   const learner_range = text(body, 'learner_range', 1, 20, true, 'Choose the approximate number of learners.')!
   if (!(LEARNER_RANGES as readonly string[]).includes(learner_range)) throw fieldError('learner_range', 'Choose the approximate number of learners.')
@@ -126,8 +126,8 @@ export function validateRequest(body: Record<string, unknown>): RequestPayload {
   if (typeof wants !== 'boolean') throw fieldError('wants_domain_admission', 'Answer yes or no.')
   let email_domain: string | null = null
   if (wants) {
-    const domain = text(body, 'email_domain', 4, 253, true, "Enter your organisation's email domain, for example example.org.")!.toLowerCase().replace(/^@/, '')
-    if (!DOMAIN.test(domain)) throw fieldError('email_domain', "Enter your organisation's email domain, for example example.org.")
+    const domain = text(body, 'email_domain', 4, 253, true, "Enter your organization's email domain, for example example.org.")!.toLowerCase().replace(/^@/, '')
+    if (!DOMAIN.test(domain)) throw fieldError('email_domain', "Enter your organization's email domain, for example example.org.")
     email_domain = domain
   }
   // Administrators: [{ name, email }] (0025), or the 0021 list of addresses. One to three, distinct.
@@ -149,7 +149,7 @@ export function validateRequest(body: Record<string, unknown>): RequestPayload {
     if (!proposed_admins.some((a) => a.email === email)) proposed_admins.push({ name, email })
   }
   if (proposed_admins.length === 0) throw fieldError('proposed_admin_emails', 'Name at least one person to manage your workspace (it can be you).')
-  if (body.terms_accepted !== true) throw fieldError('terms_accepted', 'Confirm that you accept the Terms of Use and may act for your organisation.')
+  if (body.terms_accepted !== true) throw fieldError('terms_accepted', 'Confirm that you accept the Terms of Use and may act for your organization.')
   return {
     organization_name, organization_type, organization_description, address, country, website, contact_name, contact_email,
     contact_role, contact_phone, representative_name, representative_title, learner_range, training_needs,
@@ -183,9 +183,9 @@ const LEGACY_PHONE = /^[0-9+() .-]+$/
  * It can carry no documents (the 0021 form had none).
  */
 export function validateLegacyRequest(body: Record<string, unknown>): LegacyRequestPayload {
-  const organization_name = text(body, 'organization_name', 2, 200, true, "Enter your organisation's name.")!
-  const organization_type = text(body, 'organization_type', 1, 40, true, 'Choose the type of organisation.')!
-  if (!(ORGANIZATION_TYPES as readonly string[]).includes(organization_type)) throw fieldError('organization_type', 'Choose the type of organisation.')
+  const organization_name = text(body, 'organization_name', 2, 200, true, "Enter your organization's name.")!
+  const organization_type = text(body, 'organization_type', 1, 40, true, 'Choose the type of organization.')!
+  if (!(ORGANIZATION_TYPES as readonly string[]).includes(organization_type)) throw fieldError('organization_type', 'Choose the type of organization.')
   const country = text(body, 'country', 2, 100, true, 'Enter the country.')!
   const website = text(body, 'website', 4, 300, false, 'Enter a web address starting with http:// or https://.')
   if (website !== null && !validWebsite(website)) throw fieldError('website', 'Enter a web address starting with http:// or https://.')
@@ -202,8 +202,8 @@ export function validateLegacyRequest(body: Record<string, unknown>): LegacyRequ
   if (typeof wants !== 'boolean') throw fieldError('wants_domain_admission', 'Answer yes or no.')
   let email_domain: string | null = null
   if (wants) {
-    const domain = text(body, 'email_domain', 4, 253, true, "Enter your organisation's email domain, for example example.org.")!.toLowerCase().replace(/^@/, '')
-    if (!DOMAIN.test(domain)) throw fieldError('email_domain', "Enter your organisation's email domain, for example example.org.")
+    const domain = text(body, 'email_domain', 4, 253, true, "Enter your organization's email domain, for example example.org.")!.toLowerCase().replace(/^@/, '')
+    if (!DOMAIN.test(domain)) throw fieldError('email_domain', "Enter your organization's email domain, for example example.org.")
     email_domain = domain
   }
   const admins = body.proposed_admin_emails ?? []

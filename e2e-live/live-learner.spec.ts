@@ -31,7 +31,7 @@ test.describe('live mode, signed out', () => {
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
   })
 
-  test('the catalog and course page show public courses with a preview and sign-in to enrol', async ({ page }) => {
+  test('the catalog and course page show public courses with a preview and sign-in to enroll', async ({ page }) => {
     await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
     await page.goto('/catalog')
     await expect(page.getByRole('heading', { name: COURSE.title })).toBeVisible()
@@ -225,7 +225,7 @@ test.describe('live mode, signed-in learner', () => {
     await mockSupabase(page, { tables: { ...learnerTables({ enrolled: false, done: [] }), courses: () => ({ json: [assigned] }) } })
     await page.goto(`/learn/courses/${COURSE.id}/lessons/${READING.id}`)
     await expect(page.getByText('Ask your organization admin to assign it to you to open its lessons.')).toBeVisible()
-    await expect(page.getByText('Enrol in this course to open its lessons.')).toHaveCount(0)
+    await expect(page.getByText('Enroll in this course to open its lessons.')).toHaveCount(0)
   })
 
   test('sign out leaves the app', async ({ page }) => {

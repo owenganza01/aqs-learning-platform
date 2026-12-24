@@ -141,3 +141,36 @@ test('invitation sign-in asks Google for its account chooser, so a different acc
   await expect.poll(() => authorizeUrl).toContain('provider=google')
   expect(new URL(authorizeUrl).searchParams.get('prompt')).toBe('select_account')
 })
+
+test('an invitation offers Google and an email and password, says who may use which, and comes back to itself (D42)', async ({ page }) => {
+  await mockSupabase(page)
+  await page.goto(`/invite#t=${'z'.repeat(43)}`)
+  await expect(page.getByText('Learners can use either. Instructors and Organization Admins need to use Google.')).toBeVisible()
+  await page.getByRole('link', { name: 'Use an email and password' }).click()
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Finvite$/)
+  await expect(page.getByRole('link', { name: 'Create an account' })).toHaveAttribute('href', '/sign-up?next=%2Finvite')
+  // The link itself never appears in the address, and waits in this tab.
+  expect(page.url()).not.toContain('zzzz')
+  expect(await page.evaluate(() => sessionStorage.getItem('aqs.invite-token'))).toBe('z'.repeat(43))
+})
+
+test('the wrong account can be changed for another, by either way of signing in', async ({ page }) => {
+  await page.route(`${API}/auth/v1/logout**`, (route) => route.fulfill({ status: 204 }))
+  await signIn(page)
+  await mockSupabase(page, { tables: sessionTables(), rpc: { preview_invitation: () => ({ json: [] }) } })
+  await page.goto(`/invite#t=${'y'.repeat(43)}`)
+  await page.getByRole('button', { name: 'Use a different account' }).click()
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Use an email and password' })).toBeVisible()
+})
+
+test('the invitation form says how each role signs in', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, {
+    tables: { ...sessionTables([{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: [{ role: 'org_admin' }], organizations: ORG }]), invitations: () => ({ json: [] }) },
+  })
+  await page.goto('/o/abc/manage/invitations')
+  await expect(page.getByText('Learners sign in with this address, using Google or an email and password.')).toBeVisible()
+  await page.getByLabel('Role').selectOption('instructor')
+  await expect(page.getByText('Instructors sign in with the Google account for this address.')).toBeVisible()
+})

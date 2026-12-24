@@ -154,7 +154,7 @@ function EnrolControl({ access }: { access: AccessState }) {
   if (access === 'member') {
     return (
       <div className={styles.accessBlock}>
-        <p className={styles.accessNote}>Included in Northgate Logistics's courses. Sample only: no enrolment is recorded.</p>
+        <p className={styles.accessNote}>Included in Northgate Logistics's courses. Sample only: no enrollment is recorded.</p>
         <ButtonLink to="/learn/courses/sample-regression/lessons/what-regression-is-for" className={styles.enroll}>
           Start course (sample)
         </ButtonLink>
@@ -208,7 +208,7 @@ function CourseDetailContent({ course, linkLessons }: { course: CourseDetail; li
   return (
     <PublicLayout navItems={COURSE_DETAIL_NAV}>
       <Banner tone="info" flush>
-        Preview with sample course data. Enrolment is not connected yet.
+        Preview with sample course data. Enrollment is not connected yet.
       </Banner>
 
       {/* ---------------------------------------------------------------- Hero */}
@@ -278,7 +278,7 @@ function CourseDetailContent({ course, linkLessons }: { course: CourseDetail; li
             <p className={styles.contentMeta}>{courseStructure}</p>
             {linkLessons ? (
               <p className={styles.quizNote}>
-                Quiz rows open the development quiz sample. Enrolment is not enforced in this development preview.
+                Quiz rows open the development quiz sample. Enrollment is not enforced in this development preview.
               </p>
             ) : null}
             <ModuleList modules={course.modules} initiallyOpenId={course.initiallyOpenModuleId} linkLessons={linkLessons} />

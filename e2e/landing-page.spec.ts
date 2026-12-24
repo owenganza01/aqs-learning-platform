@@ -39,7 +39,7 @@ test.describe('landing page content', () => {
 
   test('tells invited staff which address to sign in with', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText(/Invited by your organization\? Sign in with the Google account for the email address the invitation was sent to\./)).toBeVisible()
+    await expect(page.getByText(/Invited by your organization\? Sign in with the email address the invitation was sent to\./)).toBeVisible()
   })
 
   // Visual Excellence Direction A (24 December 2026, owner approval V1 and V2): the office photo is replaced

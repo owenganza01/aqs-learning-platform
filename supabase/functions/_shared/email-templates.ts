@@ -230,13 +230,20 @@ function hello(name: string | undefined): Run[] {
 export function invitationContent(orgName: string, role: InviteRole, link: string, expiresAt: string, inviteeName?: string): EmailContent {
   const expires = displayDate(expiresAt)
   return {
+    // D42: a learner may use Google or a confirmed email and password; other roles need Google.
     subject: `You're invited to join ${orgName} on ${PLATFORM_NAME}`,
     preheader: `Accept your invitation to join ${orgName} before ${expires}.`,
     heading: `You're invited to join ${orgName}`,
     blocks: [
       ...(inviteeName ? [{ p: hello(inviteeName) }] : []),
       { p: ["You've been invited to join ", { strong: orgName }, ` on ${PLATFORM_NAME} as ${ROLE_TEXT[role]}.`] },
-      { p: [`Sign in with the Google account for this email address. The invitation expires on ${expires}.`] },
+      {
+        p: [
+          role === 'learner'
+            ? `Sign in with this email address, using Google or an email and password. If you're new, you can create your account first. The invitation expires on ${expires}.`
+            : `Sign in with the Google account for this email address. The invitation expires on ${expires}.`,
+        ],
+      },
     ],
     cta: { label: 'Accept the invitation', url: link },
     notes: ["If you weren't expecting this, you can ignore this email.", 'The link works only for this email address. Do not forward it.'],

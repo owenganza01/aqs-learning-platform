@@ -73,18 +73,18 @@ const axe = async (page: Page) => {
 }
 
 async function fillValid(page: Page) {
-  await page.getByLabel('Organisation name').fill('ZZ Test Training Co')
-  await page.getByLabel('Type of organisation').selectOption('company')
+  await page.getByLabel('Organization name').fill('ZZ Test Training Co')
+  await page.getByLabel('Type of organization').selectOption('company')
   await page.getByLabel('Country').fill('Kenya')
   await page.getByLabel('Full name').fill('Test Contact')
   await page.getByLabel('Work email').fill('contact@zz-test.example')
   await page.getByLabel('Your role').fill('Head of training')
   await page.getByLabel('Number of learners').selectOption('26-100')
   await page.getByRole('radio', { name: 'Yes' }).check()
-  await page.getByLabel("Your organisation's email domain").fill('zz-test.example')
+  await page.getByLabel("Your organization's email domain").fill('zz-test.example')
   await page.getByLabel('Administrator 1 email').fill('admin.one@zz-test.example')
   // 0025 (A5): the new required answers.
-  await page.getByLabel('About your organisation').fill('ZZ A fictional training company.')
+  await page.getByLabel('About your organization').fill('ZZ A fictional training company.')
   await page.getByLabel('Address', { exact: true }).fill('ZZ 1 Test Street, Nairobi')
   await page.getByLabel("Representative's name").fill('Test Contact')
   await page.getByLabel("Representative's job title").fill('Director')
@@ -152,7 +152,7 @@ test.describe('request a workspace (public, signed out)', () => {
     const summary = page.getByRole('alert').filter({ hasText: 'Please check' })
     await expect(summary.getByRole('link')).toHaveText(['Use a work email address that can receive mail'])
     await expect(page.getByLabel('Work email')).toHaveAttribute('aria-invalid', 'true')
-    await expect(page.getByLabel('Organisation name')).toHaveValue('ZZ Test Training Co')
+    await expect(page.getByLabel('Organization name')).toHaveValue('ZZ Test Training Co')
   })
 
   test('when the service is unavailable the answers are kept and the person is told to retry', async ({ page }) => {
@@ -305,8 +305,8 @@ async function asPlatformAdmin(page: Page, state: State, extra: { rpc?: Record<s
     review_started_at: state.status === 'new' ? null : '2026-11-10T09:00:00Z',
     decided_by_name: state.status === 'approved' || state.status === 'declined' ? 'Ada Learner' : null,
     decided_at: state.status === 'approved' || state.status === 'declined' ? '2026-11-10T10:00:00Z' : null,
-    decision_note: state.status === 'approved' ? 'Website and phone call checked.' : state.status === 'declined' ? 'Could not confirm the organisation.' : null,
-    applicant_reason: state.status === 'declined' ? 'We could not confirm the organisation is registered.' : null,
+    decision_note: state.status === 'approved' ? 'Website and phone call checked.' : state.status === 'declined' ? 'Could not confirm the organization.' : null,
+    applicant_reason: state.status === 'declined' ? 'We could not confirm the organization is registered.' : null,
   })
   return mockSupabase(page, {
     tables: {
@@ -428,8 +428,8 @@ test.describe('workspace requests (Platform Admin)', () => {
     await expect(decline.getByText('Write the reason the applicant will receive.')).toBeVisible()
     await expect(decline.getByText('Record why the request is declined, for AQS.')).toBeVisible()
     expect(mock.calls.filter((c) => c.name === 'decline_organization_request')).toHaveLength(0)
-    await decline.getByLabel('Reason sent to the applicant').fill('We could not confirm the organisation is registered.')
-    await decline.getByLabel('Internal note (seen only by AQS)').fill('Could not confirm the organisation.')
+    await decline.getByLabel('Reason sent to the applicant').fill('We could not confirm the organization is registered.')
+    await decline.getByLabel('Internal note (seen only by AQS)').fill('Could not confirm the organization.')
     await decline.getByRole('button', { name: 'Decline request' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('with the reason you wrote for them. Your internal note is not included.')
@@ -437,12 +437,12 @@ test.describe('workspace requests (Platform Admin)', () => {
     await expect(page.getByText('The request was declined. The applicant is emailed the reason you gave them; your internal note is not included.')).toBeVisible()
     expect(mock.calls.find((c) => c.name === 'decline_organization_request')?.body).toEqual({
       p_id: REQ_ID,
-      p_note: 'Could not confirm the organisation.',
-      p_applicant_reason: 'We could not confirm the organisation is registered.',
+      p_note: 'Could not confirm the organization.',
+      p_applicant_reason: 'We could not confirm the organization is registered.',
     })
     await expect(page.getByRole('form', { name: 'Decline' })).toHaveCount(0)
-    await expect(page.getByText('Could not confirm the organisation.')).toBeVisible()
-    await expect(page.getByText('We could not confirm the organisation is registered.')).toBeVisible()
+    await expect(page.getByText('Could not confirm the organization.')).toBeVisible()
+    await expect(page.getByText('We could not confirm the organization is registered.')).toBeVisible()
   })
 
   test('a slug that is taken is explained and the request stays in review', async ({ page }) => {
@@ -543,7 +543,7 @@ async function openNewOrganization(page: Page, invitations: unknown[] = []) {
   })
 }
 
-test.describe('the draft organisation after approval', () => {
+test.describe('the draft organization after approval', () => {
   test('proposed administrators fill the invitation form; nothing is sent until Send invitation', async ({ page }) => {
     const mock = await openNewOrganization(page, [
       { id: 'i1', email: 'admin.two@zz-test.example', role: 'org_admin', status: 'pending', created_at: '2026-11-10T10:05:00Z', expires_at: '2099-01-01T00:00:00Z', accepted_at: null },
@@ -556,7 +556,7 @@ test.describe('the draft organisation after approval', () => {
     await expect(page.getByLabel('Invite an Organization Admin')).toHaveValue('admin.one@zz-test.example')
     await expect(page.getByLabel('Invite an Organization Admin')).toBeFocused()
     await page.evaluate(() => window.scrollTo(0, 0))
-    await page.screenshot({ path: 'test-results/wp3-screens/organisation-after-approval-1440.png', fullPage: true })
+    await page.screenshot({ path: 'test-results/wp3-screens/organization-after-approval-1440.png', fullPage: true })
     // Reading the invitation list is fine; creating one (the invitations function) is not.
     expect(mock.calls.filter((c) => c.kind === 'functions' || (c.method !== 'GET' && /invitation/.test(c.name)))).toEqual([])
   })
@@ -570,7 +570,7 @@ test.describe('the draft organisation after approval', () => {
     await profile.getByRole('button', { name: 'Edit profile' }).click()
     await profile.getByLabel('Country').fill('Uganda')
     await profile.getByRole('button', { name: 'Save profile' }).click()
-    await expect(page.getByText('The organisation profile was saved.')).toBeVisible()
+    await expect(page.getByText('The organization profile was saved.')).toBeVisible()
     expect(mock.calls.find((c) => c.name === 'set_organization_profile')?.body).toEqual({
       p_org: NEW_ORG_ID,
       p_organization_type: 'company',
@@ -581,7 +581,7 @@ test.describe('the draft organisation after approval', () => {
     })
   })
 
-  test("the organisation's Org Admin sees the profile read-only in Org settings", async ({ page }) => {
+  test("the organization's Org Admin sees the profile read-only in Org settings", async ({ page }) => {
     const ORG = { id: NEW_ORG_ID, name: 'ZZ Test Training Co', slug: 'zz-test-training-co', status: 'active' }
     await signIn(page)
     const mock = await mockSupabase(page, {
@@ -593,7 +593,7 @@ test.describe('the draft organisation after approval', () => {
     await expect(card).toContainText('Kenya')
     await expect(card).toContainText('Test Contact · contact@zz-test.example')
     // 1-9 finding 6: one spelling on this page ("Organization", as in the page title)
-    await expect(page.locator('#main-content').getByText(/Organisation/)).toHaveCount(0)
+    await expect(page.locator('#main-content').getByText(/Organization/)).toHaveCount(0)
     await expect(card.getByRole('button')).toHaveCount(0)
     await expect(card.getByRole('textbox')).toHaveCount(0)
     expect(mock.calls.find((c) => c.name === 'organization_profile')?.body).toEqual({ p_org: ORG.id })
