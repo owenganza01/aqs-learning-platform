@@ -5,6 +5,7 @@ import { Banner, Button } from '../../components/ui'
 import type { ShellDefinition } from '../../lib/navigation'
 import { useAuth } from '../../lib/auth-context'
 import { useSession, workspacesFor } from '../session-context'
+import { mayLeave } from '../unsaved-context'
 import { OfflineNotice } from './Connection'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 
@@ -42,6 +43,7 @@ export function LiveShell({ shell, banner, children }: { shell: ShellDefinition;
       }
       hideUnbuilt
       onSignOut={async () => {
+        if (!(await mayLeave())) return
         // Leave the protected page first, then end the session. In the other order the page guard
         // sees the session end and sends the person to sign-in before this navigation runs.
         navigate('/', { replace: true })

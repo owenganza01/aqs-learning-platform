@@ -7,6 +7,8 @@ import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { authoring, slugify, type AuthoringCourse } from '../../data/authoring'
 import { publicThumbnailUrl } from '../../data/learning'
+import { useUnsavedChanges } from '../../unsaved-context'
+import { useDraft } from '../../useDraft'
 import { useAction, useResource } from '../../useResource'
 import styles from './CourseEditor.module.css'
 
@@ -14,11 +16,19 @@ import styles from './CourseEditor.module.css'
 
 export function DetailsPanel({ course, editable, onChanged }: { course: AuthoringCourse; editable: boolean; onChanged: () => void }) {
   const { confirm, dialog } = useConfirm()
-  const [title, setTitle] = useState(course.title)
-  const [summary, setSummary] = useState(course.summary)
-  const [visibility, setVisibility] = useState<string>(course.visibility)
-  const [policy, setPolicy] = useState<string>(course.enrollmentPolicy)
+  const { draft, dirty, edit, markSaved } = useDraft<{ title: string; summary: string; visibility: string; policy: string }>({
+    title: course.title,
+    summary: course.summary,
+    visibility: course.visibility,
+    policy: course.enrollmentPolicy,
+  })
+  const { title, summary, visibility, policy } = draft
+  useUnsavedChanges(editable && dirty)
   const [saved, setSaved] = useState<string | null>(null)
+  const change = (changes: Partial<typeof draft>) => {
+    setSaved(null)
+    edit(changes)
+  }
   const run = useAction(async (work: () => Promise<unknown>, message: string) => {
     await work()
     setSaved(message)
@@ -42,22 +52,22 @@ export function DetailsPanel({ course, editable, onChanged }: { course: Authorin
           event.preventDefault()
           setSaved(null)
           await run.run(
-            () => authoring.updateDetails(course.id, { title: title.trim(), summary, visibility, enrollmentPolicy: policy }),
+            async () => {
+              await authoring.updateDetails(course.id, { title: title.trim(), summary, visibility, enrollmentPolicy: policy })
+              markSaved(draft)
+            },
             'Details saved.',
           )
         }}
       >
-        <TextField id="course-title" label="Title" value={title} disabled={!editable} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
-        <TextArea id="course-summary" label="Summary" rows={4} value={summary} disabled={!editable} maxLength={2000} onChange={(e) => setSummary(e.target.value)} />
+        <TextField id="course-title" label="Title" value={title} disabled={!editable} maxLength={200} onChange={(e) => change({ title: e.target.value })} />
+        <TextArea id="course-summary" label="Summary" rows={4} value={summary} disabled={!editable} maxLength={2000} onChange={(e) => change({ summary: e.target.value })} />
         <Select
           id="course-visibility"
           label="Who can find it"
           value={visibility}
           disabled={!editable || platform}
-          onChange={(e) => {
-            setVisibility(e.target.value)
-            if (e.target.value === 'organization') setPolicy('assigned')
-          }}
+          onChange={(e) => change({ visibility: e.target.value, ...(e.target.value === 'organization' ? { policy: 'assigned' } : {}) })}
           options={[
             { value: 'organization', label: 'Organization members only' },
             { value: 'public', label: 'Public catalog' },
@@ -69,7 +79,7 @@ export function DetailsPanel({ course, editable, onChanged }: { course: Authorin
           label="How learners join"
           value={policy}
           disabled={!editable || visibility !== 'public'}
-          onChange={(e) => setPolicy(e.target.value)}
+          onChange={(e) => change({ policy: e.target.value })}
           options={[
             { value: 'assigned', label: 'Assigned by an Organization Admin' },
             { value: 'open', label: 'Anyone signed in can enroll' },

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Route, Routes, createBrowserRouter, useRouteError } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import { LandingPage } from './pages/LandingPage'
 import { NotFound } from './pages/NotFound'
 import { LIVE_MODE } from './live/mode'
@@ -123,14 +124,17 @@ const LessonPage = import.meta.env.DEV ? lazy(() => import('./pages/LessonPage')
   const HelpPage = lazy(() => import('./pages/HelpPage'))
   const RequestWorkspacePreview = import.meta.env.DEV ? lazy(() => import('./pages/RequestWorkspacePreview')) : null
 
+/** Errors outside a page keep behaving as before: they are not replaced by the router's own error page. */
+function RethrowRouteError(): never {
+  throw useRouteError()
+}
+
+/* WP-1: the live app runs in a data router, because only that kind can hold a navigation while the person
+ * decides about unsaved work. LiveApp keeps its own <Routes>, so every path and guard is unchanged. */
+const liveRouter = LIVE_MODE ? createBrowserRouter([{ path: '*', element: <LiveApp />, errorElement: <RethrowRouteError /> }]) : null
+
 export default function App() {
-  if (LIVE_MODE) {
-    return (
-      <BrowserRouter>
-        <LiveApp />
-      </BrowserRouter>
-    )
-  }
+  if (liveRouter) return <RouterProvider router={liveRouter} />
   return (
     <BrowserRouter>
       <Routes>

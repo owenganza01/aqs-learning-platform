@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Card, CardHeader, Icon, Select, TextField, highImpact, useConfirm } from '../../../components/ui'
+import { Button, Card, CardHeader, Icon, Select, TextField, highImpact, useConfirm, useTextPrompt } from '../../../components/ui'
 import { countOf } from '../../../lib/plural'
 import base from '../../../pages/InstructorCoursePage.module.css'
 import { ActionFeedback } from '../../components/States'
@@ -44,6 +44,7 @@ export function OutlinePanel({
   const [lessonType, setLessonType] = useState<LessonType>('reading')
   // CM3-1 (G16): one accessible confirmation instead of window.confirm.
   const { confirm, dialog } = useConfirm()
+  const { ask, dialog: renameDialog } = useTextPrompt()
   const run = useAction(async (work: () => Promise<unknown>) => {
     await work()
     onChanged()
@@ -53,6 +54,7 @@ export function OutlinePanel({
   return (
     <Card as="section" padding="md" aria-label="Course modules" className={base.outline}>
       {dialog}
+      {renameDialog}
       <CardHeader
         title="Modules"
         subtitle={
@@ -100,9 +102,9 @@ export function OutlinePanel({
                     type="button"
                     className={styles.iconButton}
                     disabled={run.busy}
-                    onClick={() => {
-                      const title = window.prompt('Module title', module.title)
-                      if (title && title.trim() && title !== module.title) void run.run(() => authoring.renameModule(module.id, title.trim()))
+                    onClick={async () => {
+                      const title = await ask({ title: 'Rename module', label: 'Module title', initial: module.title, confirmLabel: 'Rename', maxLength: 200 })
+                      if (title && title !== module.title) void run.run(() => authoring.renameModule(module.id, title))
                     }}
                   >
                     <span aria-hidden="true">✎</span>

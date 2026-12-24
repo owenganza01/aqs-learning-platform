@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Badge, Button, Card, CardHeader, EmptyState, Select, TextArea, TextField } from '../../../components/ui'
+import { Badge, Button, Card, CardHeader, EmptyState, Select, TextArea, TextField, useConfirm, useTextPrompt } from '../../../components/ui'
 import { rpc } from '../../api'
 import { ActionFeedback, Loaded } from '../../components/States'
 import type { AuthoringCourse, AuthoringLesson } from '../../data/authoring'
 import { formatDate } from '../../learner-model'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import styles from './CourseEditor.module.css'
 
@@ -77,6 +78,12 @@ export function CorrectionsPanel({
   const [attest, setAttest] = useState(false)
   const [note, setNote] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const [proposed, setProposed] = useState<string | null>(null)
+  const { ask, dialog: declineDialog } = useTextPrompt()
+  const { confirm, dialog: confirmDialog } = useConfirm()
+  // Text already sent as a proposal stays in the box but is not unsaved work.
+  const textEdited = text !== target.text && text !== proposed
+  useUnsavedChanges(canPropose && (textEdited || note.trim() !== ''))
   const act = useAction(async (work: () => Promise<unknown>, done: string) => {
     await work()
     setMessage(done)
@@ -85,6 +92,8 @@ export function CorrectionsPanel({
 
   return (
     <Card as="section" padding="md" aria-label="Corrections">
+      {declineDialog}
+      {confirmDialog}
       <CardHeader title="Corrections" subtitle="Fix typos, formatting or broken links in the published course." headingLevel="h2" size="md" />
       <ActionFeedback error={act.error} success={message} />
 
@@ -107,6 +116,7 @@ export function CorrectionsPanel({
               'Correction proposed. Another person must approve it.',
             )
             if (done.ok) {
+              setProposed(text)
               setAttest(false)
               setNote('')
             }
@@ -116,8 +126,17 @@ export function CorrectionsPanel({
             id="correction-target"
             label="What to correct"
             value={String(targetIndex)}
-            onChange={(e) => {
+            onChange={async (e) => {
               const index = Number(e.target.value)
+              const discard =
+                !textEdited ||
+                (await confirm({
+                  title: 'Discard this correction?',
+                  message: "The corrected text hasn't been proposed. Choosing something else to correct replaces it.",
+                  confirmLabel: 'Discard text',
+                  cancelLabel: 'Keep editing',
+                }))
+              if (!discard) return
               setTargetIndex(index)
               setText(targets[index].text)
             }}
@@ -186,10 +205,10 @@ export function CorrectionsPanel({
                           <Button
                             size="sm"
                             variant="neutral"
-                            onClick={() => {
-                              const why = window.prompt('Reason for declining')
-                              if (why && why.trim())
-                                void act.run(() => rpc('decide_course_correction', { p_correction: row.id, p_approve: false, p_reason: why.trim() }), 'Correction declined.')
+                            onClick={async () => {
+                              const why = await ask({ title: 'Decline this correction?', label: 'Reason for declining', confirmLabel: 'Decline correction', maxLength: 1000 })
+                              if (why)
+                                void act.run(() => rpc('decide_course_correction', { p_correction: row.id, p_approve: false, p_reason: why }), 'Correction declined.')
                             }}
                           >
                             Decline
