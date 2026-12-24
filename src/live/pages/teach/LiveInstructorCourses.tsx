@@ -22,7 +22,7 @@ import { countOf } from '../../../lib/plural'
 export default function LiveInstructorCourses() {
   const org = useCurrentOrg()
   const { userId } = useSession()
-  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`)
+  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`, { keepAs: 'teach-courses' })
   const base = `/o/${org.slug}/teach`
   const location = useLocation()
   const [creating, setCreating] = useState(location.hash === '#new')

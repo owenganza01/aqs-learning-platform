@@ -1,4 +1,5 @@
 import { AppError, client, query, rpc, toAppError } from '../api'
+import { noteCall } from '../kept-data'
 import { checkDocument } from '../components/DocumentUpload/document-files'
 import type { LessonType } from './learning'
 
@@ -307,6 +308,7 @@ async function uploadWithProgress(bucket: string, path: string, body: Blob, onPr
 /** Calls a function that only exists once migration 0018 is applied; `missing` before that. */
 async function rpcIfPresent<T>(fn: string, args: Record<string, unknown>): Promise<{ missing: true } | { missing: false; value: T }> {
   const { data, error } = await client().rpc(fn, args)
+  noteCall(fn)
   if (error?.code === 'PGRST202') return { missing: true } // Transition only: remove once 0018 is applied everywhere.
   if (error) throw toAppError(error)
   return { missing: false, value: data as T }

@@ -133,7 +133,7 @@ function Unavailable({ items }: { items: UnavailableCourse[] }) {
 
 export default function LiveMyCourses() {
   const { userId } = useSession()
-  const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`)
+  const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`, { keepAs: 'learner-overview' })
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('due')
   const [now] = useState(() => Date.now())

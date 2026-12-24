@@ -28,7 +28,7 @@ export default function LivePlatformCourses() {
       ),
     ])
     return { platform, pending }
-  }, 'platform-courses')
+  }, 'platform-courses', { keepAs: 'platform-courses' })
 
   const columns: Array<TableColumn<OrgCourse>> = [
     {
