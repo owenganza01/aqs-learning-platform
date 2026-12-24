@@ -87,7 +87,7 @@ export default function LiveCompletion() {
                   <ActionFeedback error={download.error} />
                 </>
               ) : data.data.certificate.status === 'failed' ? (
-                <p className={styles.lead}>Your certificate could not be created. Your organization has been told; ask them for help.</p>
+                <p className={styles.lead}>Your certificate could not be created. Ask your organization admin for help.</p>
               ) : (
                 <p className={styles.lead}>
                   Your certificate is being prepared. We'll email it to you, and it will be in{' '}
@@ -104,7 +104,7 @@ export default function LiveCompletion() {
           </section>
         ) : (
           <>
-            <h1 className={styles.heading}>{data.data.title}</h1>
+            <h1 className={styles.heading} style={{ marginTop: 'var(--space-32)' }}>{data.data.title}</h1>
             <Banner tone="info">
               {data.data.next
                 ? `This course isn't complete yet. You have ${countOf(data.data.left, 'lesson')} left to finish.`

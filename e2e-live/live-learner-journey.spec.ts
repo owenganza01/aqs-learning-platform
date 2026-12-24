@@ -179,6 +179,7 @@ test('a failed refresh after submitting keeps the result on screen', async ({ pa
 
 test('a certificate that could not be created is not called "being prepared"', async ({ page }) => {
   await setup(page, state({ certificate: 'failed', done: [READING.id, QUIZ_LESSON.id] }), COMPLETE)
-  await expect(page.getByText('Your certificate could not be created.')).toBeVisible()
+  // Nobody is messaged when a certificate fails, so the page must not say so.
+  await expect(page.getByText('Your certificate could not be created. Ask your organization admin for help.')).toBeVisible()
   await expect(page.getByText(/being prepared/)).toHaveCount(0)
 })
