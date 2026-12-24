@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, ButtonLink, Icon, Skeleton } from '../../../components/ui'
@@ -6,7 +6,7 @@ import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
 import styles from '../../../pages/LessonPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
-import { ErrorBanner } from '../../components/States'
+import { ErrorBanner, ReloadFailed } from '../../components/States'
 import { Attachments } from './Attachments'
 import { LessonSheet } from '../../components/LessonSheet/LessonSheet'
 import sheetStyles from '../../components/LessonSheet/LessonSheet.module.css'
@@ -23,7 +23,7 @@ import {
   type LessonContent,
   type OutlineModule,
 } from '../../data/learning'
-import { LESSON_TYPE_LABEL, lessonHref, orderedLessons } from '../../learner-model'
+import { LESSON_TYPE_LABEL, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 
@@ -55,7 +55,7 @@ async function loadLesson(courseId: string, lessonId: string, userId: string): P
 export default function LiveLessonPage() {
   const { courseId = '', lessonId = '' } = useParams()
   const { me, userId } = useSession()
-  const data = useResource(() => loadLesson(courseId, lessonId, userId ?? ''), `${courseId}:${lessonId}:${userId}`)
+  const data = useResource(() => loadLesson(courseId, lessonId, userId ?? ''), `${courseId}:${lessonId}:${userId}`, { keepOnReloadError: true })
   const user = { name: me.state === 'ready' && me.data ? me.data.fullName || me.data.email : '', roleLabel: 'Learner' }
 
   if (data.state === 'loading') {
@@ -91,6 +91,7 @@ export default function LiveLessonPage() {
       index={index}
       user={user}
       onCompleted={data.reload}
+      reloadFailed={data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
     />
   )
 }
@@ -100,11 +101,13 @@ function LessonContentView({
   index,
   user,
   onCompleted,
+  reloadFailed,
 }: {
   data: LessonData
   index: number
   user: { name: string; roleLabel: string }
   onCompleted: () => void
+  reloadFailed: ReactNode
 }) {
   const { course, outline } = data.detail
   const lessons = orderedLessons(outline)
@@ -115,6 +118,8 @@ function LessonContentView({
   const isDone = data.done.has(lesson.id)
   const percent = lessons.length ? Math.round((data.done.size / lessons.length) * 100) : 0
   const readOnly = course.status === 'archived'
+  // WP-5: at the end of the course, go to what is still unfinished instead of a dead end.
+  const unfinished = readOnly ? null : unfinishedElsewhere(outline, data.done, lesson.id)
   const [outlineOpen, setOutlineOpen] = useState(false)
   const outlineId = useId()
   const complete = useAction(() => completeLesson(lesson.id))
@@ -167,6 +172,10 @@ function LessonContentView({
           <ButtonLink variant="primary" to={`/learn/courses/${course.id}/complete`} iconEnd="arrowRight">
             Finish course
           </ButtonLink>
+        ) : unfinished ? (
+          <ButtonLink variant="primary" to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">
+            Next unfinished lesson
+          </ButtonLink>
         ) : (
           <Button variant="primary" disabled iconEnd="arrowRight">
             Next lesson
@@ -186,6 +195,7 @@ function LessonContentView({
       footer={footer}
     >
       {readOnly ? <Banner tone="info">This course is archived. You can still read it; new progress isn't recorded.</Banner> : null}
+      {reloadFailed}
       {complete.error ? <Banner tone="danger">{complete.error.message}</Banner> : null}
 
       <div className={styles.body}>
