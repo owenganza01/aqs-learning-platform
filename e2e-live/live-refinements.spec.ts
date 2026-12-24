@@ -47,7 +47,7 @@ test('inline upload status: a file refused by Storage says "Too large" next to i
     begin_lesson_resource_upload: () => ({ json: `${COURSE_ID}/r2/big.pdf` }),
     cancel_pending_upload: () => ({ json: null }),
   }, { 'course-files': () => ({ status: 413, json: { statusCode: '413', error: 'Payload too large', message: 'The object exceeded the maximum allowed size' } }) })
-  await page.getByRole('region', { name: 'Upload materials' }).locator('input[type=file]').setInputFiles({ name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') })
+  await page.getByRole('region', { name: 'Upload materials' }).locator('input[type=file]').setInputFiles({ name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 x') })
   // A10: files are listed first and uploaded on request (remove-before-submit).
   await page.getByRole('region', { name: 'Upload materials' }).getByRole('button', { name: 'Upload 1 file' }).click()
   const status = page.getByRole('region', { name: 'Upload materials' }).getByRole('status')
