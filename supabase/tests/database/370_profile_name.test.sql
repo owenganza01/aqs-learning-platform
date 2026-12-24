@@ -19,7 +19,7 @@ begin
   loop execute format('grant execute on function %s to anon, authenticated, service_role', f); end loop;
 end $$;
 
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('7d100000-0000-4000-8000-000000000001', 'zz-n1@example.test', '{"full_name": "ZZ Name One"}'),
@@ -36,8 +36,13 @@ select throws_ok($$ update public.profiles set full_name = '' where id = '7d1000
   '23514', 'AQS: enter a display name', 'an empty name is refused with an AQS message (23514)');
 select throws_ok($$ update public.profiles set full_name = E'   \t ' where id = '7d100000-0000-4000-8000-000000000001' $$,
   '23514', 'AQS: enter a display name', 'a name of only spaces and tabs is refused');
+select throws_ok($$ update public.profiles set full_name = E'\n\r ' || chr(160) || chr(8239) where id = '7d100000-0000-4000-8000-000000000001' $$,
+  '23514', 'AQS: enter a display name', 'a name of only line breaks and no-break spaces is refused');
 select is((select full_name from public.profiles where id = '7d100000-0000-4000-8000-000000000001'), 'ZZ Name One',
   'after the refusals the name is unchanged');
+update public.profiles set full_name = E'\t ZZ Tabbed One\n' || chr(160) where id = '7d100000-0000-4000-8000-000000000001';
+select is((select full_name from public.profiles where id = '7d100000-0000-4000-8000-000000000001'), 'ZZ Tabbed One',
+  'tabs, line breaks and no-break spaces around a name are trimmed too');
 
 update public.profiles set full_name = '  ZZ Renamed One  ' where id = '7d100000-0000-4000-8000-000000000001';
 select is((select full_name from public.profiles where id = '7d100000-0000-4000-8000-000000000001'), 'ZZ Renamed One',

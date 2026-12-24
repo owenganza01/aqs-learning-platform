@@ -5,7 +5,7 @@
 -- at most 200). Members lists then show a blank name and certificates fall back to the email's local part.
 --
 -- What changes: private.profiles_guard (0002), the BEFORE UPDATE/DELETE/TRUNCATE guard on public.profiles,
--- also trims a changed full_name and refuses it when nothing is left:
+-- also trims a changed full_name (all white space) and refuses it when nothing is left:
 --   'AQS: enter a display name' (SQLSTATE 23514, check_violation).
 -- An unchanged name is left exactly as it is, so updates of other columns never trip on an older blank.
 --
@@ -28,9 +28,11 @@ begin
   if new.id is distinct from old.id or new.created_at is distinct from old.created_at then
     raise exception 'AQS: profile id and created_at cannot be changed';
   end if;
-  -- 0043 (UAT-D02): a changed name is trimmed and may not be blank.
+  -- 0043 (UAT-D02): a changed name is trimmed and may not be blank. Every kind of white space is
+  -- trimmed (tabs, line breaks, no-break spaces), as the page's String.trim() does; btrim alone
+  -- removes only spaces.
   if new.full_name is distinct from old.full_name then
-    new.full_name := btrim(new.full_name);
+    new.full_name := regexp_replace(new.full_name, '^[\s\u00a0\u2007\u202f\ufeff]+|[\s\u00a0\u2007\u202f\ufeff]+$', '', 'g');
     if new.full_name = '' then
       raise exception 'AQS: enter a display name' using errcode = '23514';
     end if;
