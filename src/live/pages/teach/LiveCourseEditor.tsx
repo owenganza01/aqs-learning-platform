@@ -53,7 +53,7 @@ export default function LiveCourseEditor() {
       {data.state === 'error' ? <ErrorBanner error={data.error} onRetry={data.reload} /> : null}
       {data.state === 'ready' && !data.data ? <NotFound /> : null}
       {data.state === 'ready' && data.data && person ? (
-        <UnsavedChanges key={courseId}>
+        <UnsavedChanges key={courseId} message="You have changes or files that aren't saved yet. If you leave now, they're lost.">
           {data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
           <Editor
             course={data.data}

@@ -171,6 +171,7 @@ async function openTab(page: Page, from: RegExp, key: 'Home' | 'End') {
 
 for (const width of [1440, 390]) {
   test(`keyboard only at ${width} px: a reading, a video and a quiz, from an empty draft to a proposed course`, async ({ page }) => {
+    test.slow() // hundreds of key presses: long, not stuck
     await page.setViewportSize({ width, height: 900 })
     const { s, mock } = await setup(page)
     const editor = page.getByRole('region', { name: 'Lesson editor' })

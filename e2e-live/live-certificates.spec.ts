@@ -203,6 +203,19 @@ test('org admin: uploading a template stores the file in the organisation folder
   expect(String(created.p_file_path)).toBe(new URL(stored!.url).pathname.split('/certificate-templates/')[1])
 })
 
+test('org admin: leaving with a chosen template that is not uploaded asks first', async ({ page }) => {
+  await asOrgAdmin(page)
+  await page.goto(`/o/${ORG.slug}/manage/certificates`)
+  await page.getByLabel('Template file').setInputFiles({ name: 'design.png', mimeType: 'image/png', buffer: Buffer.from('89504e47', 'hex') })
+  await page.getByRole('link', { name: 'Members' }).first().click()
+  const question = page.getByRole('dialog', { name: 'Leave without saving?' })
+  await question.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByText('Selected: design.png')).toBeVisible()
+  await page.getByRole('link', { name: 'Members' }).first().click()
+  await question.getByRole('button', { name: 'Leave without saving' }).click()
+  await expect(page).toHaveURL(/\/manage\/members$/)
+})
+
 test('public: a certificate ID can be checked; the answer is minimal', async ({ page }) => {
   const mock = await mockSupabase(page, {
     functions: {
