@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Table, type TableColumn } from '../../../components/ui'
+import { Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Pagination, Table, Tabs, TextField, usePagination, type TableColumn } from '../../../components/ui'
 import styles from '../../../pages/InstructorCoursesPage.module.css'
+import members from '../../../pages/OrgAdminMembersPage.module.css'
 import { Loaded } from '../../components/States'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
@@ -74,21 +75,64 @@ export default function LiveInstructorCourses() {
         </Card>
       ) : null}
       <Loaded resource={courses} label="Loading courses" loading="table">
-        {(list) => (
-          <section className={styles.panel} aria-label="Your courses">
-            <div className={styles.tableWrap}>
-              <Table
-                caption="Your courses"
-                columns={columns}
-                rows={studioOrder(list)}
-                getRowKey={(c) => c.id}
-                emptyMessage={<EmptyState title="No courses yet" description="Use Create course to start your first draft." />}
-              />
-            </div>
-          </section>
-        )}
+        {(list) => <CourseList list={list} columns={columns} />}
       </Loaded>
     </LiveShell>
+  )
+}
+
+type StatusFilter = 'all' | TeachCourse['status']
+const PAGE_SIZE = 10
+
+/** WP-6 (audit E3): find a course by title or status, a page at a time, as on the Members page. */
+function CourseList({ list, columns }: { list: TeachCourse[]; columns: Array<TableColumn<TeachCourse>> }) {
+  const [status, setStatus] = useState<StatusFilter>('all')
+  const [query, setQuery] = useState('')
+  const needle = query.trim().toLowerCase()
+  const visible = studioOrder(list).filter((c) => (status === 'all' || c.status === status) && c.title.toLowerCase().includes(needle))
+  const paged = usePagination(visible, PAGE_SIZE, `${status}|${needle}`)
+  const count = (s: TeachCourse['status']) => list.filter((c) => c.status === s).length
+  return (
+    <>
+      {list.length > 0 ? (
+        <Tabs
+          label="Filter courses by status"
+          value={status}
+          onChange={(id) => setStatus(id as StatusFilter)}
+          items={[
+            { id: 'all', label: 'All', count: list.length, content: null },
+            { id: 'published', label: 'Published', count: count('published'), content: null },
+            { id: 'draft', label: 'Drafts', count: count('draft'), content: null },
+            { id: 'archived', label: 'Archived', count: count('archived'), content: null },
+          ]}
+        />
+      ) : null}
+      <section className={styles.panel} aria-label="Your courses">
+        {list.length > 0 ? (
+          <div className={members.toolbar}>
+            <TextField id="course-search" label="Search by title" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+          </div>
+        ) : null}
+        <div className={styles.tableWrap}>
+          <Table
+            caption="Your courses"
+            columns={columns}
+            rows={paged.items}
+            getRowKey={(c) => c.id}
+            emptyMessage={
+              list.length === 0 ? (
+                <EmptyState title="No courses yet" description="Use Create course to start your first draft." />
+              ) : (
+                <EmptyState title="No courses match" description="Try another title, or choose a different tab." />
+              )
+            }
+          />
+        </div>
+        {paged.pageCount > 1 ? (
+          <Pagination label="Courses" noun="courses" singular="course" page={paged.page} pageCount={paged.pageCount} start={paged.start} end={paged.end} total={paged.total} onPageChange={paged.setPage} />
+        ) : null}
+      </section>
+    </>
   )
 }
 

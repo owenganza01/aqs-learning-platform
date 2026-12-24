@@ -146,7 +146,13 @@ export default function LivePlatformOrganizations() {
                 columns={orgColumns()}
                 rows={rows.filter((r) => r.orgId)}
                 getRowKey={(r) => r.orgId ?? 'platform'}
-                emptyMessage={<EmptyState title="No organizations" description="Create the first organization for a client." />}
+                emptyMessage={
+                  status === 'all' ? (
+                    <EmptyState title="No organizations" description="Create the first organization for a client." />
+                  ) : (
+                    <EmptyState title="Nothing here" description="No organization has this status." />
+                  )
+                }
               />
             </div>
           )}

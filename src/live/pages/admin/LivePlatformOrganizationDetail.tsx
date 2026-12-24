@@ -5,7 +5,7 @@ import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, StatCard, 
 import { ORGANIZATION_TYPE_OPTIONS, organizationTypeLabel } from '../../../lib/workspace-request'
 import styles from '../../../pages/PlatformAdminOrganizationDetailPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
-import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
+import { ActionFeedback, ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { DomainsCard } from '../../components/DomainsCard'
 import { LiveShell } from '../../components/LiveShell'
 import { invitationActions, type InvitationSent } from '../../data/orgAdmin'
@@ -15,6 +15,7 @@ import { getOrganization, orgAdminMemberships, platformActions, platformInvitati
 import { formatDate } from '../../learner-model'
 import { platformShell } from '../../navigation'
 import { useAction, useResource } from '../../useResource'
+import { INVITATION_ROLE, INVITATION_STATUS, shownInvitationStatus } from '../../invitation-labels'
 import { SentNotice } from '../manage/LiveOrgInvitations'
 import { ORG_STATUS } from './org-status'
 
@@ -44,7 +45,7 @@ export default function LivePlatformOrganizationDetail() {
       originRequest(orgId).catch(() => null),
     ])
     return { org, row: report[0] ?? null, admins, invitations, profile, origin, loadedAt: Date.now() }
-  }, `${orgId}:${userId}`)
+  }, `${orgId}:${userId}`, { keepOnReloadError: true })
   const location = useLocation()
   const created = (location.state as { created?: string } | null)?.created
   const [email, setEmail] = useState('')
@@ -54,6 +55,8 @@ export default function LivePlatformOrganizationDetail() {
   const { confirm, dialog } = useConfirm()
   const invite = useAction(() => invitationActions.create(orgId, email.trim().toLowerCase(), 'org_admin'))
   const act = useAction(async (work: () => Promise<unknown>, done: string) => {
+    // A new action replaces the last message. A one-time invitation link stays until another invitation action.
+    setMessage(null)
     await work()
     setMessage(done)
     data.reload()
@@ -68,13 +71,13 @@ export default function LivePlatformOrganizationDetail() {
 
   const inviteColumns: Array<TableColumn<Invite>> = [
     { key: 'email', header: 'Email', render: (i) => i.email },
-    { key: 'role', header: 'Role', render: (i) => (i.role === 'org_admin' ? 'Organization Admin' : i.role === 'instructor' ? 'Instructor' : 'Learner') },
+    { key: 'role', header: 'Role', render: (i) => INVITATION_ROLE[i.role] ?? i.role },
     {
       key: 'status',
       header: 'Status',
       render: (i) => {
-        const expired = i.status === 'pending' && Date.parse(i.expires_at) <= loadedAt
-        return <Badge tone={expired ? 'neutral' : i.status === 'accepted' ? 'success' : i.status === 'pending' ? 'info' : 'neutral'}>{expired ? 'Expired' : i.status[0].toUpperCase() + i.status.slice(1)}</Badge>
+        const shown = INVITATION_STATUS[shownInvitationStatus(i.status, i.expires_at, loadedAt)]
+        return <Badge tone={shown?.tone}>{shown?.label ?? i.status}</Badge>
       },
     },
     { key: 'sent', header: 'Sent', render: (i) => formatDate(i.created_at) },
@@ -88,9 +91,13 @@ export default function LivePlatformOrganizationDetail() {
               variant="text"
               size="sm"
               needsConnection
+              disabled={act.busy}
               onClick={async () => {
                 const ok = await confirm(revokeInvitation(i.email))
-                if (ok) void act.run(() => invitationActions.revoke(i.id), `The invitation for ${i.email} was revoked.`)
+                if (ok) void act.run(() => {
+                  setSent(null)
+                  return invitationActions.revoke(i.id)
+                }, `The invitation for ${i.email} was revoked.`)
               }}
             >
               Revoke<span className="visually-hidden"> {i.email}</span>
@@ -98,8 +105,10 @@ export default function LivePlatformOrganizationDetail() {
             <Button
               variant="text"
               size="sm"
+              disabled={act.busy}
               onClick={() =>
                 act.run(async () => {
+                  setSent(null)
                   setSent(await invitationActions.resend(i.id))
                 }, `A new invitation for ${i.email} was created.`)
               }
@@ -137,6 +146,7 @@ export default function LivePlatformOrganizationDetail() {
             : 'Draft workspace created from the request. Next: invite its Organization Admin below. Nothing has been sent yet.'}
         </Banner>
       ) : null}
+      {data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
       <ActionFeedback error={act.error} success={message} />
 
       {row ? (
@@ -240,6 +250,7 @@ export default function LivePlatformOrganizationDetail() {
           onSubmit={async (event) => {
             event.preventDefault()
             setSent(null)
+            setMessage(null)
             const result = await invite.run()
             if (result.ok) {
               setSent(result.value)
@@ -407,7 +418,12 @@ function ProfileCard({
           ) : (
             <p className={styles.muted}>No profile yet.</p>
           )}
-          <Button variant="secondary" onClick={() => setEditing(true)}>
+          <Button variant="secondary" onClick={() => {
+              // Always start from the saved profile: edits that were cancelled are gone.
+              if (profile) setDraft(profile)
+              setError(null)
+              setEditing(true)
+            }}>
             {profile ? 'Edit profile' : 'Add profile'}
           </Button>
         </>
