@@ -60,7 +60,7 @@ function orgColumns(): Array<TableColumn<ReportRow>> {
 }
 
 export function LivePlatformOverview() {
-  const report = useResource(() => platformReport(), 'report')
+  const report = useResource(() => platformReport(), 'report', { keepAs: 'platform-report' })
   return (
     <LiveShell shell={platformShell()}>
       <PageHeader title="Platform overview" description="Organizations, people and courses on AQS E-Learning, as of now." />
@@ -113,9 +113,9 @@ export function LivePlatformOverview() {
 
 export default function LivePlatformOrganizations() {
   const [status, setStatus] = useState<OrgStatus | 'all'>('all')
-  const report = useResource(() => platformReport(undefined, status === 'all' ? undefined : status), `orgs:${status}`)
+  const report = useResource(() => platformReport(undefined, status === 'all' ? undefined : status), `orgs:${status}`, { keepAs: 'platform-report' })
   // Phase 3 (W51, audit E18): each filter shows how many organizations it holds, as in Figma.
-  const everything = useResource(() => platformReport(), 'orgs:counts')
+  const everything = useResource(() => platformReport(), 'orgs:counts', { keepAs: 'platform-report' })
   const countFor = (s: OrgStatus | 'all') =>
     everything.state === 'ready' ? everything.data.filter((r) => r.orgId && (s === 'all' || r.orgStatus === s)).length : null
   return (
@@ -203,7 +203,7 @@ export function LiveOrganizationCreate() {
 }
 
 export function LivePlatformReports() {
-  const report = useResource(() => platformReport(), 'report-full')
+  const report = useResource(() => platformReport(), 'report-full', { keepAs: 'platform-report' })
   const columns: Array<TableColumn<ReportRow>> = [
     // Phase 3 (audit E14): two-line headers and a minimum name width, so the table fits at 1366 px as in Figma.
     { key: 'name', header: 'Organization', render: (r) => <span className={sectionStyles.reportName}>{r.orgName ?? 'Platform courses'}</span> },

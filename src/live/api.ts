@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { noteCall } from './kept-data'
 
 /*
  * Thin access layer for live data. Every write goes through a database function (T5); the
@@ -72,6 +73,8 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
     result = await client().rpc(fn, args ?? {})
   } catch (error) {
     throw toAppError(error)
+  } finally {
+    noteCall(fn)
   }
   if (result.error) throw toAppError(result.error)
   return result.data as T
@@ -98,6 +101,8 @@ export async function callFunction<T>(name: string, body: Record<string, unknown
     result = await client().functions.invoke(name, { body })
   } catch (error) {
     throw toAppError(error)
+  } finally {
+    noteCall(name)
   }
   if (result.error) {
     // Edge Functions answer { error: { kind, message } } with a 4xx status.

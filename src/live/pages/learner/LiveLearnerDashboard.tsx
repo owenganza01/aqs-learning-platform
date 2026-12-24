@@ -39,7 +39,7 @@ const TINTS = [styles.tintBlue, styles.tintOrange, styles.tintBlueStrong]
 
 export default function LiveLearnerDashboard() {
   const { me, userId } = useSession()
-  const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`)
+  const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`, { keepAs: 'learner-overview' })
   const firstName = me.state === 'ready' && me.data ? me.data.fullName.split(' ')[0] || me.data.email : ''
 
   return (

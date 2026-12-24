@@ -1,4 +1,5 @@
 import { AppError, callFunction, client, rpc, toAppError } from '../api'
+import { noteCall } from '../kept-data'
 import { templateFileCheck, type CertificateStatus, type Placements, type TemplateKind } from '../certificate-model'
 
 /*
@@ -47,6 +48,7 @@ export interface CertificateTemplate {
 /** null when certificates are not available yet (migration 0026 not applied). */
 async function rpcOrMissing<T>(fn: string, args: Record<string, unknown>): Promise<T | null> {
   const { data, error } = await client().rpc(fn, args)
+  noteCall(fn)
   if (error?.code === 'PGRST202') return null // Transition only: remove once 0026 is applied everywhere.
   if (error) throw toAppError(error)
   return data as T

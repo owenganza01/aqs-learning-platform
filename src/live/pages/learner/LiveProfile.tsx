@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Badge, Button, Card, EmptyState, Table, TextField, type TableColumn } from '../../../components/ui'
 import styles from '../../../pages/LearnerProfilePage.module.css'
 import { query } from '../../api'
+import { forgetKept } from '../../kept-data'
 import { ActionFeedback } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { learnerShell } from '../../navigation'
@@ -34,6 +35,7 @@ export default function LiveProfile() {
   const [saved, setSaved] = useState(false)
   const save = useAction(async (value: string) => {
     await query((db) => db.from('profiles').update({ full_name: value.trim() }).eq('id', person?.id ?? ''))
+    forgetKept()
   })
   if (!person) return null
 
