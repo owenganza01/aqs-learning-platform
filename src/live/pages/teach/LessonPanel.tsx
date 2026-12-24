@@ -7,6 +7,8 @@ import { formatBytes, LESSON_TYPE_LABEL } from '../../learner-model'
 import { DocumentUpload } from '../../components/DocumentUpload/DocumentUpload'
 import { previewKind, typeLabel } from '../../components/DocumentUpload/document-files'
 import { openFile } from './open-file'
+import { useUnsavedChanges } from '../../unsaved-context'
+import { useDraft } from '../../useDraft'
 import { useAction } from '../../useResource'
 import styles from './CourseEditor.module.css'
 import { VideoSection } from './VideoSection'
@@ -35,8 +37,8 @@ export function LessonPanel({
   onDeleted: () => void
   onChanged: () => void
 }) {
-  const [title, setTitle] = useState(lesson.title)
-  const [body, setBody] = useState(lesson.body)
+  const { draft, base: savedText, dirty, edit, markSaved } = useDraft({ title: lesson.title, body: lesson.body })
+  const release = useUnsavedChanges(editable && dirty)
   const [downloadable, setDownloadable] = useState(true)
   const [saved, setSaved] = useState<string | null>(null)
   // CM3-1 (G16): one accessible confirmation instead of window.confirm.
@@ -48,7 +50,10 @@ export function LessonPanel({
   })
   // A10: preview and download are reads; they never reload the course.
   const opening = useAction((id: string, view: boolean) => openFile(id, view))
-  const textChanged = title.trim() !== lesson.title || body !== lesson.body
+  const change = (changes: Partial<typeof draft>) => {
+    setSaved(null)
+    edit(changes)
+  }
 
   return (
     <Card as="section" padding="md" aria-label="Lesson editor" className={base.editor}>
@@ -62,27 +67,33 @@ export function LessonPanel({
           event.preventDefault()
           setSaved(null)
           await run.run(async () => {
-            if (title.trim() !== lesson.title) await authoring.renameLesson(lesson.id, title.trim())
-            if (lesson.type !== 'quiz' && body !== lesson.body) await authoring.setBody(lesson.id, body)
+            if (draft.title !== savedText.title) {
+              await authoring.renameLesson(lesson.id, draft.title.trim())
+              markSaved({ title: draft.title })
+            }
+            if (lesson.type !== 'quiz' && draft.body !== savedText.body) {
+              await authoring.setBody(lesson.id, draft.body)
+              markSaved({ body: draft.body })
+            }
           }, 'Lesson saved.')
         }}
       >
-        <TextField id={`title-${lesson.id}`} label="Lesson title" value={title} disabled={!editable} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+        <TextField id={`title-${lesson.id}`} label="Lesson title" value={draft.title} disabled={!editable} maxLength={200} onChange={(e) => change({ title: e.target.value })} />
         {lesson.type !== 'quiz' ? (
           <TextArea
             id={`body-${lesson.id}`}
             label={lesson.type === 'video' ? 'Description' : 'Lesson text'}
             hint="Plain text. Leave a blank line between paragraphs."
             rows={lesson.type === 'video' ? 4 : 12}
-            value={body}
+            value={draft.body}
             disabled={!editable}
             maxLength={200000}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => change({ body: e.target.value })}
           />
         ) : null}
         {editable ? (
           <div className={styles.row}>
-            <Button type="submit" variant="secondary" loading={run.busy} disabled={!textChanged}>
+            <Button type="submit" variant="secondary" loading={run.busy} disabled={!dirty}>
               Save lesson
             </Button>
             <Button needsConnection
@@ -100,6 +111,7 @@ export function LessonPanel({
                 if (ok) {
                   void run.run(async () => {
                     await authoring.deleteLesson(lesson.id)
+                    release()
                     onDeleted()
                   }, 'Lesson deleted.')
                 }
