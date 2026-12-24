@@ -15,6 +15,7 @@ import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { CorrectionsPanel } from './CorrectionsPanel'
+import { captionStatus } from '../../data/video'
 import { CaptionConfirmationPanel } from './CaptionConfirmationPanel'
 import { ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel, type Decision } from './CoursePanels'
 import { CourseDocumentsPanel } from './CourseDocumentsPanel'
@@ -135,9 +136,14 @@ function Editor({
   // WP-4: what is left before the course can be proposed; asked again after every change and when a tab opens.
   const checklist = useResource(() => (editable ? publicationChecklist(course.id) : Promise.resolve(null)), `${course.id}:${editable}`)
   const unmet = editable && checklist.state === 'ready' ? (checklist.data ?? []) : []
+  // Shared by the lesson's caption status and the confirmation panel, so neither shows an older answer than the
+  // other. Captions belong to a stored video: nothing to read before one is attached.
+  const hasStoredVideo = lessons.some((l) => l.videoPath)
+  const captions = useResource(() => (hasStoredVideo ? captionStatus(course.id) : Promise.resolve([])), `${course.id}:${hasStoredVideo}`, { keepOnReloadError: true })
   const onChanged = () => {
     reloadCourse()
     checklist.reload()
+    captions.reload()
   }
   // L2, P1, P22: who may approve publication of this course.
   const canApprove = platform ? isPlatformAdmin : isOrgAdmin || isPlatformAdmin
@@ -246,6 +252,7 @@ function Editor({
                         key={selected.id}
                         course={course}
                         lesson={selected}
+                        captions={captions}
                         editable={editable}
                         quizPath={`${platform ? '/admin/courses' : `${teachBase}/courses`}/${course.id}/quizzes/${selected.id}`}
                         justAdded={selected.id === justAdded}
@@ -263,7 +270,7 @@ function Editor({
                 )}
                 {/* D39 #7: the owning organisation's admins confirm the captions of organisation-only videos. */}
                 {!platform && isOrgAdmin && orgId === course.orgId && course.visibility === 'organization' && course.status === 'draft' ? (
-                  <CaptionConfirmationPanel course={course} />
+                  <CaptionConfirmationPanel course={course} tracks={captions} onConfirmed={onChanged} />
                 ) : null}
                 {focusHere}
               </div>

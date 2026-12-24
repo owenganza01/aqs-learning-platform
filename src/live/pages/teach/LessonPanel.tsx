@@ -4,13 +4,14 @@ import base from '../../../pages/InstructorCoursePage.module.css'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
+import type { CaptionStatus } from '../../data/video'
 import { formatBytes, LESSON_TYPE_LABEL } from '../../learner-model'
 import { DocumentUpload } from '../../components/DocumentUpload/DocumentUpload'
 import { previewKind, typeLabel } from '../../components/DocumentUpload/document-files'
 import { openFile } from './open-file'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useDraft } from '../../useDraft'
-import { useAction } from '../../useResource'
+import { useAction, type Resource } from '../../useResource'
 import styles from './CourseEditor.module.css'
 import { VideoSection } from './VideoSection'
 
@@ -26,6 +27,7 @@ import { VideoSection } from './VideoSection'
 export function LessonPanel({
   course,
   lesson,
+  captions,
   editable,
   quizPath,
   justAdded,
@@ -34,6 +36,7 @@ export function LessonPanel({
 }: {
   course: AuthoringCourse
   lesson: AuthoringLesson
+  captions: Resource<CaptionStatus[]>
   editable: boolean
   quizPath: string
   /** WP-4: opened because it was just added, so focus goes to its text (a quiz: to the quiz builder link). */
@@ -137,7 +140,7 @@ export function LessonPanel({
         </section>
       ) : null}
 
-      {lesson.type === 'video' ? <VideoSection course={course} lesson={lesson} editable={editable} onChanged={onChanged} /> : null}
+      {lesson.type === 'video' ? <VideoSection course={course} lesson={lesson} captions={captions} editable={editable} onChanged={onChanged} /> : null}
 
       {lesson.type !== 'quiz' ? (
         <section className={base.materials} aria-labelledby={`materials-${lesson.id}`}>

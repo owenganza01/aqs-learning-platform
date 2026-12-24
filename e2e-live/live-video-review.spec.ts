@@ -458,6 +458,47 @@ test('organization-only: the Organization Admin opens the video with its caption
   expect(mock.calls.find((c) => c.name === 'confirm_lesson_captions')?.body).toEqual({ p_lesson: LESSON, p_note: 'ZZ watched it through with captions shown; timing and accuracy checked' })
 })
 
+test('organization-only: an upload and a confirmation show at once in both the lesson and the confirmation panel', async ({ page }) => {
+  let state: 'none' | 'uploaded' | 'confirmed' = 'none'
+  await openEditor(page, {
+    visibility: 'organization',
+    videoPath: `${COURSE_ID}/${LESSON}/0000-org.mp4`,
+    roles: ['org_admin', 'instructor'],
+    rpc: {
+      lesson_caption_status: () => ({ json: state === 'none' ? [] : [{ lesson_id: LESSON, language: 'rw', uploaded_at: '2026-11-04T08:00:00Z', confirmed: state === 'confirmed', confirmed_at: null, confirmed_by_me: state === 'confirmed', confirmation_note: null }] }),
+      organization_members: () => ({ json: [] }),
+      course_publication_checklist: () => ({ json: [] }),
+      begin_lesson_captions: () => ({ json: CAP }),
+      finish_lesson_captions: () => {
+        state = 'uploaded'
+        return { json: null }
+      },
+      confirm_lesson_captions: () => {
+        state = 'confirmed'
+        return { json: null }
+      },
+    },
+    storage: { 'course-video': () => ({ json: { Key: CAP } }) },
+    functions: {
+      'media-url': ({ body }) => ({ json: { url: `https://storage.test/signed/${(body as { kind: string }).kind}`, expiresAt: new Date(Date.now() + 9e5).toISOString() } }),
+    },
+  })
+  const status = page.getByRole('group', { name: 'Caption status' })
+  const panel = page.getByRole('region', { name: 'Caption confirmation' })
+  await expect(panel.getByText('No caption file')).toBeVisible()
+  await page.getByLabel('Caption language').fill('rw')
+  await page.getByRole('region', { name: 'Video' }).locator('input[type=file][accept*=".vtt"]').setInputFiles({ name: 'org.vtt', mimeType: 'text/vtt', buffer: Buffer.from('WEBVTT\n\n00:01.000 --> 00:02.000\nMuraho\n') })
+  await expect(status.getByText('Uploaded, awaiting confirmation')).toBeVisible()
+  await expect(panel.getByText('Awaiting confirmation')).toBeVisible()
+  await expect(panel.getByText('No caption file')).toHaveCount(0)
+
+  await panel.getByRole('button', { name: /Open the video with its captions/ }).click()
+  await panel.getByLabel('What you checked').fill('ZZ watched it through')
+  await panel.getByRole('button', { name: 'Confirm captions present and suitable' }).click()
+  await expect(panel.getByText('Confirmed by you')).toBeVisible()
+  await expect(status.getByText('Confirmed', { exact: true })).toBeVisible()
+})
+
 // ---- Accessibility of every new screen ------------------------------------------------------------
 
 for (const width of [1440, 390]) {
