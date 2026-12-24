@@ -7,6 +7,8 @@ export type TabItem = {
   label: string
   /** Optional number after the label, e.g. course counts. */
   count?: number
+  /** What the number counts, for screen readers, e.g. "things left to do". */
+  countLabel?: string
   content: ReactNode
 }
 
@@ -96,7 +98,12 @@ export function Tabs({ label, items, variant = 'underline', value, onChange, def
               onKeyDown={(event) => onKeyDown(event, index)}
             >
               {item.label}
-              {item.count !== undefined ? <span className={styles.count}>{item.count}</span> : null}
+              {item.count !== undefined ? (
+                <span className={styles.count}>
+                  {item.count}
+                  {item.countLabel ? <span className="visually-hidden"> {item.countLabel}</span> : null}
+                </span>
+              ) : null}
             </button>
           )
         })}

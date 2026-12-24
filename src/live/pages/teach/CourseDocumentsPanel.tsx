@@ -33,7 +33,7 @@ export function CourseDocumentsPanel({ course, editable }: { course: AuthoringCo
     <Card as="section" padding="md" aria-labelledby={`course-documents-${course.id}`}>
       {dialog}
       <CardHeader title="Course documents" subtitle="Files for the whole course, such as a handbook or a syllabus" headingLevel="h2" size="md" />
-      <h3 id={`course-documents-${course.id}`} className="visually-hidden">
+      <h3 id={`course-documents-${course.id}`} tabIndex={-1} className="visually-hidden">
         Course documents
       </h3>
       <ActionFeedback error={run.error} success={saved} />
