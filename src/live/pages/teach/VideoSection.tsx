@@ -19,6 +19,7 @@ import { formatBytes } from '../../learner-model'
 import { toAppError } from '../../api'
 import { UploadStatus } from '../../components/UploadStatus'
 import type { UploadState } from '../../components/upload-status'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { isLanguageTag, REQUIREMENT_KEYS, REQUIREMENT_LABELS, type RequirementKey } from '../../video-captions'
 import styles from './CourseEditor.module.css'
@@ -221,12 +222,17 @@ function SubmissionForm({
         onProgress: (sent, total) => setProgress(total > 0 ? Math.round((sent / total) * 100) : 0),
         onControl: setControl,
       })
+      release()
       onDone('Video submitted for AQS review.')
     } finally {
       setControl(null)
       setPaused(false)
     }
   })
+  // WP-8: a chosen file, or anything typed or ticked, is lost when the page is left before it is submitted.
+  const release = useUnsavedChanges(
+    Boolean(file || captionFile) || note.trim() !== '' || attest || Object.values(checked).some(Boolean) || language !== (resume?.spokenLanguage ?? ''),
+  )
   const languageOk = isLanguageTag(language)
   const allChecked = REQUIREMENT_KEYS.every((k) => checked[k])
   const ready = Boolean(file) && languageOk && (captionSource === 'youtube_automatic' || Boolean(captionFile)) && allChecked && attest
@@ -367,6 +373,7 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
       set({ phase: 'failed', error: toAppError(error) })
     }
   }
+  useUnsavedChanges(videoUpload.phase === 'uploading' || captionUpload.phase === 'uploading')
   const captionTrack = tracks.state === 'ready' ? (tracks.data.find((t) => t.lessonId === lesson.id) ?? null) : null
   const captionState = !lesson.videoPath ? null : !captionTrack ? 'missing' : captionTrack.confirmed ? 'confirmed' : 'uploaded'
 
@@ -410,7 +417,7 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
           </span>
           <span className={base.fileMeta}>
             {captionState === 'missing'
-              ? 'Required: organisation-only videos need a timed caption track before publication.'
+              ? 'Required: organization-only videos need a timed caption track before publication.'
               : captionState === 'uploaded'
                 ? 'An Organization Admin must watch the video with these captions and confirm them.'
                 : 'Confirmed by an Organization Admin. A new video or caption file needs a new confirmation.'}

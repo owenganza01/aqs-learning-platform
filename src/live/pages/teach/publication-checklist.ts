@@ -1,8 +1,10 @@
 /*
  * "Ready to publish" (WP-4): what a draft still needs. The rules live in the database only
- * (0042, public.course_publication_checklist); this file turns each unmet one into plain words and
+ * (0042 and 0043, public.course_publication_checklist); this file turns each unmet one into plain words and
  * says where to fix it. The list advises: proposing is always possible, and the database decides.
  */
+
+import { refusalText } from '../../refusal-text.ts'
 
 export interface ChecklistItem {
   code: string
@@ -19,7 +21,7 @@ export interface ChecklistItem {
 export type FixTarget =
   | { to: 'first-lesson' }
   | { to: 'module'; moduleId: string }
-  | { to: 'lesson'; lessonId: string; part: 'video' | 'materials' }
+  | { to: 'lesson'; lessonId: string; part: 'body' | 'video' | 'materials' }
   | { to: 'quiz'; lessonId: string }
   | { to: 'details'; field: 'cover' | 'visibility' | 'documents' | 'summary' }
 
@@ -31,15 +33,9 @@ export interface DescribedItem {
   target: FixTarget | null
 }
 
-/** Database messages may end in a decision reference, such as "(D39)", which means nothing here. */
-function plain(message: string): string {
-  const text = message.replace(/\s*\([A-Z]\d+\)$/, '')
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`
-}
-
 export function describeItem(item: ChecklistItem, isPublic: boolean): DescribedItem {
   const title = item.lessonTitle ?? ''
-  const lesson = (text: string, part: 'video' | 'materials'): DescribedItem =>
+  const lesson = (text: string, part: 'body' | 'video' | 'materials'): DescribedItem =>
     item.lessonId ? { text, action: 'Go to lesson', about: title, target: { to: 'lesson', lessonId: item.lessonId, part } } : { text, action: '', about: '', target: null }
   const quiz = (text: string): DescribedItem =>
     item.lessonId ? { text, action: 'Open quiz builder', about: `for ${title}`, target: { to: 'quiz', lessonId: item.lessonId } } : { text, action: '', about: '', target: null }
@@ -55,6 +51,8 @@ export function describeItem(item: ChecklistItem, isPublic: boolean): DescribedI
         about: item.detail ?? '',
         target: item.moduleId ? { to: 'module', moduleId: item.moduleId } : null,
       }
+    case 'reading_empty':
+      return lesson(`The reading lesson “${title}” has no content. Add text, or a file that learners can download.`, 'body')
     case 'quiz_empty':
       return quiz(`The quiz “${title}” has no questions.`)
     case 'question_options':
@@ -94,7 +92,7 @@ export function describeItem(item: ChecklistItem, isPublic: boolean): DescribedI
       return details('The cover image file is missing. Add the image again, or remove it.', 'cover', 'for the cover image')
     default:
       // A rule added to the database before this page knows it: its own words, never silence.
-      return { text: plain(item.message), action: '', about: '', target: null }
+      return { text: `${refusalText(item.message)}.`, action: '', about: '', target: null }
   }
 }
 

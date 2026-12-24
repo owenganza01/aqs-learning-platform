@@ -5,12 +5,13 @@ import { describeItem, lessonStatus } from '../../src/live/pages/teach/publicati
 
 /* WP-4: every rule the database can report has plain words and a place to fix it. */
 
-const sql = readFileSync('supabase/migrations/20261224200000_0042_publication_checklist.sql', 'utf8')
+// 0043 replaced the rule list of 0042.
+const sql = readFileSync('supabase/migrations/20261224230000_0043_reading_content.sql', 'utf8')
 const pgtap = readFileSync('supabase/tests/database/360_publication_checklist.test.sql', 'utf8')
 const CODES = [
   'no_lessons', 'module_empty', 'quiz_empty', 'question_options', 'question_correct', 'video_missing', 'youtube_not_public',
   'cover_visibility', 'preview_not_public', 'video_file_missing', 'file_missing', 'cover_file_missing', 'video_needs_review',
-  'video_not_approved', 'captions_missing', 'captions_unconfirmed', 'captions_self',
+  'video_not_approved', 'captions_missing', 'captions_unconfirmed', 'captions_self', 'reading_empty',
 ]
 const item = (code, extra = {}) => ({ code, moduleId: 'm1', lessonId: 'l1', lessonTitle: 'Fire exits', detail: 'Which exit?', message: 'database words', ...extra })
 
@@ -23,9 +24,9 @@ test('the page knows every rule of the migration, and the database tests cover e
     assert.ok(!described.text.includes('atabase words'), `${code} has no words of its own`)
   }
   // Every code-shaped literal in the rule list is one the page knows.
-  const body = sql.slice(sql.indexOf('function private.course_publication_problems'), sql.indexOf('function public.request_course_publication'))
+  const body = sql.slice(sql.indexOf('function private.course_publication_problems'), sql.indexOf('comment on function'))
   const known = new Set(CODES)
-  const literals = [...body.matchAll(/'((?:no|module|quiz|question|video|youtube|cover|preview|file|captions)_[a-z_]+)'/g)].map((m) => m[1])
+  const literals = [...body.matchAll(/'((?:no|module|reading|quiz|question|video|youtube|cover|preview|file|captions)_[a-z_]+)'/g)].map((m) => m[1])
   assert.deepEqual([...new Set(literals)].filter((code) => !known.has(code)), [])
 })
 
@@ -39,10 +40,17 @@ test('a missing file goes to the lesson, or to the course documents when it has 
   assert.deepEqual(describeItem(item('file_missing', { lessonId: null }), false).target, { to: 'details', field: 'documents' })
 })
 
+test('an empty reading leads to its text', () => {
+  const described = describeItem(item('reading_empty'), false)
+  assert.equal(described.text, 'The reading lesson “Fire exits” has no content. Add text, or a file that learners can download.')
+  assert.deepEqual(described.target, { to: 'lesson', lessonId: 'l1', part: 'body' })
+})
+
 test('the outline label says what kind of thing is missing', () => {
   const status = (codes, isPublic = false) => lessonStatus(codes.map((c) => item(c)), 'l1', isPublic)
   assert.equal(status([]), null)
   assert.equal(status(['quiz_empty']), 'Needs content')
+  assert.equal(status(['reading_empty']), 'Needs content')
   assert.equal(status(['video_missing']), 'Needs content')
   assert.equal(status(['video_missing'], true), 'Video not ready')
   assert.equal(status(['captions_self']), 'Captions not confirmed')

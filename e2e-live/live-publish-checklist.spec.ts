@@ -5,7 +5,7 @@ import { mockSupabase, sessionTables, signIn, USER, type Handler } from './mock-
 /*
  * WP-4 (second part): the Publish tab lists what a draft still needs, with a way to each place; the
  * outline marks the lessons concerned; the approver sees what they are about to publish. The rules are
- * the database's (0042); here a small stand-in answers for it.
+ * the database's (0042, 0043); here a small stand-in answers for it.
  */
 
 const ORG = { id: '00000000-0000-4000-8000-0000000000b1', name: 'ABC Corporation', slug: 'abc', status: 'active' }
@@ -32,12 +32,13 @@ const db = (changes: Partial<Db> = {}): Db => ({
 })
 const item = (code: string, changes: Partial<Item> = {}): Item => ({ code, module_id: 'm1', lesson_id: 'l1', lesson_title: 'Fire exits', detail: null, message: 'every rule has words', ...changes })
 
-/** The two structural rules, worked out from the state as the database does; the rest are given by the test. */
+/** The structural rules and the empty reading (0043), worked out from the state as the database does; the rest are given by the test. */
 function rules(s: Db): Item[] {
   const lessons = s.modules.flatMap((m) => m.lessons)
   if (lessons.length === 0) return [item('no_lessons', { module_id: null, lesson_id: null, lesson_title: null, message: 'a course needs at least one lesson' })]
   return [
     ...s.modules.filter((m) => m.lessons.length === 0).map((m) => item('module_empty', { module_id: m.id, lesson_id: null, lesson_title: null, detail: m.title })),
+    ...s.modules.flatMap((m) => m.lessons.filter((l) => l.type === 'reading' && l.body.trim() === '').map((l) => item('reading_empty', { module_id: m.id, lesson_id: l.id, lesson_title: l.title }))),
     ...s.extra,
   ]
 }
@@ -129,7 +130,7 @@ test('each item leads to its place, with the focus there, and the list clears on
   const s = db({
     modules: [
       { id: 'm1', title: 'Week one', lessons: [
-        { id: 'l1', title: 'Fire exits', type: 'reading', body: '' }, { id: 'l2', title: 'Watch', type: 'video', body: '' }, { id: 'l3', title: 'Final check', type: 'quiz', body: '' }] },
+        { id: 'l1', title: 'Fire exits', type: 'reading', body: 'Walk.' }, { id: 'l2', title: 'Watch', type: 'video', body: '' }, { id: 'l3', title: 'Final check', type: 'quiz', body: '' }] },
       { id: 'm2', title: 'Week two', lessons: [] },
     ],
     extra: [
@@ -171,7 +172,26 @@ test('each item leads to its place, with the focus there, and the list clears on
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Lesson text')).toBeFocused()
   await back()
+  await expect(left(page)).toHaveText([/The reading lesson “Assembly point” has no content\./])
+})
+
+test('an empty reading is listed and marked, leads to its text, and clears once it has some', async ({ page }) => {
+  const s = db({ modules: [{ id: 'm1', title: 'Week one', lessons: [{ id: 'l1', title: 'Fire exits', type: 'reading', body: '' }] }] })
+  await setup(page, s)
+  await expect(left(page)).toHaveText([/The reading lesson “Fire exits” has no content\. Add text, or a file that learners can download\./])
+  await page.getByRole('button', { name: 'Propose for publication' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await page.getByRole('button', { name: 'Go to lesson Fire exits' }).click()
+  await expect(page.getByLabel('Lesson text')).toBeFocused()
+  const lesson = page.getByRole('region', { name: 'Course modules' }).getByRole('button', { name: /^Fire exits/ })
+  await expect(lesson).toContainText('Needs content')
+  await page.keyboard.type('Walk, do not run.')
+  await page.getByRole('button', { name: 'Save lesson' }).click()
+  await expect(lesson).not.toContainText('Needs content')
+  await page.getByRole('tab', { name: /^Publish/ }).click()
   await expect(ready(page)).toContainText('Nothing is missing.')
+  await page.getByRole('button', { name: 'Propose for publication' }).click()
+  await expect(page.getByText('Proposed for publication.')).toBeVisible()
 })
 
 test('the outline names the lessons that still need something', async ({ page }) => {

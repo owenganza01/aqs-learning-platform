@@ -38,6 +38,7 @@ async function setup(page: Page): Promise<Mock> {
       }),
     },
     rpc: {
+      organization_suspended_members: () => ({ json: [] }),
       organization_members: () => ({
         json: [{ user_id: USER.id, full_name: USER.name, email: USER.email, roles: ['org_admin'], status: 'active', created_at: '2026-10-01T00:00:00Z' }, OTHER],
       }),

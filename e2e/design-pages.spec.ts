@@ -155,12 +155,12 @@ test.describe('organization detail tabs', () => {
 })
 
 test.describe('course access states (development draft)', () => {
-  test('the default course page keeps the disabled Enrol control', async ({ page }) => {
+  test('the default course page keeps the disabled Enroll control', async ({ page }) => {
     await page.goto('/courses/sample-regression')
     await expect(page.getByRole('button', { name: 'Enroll (not available yet)' })).toBeDisabled()
   })
 
-  test('a member sees the sample start link and no enrolment is recorded', async ({ page }) => {
+  test('a member sees the sample start link and no enrollment is recorded', async ({ page }) => {
     await page.goto('/courses/sample-regression?access=member')
     await expect(page.getByText("Included in Northgate Logistics's courses. Sample only", { exact: false })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Start course (sample)' })).toHaveAttribute(
@@ -169,7 +169,7 @@ test.describe('course access states (development draft)', () => {
     )
   })
 
-  test('a learner who is not a member is told why, and Enrol stays disabled', async ({ page }) => {
+  test('a learner who is not a member is told why, and Enroll stays disabled', async ({ page }) => {
     await page.goto('/courses/sample-regression?access=none')
     await expect(page.getByText("Your account isn't a member of one yet.", { exact: false })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Enroll (not available yet)' })).toBeDisabled()

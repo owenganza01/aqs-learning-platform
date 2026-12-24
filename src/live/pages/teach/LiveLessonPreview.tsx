@@ -71,7 +71,7 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
   return (
     <FocusLayout back={{ label: 'course builder', to: base }} title={course.title} user={user} footer={lesson ? footer : undefined}>
       <Banner tone="info">
-        Preview as learner. Nothing is recorded: no enrolment, progress or quiz attempt.{' '}
+        Preview as learner. Nothing is recorded: no enrollment, progress or quiz attempt.{' '}
         {course.status === 'draft' ? 'Learners see this only after the course is published.' : ''}
       </Banner>
       {!lesson ? (

@@ -124,3 +124,87 @@ test.describe('links from emails that cannot be finished here', () => {
     await expect(page.getByText('We couldn’t sign you in. Please try again.')).toHaveCount(0)
   })
 })
+
+/*
+ * Reproduced on staging, 24 December 2026: a password link sent from the Supabase dashboard names no
+ * return page, so it opens the home page with a finished recovery session after `#`.
+ */
+test.describe('a password link that opens the home page', () => {
+  const LEARNER = { id: '00000000-0000-4000-8000-0000000000b2', email: 'zz-learner@example.test' }
+  const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  const token = `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: LEARNER.id, email: LEARNER.email, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })}.${Buffer.from('signature').toString('base64url')}`
+  const link = `/#access_token=${token}&expires_in=3600&refresh_token=one-time-refresh&token_type=bearer&type=recovery`
+  const learner = { id: LEARNER.id, email: LEARNER.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' }
+
+  test('it opens the form, keeps nothing in the address, and changes that account’s password', async ({ page }) => {
+    await mockSupabase(page, { tables: sessionTables() })
+    const user = await answerAuth(page, 'user', () => ({ status: 200, json: learner }))
+    const logouts = await answerAuth(page, 'logout', () => ({ status: 204, json: {} }))
+    await page.goto(link)
+    await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible()
+    await expect(page).toHaveURL(/\/reset-password$/)
+    expect(await page.evaluate(() => location.href)).not.toContain('access_token')
+    await expect(page.getByText(LEARNER.email)).toBeVisible()
+    await page.getByLabel('New password', { exact: true }).fill('A-long-new-password1')
+    await page.getByLabel('Confirm new password').fill('A-long-new-password1')
+    await page.getByRole('button', { name: 'Save new password' }).click()
+    await expect(page.getByRole('heading', { name: 'Your password is changed' })).toBeFocused()
+    expect(user.filter((c) => c.method === 'PUT').map((c) => c.body.password)).toEqual(['A-long-new-password1'])
+    expect(logouts.map((c) => new URL(c.url).searchParams.get('scope'))).toContain('others')
+    // Going back never returns to an address that holds the session.
+    await page.goBack().catch(() => null)
+    expect(page.url()).not.toContain('access_token')
+  })
+
+  test('with someone else signed in, the form is for the link’s account', async ({ page }) => {
+    await signIn(page)
+    await mockSupabase(page, { tables: sessionTables() })
+    await answerAuth(page, 'user', () => ({ status: 200, json: learner }))
+    await page.goto(link)
+    await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible()
+    await expect(page.getByText(LEARNER.email)).toBeVisible()
+    await expect(page.getByText('ada@example.test')).toHaveCount(0)
+  })
+
+  test('when the link is refused, it offers a new one, also with someone else signed in', async ({ page }) => {
+    await signIn(page)
+    await mockSupabase(page, { tables: sessionTables() })
+    await answerAuth(page, 'user', () => ({ status: 403, json: { code: 403, error_code: 'session_not_found', msg: 'Session not found' } }))
+    await page.goto(link)
+    await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Send a new link' })).toHaveAttribute('href', '/forgot-password')
+    await expect(page.getByRole('heading', { name: 'Choose a new password' })).toHaveCount(0)
+  })
+
+  test('a session of any other kind in the address is still refused', async ({ page }) => {
+    await mockSupabase(page)
+    await page.goto(link.replace('type=recovery', 'type=magiclink'))
+    await expect(page.getByRole('link', { name: 'Sign in' }).first()).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('sb-127-auth-token'))).toBeNull()
+  })
+})
+
+test('a password link opened in another browser never offers the form for the person signed in there', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, { tables: sessionTables() })
+  await page.goto('/auth/callback?next=%2Freset-password&code=11111111-2222-4333-8444-555555555555')
+  await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose a new password' })).toHaveCount(0)
+})
+
+test('the app’s own password link opens the form for the account it was sent to', async ({ page }) => {
+  await signIn(page)
+  await page.addInitScript(() => localStorage.setItem('sb-127-auth-token-code-verifier', JSON.stringify('a-verifier/recovery')))
+  await mockSupabase(page, { tables: sessionTables() })
+  const exchanges = await answerAuth(page, 'token', () => ({
+    status: 200,
+    json: {
+      access_token: 'learner-access', refresh_token: 'learner-refresh', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+      user: { id: '00000000-0000-4000-8000-0000000000b2', email: 'zz-learner@example.test', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' },
+    },
+  }))
+  await page.goto('/auth/callback?next=%2Freset-password&code=11111111-2222-4333-8444-555555555555')
+  await expect(page.getByRole('heading', { name: 'Choose a new password' })).toBeVisible()
+  await expect(page.getByText('zz-learner@example.test')).toBeVisible()
+  expect(exchanges.map((c) => c.body.auth_code)).toEqual(['11111111-2222-4333-8444-555555555555'])
+})

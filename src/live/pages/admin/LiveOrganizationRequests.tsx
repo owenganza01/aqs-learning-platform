@@ -32,7 +32,7 @@ export default function LiveOrganizationRequests() {
   const countFor = (status: RequestStatus) => (all.state === 'ready' ? all.data.filter((r) => r.status === status).length : undefined)
   return (
     <LiveShell shell={platformShell()}>
-      <PageHeader title="Workspace requests" description="Organisations asking for an AQS workspace. Review each one before approving it." />
+      <PageHeader title="Workspace requests" description="Organizations asking for an AQS workspace. Review each one before approving it." />
       <Card padding="none" as="section" aria-label="Workspace requests">
         <div className={sectionStyles.cardPad}>
           <Tabs
@@ -52,7 +52,7 @@ function Queue({ status }: { status: RequestStatus }) {
   const columns: Array<TableColumn<RequestRow>> = [
     {
       key: 'org',
-      header: 'Organisation',
+      header: 'Organization',
       render: (r) => (
         <>
           <span className={sectionStyles.strong}>{r.organizationName}</span>

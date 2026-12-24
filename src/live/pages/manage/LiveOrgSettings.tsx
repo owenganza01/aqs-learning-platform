@@ -71,7 +71,7 @@ export default function LiveOrgSettings() {
                   </div>
                 </dl>
               ) : (
-                <p className={styles.signInNote}>AQS has not recorded a profile for your organisation yet.</p>
+                <p className={styles.signInNote}>AQS has not recorded a profile for your organization yet.</p>
               )
             }
           </Loaded>

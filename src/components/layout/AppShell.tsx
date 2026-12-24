@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
 import { cx } from '../../lib/cx'
 import { Avatar, Icon } from '../ui'
 import type { CurrentUser, NavItem, WorkspaceIdentity, WorkspaceKind } from './types'
+import { PageTrailContext, type Crumb } from './page-trail'
 import { LogoMark, Wordmark } from './Wordmark'
 import styles from './AppShell.module.css'
 
@@ -169,10 +170,11 @@ export function AppShell({
   const section = navItems.find((item) => !item.unavailable && isActive(item))
   const onSectionPage = !!section && pathname === section.to
   const pageTitle = usePageTitle(mainId, pathname)
-  // A page with its own in-page breadcrumb (course builder, organization detail…) keeps it, and the header
-  // does not repeat it.
-  const pageHasBreadcrumb = usePageHasBreadcrumb(mainId, pathname)
-  const crumbs: { label: string; to?: string }[] = []
+  // A page further down (course builder, a workspace request…) gives its own trail (PageTrail), shown in the
+  // same place.
+  const [pageTrail, setPageTrail] = useState<Crumb[] | null>(null)
+  const trailSlot = useMemo(() => ({ inHeader: desktop, setTrail: setPageTrail }), [desktop])
+  let crumbs: Crumb[] = []
   // A page below a section that still carries the section's name (a "not found" state) reads as the section.
   if (section && (onSectionPage || !pageTitle || pageTitle === section.label)) {
     crumbs.push({ label: workspace?.crumb ?? workspace?.title ?? '' }, { label: section.label })
@@ -182,6 +184,7 @@ export function AppShell({
     // A page outside the menu (Profile): workspace / page.
     crumbs.push({ label: workspace.crumb ?? workspace.title }, { label: pageTitle })
   }
+  if (pageTrail) crumbs = pageTrail
   const identityTile = workspace ? (
     <span className={cx(styles.workspaceMark, workspace.logo && styles.workspaceMarkLogo)} aria-hidden="true">
       {workspace.logo ? <LogoMark size={24} /> : workspace.mark}
@@ -310,7 +313,7 @@ export function AppShell({
           </button>
 
           {desktop ? (
-            crumbs.length && !pageHasBreadcrumb ? (
+            crumbs.length ? (
               <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
                 <ol>
                   {crumbs.map((crumb, index) => (
@@ -446,7 +449,7 @@ export function AppShell({
         {banner}
 
         <main id={mainId} className={styles.content} tabIndex={-1}>
-          {children}
+          <PageTrailContext value={trailSlot}>{children}</PageTrailContext>
         </main>
       </div>
     </div>
@@ -471,13 +474,7 @@ function usePageTitle(mainId: string, pathname: string): string {
   return useMainContent(mainId, pathname, readTitle, '')
 }
 
-/** Whether the page shows its own breadcrumb. */
-function usePageHasBreadcrumb(mainId: string, pathname: string): boolean {
-  return useMainContent(mainId, pathname, readHasBreadcrumb, false)
-}
-
 const readTitle = (main: HTMLElement) => main.querySelector('h1')?.textContent?.trim() ?? ''
-const readHasBreadcrumb = (main: HTMLElement) => !!main.querySelector('nav[aria-label="Breadcrumb"]')
 
 function useMainContent<T>(mainId: string, pathname: string, read: (main: HTMLElement) => T, initial: T): T {
   const [value, setValue] = useState<T>(initial)

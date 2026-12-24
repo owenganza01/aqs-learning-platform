@@ -5,10 +5,10 @@ import { expect, test } from '@playwright/test'
 
 const COURSE = '/courses/sample-regression'
 const QUIZ_PATH = '/learn/courses/sample-regression/quizzes/regression-check'
-const NOTE = 'Quiz rows open the development quiz sample. Enrolment is not enforced in this development preview.'
+const NOTE = 'Quiz rows open the development quiz sample. Enrollment is not enforced in this development preview.'
 
 test.describe('course detail quiz links (development only)', () => {
-  test('the note says enrolment is not enforced', async ({ page }) => {
+  test('the note says enrollment is not enforced', async ({ page }) => {
     await page.goto(COURSE)
     await expect(page.getByText(NOTE, { exact: true })).toBeVisible()
   })

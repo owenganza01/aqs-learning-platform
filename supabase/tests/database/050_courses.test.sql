@@ -45,6 +45,12 @@ grant execute on function pg_temp.id(text) to anon, authenticated;
 -- the P12 draft (recommended answer to Q-P12-1: only accepted invitations count). It runs
 -- with the test owner's rights and bypasses the invitation functions on purpose; the
 -- real acceptance path is tested in 030, 035 and 045.
+-- 0043: a reading needs content before its course can be proposed. The caller, its staff, gives it some.
+create function pg_temp.give_text(p_course uuid) returns void language sql as $$
+  select public.set_lesson_body(l.id, 'ZZ text') from public.lessons l left join public.lesson_contents b on b.lesson_id = l.id
+   where l.course_id = p_course and l.type = 'reading' and coalesce(b.body, '') = '';
+$$;
+grant execute on function pg_temp.give_text(uuid) to authenticated;
 create function pg_temp.p12_accept(p_org uuid, p_admin uuid) returns void language sql security definer as $p12$
   insert into public.invitations (org_id, email, role, token_hash, status, invited_by, accepted_by, accepted_at)
   select p_org, p.email, 'org_admin', sha256(convert_to('p12-fixture-' || p_org::text || p_admin::text, 'UTF8')),
@@ -304,6 +310,7 @@ select lives_ok($$ select set_config('t.lq', public.add_lesson(pg_temp.id('m2'),
 select throws_ok($$ select public.request_course_publication(pg_temp.id('ca')) $$,
   '22023', null, 'a course with a quiz lesson cannot be proposed before migration 0009');
 select lives_ok($$ select public.delete_lesson(pg_temp.id('lq')) $$, 'staff delete the quiz lesson');
+select pg_temp.give_text(pg_temp.id('ca'));
 select lives_ok($$ select public.request_course_publication(pg_temp.id('ca')) $$, 'staff propose the course for publication');
 select throws_ok($$ select public.add_course_module(pg_temp.id('ca'), 'During review') $$,
   'P0001', null, 'a course waiting for approval cannot be edited (Q-07-3)');
@@ -323,6 +330,7 @@ select pg_temp.act_as('00000000-0000-4000-8000-000000000711');
 select set_config('t.co', public.create_course(pg_temp.id('org_a'), 'Admin course', 'admin-course')::text, true);
 select set_config('t.co_m', public.add_course_module(pg_temp.id('co'), 'M')::text, true);
 select public.add_lesson(pg_temp.id('co_m'), 'L', 'reading');
+select pg_temp.give_text(pg_temp.id('co'));
 select public.request_course_publication(pg_temp.id('co'));
 select throws_ok($$ select public.approve_course_publication(pg_temp.id('co')) $$,
   '42501', 'AQS: you cannot approve a course you proposed (P22)', 'nobody approves a course they proposed (P22)');
@@ -340,6 +348,7 @@ select lives_ok($$ select public.decline_course_publication(pg_temp.id('ca'), 'P
 select pg_temp.act_as('00000000-0000-4000-8000-000000000713');
 select lives_ok($$ select public.update_course_details(pg_temp.id('ca'), 'Course A', 'Summary', 'organization', 'assigned') $$,
   'after a decline, staff can edit again');
+select pg_temp.give_text(pg_temp.id('ca'));
 select public.request_course_publication(pg_temp.id('ca'));
 select pg_temp.act_as('00000000-0000-4000-8000-000000000711');
 select lives_ok($$ select public.approve_course_publication(pg_temp.id('ca')) $$, 'an org admin approves an instructor''s course (L2)');
@@ -395,6 +404,7 @@ reset role;
 select throws_ok($$ update public.lessons set is_preview = true where id = pg_temp.id('pl2') $$,
   '23514', null, 'a preview cannot exist without an approval by someone other than the requester');
 set local role authenticated;
+select pg_temp.give_text(pg_temp.id('cpub'));
 select public.request_course_publication(pg_temp.id('cpub'));
 select pg_temp.act_as('00000000-0000-4000-8000-000000000712');
 select lives_ok($$ select public.approve_lesson_preview(pg_temp.id('pl1')) $$,
@@ -419,6 +429,7 @@ select throws_ok($$ select public.approve_lesson_preview(pg_temp.id('cxl')) $$, 
   'AQS: previews are approved while the course''s publication request is pending (P2)',
   'X-1: a preview cannot be approved before the course is proposed for publication');
 select pg_temp.act_as('00000000-0000-4000-8000-000000000711');
+select pg_temp.give_text(pg_temp.id('cx'));
 select public.request_course_publication(pg_temp.id('cx'));
 select throws_ok($$ select public.approve_lesson_preview(pg_temp.id('cxl')) $$, '42501',
   'AQS: the person who proposed the course cannot approve its previews (P2)',
@@ -431,6 +442,7 @@ select lives_ok($$ select public.withdraw_course_publication_request(pg_temp.id(
 select results_eq($$ select is_preview, preview_approved_by, preview_requested_by::text from public.lessons where id = pg_temp.id('cxl') $$,
   $$ values (false, null::uuid, '00000000-0000-4000-8000-000000000713') $$,
   'X-1: withdrawing clears the preview approval but keeps the request (approval belongs to one publication request)');
+select pg_temp.give_text(pg_temp.id('cx'));
 select public.request_course_publication(pg_temp.id('cx'));
 reset role;
 -- Second layer: an approval by the proposer planted directly by the table owner blocks publication.
@@ -484,6 +496,7 @@ select pg_temp.act_as('00000000-0000-4000-8000-000000000741');
 select public.update_course_details(pg_temp.id('cd'), 'Draft org course', '', 'public', 'open');
 select set_config('t.dm', public.add_course_module(pg_temp.id('cd'), 'M')::text, true);
 select public.add_lesson(pg_temp.id('dm'), 'L', 'reading');
+select pg_temp.give_text(pg_temp.id('cd'));
 select public.request_course_publication(pg_temp.id('cd'));
 select pg_temp.act_as('00000000-0000-4000-8000-000000000701');
 select lives_ok($$ select public.approve_course_publication(pg_temp.id('cd')) $$,
@@ -499,6 +512,7 @@ set local role authenticated;
 select pg_temp.act_as('00000000-0000-4000-8000-000000000701');
 select set_config('t.cpm', public.add_course_module(pg_temp.id('cp'), 'M')::text, true);
 select public.add_lesson(pg_temp.id('cpm'), 'L', 'reading');
+select pg_temp.give_text(pg_temp.id('cp'));
 select public.request_course_publication(pg_temp.id('cp'));
 select throws_ok($$ select public.approve_course_publication(pg_temp.id('cp')) $$,
   '42501', null, 'a Platform Admin cannot approve the platform course they proposed (P1)');

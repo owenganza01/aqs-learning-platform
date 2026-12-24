@@ -95,6 +95,7 @@ async function openMembers(page: Page) {
   const mock = await setup(page, {
     rpc: {
       organization_members: () => ({ json: [OTHER] }),
+      organization_suspended_members: () => ({ json: [] }),
       set_membership_status: () => ({ json: null }),
     },
   })

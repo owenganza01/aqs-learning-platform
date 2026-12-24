@@ -111,7 +111,7 @@ function Unavailable({ items }: { items: UnavailableCourse[] }) {
         Not available right now
       </h2>
       <Banner tone="info">
-        The organization offering these courses is not available at the moment. Your enrolment and progress are kept and will be
+        The organization offering these courses is not available at the moment. Your enrollment and progress are kept and will be
         there when it returns.
       </Banner>
       <ul className={styles.list} aria-label="Courses not available right now">
