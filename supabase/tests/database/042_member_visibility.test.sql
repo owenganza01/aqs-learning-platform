@@ -41,7 +41,7 @@ create function pg_temp.p12_accept(p_org uuid, p_admin uuid) returns void langua
 $p12$;
 grant execute on function pg_temp.p12_accept(uuid, uuid) to authenticated;
 
-select plan(23);
+select plan(30);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (pg_temp.u('a0'), 'pa@example.test',   '{"full_name": "Pat Admin"}'),
@@ -107,8 +107,8 @@ select is_empty($$ select p.full_name, p.email from public.profiles p
 select set_eq($$ select p.oid::regprocedure::text from pg_proc p
                   where p.pronamespace = 'public'::regnamespace
                     and pg_get_function_result(p.oid) ~ '(^|[(, ])email text' $$,
-  array['organization_members(uuid)', 'platform_find_invitations(text,text,uuid,text,uuid)'],
-  'only P7 (organization_members) and the audited support lookup (P15) return email addresses; no routine Platform Admin function does');
+  array['organization_members(uuid)', 'organization_suspended_members(uuid)', 'platform_find_invitations(text,text,uuid,text,uuid)'],
+  'only P7 (organization_members; 0044 for suspended members) and the audited support lookup (P15) return email addresses; no routine Platform Admin function does');
 select is_empty($$ select 1 from public.profiles where id <> auth.uid() $$,
   'a Platform Admin still cannot read other people''s profiles directly');
 select throws_ok($$ select * from public.organization_members(current_setting('t.org_a')::uuid) $$, '42501', null,
@@ -145,6 +145,25 @@ select throws_ok($$ select * from public.organization_members(current_setting('t
 select pg_temp.act_as(pg_temp.u('b1'));
 select results_eq($$ select email from public.organization_members(current_setting('t.org_b')::uuid) $$,
   $$ values ('badm@example.test'), ('blrn@example.test') $$, 'Org B''s admin sees only Org B''s members');
+
+-- 0044: who is suspended, and lifting it ----------------------------------------------------------
+select pg_temp.act_as(pg_temp.u('a1'));
+select results_eq($$ select full_name, email, roles::text[] from public.organization_suspended_members(current_setting('t.org_a')::uuid) $$,
+  $$ values ('Sue Suspended', 'asus@example.test', array['learner']) $$,
+  '0044: an org admin sees suspended members only; active, removed and deactivated ones are left out');
+select is(pg_get_function_result('public.organization_suspended_members(uuid)'::regprocedure),
+  'TABLE(user_id uuid, full_name text, email text, roles org_role[], suspended_since timestamp with time zone)', '0044: and nothing else about them');
+select throws_ok($$ select * from public.organization_suspended_members(current_setting('t.org_b')::uuid) $$, '42501', null, '0044: not another organization''s');
+select lives_ok($$ select public.set_membership_status(current_setting('t.org_a')::uuid, pg_temp.u('a5'), 'active') $$, 'an org admin lifts the suspension');
+select ok(exists (select 1 from public.organization_members(current_setting('t.org_a')::uuid) where user_id = pg_temp.u('a5') and roles::text[] = array['learner'])
+  and not exists (select 1 from public.organization_suspended_members(current_setting('t.org_a')::uuid)), 'the member is back with the same roles');
+select throws_ok($$ select public.set_membership_status(current_setting('t.org_b')::uuid, pg_temp.u('b2'), 'suspended') $$, '42501', null, 'but only in their own organization');
+reset role;
+select results_eq($$ select actor_id, detail from private.organization_audit where action = 'membership.status' and target_user_id = pg_temp.u('a5') order by id desc limit 1 $$,
+  $$ values (pg_temp.u('a1'), '{"from": "suspended", "to": "active"}'::jsonb) $$, 'lifting a suspension is audited with who did it');
+set local role authenticated;
+select pg_temp.act_as(pg_temp.u('a1'));
+select public.set_membership_status(current_setting('t.org_a')::uuid, pg_temp.u('a5'), 'suspended');
 
 -- F4: suspension -------------------------------------------------------------------------------
 select pg_temp.act_as(pg_temp.u('a0'));

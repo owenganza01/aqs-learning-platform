@@ -81,7 +81,7 @@ create function pg_temp.only_staff() returns text language sql as $$
 $$;
 grant execute on function pg_temp.only_staff() to authenticated;
 
-select plan(64);
+select plan(65);
 
 -- Fixture ----------------------------------------------------------------------------------------
 do $$
@@ -241,6 +241,10 @@ select is(pg_temp.row_for($$ select public.set_membership_status(pg_temp.id('org
   'badm=ok pa=ok aadm=42501 bins=42501 blrn=42501 out=42501', 'set_membership_status(Org B): Org B''s admin or a Platform Admin only');
 select is(pg_temp.row_for($$ select public.organization_members(pg_temp.id('org_b')) $$, array['badm', 'aadm', 'pa', 'bins', 'blrn', 'out']),
   'badm=ok aadm=42501 pa=42501 bins=42501 blrn=42501 out=42501', 'organization_members(Org B): Org B''s admin only; Platform Admins get no member directory (L11)');
+select is(pg_temp.row_for($$ select public.organization_suspended_members(pg_temp.id('org_b')) $$, array['badm', 'aadm', 'pa', 'bins', 'blrn', 'out'])
+       || ' ' || pg_temp.row_for($$ select public.organization_suspended_members(pg_temp.id('org_s')) $$, array['sadm'])
+       || ' ' || pg_temp.row_for($$ select public.organization_suspended_members(pg_temp.id('nobody')) $$, array['aadm']),
+  'badm=ok aadm=42501 pa=42501 bins=42501 blrn=42501 out=42501 sadm=42501 aadm=42501', 'organization_suspended_members (0044): the same people as organization_members');
 select is(pg_temp.row_for($$ select public.organization_profile(pg_temp.id('org_b')) $$, array['badm', 'pa', 'aadm', 'bins', 'blrn', 'out']),
   'badm=ok pa=ok aadm=42501 bins=42501 blrn=42501 out=42501', 'organization_profile(Org B): Org B''s admin or a Platform Admin only');
 select is(pg_temp.row_for($$ select public.set_organization_profile(pg_temp.id('org_b'), 'company', 'ZZ', null, 'ZZ Contact', 'zz-contact@example.test') $$, array['pa', 'badm', 'aadm', 'out']),
