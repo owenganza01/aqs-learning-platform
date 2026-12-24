@@ -1,0 +1,252 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mockSupabase, sessionTables, signIn, USER, type Handler } from './mock-supabase.js'
+
+// WP-6: the Organisation and Platform Admin workflows, against a MOCKED Supabase API. Synthetic data only.
+// Nothing typed is lost without asking, a failed refresh keeps the page, messages belong to the last action,
+// and lists say plainly what they show.
+
+const ORG = { id: '00000000-0000-4000-8000-0000000000b1', name: 'ZZ Training Co', slug: 'abc', status: 'active' }
+const REQ_ID = '00000000-0000-4000-8000-00000000f001'
+const PAST = '2026-10-08T00:00:00Z'
+const FUTURE = '2099-01-01T00:00:00Z'
+const FAIL = { status: 500, json: { code: 'XX000', message: 'down' } }
+
+const invite = (id: string, email: string, expires_at: string) => ({
+  id, org_id: ORG.id, email, role: 'org_admin', status: 'pending', created_at: '2026-10-01T00:00:00Z', expires_at, accepted_at: null, revoked_at: null,
+})
+const REPORT = {
+  org_id: ORG.id, org_name: ORG.name, org_status: 'active', created_at: '2026-10-01T00:00:00Z', activated_at: '2026-10-02T00:00:00Z',
+  active_org_admins: 1, active_instructors: 2, active_learners: 4, pending_org_admin_invites: 0, pending_instructor_invites: 0, pending_learner_invites: 0,
+  courses_draft: 0, courses_published: 1, courses_archived: 0, platform_admins: null,
+}
+const REQUEST = {
+  id: REQ_ID, reference: 'REQ-F001AB', organization_name: 'ZZ Test Training Co', organization_type: 'company', country: 'Kenya', learner_range: '26-100',
+  status: 'in_review', submitted_at: '2026-11-10T08:00:00Z', org_id: null, website: 'https://zz-test.example', contact_name: 'Test Contact',
+  contact_email: 'contact@zz-test.example', contact_role: 'Head of training', contact_phone: null, training_needs: 'Safety induction.',
+  wants_domain_admission: false, email_domain: null, proposed_admin_emails: [], review_started_by_name: 'Ada Learner',
+  review_started_at: '2026-11-10T09:00:00Z', decided_by_name: null, decided_at: null, decision_note: null,
+}
+
+async function platform(page: Page, o: { rpc?: Record<string, Handler>; tables?: Record<string, Handler>; functions?: Record<string, Handler> } = {}) {
+  await signIn(page)
+  return mockSupabase(page, {
+    tables: {
+      ...sessionTables(),
+      platform_admins: () => ({ json: [{ user_id: USER.id }] }),
+      organizations: () => ({ json: [{ ...ORG, created_at: '2026-10-01T00:00:00Z', activated_at: '2026-10-02T00:00:00Z', suspended_at: null }] }),
+      organization_memberships: () => ({ json: [{ user_id: USER.id, created_at: '2026-10-02T00:00:00Z', membership_roles: [{ role: 'org_admin' }] }] }),
+      invitations: () => ({ json: [invite('i1', 'admin.one@zz-test.example', FUTURE)] }),
+      ...o.tables,
+    },
+    rpc: {
+      platform_report: ({ body }) => {
+        const wanted = (body as { p_status?: string | null } | null)?.p_status
+        return { json: !wanted || wanted === REPORT.org_status ? [REPORT] : [] }
+      },
+      organization_profile: () => ({
+        json: [{ organization_type: 'company', country: 'Kenya', website: null, contact_name: 'Test Contact', contact_email: 'contact@zz-test.example', updated_at: '2026-11-10T09:00:00Z' }],
+      }),
+      organization_origin_request: () => ({ json: [] }),
+      organization_request_detail: () => ({ json: [REQUEST] }),
+      organization_requests: () => ({ json: [REQUEST] }),
+      organization_request_history: () => ({ json: [] }),
+      organization_request_documents: () => ({
+        json: [{ id: 'd1', file_name: 'registration.pdf', content_type: 'application/pdf', size_bytes: 2048, uploaded: true, created_at: '2026-11-10T08:00:00Z' }],
+      }),
+      revoke_invitation: () => ({ json: null }),
+      ...o.rpc,
+    },
+    functions: o.functions ?? {},
+  })
+}
+
+const confirmIn = (page: Page, name: string) => page.getByRole('dialog').getByRole('button', { name }).click()
+
+test('an empty status filter does not say there are no organizations at all', async ({ page }) => {
+  await platform(page)
+  await page.goto('/admin/organizations')
+  await expect(page.getByRole('cell', { name: ORG.name, exact: true })).toBeVisible()
+  await page.getByRole('group', { name: 'Filter by status' }).getByRole('button', { name: /Suspended/ }).click()
+  await expect(page.getByText('No organization has this status.')).toBeVisible()
+  await expect(page.getByText('Create the first organization for a client.')).toHaveCount(0)
+})
+
+test('support lookup uses plain words, shows an expired invitation as expired, and clears old results', async ({ page }) => {
+  let down = false
+  await platform(page, { rpc: { platform_find_invitations: () => (down ? FAIL : { json: [invite('i1', 'late@zz-test.example', PAST)] }) } })
+  await page.goto('/admin/users')
+  await page.getByLabel('Case reference').fill('CASE-1')
+  await page.getByLabel('Reason').fill('Support ticket')
+  await page.getByLabel('Email address').fill('late@zz-test.example')
+  await page.getByRole('button', { name: 'Look up' }).click()
+  const table = page.getByRole('table')
+  await expect(table).toContainText('Organization Admin')
+  await expect(table).toContainText('Expired')
+  await expect(table).not.toContainText('org_admin')
+  down = true
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByText('late@zz-test.example', { exact: true })).toHaveCount(0)
+})
+
+test('organization page: a failed refresh keeps the page and what was typed', async ({ page }) => {
+  let down = false
+  await platform(page, { tables: { invitations: () => (down ? FAIL : { json: [invite('i1', 'admin.one@zz-test.example', FUTURE)] }) } })
+  await page.goto(`/admin/organizations/${ORG.id}`)
+  await page.getByLabel('Invite an Organization Admin').fill('half.typed@zz-test.example')
+  down = true
+  await page.getByRole('button', { name: 'Revoke admin.one@zz-test.example' }).click()
+  await confirmIn(page, 'Revoke invitation')
+  await expect(page.getByText('The invitation for admin.one@zz-test.example was revoked.')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: "We couldn't refresh this page" })).toBeVisible()
+  await expect(page.getByLabel('Invite an Organization Admin')).toHaveValue('half.typed@zz-test.example')
+})
+
+test('organization page: a new invitation replaces the previous message; its one-time link survives saving the profile', async ({ page }) => {
+  await platform(page, {
+    rpc: { set_organization_profile: () => ({ json: null }) },
+    functions: { invitations: () => ({ json: { invitationId: 'i2', emailSent: false, link: 'http://localhost/invite#t=abc' } }) },
+  })
+  await page.goto(`/admin/organizations/${ORG.id}`)
+  await page.getByRole('button', { name: 'Revoke admin.one@zz-test.example' }).click()
+  await confirmIn(page, 'Revoke invitation')
+  await expect(page.getByText('The invitation for admin.one@zz-test.example was revoked.')).toBeVisible()
+  await page.getByLabel('Invite an Organization Admin').fill('admin.two@zz-test.example')
+  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
+  await expect(page.getByText('The invitation for admin.one@zz-test.example was revoked.')).toHaveCount(0)
+  const profile = page.getByRole('region', { name: 'Profile' })
+  await profile.getByRole('button', { name: /Edit/ }).click()
+  await profile.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByText('The organisation profile was saved.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
+})
+
+test('organization page: cancelled profile edits are gone when the form opens again', async ({ page }) => {
+  await platform(page)
+  await page.goto(`/admin/organizations/${ORG.id}`)
+  const profile = page.getByRole('region', { name: 'Profile' })
+  await profile.getByRole('button', { name: /Edit/ }).click()
+  await profile.getByLabel('Country').fill('Wrong')
+  await profile.getByRole('button', { name: 'Cancel' }).click()
+  await profile.getByRole('button', { name: /Edit/ }).click()
+  await expect(profile.getByLabel('Country')).toHaveValue('Kenya')
+})
+
+test('request review: leaving with unsaved notes asks first, and staying keeps them', async ({ page }) => {
+  await platform(page)
+  await page.goto(`/admin/requests/${REQ_ID}`)
+  const note = page.getByRole('form', { name: 'Approve' }).getByLabel('What you checked')
+  await note.fill('Registry checked.')
+  const back = page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Workspace requests' })
+  await back.click()
+  await confirmIn(page, 'Keep editing')
+  await expect(note).toHaveValue('Registry checked.')
+  await back.click()
+  await confirmIn(page, 'Leave without saving')
+  await expect(page).toHaveURL(/\/admin\/requests$/)
+})
+
+test('request review: a failed refresh keeps the page and the question being written', async ({ page }) => {
+  let started = false
+  await platform(page, {
+    rpc: {
+      organization_request_detail: () => (started ? FAIL : { json: [{ ...REQUEST, status: 'new' }] }),
+      start_organization_request_review: () => {
+        started = true
+        return { json: null }
+      },
+    },
+  })
+  await page.goto(`/admin/requests/${REQ_ID}`)
+  const question = page.getByLabel('What you need from the applicant')
+  await question.fill('Please send the registration number.')
+  await page.getByRole('button', { name: 'Start review' }).click()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  await expect(question).toHaveValue('Please send the registration number.')
+})
+
+test('request review: a document that opens does not claim the browser blocked it', async ({ page, context }) => {
+  await context.route('https://signed.example.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>ZZ document</title>' }))
+  await platform(page, { functions: { 'organisation-request': () => ({ json: { url: 'https://signed.example.test/doc', expiresAt: FUTURE } }) } })
+  await page.goto(`/admin/requests/${REQ_ID}`)
+  const popup = page.waitForEvent('popup')
+  await page.getByRole('button', { name: 'View registration.pdf' }).click()
+  const tab = await popup
+  await expect(tab).toHaveTitle('ZZ document')
+  expect(await tab.evaluate(() => window.opener === null)).toBe(true)
+  await expect(page.getByRole('button', { name: 'View registration.pdf' })).toBeEnabled()
+  await expect(page.getByText('Your browser blocked the new tab.')).toHaveCount(0)
+})
+
+/* ---------------------------------------------------------------- organisation side */
+
+const course = (n: number, status: 'draft' | 'published' | 'archived', quizzes = false) => ({
+  id: `00000000-0000-4000-8000-0000000010${String(n).padStart(2, '0')}`, org_id: ORG.id, owner_type: 'organization', title: `ZZ Course ${String(n).padStart(2, '0')}`, slug: `zz-${n}`,
+  summary: '', thumbnail_path: null, status, visibility: 'organization', enrollment_policy: 'assigned', publication_requested_at: null, published_at: null,
+  course_staff: [{ user_id: USER.id }],
+  course_modules: [{ id: `m${n}`, title: 'Week one', position: 0, lessons: quizzes ? ['a', 'b'].map((k, i) => ({
+    id: `l${k}`, title: 'Check your understanding', type: 'quiz', position: i, is_preview: false, preview_requested_at: null, lesson_contents: [], lesson_resources: [], quizzes: [{ id: `q${k}` }],
+  })) : [] }],
+})
+
+async function organisation(page: Page, courses: unknown[], rpc: Record<string, Handler> = {}) {
+  await signIn(page)
+  return mockSupabase(page, {
+    tables: {
+      ...sessionTables([{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: [{ role: 'org_admin' }, { role: 'instructor' }], organizations: ORG }]),
+      courses: ({ url }) => {
+        const id = url.searchParams.get('id')?.replace(/^eq\./, '')
+        return { json: id ? (courses as Array<{ id: string }>).filter((c) => c.id === id) : courses }
+      },
+    },
+    rpc: { course_learning_summary: () => ({ json: [] }), course_people: () => ({ json: [] }), course_learners: () => ({ json: [] }), lesson_caption_status: () => ({ json: [] }), ...rpc },
+  })
+}
+
+test('Studio course list: search by title, filter by status, and a page at a time', async ({ page }) => {
+  await organisation(page, [...Array.from({ length: 11 }, (_, n) => course(n + 1, 'published')), course(12, 'draft')])
+  await page.goto('/o/abc/teach/courses')
+  const rows = page.getByRole('table').getByRole('row')
+  await expect(rows).toHaveCount(11) // the heading and ten courses
+  await page.getByRole('navigation', { name: 'Courses' }).getByRole('button', { name: /Next/ }).click()
+  await expect(rows).toHaveCount(3)
+  await page.getByLabel('Search by title').fill('course 07')
+  await expect(rows).toHaveCount(2)
+  await page.getByLabel('Search by title').fill('')
+  await page.getByRole('tab', { name: /Drafts/ }).click()
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByRole('table')).toContainText('ZZ Course 12')
+  await page.getByRole('tab', { name: /Archived/ }).click()
+  await expect(page.getByText('No courses match')).toBeVisible()
+})
+
+test('Learners: two quizzes with the same title each keep their own results', async ({ page }) => {
+  const clashes: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error' && m.text().includes('same key')) clashes.push(m.text())
+  })
+  await organisation(page, [course(1, 'published', true)], {
+    quiz_results: ({ body }) => ({ json: [{ user_id: 'u1', display_name: `ZZ ${(body as { p_quiz: string }).p_quiz}`, attempts: 1, best_score: 80, passed: true, last_submitted_at: null }] }),
+  })
+  await page.goto('/o/abc/teach/learners')
+  await expect(page.getByText('ZZ qa')).toBeVisible()
+  await expect(page.getByText('ZZ qb')).toBeVisible()
+  expect(clashes).toEqual([])
+})
+
+test('Members: while one change is being saved, another cannot be sent', async ({ page }) => {
+  await organisation(page, [], {
+    organization_members: () => ({ json: [{ user_id: 'u2', full_name: 'ZZ Member', email: 'member@zz-test.example', roles: ['learner'], member_since: '2026-10-01T00:00:00Z' }] }),
+    grant_org_role: () => ({ json: null }),
+  })
+  await page.route('**/rpc/grant_org_role', async (route) => {
+    await new Promise((r) => setTimeout(r, 1500))
+    await route.fallback()
+  })
+  await page.goto('/o/abc/manage/members')
+  const button = page.getByRole('button', { name: 'Make Instructor ZZ Member' })
+  await button.click()
+  await expect(button).toBeDisabled()
+  await expect(page.getByText('Added the Instructor role for ZZ Member.')).toBeVisible()
+})

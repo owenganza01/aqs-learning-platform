@@ -88,7 +88,7 @@ function CourseLearners({ courseId }: { courseId: string }) {
   const data = useResource(async () => {
     const [learners, course] = await Promise.all([rpc<LearnerRow[]>('course_learners', { p_course: courseId }), getAuthoringCourse(courseId)])
     const quizzes = (course?.modules ?? []).flatMap((m) => m.lessons).filter((l) => l.quizId)
-    const results = await Promise.all(quizzes.map(async (l) => ({ lesson: l.title, rows: await rpc<ResultRow[]>('quiz_results', { p_quiz: l.quizId }) })))
+    const results = await Promise.all(quizzes.map(async (l) => ({ lesson: l.title, rows: await rpc<ResultRow[]>('quiz_results', { p_quiz: l.quizId }), id: l.quizId })))
     return { learners, results, now: Date.now() }
   }, courseId)
 
@@ -170,7 +170,7 @@ function CourseLearners({ courseId }: { courseId: string }) {
             />
           </Card>
           {results.map((quiz) => (
-            <Card key={quiz.lesson} padding="none" as="section" aria-label={`Quiz results: ${quiz.lesson}`}>
+            <Card key={quiz.id} padding="none" as="section" aria-label={`Quiz results: ${quiz.lesson}`}>
               <div className={styles.cardPad}>
                 <CardHeader title={quiz.lesson} subtitle="Quiz results" headingLevel="h2" size="md" />
               </div>

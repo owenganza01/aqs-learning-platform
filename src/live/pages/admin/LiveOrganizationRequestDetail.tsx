@@ -5,7 +5,7 @@ import { Badge, Banner, Button, Card, CardHeader, EmptyState, TextArea, TextFiel
 import { formatFileSize, learnerRangeLabel, organizationTypeLabel } from '../../../lib/workspace-request'
 import styles from '../../../pages/PlatformAdminOrganizationDetailPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
-import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
+import { ActionFeedback, ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import {
   requestActions,
@@ -21,6 +21,8 @@ import {
 import { formatDate } from '../../learner-model'
 import { platformShell } from '../../navigation'
 import { useAction, useResource } from '../../useResource'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
+import { useUnsavedChanges } from '../../unsaved-context'
 import local from './LiveOrganizationRequestDetail.module.css'
 import { REQUEST_STATUS } from './request-status'
 
@@ -55,6 +57,14 @@ function sameOrganisationDomain(website: string | null, email: string): 'match' 
 }
 
 export default function LiveOrganizationRequestDetail() {
+  return (
+    <UnsavedChanges>
+      <RequestPage />
+    </UnsavedChanges>
+  )
+}
+
+function RequestPage() {
   const { requestId = '' } = useParams()
   const navigate = useNavigate()
   const data = useResource(async () => {
@@ -62,10 +72,11 @@ export default function LiveOrganizationRequestDetail() {
     if (!detail) return null
     const [history, documents] = await Promise.all([requestHistory(requestId), requestDocuments(requestId)])
     return { ...detail, history, documents }
-  }, requestId)
+  }, requestId, { keepOnReloadError: true })
   const [message, setMessage] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
   const act = useAction(async (work: () => Promise<unknown>, done: string) => {
+    setMessage(null)
     await work()
     setMessage(done)
     data.reload()
@@ -98,6 +109,7 @@ export default function LiveOrganizationRequestDetail() {
         }
         description={`${r.reference} · submitted ${formatDate(r.submittedAt)}`}
       />
+      {data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
       <ActionFeedback error={act.error} success={message} />
 
       <div className={local.grid}>
@@ -244,6 +256,8 @@ function Decide({ request, admins, busy, confirm, onApprove, onDecline }: Decide
   const [note, setNote] = useState('')
   const [noteError, setNoteError] = useState<string | undefined>()
   const invitees = admins.map((a) => a.email).join(', ')
+  // WP-6: review notes are asked about before they are lost. While a decision is being sent, the page may move on.
+  useUnsavedChanges(!busy && (note.trim() !== '' || name !== request.organizationName || slug !== suggestSlug(request.organizationName)))
 
   return (
     <div className={local.decide}>
@@ -292,6 +306,7 @@ function DeclineForm({ request, busy, confirm, onDecline }: Omit<DecideProps, 'a
   const [reasonError, setReasonError] = useState<string | undefined>()
   const [declineNote, setDeclineNote] = useState('')
   const [declineError, setDeclineError] = useState<string | undefined>()
+  useUnsavedChanges(!busy && (applicantReason.trim() !== '' || declineNote.trim() !== ''))
   return (
     <form
       className={local.decision}
@@ -339,6 +354,7 @@ function DeclineForm({ request, busy, confirm, onDecline }: Omit<DecideProps, 'a
 function MoreInformation({ busy, again, onSend }: { busy: boolean; again: boolean; onSend: (message: string) => Promise<{ ok: boolean }> }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState<string | undefined>()
+  useUnsavedChanges(!busy && message.trim() !== '')
   return (
     <form
       className={local.decision}
@@ -379,8 +395,10 @@ function DocumentsCard({ documents }: { documents: RequestDocument[] }) {
   const open = useAction(async (id: string) => {
     setProblem(null)
     const { url } = await requestDocumentUrl(id)
-    const opened = window.open(url, '_blank', 'noopener,noreferrer')
-    if (!opened) setProblem('Your browser blocked the new tab. Allow pop-ups for this site and try again.')
+    // With 'noopener' the browser always answers null, so a tab that did open looked blocked. The link back is cut here instead.
+    const opened = window.open(url, '_blank')
+    if (opened) opened.opener = null
+    else setProblem('Your browser blocked the new tab. Allow pop-ups for this site and try again.')
   })
   return (
     <Card as="section" padding="lg" aria-label="Supporting documents" className={styles.panel}>
