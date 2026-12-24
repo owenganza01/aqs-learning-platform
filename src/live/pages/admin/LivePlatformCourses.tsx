@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Table, type TableColumn } from '../../../components/ui'
 import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
@@ -13,8 +14,8 @@ import { courseStatus } from '../teach/teach-data'
 
 /*
  * Courses at /admin/courses. Platform courses (P1): Platform Admins create and approve them,
- * never their own proposal. Organization courses waiting for approval are listed by title only
- * (P22, Q-07-2: a Platform Admin sees the outline, never lesson text).
+ * never their own proposal. Organization courses waiting for approval open on their
+ * decision (P22, Q-07-2: a Platform Admin sees the outline, never lesson text).
  */
 
 type Pending = { id: string; title: string; org_id: string }
@@ -77,7 +78,11 @@ export default function LivePlatformCourses() {
                 <CardHeader title="Organization courses awaiting approval" subtitle="Usually decided by the organization's own admins." headingLevel="h2" size="md" />
                 <ul className={sectionStyles.list}>
                   {pending.map((p) => (
-                    <li key={p.id}>{p.title}</li>
+                    <li key={p.id}>
+                      <Link to={`/admin/courses/${p.id}?tab=publish`} className={sectionStyles.link}>
+                        {p.title}
+                      </Link>
+                    </li>
                   ))}
                 </ul>
               </Card>

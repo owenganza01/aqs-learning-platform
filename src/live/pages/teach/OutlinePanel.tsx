@@ -38,6 +38,7 @@ export function OutlinePanel({
   course,
   editable,
   isStaff = true,
+  outlineOnly = false,
   selectedId,
   statusOf,
   adding,
@@ -50,6 +51,8 @@ export function OutlinePanel({
   editable: boolean
   /** Phase 3 (W32): says why the outline is locked. */
   isStaff?: boolean
+  /** Sees the outline while the course waits for a decision, never the lessons themselves (L11 P3). */
+  outlineOnly?: boolean
   selectedId: string | null
   /** WP-4: what a lesson still needs before the course can be proposed, or null. */
   statusOf: (lessonId: string) => string | null
@@ -119,11 +122,13 @@ export function OutlinePanel({
         subtitle={
           editable
             ? 'Use the arrows to reorder modules and lessons.'
-            : !isStaff
-              ? 'You can’t edit this course because you aren’t one of its course staff.'
-              : course.status !== 'draft'
-                ? 'The outline is locked because this course is no longer a draft.'
-                : 'The outline is locked while the course is not an editable draft.'
+            : outlineOnly
+              ? "You can see this course's outline, but not its lesson text or files."
+              : !isStaff
+                ? 'You can’t edit this course because you aren’t one of its course staff.'
+                : course.status !== 'draft'
+                  ? 'The outline is locked because this course is no longer a draft.'
+                  : 'The outline is locked while the course is not an editable draft.'
         }
         headingLevel="h2"
         size="md"
