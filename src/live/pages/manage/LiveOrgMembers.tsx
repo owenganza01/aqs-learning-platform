@@ -115,6 +115,7 @@ export default function LiveOrgMembers() {
               <Button needsConnection
                 variant="text"
                 size="sm"
+                disabled={act.busy}
                 onClick={async () => {
                   const ok = await confirm(
                     highImpact({
@@ -134,6 +135,7 @@ export default function LiveOrgMembers() {
               <Button needsConnection
                 variant="text"
                 size="sm"
+                disabled={act.busy}
                 onClick={async () => {
                   const ok = await confirm(
                     highImpact({
