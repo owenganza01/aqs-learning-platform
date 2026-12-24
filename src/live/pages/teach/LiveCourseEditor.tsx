@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
+import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Button, ButtonLink, Card, CardHeader, Tabs } from '../../../components/ui'
 import base from '../../../pages/InstructorCoursePage.module.css'
@@ -161,17 +162,13 @@ function Editor({
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className={base.breadcrumb}>
-        <ol>
-          <li>
-            <Link to={teachBase}>{platform ? 'Overview' : 'Dashboard'}</Link>
-          </li>
-          <li>
-            <Link to={coursesPath}>Courses</Link>
-          </li>
-          <li aria-current="page">{course.title}</li>
-        </ol>
-      </nav>
+      <PageTrail
+        trail={[
+          { label: platform ? 'Overview' : 'Dashboard', to: teachBase },
+          { label: 'Courses', to: coursesPath },
+          { label: course.title },
+        ]}
+      />
 
       <PageHeader
         title={

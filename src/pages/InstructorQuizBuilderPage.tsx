@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { PageTrail } from '../components/layout/PageTrail'
 import { PageHeader } from '../components/layout/PageHeader'
 import { RoleShell } from '../components/layout/RoleShell'
 import { Badge, Banner, Button, Card, CardHeader, Select, TextField } from '../components/ui'
@@ -126,20 +127,14 @@ function QuizBuilder({ course, quiz }: QuizBuilderProps) {
         </Banner>
       }
     >
-      <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-        <ol>
-          <li>
-            <Link to={dashboardPath}>Dashboard</Link>
-          </li>
-          <li>
-            <Link to={`${dashboardPath}/courses`}>Courses</Link>
-          </li>
-          <li>
-            <Link to={coursePath}>{course.title}</Link>
-          </li>
-          <li aria-current="page">{quiz.title}</li>
-        </ol>
-      </nav>
+      <PageTrail
+        trail={[
+          { label: 'Dashboard', to: dashboardPath },
+          { label: 'Courses', to: `${dashboardPath}/courses` },
+          { label: course.title, to: coursePath },
+          { label: quiz.title },
+        ]}
+      />
 
       <PageHeader
         title="Quiz builder"

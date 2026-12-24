@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, Select, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
 import styles from '../../../pages/InstructorQuizBuilderPage.module.css'
@@ -107,17 +108,13 @@ function Builder({
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-        <ol>
-          <li>
-            <Link to={coursePath.replace(/\/courses\/.*$/, '')}>Dashboard</Link>
-          </li>
-          <li>
-            <Link to={`${coursePath}?lesson=${lessonId}`}>{course.title}</Link>
-          </li>
-          <li aria-current="page">{lesson.title}</li>
-        </ol>
-      </nav>
+      <PageTrail
+        trail={[
+          { label: 'Dashboard', to: coursePath.replace(/\/courses\/.*$/, '') },
+          { label: course.title, to: `${coursePath}?lesson=${lessonId}` },
+          { label: lesson.title },
+        ]}
+      />
       <PageHeader title="Quiz builder" description={`${course.title} · ${lesson.title}`} />
       {!editable ? (
         <div className={styles.notice}>

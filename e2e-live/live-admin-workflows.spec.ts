@@ -118,7 +118,7 @@ test('organization page: a new invitation replaces the previous message; its one
   const profile = page.getByRole('region', { name: 'Profile' })
   await profile.getByRole('button', { name: /Edit/ }).click()
   await profile.getByRole('button', { name: 'Save profile' }).click()
-  await expect(page.getByText('The organisation profile was saved.')).toBeVisible()
+  await expect(page.getByText('The organization profile was saved.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
 })
 
@@ -142,6 +142,25 @@ test('organization page: cancelled edits are also gone when no profile was saved
   await profile.getByRole('button', { name: 'Cancel' }).click()
   await profile.getByRole('button', { name: 'Add profile' }).click()
   await expect(profile.getByLabel('Country')).toHaveValue('')
+})
+
+test('one breadcrumb, in the header on desktop and above the title on a phone, back in place after leaving', async ({ page }) => {
+  await platform(page)
+  const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' })
+  await page.goto(`/admin/requests/${REQ_ID}`)
+  await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(crumbs).toHaveCount(1)
+  await expect(page.getByRole('banner').getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Workspace requests')
+  await expect(crumbs.locator('[aria-current="page"]')).toHaveText(REQUEST.organization_name)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(crumbs).toHaveCount(1)
+  await expect(page.getByRole('main').getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Workspace requests' })).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await crumbs.getByRole('link', { name: 'Workspace requests' }).click()
+  await expect(page).toHaveURL(/\/admin\/requests$/)
+  // The list page's own trail is back: nothing of the request stays in the header.
+  await expect(crumbs).toHaveCount(1)
+  await expect(crumbs).not.toContainText(REQUEST.organization_name)
 })
 
 test('request review: leaving with unsaved notes asks first, and staying keeps them', async ({ page }) => {

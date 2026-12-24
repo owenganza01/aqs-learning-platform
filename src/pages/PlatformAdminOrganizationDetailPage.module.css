@@ -15,26 +15,6 @@
   }
 }
 
-.breadcrumb {
-  margin-bottom: var(--space-12);
-  font-size: 0.875rem;
-}
-
-.breadcrumb ol {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  color: var(--color-text-muted);
-}
-
-.breadcrumb li + li::before {
-  content: '/';
-  margin-right: var(--space-8);
-}
-
 .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

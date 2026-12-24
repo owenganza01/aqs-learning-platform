@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
+import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, StatCard, Table, TextField, type TableColumn, useConfirm, highImpact, revokeInvitation } from '../../../components/ui'
 import { ORGANIZATION_TYPE_OPTIONS, organizationTypeLabel } from '../../../lib/workspace-request'
@@ -123,14 +124,12 @@ export default function LivePlatformOrganizationDetail() {
   return (
     <LiveShell shell={platformShell()}>
       {dialog}
-      <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-        <ol>
-          <li>
-            <Link to="/admin/organizations">Organizations</Link>
-          </li>
-          <li aria-current="page">{org.name}</li>
-        </ol>
-      </nav>
+      <PageTrail
+        trail={[
+          { label: 'Organizations', to: '/admin/organizations' },
+          { label: org.name },
+        ]}
+      />
       <PageHeader
         title={
           <span className={styles.titleRow}>
@@ -314,7 +313,7 @@ export default function LivePlatformOrganizationDetail() {
           orgId={org.id}
           profile={profile}
           busy={act.busy}
-          onSave={(next) => act.run(() => setOrganizationProfile(org.id, next), 'The organisation profile was saved.')}
+          onSave={(next) => act.run(() => setOrganizationProfile(org.id, next), 'The organization profile was saved.')}
         />
       ) : null}
 
@@ -357,7 +356,7 @@ function ProfileCard({
 
   return (
     <Card as="section" padding="lg" aria-label="Profile" className={styles.panel}>
-      <CardHeader title="Profile" subtitle="Visible to this organisation's Org Admins and to Platform Admins." headingLevel="h2" size="md" />
+      <CardHeader title="Profile" subtitle="Visible to this organization's Org Admins and to Platform Admins." headingLevel="h2" size="md" />
       {editing ? (
         <form
           id={`profile-${orgId}`}
@@ -375,7 +374,7 @@ function ProfileCard({
         >
           <Select
             id="profile-type"
-            label="Type of organisation"
+            label="Type of organization"
             value={draft.organizationType}
             onChange={(e) => set('organizationType', e.target.value)}
             options={[{ value: '', label: 'Choose a type' }, ...ORGANIZATION_TYPE_OPTIONS]}
