@@ -16,7 +16,7 @@ import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { CorrectionsPanel } from './CorrectionsPanel'
 import { CaptionConfirmationPanel } from './CaptionConfirmationPanel'
-import { ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel } from './CoursePanels'
+import { ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel, type Decision } from './CoursePanels'
 import { CourseDocumentsPanel } from './CourseDocumentsPanel'
 import styles from './CourseEditor.module.css'
 import { LessonPanel } from './LessonPanel'
@@ -46,13 +46,17 @@ export default function LiveCourseEditor() {
   const { me, userId } = useSession()
   const data = useResource(() => getAuthoringCourse(courseId), courseId, { keepOnReloadError: true })
   const person = me.state === 'ready' ? me.data : null
+  // A Platform Admin reads another organization's draft only while it waits (P22), so the decision outlives the course here.
+  const [decided, setDecided] = useState<{ courseId: string; title: string; decision: Decision } | null>(null)
   const shell = org ? instructorShell(org.slug, org.name) : platformShell()
 
   return (
     <LiveShell shell={shell}>
       {data.state === 'loading' ? <LoadingBlock label="Loading course" shape="editor" /> : null}
       {data.state === 'error' ? <ErrorBanner error={data.error} onRetry={data.reload} /> : null}
-      {data.state === 'ready' && !data.data ? <NotFound /> : null}
+      {data.state === 'ready' && !data.data ? (
+        decided?.courseId === courseId ? <Decided title={decided.title} decision={decided.decision} coursesPath={org ? `/o/${org.slug}/teach/courses` : '/admin/courses'} /> : <NotFound />
+      ) : null}
       {data.state === 'ready' && data.data && person ? (
         <UnsavedChanges key={courseId} message="You have changes or files that aren't saved yet. If you leave now, they're lost.">
           {data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
@@ -64,10 +68,34 @@ export default function LiveCourseEditor() {
             isPlatformAdmin={person.isPlatformAdmin}
             teachBase={org ? `/o/${org.slug}/teach` : '/admin'}
             onChanged={data.reload}
+            onDecided={(decision) => setDecided({ courseId, title: data.data!.title, decision })}
           />
         </UnsavedChanges>
       ) : null}
     </LiveShell>
+  )
+}
+
+/** After a decision on a course that this person can no longer open. */
+function Decided({ title, decision, coursesPath }: { title: string; decision: Decision; coursesPath: string }) {
+  return (
+    <>
+      <PageHeader title={title} />
+      <Card as="section" padding="lg" aria-labelledby="decided-heading">
+        <h2 id="decided-heading" tabIndex={-1} className="text-card-md">
+          {decision === 'approved' ? 'Course published' : 'Request declined'}
+        </h2>
+        <p className={styles.muted}>
+          {decision === 'approved'
+            ? 'The course is now published in its organization. You could open it only while it waited for a decision.'
+            : 'The course is a draft again, and its course staff can edit it. You could open it only while it waited for a decision.'}
+        </p>
+        <ButtonLink to={coursesPath} variant="neutral">
+          Back to courses
+        </ButtonLink>
+      </Card>
+      <FocusOnOpen target="decided-heading" />
+    </>
   )
 }
 
@@ -79,6 +107,7 @@ function Editor({
   isPlatformAdmin,
   teachBase,
   onChanged: reloadCourse,
+  onDecided,
 }: {
   course: AuthoringCourse
   userId: string
@@ -87,6 +116,7 @@ function Editor({
   isPlatformAdmin: boolean
   teachBase: string
   onChanged: () => void
+  onDecided: (decision: Decision) => void
 }) {
   const lessons = course.modules.flatMap((m) => m.lessons)
   const [params, setParams] = useSearchParams()
@@ -204,7 +234,7 @@ function Editor({
               <div className={styles.tabBody}>
                 {course.modules.length > 0 || editable ? (
                   <div className={base.layout}>
-                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} selectedId={selected?.id ?? null} statusOf={(id) => lessonStatus(unmet, id, course.visibility === 'public')} adding={adding} onAdding={setAdding} onSelect={(id) => {
+                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} outlineOnly={!isStaff && !canArchive} selectedId={selected?.id ?? null} statusOf={(id) => lessonStatus(unmet, id, course.visibility === 'public')} adding={adding} onAdding={setAdding} onSelect={(id) => {
                       setJustAdded(null)
                       if (id !== selected?.id) setParam({ lesson: id })
                     }} onLessonAdded={(id) => {
@@ -259,7 +289,7 @@ function Editor({
             countLabel: 'left to do',
             content: (
               <div className={styles.panelGrid}>
-                <PublicationPanel course={course} userId={userId} isStaff={isStaff} canApprove={canApprove} canPreview={isStaff || canArchive} checklist={checklist} onFix={goToFix} teachBase={teachBase} onChanged={onChanged} />
+                <PublicationPanel course={course} userId={userId} isStaff={isStaff} canApprove={canApprove} canPreview={isStaff || canArchive} checklist={checklist} onFix={goToFix} teachBase={teachBase} onChanged={onChanged} onDecided={onDecided} />
                 {course.status === 'published' && (isStaff || canDecideCorrections) ? (
                   <CorrectionsPanel
                     key={selected?.id ?? 'course'}

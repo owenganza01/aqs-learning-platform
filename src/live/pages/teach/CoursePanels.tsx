@@ -241,6 +241,9 @@ export function StaffPanel({
   )
 }
 
+/** What an approver decided about a proposal. */
+export type Decision = 'approved' | 'declined'
+
 /**
  * Publication and lifecycle (L2, P1, P22, Q-07-3, P5): staff propose; another approver
  * approves or declines; previews are approved with it (P2); published courses can be cloned
@@ -257,6 +260,7 @@ export function PublicationPanel({
   onFix,
   teachBase,
   onChanged,
+  onDecided,
 }: {
   course: AuthoringCourse
   userId: string
@@ -268,6 +272,8 @@ export function PublicationPanel({
   onFix: (target: FixTarget) => void
   teachBase: string
   onChanged: () => void
+  /** Called once an approval or refusal is saved, before the course is read again. */
+  onDecided: (decision: Decision) => void
 }) {
   const navigate = useNavigate()
   const [reason, setReason] = useState('')
@@ -346,13 +352,13 @@ export function PublicationPanel({
               </div>
             ) : null}
             <div className={styles.row}>
-              <Button onClick={() => run.run(() => authoring.approvePublication(course.id), 'Course published.')} loading={run.busy}>
+              <Button onClick={() => run.run(() => authoring.approvePublication(course.id).then(() => onDecided('approved')), 'Course published.')} loading={run.busy}>
                 Approve and publish
               </Button>
             </div>
             <TextField id="decline-reason" label="Reason for declining" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
             <div>
-              <Button variant="danger" disabled={!reason.trim()} onClick={() => run.run(() => authoring.declinePublication(course.id, reason.trim()), 'Request declined.')}>
+              <Button variant="danger" disabled={!reason.trim()} onClick={() => run.run(() => authoring.declinePublication(course.id, reason.trim()).then(() => onDecided('declined')), 'Request declined.')}>
                 Decline
               </Button>
             </div>
