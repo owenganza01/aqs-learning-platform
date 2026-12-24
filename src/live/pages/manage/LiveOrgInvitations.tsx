@@ -161,6 +161,7 @@ export default function LiveOrgInvitations() {
                 variant="text"
                 size="sm"
                 needsConnection
+                disabled={act.busy}
                 onClick={async () => {
                   const ok = await confirm(revokeInvitation(i.email))
                   if (ok) void act.run(() => invitationActions.revoke(i.id), `The invitation for ${i.email} was revoked.`)
@@ -170,7 +171,7 @@ export default function LiveOrgInvitations() {
               </Button>
             ) : null}
             {i.shown === 'pending' || i.shown === 'expired' ? (
-              <Button variant="text" size="sm" onClick={() => act.run(() => invitationActions.resend(i.id), `A new invitation for ${i.email} was created.`, i.email)}>
+              <Button variant="text" size="sm" disabled={act.busy} onClick={() => act.run(() => invitationActions.resend(i.id), `A new invitation for ${i.email} was created.`, i.email)}>
                 Send again<span className="visually-hidden"> to {i.email}</span>
               </Button>
             ) : null}

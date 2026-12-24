@@ -34,6 +34,7 @@ export default function LiveOrgMembers() {
   // CM3-1 (G16): one accessible confirmation instead of window.confirm.
   const { confirm, dialog } = useConfirm()
   const act = useAction(async (work: () => Promise<unknown>, done: string) => {
+    setMessage(null)
     await work()
     setMessage(done)
     data.reload()
@@ -89,6 +90,7 @@ export default function LiveOrgMembers() {
               key={role}
               variant="text"
               size="sm"
+              disabled={act.busy}
               onClick={() =>
                 act.run(
                   () => (has ? memberActions.revokeRole(org.id, m.userId, role) : memberActions.grantRole(org.id, m.userId, role)),
