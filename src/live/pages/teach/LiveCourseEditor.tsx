@@ -10,12 +10,12 @@ import { LiveShell } from '../../components/LiveShell'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { getAuthoringCourse, publicationChecklist, type AuthoringCourse } from '../../data/authoring'
+import { captionStatus } from '../../data/video'
 import { instructorShell, platformShell } from '../../navigation'
 import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { CorrectionsPanel } from './CorrectionsPanel'
-import { captionStatus } from '../../data/video'
 import { CaptionConfirmationPanel } from './CaptionConfirmationPanel'
 import { ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel, type Decision } from './CoursePanels'
 import { CourseDocumentsPanel } from './CourseDocumentsPanel'
@@ -137,9 +137,11 @@ function Editor({
   const checklist = useResource(() => (editable ? publicationChecklist(course.id) : Promise.resolve(null)), `${course.id}:${editable}`)
   const unmet = editable && checklist.state === 'ready' ? (checklist.data ?? []) : []
   // Shared by the lesson's caption status and the confirmation panel, so neither shows an older answer than the
-  // other. Captions belong to a stored video: nothing to read before one is attached.
-  const hasStoredVideo = lessons.some((l) => l.videoPath)
-  const captions = useResource(() => (hasStoredVideo ? captionStatus(course.id) : Promise.resolve([])), `${course.id}:${hasStoredVideo}`, { keepOnReloadError: true })
+  // other. Read only where it is shown, and only once a video is stored: captions belong to one.
+  // D39 #7: the owning organization's admins confirm the captions of organization-only videos.
+  const confirmsCaptions = !platform && isOrgAdmin && orgId === course.orgId && course.visibility === 'organization' && course.status === 'draft'
+  const showsCaptions = course.visibility === 'organization' && (confirmsCaptions ? lessons.some((l) => l.videoPath) : Boolean(selected?.videoPath))
+  const captions = useResource(() => (showsCaptions ? captionStatus(course.id) : Promise.resolve([])), `${course.id}:${showsCaptions}`, { keepOnReloadError: true })
   const onChanged = () => {
     reloadCourse()
     checklist.reload()
@@ -268,8 +270,7 @@ function Editor({
                 ) : (
                   <p className={styles.muted}>This course has no lessons.</p>
                 )}
-                {/* D39 #7: the owning organisation's admins confirm the captions of organisation-only videos. */}
-                {!platform && isOrgAdmin && orgId === course.orgId && course.visibility === 'organization' && course.status === 'draft' ? (
+                {confirmsCaptions ? (
                   <CaptionConfirmationPanel course={course} tracks={captions} onConfirmed={onChanged} />
                 ) : null}
                 {focusHere}
