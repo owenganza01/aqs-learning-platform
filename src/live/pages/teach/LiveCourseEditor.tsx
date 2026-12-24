@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, ButtonLink, Tabs } from '../../../components/ui'
+import { Badge, Button, ButtonLink, Card, CardHeader, Tabs } from '../../../components/ui'
 import base from '../../../pages/InstructorCoursePage.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
@@ -94,6 +94,8 @@ function Editor({
   const opened = lessons.find((l) => l.id === openedId) ?? lessons[0] ?? null
   if (opened && opened.id !== openedId) setOpenedId(opened.id)
   const selected = lessons.find((l) => l.id === selectedId) ?? opened
+  const [adding, setAdding] = useState<string | null>(null)
+  const [justAdded, setJustAdded] = useState<string | null>(null)
   const isStaff = course.staff.some((s) => s.userId === userId)
   const editable = isStaff && course.status === 'draft' && course.publicationRequestedAt === null
   const platform = course.ownerType === 'platform'
@@ -166,8 +168,12 @@ function Editor({
               <div className={styles.tabBody}>
                 {course.modules.length > 0 || editable ? (
                   <div className={base.layout}>
-                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} selectedId={selected?.id ?? null} onSelect={(id) => {
+                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} selectedId={selected?.id ?? null} adding={adding} onAdding={setAdding} onSelect={(id) => {
+                      setJustAdded(null)
                       if (id !== selected?.id) setParam('lesson', id)
+                    }} onLessonAdded={(id) => {
+                      setJustAdded(id)
+                      setParam('lesson', id)
                     }} onChanged={onChanged} />
                     {selected ? (
                       <LessonPanel
@@ -176,10 +182,14 @@ function Editor({
                         lesson={selected}
                         editable={editable}
                         quizPath={`${platform ? '/admin/courses' : `${teachBase}/courses`}/${course.id}/quizzes/${selected.id}`}
+                        justAdded={selected.id === justAdded}
+                        onOpened={() => setJustAdded(null)}
                         onChanged={onChanged}
                       />
+                    ) : editable ? (
+                      <FirstSteps firstModule={course.modules[0] ?? null} onAddLesson={setAdding} />
                     ) : (
-                      <p className={styles.muted}>Add a module, then a lesson, to start building.</p>
+                      <p className={styles.muted}>This course has no lessons.</p>
                     )}
                   </div>
                 ) : (
@@ -226,5 +236,32 @@ function Editor({
         ]}
       />
     </>
+  )
+}
+
+/** WP-4: what to do next in a draft that has no lessons yet. The new lesson then opens by itself. */
+function FirstSteps({ firstModule, onAddLesson }: { firstModule: { id: string; title: string } | null; onAddLesson: (moduleId: string) => void }) {
+  return (
+    <Card as="section" padding="md" aria-label="First steps" className={base.editor}>
+      <CardHeader title={firstModule ? 'Add your first lesson' : 'Add your first module'} subtitle={firstModule ? 'Step 2 of 2' : 'Step 1 of 2'} headingLevel="h2" size="md" />
+      <div className={styles.stack}>
+        <p>
+          {firstModule
+            ? 'A lesson is something to read, a video or a quiz. It goes inside a module, and opens here as soon as you add it.'
+            : 'A module is a group of lessons, such as a topic or a week. Every lesson belongs to one.'}
+        </p>
+        <div>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (firstModule) onAddLesson(firstModule.id)
+              else document.getElementById('new-module')?.focus()
+            }}
+          >
+            {firstModule ? `Add a lesson to ${firstModule.title}` : 'Name your first module'}
+          </Button>
+        </div>
+      </div>
+    </Card>
   )
 }

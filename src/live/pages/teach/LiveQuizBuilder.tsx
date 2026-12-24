@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Banner, Button, Card, CardHeader, Select, TextArea, TextField } from '../../../components/ui'
+import { Badge, Banner, Button, Card, CardHeader, Select, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
 import styles from '../../../pages/InstructorQuizBuilderPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ActionFeedback, ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
@@ -15,6 +15,7 @@ import {
   type BuilderQuestion,
   type BuilderQuiz,
 } from '../../data/authoring'
+import { newProgress, type OptionDraft } from '../../data/quiz-save'
 import { instructorShell, platformShell } from '../../navigation'
 import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
@@ -100,6 +101,7 @@ function Builder({
     await work()
     onChanged()
   })
+  const { confirm, dialog } = useConfirm()
 
   if (!lesson || lesson.type !== 'quiz') return <NotFound />
 
@@ -131,6 +133,7 @@ function Builder({
       ) : null}
 
       <Card as="section" padding="md" aria-label="Quiz editor" className={styles.editor}>
+        {dialog}
         <CardHeader
           title="Quiz editor"
           subtitle={`${quiz?.questions.length ?? 0} ${quiz?.questions.length === 1 ? 'question' : 'questions'}`}
@@ -217,7 +220,18 @@ function Builder({
                     ids.splice(index + by, 0, question.id)
                     void list.run(() => quizAuthoring.reorderQuestions(quiz.id, ids))
                   }}
-                  onDelete={() => list.run(() => quizAuthoring.deleteQuestion(question.id))}
+                  onDelete={async () => {
+                    const ok = await confirm(
+                      highImpact({
+                        title: `Delete question ${index + 1}?`,
+                        happens: `“${question.prompt}” is deleted with its answer options and explanation.`,
+                        kept: 'The other questions and the quiz settings are kept.',
+                        canUndo: false,
+                        confirmLabel: 'Delete question',
+                      }),
+                    )
+                    if (ok) void list.run(() => quizAuthoring.deleteQuestion(question.id))
+                  }}
                   onSaved={onChanged}
                 />
               ))}
@@ -238,8 +252,6 @@ function Builder({
   )
 }
 
-type DraftOption = { id: string | null; label: string; isCorrect: boolean }
-
 function QuestionEditor({
   question,
   index,
@@ -257,7 +269,7 @@ function QuestionEditor({
   onDelete: () => void
   onSaved: () => void
 }) {
-  const { draft, dirty, edit, markSaved } = useDraft<{ prompt: string; type: BuilderQuestion['type']; explanation: string; options: DraftOption[] }>({
+  const { draft, dirty, edit, markSaved } = useDraft<{ prompt: string; type: BuilderQuestion['type']; explanation: string; options: OptionDraft[] }>({
     prompt: question.prompt,
     type: question.type,
     explanation: question.explanation,
@@ -278,8 +290,9 @@ function QuestionEditor({
     setSaved(false)
     edit(changes)
   }
-  const setOptions = (update: (list: DraftOption[]) => DraftOption[]) => change({ options: update(options) })
-  const save = useAction(() => quizAuthoring.saveQuestion(question, { ...question, prompt, type, explanation, options }))
+  const setOptions = (update: (list: OptionDraft[]) => OptionDraft[]) => change({ options: update(options) })
+  const [progress] = useState(newProgress)
+  const save = useAction(() => quizAuthoring.saveQuestion(question, { prompt, type, explanation, options }, progress))
   const locked = !editable || save.busy || savedFrom === question
   const label = `Question ${index + 1}`
   const correctCount = options.filter((o) => o.isCorrect).length
