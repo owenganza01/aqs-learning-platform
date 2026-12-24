@@ -2,14 +2,15 @@ import { useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, ButtonLink, ProgressBar, SpotIllustration } from '../../../components/ui'
 import { isIssued } from '../../certificate-model'
-import { formatDate } from '../../learner-model'
+import { formatDate, lessonHref, progressOf } from '../../learner-model'
 import styles from '../../../pages/CourseCompletionPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
 import { downloadCertificate, myCertificates } from '../../data/certificates'
-import { getCourseDetail, myEnrollmentFor } from '../../data/learning'
+import { getCourseDetail, myCompletedLessons, myEnrollmentFor } from '../../data/learning'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
+import { countOf } from '../../../lib/plural'
 
 /*
  * Course completion at /learn/courses/:courseId/complete (D30): the Congratulations layout. Shown only
@@ -32,15 +33,30 @@ export default function LiveCompletion() {
         enrollment?.status === 'completed'
           ? ((await myCertificates().catch(() => null)) ?? []).find((c) => c.courseId === courseId) ?? null
           : null
-      return { title: detail.course.title, enrollment, certificate }
+      // WP-5: an unfinished course says what is left and leads there.
+      const open = enrollment?.status === 'active' && detail.course.status !== 'archived'
+      const done = open ? await myCompletedLessons(userId ?? '', [courseId]).catch(() => null) : null
+      const progress = done ? progressOf(detail.outline, done.get(courseId) ?? new Set()) : null
+      return {
+        title: detail.course.title,
+        enrollment,
+        certificate,
+        next: progress?.next ?? null,
+        left: progress ? progress.total - progress.done : 0,
+      }
     },
     `${courseId}:${userId}`,
   )
   const download = useAction((id: string) => downloadCertificate(id))
   const user = { name: me.state === 'ready' && me.data ? me.data.fullName || me.data.email : '', roleLabel: 'Learner' }
 
-  if (data.state === 'loading') return <LoadingBlock label="Loading your result" shape="detail" />
-  if (data.state === 'error') return <ErrorBanner error={data.error} onRetry={data.reload} />
+  if (data.state === 'loading' || data.state === 'error') {
+    return (
+      <main id="main-content" style={{ maxWidth: 800, margin: 'var(--space-32) auto', padding: '0 var(--space-16)' }}>
+        {data.state === 'loading' ? <LoadingBlock label="Loading your result" shape="detail" /> : <ErrorBanner error={data.error} onRetry={data.reload} />}
+      </main>
+    )
+  }
   if (!data.data) return <NotFound />
   const completed = data.data.enrollment?.status === 'completed'
   const completedAt = data.data.enrollment?.completedAt ?? null
@@ -70,6 +86,8 @@ export default function LiveCompletion() {
                   </Button>
                   <ActionFeedback error={download.error} />
                 </>
+              ) : data.data.certificate.status === 'failed' ? (
+                <p className={styles.lead}>Your certificate could not be created. Your organization has been told; ask them for help.</p>
               ) : (
                 <p className={styles.lead}>
                   Your certificate is being prepared. We'll email it to you, and it will be in{' '}
@@ -87,7 +105,16 @@ export default function LiveCompletion() {
         ) : (
           <>
             <h1 className={styles.heading}>{data.data.title}</h1>
-            <Banner tone="info">This course isn't complete yet. Finish every lesson and quiz to complete it.</Banner>
+            <Banner tone="info">
+              {data.data.next
+                ? `This course isn't complete yet. You have ${countOf(data.data.left, 'lesson')} left to finish.`
+                : "This course isn't complete yet. Finish every lesson and quiz to complete it."}
+            </Banner>
+            {data.data.next ? (
+              <ButtonLink to={lessonHref(courseId, data.data.next.lesson)} iconEnd="arrowRight">
+                Continue with {data.data.next.lesson.title}
+              </ButtonLink>
+            ) : null}
             <ButtonLink variant="text" to={`/courses/${courseId}`} className={styles.backLink}>
               Back to the course
             </ButtonLink>

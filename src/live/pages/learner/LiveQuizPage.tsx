@@ -1,12 +1,13 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
-import { Banner, Button, ButtonLink, Card, Icon } from '../../../components/ui'
+import { Banner, Button, ButtonLink, Card, Icon, useConfirm } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import styles from '../../../pages/QuizPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
-import { ErrorBanner, LoadingBlock } from '../../components/States'
-import { getCourseDetail, myEnrollmentFor, type CourseDetail, type Enrollment } from '../../data/learning'
+import { ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
+import { getCourseDetail, myCompletedLessons, myEnrollmentFor, type CourseDetail, type Enrollment } from '../../data/learning'
 import {
   getQuizForLesson,
   getQuizReview,
@@ -18,9 +19,10 @@ import {
   type QuizStatus,
   type ReviewRow,
 } from '../../data/quizzes'
-import { lessonHref, orderedLessons } from '../../learner-model'
+import { lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
 import { seededShuffle } from '../../shuffle'
 import { useSession } from '../../session-context'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { countOf } from '../../../lib/plural'
 
@@ -30,6 +32,8 @@ import { countOf } from '../../../lib/plural'
  * (T10, D19); retakes follow the quiz's settings (D32, G5); answers are reviewed only when the
  * quiz allows it (G6, G7). The design's topic-based "answer summary" is not part of the
  * data model and is not shown.
+ * WP-5: attempts are limited, so unanswered questions are pointed out before submitting, and leaving
+ * with answers chosen asks first.
  */
 
 const LETTERS = 'ABCDEFGHIJ'
@@ -37,25 +41,27 @@ const LETTERS = 'ABCDEFGHIJ'
 type QuizData = {
   detail: CourseDetail
   enrollment: Enrollment | null
+  done: Set<string>
   quiz: LearnerQuiz
   status: QuizStatus
 }
 
 async function loadQuiz(courseId: string, lessonId: string, userId: string): Promise<QuizData | null> {
-  const [detail, enrollment, quiz] = await Promise.all([
+  const [detail, enrollment, done, quiz] = await Promise.all([
     getCourseDetail(courseId),
     myEnrollmentFor(userId, courseId),
+    myCompletedLessons(userId, [courseId]),
     getQuizForLesson(lessonId),
   ])
   if (!detail || !quiz) return null
   const status = await getQuizStatus(quiz.id)
-  return { detail, enrollment, quiz, status }
+  return { detail, enrollment, done: done.get(courseId) ?? new Set(), quiz, status }
 }
 
 export default function LiveQuizPage() {
   const { courseId = '', quizId: lessonId = '' } = useParams()
   const { me, userId } = useSession()
-  const data = useResource(() => loadQuiz(courseId, lessonId, userId ?? ''), `${courseId}:${lessonId}:${userId}`)
+  const data = useResource(() => loadQuiz(courseId, lessonId, userId ?? ''), `${courseId}:${lessonId}:${userId}`, { keepOnReloadError: true })
   const user = { name: me.state === 'ready' && me.data ? me.data.fullName || me.data.email : '', roleLabel: 'Learner' }
 
   if (data.state === 'loading' || data.state === 'error') {
@@ -66,12 +72,37 @@ export default function LiveQuizPage() {
     )
   }
   if (!data.data) return <NotFound />
-  return <QuizFlow key={lessonId} data={data.data} user={user} onFinished={data.reload} />
+  return (
+    <UnsavedChanges
+      key={lessonId}
+      title="Leave this quiz?"
+      message="Your answers aren't submitted. If you leave now, they're lost. Leaving doesn't use an attempt."
+      leaveLabel="Leave quiz"
+      stayLabel="Stay"
+    >
+      <QuizFlow
+        data={data.data}
+        user={user}
+        onFinished={data.reload}
+        reloadFailed={data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
+      />
+    </UnsavedChanges>
+  )
 }
 
 type View = { kind: 'questions' } | { kind: 'result'; result: AttemptResult | null } | { kind: 'review' }
 
-function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: string; roleLabel: string }; onFinished: () => void }) {
+function QuizFlow({
+  data,
+  user,
+  onFinished,
+  reloadFailed,
+}: {
+  data: QuizData
+  user: { name: string; roleLabel: string }
+  onFinished: () => void
+  reloadFailed: ReactNode
+}) {
   const { detail, quiz, status } = data
   const lessons = orderedLessons(detail.outline)
   const index = lessons.findIndex((l) => l.id === quiz.lessonId)
@@ -85,6 +116,10 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
   const submit = useAction(() => submitAttempt(quiz.id, Object.values(chosen).flat(), key))
   const back = { label: 'course', to: `/courses/${detail.course.id}` }
   const title = detail.course.title
+  const archived = detail.course.status === 'archived'
+  const { confirm, dialog } = useConfirm()
+  const unanswered = quiz.questions.flatMap((q, i) => (chosen[q.id]?.length ? [] : [i]))
+  useUnsavedChanges(view.kind === 'questions' && unanswered.length < quiz.questions.length)
 
   if (!data.enrollment) {
     return (
@@ -94,6 +129,14 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
             ? 'Your organization assigns this course. Ask your organization admin to assign it to you to take its quizzes.'
             : 'Enrol in this course to take its quizzes.'}
         </Banner>
+      </FocusLayout>
+    )
+  }
+
+  if (archived && view.kind === 'questions') {
+    return (
+      <FocusLayout back={back} title={title} user={user}>
+        <Banner tone="info">This course is archived. Its quizzes can no longer be taken.</Banner>
       </FocusLayout>
     )
   }
@@ -113,10 +156,13 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
     // Right after an attempt the result is newer than the status, which reloads in the background.
     const passedEver = status.passed || (result?.passed ?? false)
     const attemptsLeft = result ? Math.min(status.attemptsLeft, quiz.maxAttempts - result.attemptNumber) : status.attemptsLeft
-    const canRetake = attemptsLeft > 0 && (!passedEver || quiz.retakeAfterPass)
+    const canRetake = !archived && attemptsLeft > 0 && (!passedEver || quiz.retakeAfterPass)
+    // After the last lesson: what is still unfinished, or else the completion page.
+    const unfinished = next || archived ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId)
     return (
       <FocusLayout back={back} title={title} titleLevel="h2" progress={{ label: 'Quiz complete', value: 100 }} user={user}>
         <div className={styles.content}>
+          {reloadFailed}
           <Card padding="lg" className={styles.resultCard}>
             <h1 className={styles.eyebrow}>{lesson?.title ?? 'Quiz'}</h1>
             <span className={cx(styles.resultIcon, !passed && styles.resultIconFail)} aria-hidden="true">
@@ -127,8 +173,12 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
             <p className={styles.passMark}>Pass mark {quiz.passMark}%</p>
             <p className={styles.resultMessage}>
               {passed
-                ? "Well done. You're ready to continue your learning."
-                : canRetake
+                ? unfinished
+                  ? 'Well done. You still have other lessons to finish in this course.'
+                  : "Well done. You're ready to continue your learning."
+                : passedEver
+                  ? 'You passed this quiz earlier, so it still counts as completed.'
+                  : canRetake
                   ? 'Review the key concepts, then give it another try.'
                   : 'You have used all your attempts. Contact your instructor if you need help.'}
             </p>
@@ -155,9 +205,9 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
                   Try again
                 </Button>
               ) : null}
-              {passed ? (
-                next ? (
-                  <ButtonLink variant="primary" to={lessonHref(detail.course.id, next)}>
+              {passedEver ? (
+                next || unfinished ? (
+                  <ButtonLink variant="primary" to={lessonHref(detail.course.id, (next ?? unfinished)!)}>
                     Continue
                   </ButtonLink>
                 ) : (
@@ -196,6 +246,7 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
       progress={{ label: `Question ${current + 1} of ${quiz.questions.length}`, value: Math.round(((current + 1) / quiz.questions.length) * 100) }}
       user={user}
     >
+      {dialog}
       <div className={styles.content}>
         {submit.error ? (
           <Banner tone="danger">{submit.error.message} Your answers are kept; you can submit again.</Banner>
@@ -240,6 +291,18 @@ function QuizFlow({ data, user, onFinished }: { data: QuizData; user: { name: st
                 variant="primary"
                 loading={submit.busy}
                 onClick={async () => {
+                  if (unanswered.length > 0) {
+                    const ok = await confirm({
+                      title: `Submit with ${countOf(unanswered.length, 'unanswered question')}?`,
+                      message: `Unanswered questions count as wrong, and submitting uses one of your attempts (${status.attemptsLeft} left).`,
+                      confirmLabel: 'Submit anyway',
+                      cancelLabel: 'Go to the question',
+                    })
+                    if (!ok) {
+                      setCurrent(unanswered[0])
+                      return
+                    }
+                  }
                   const outcome = await submit.run()
                   if (outcome.ok) {
                     setView({ kind: 'result', result: outcome.value })
