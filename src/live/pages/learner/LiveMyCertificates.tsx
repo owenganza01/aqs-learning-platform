@@ -118,7 +118,7 @@ function CertificateItem({ c, onDownload, busy }: { c: MyCertificate; onDownload
                 Download
               </Button>
             ) : c.status === 'failed' ? (
-              <span className={styles.muted}>Your organization has been told; ask them for help.</span>
+              <span className={styles.muted}>Ask your organization admin for help.</span>
             ) : (
               <span className={styles.muted}>We'll email you when it's ready.</span>
             )}
@@ -158,7 +158,7 @@ function CertificateDetail({ c, onDownload, busy, error }: { c: MyCertificate; o
       <ActionFeedback error={error} />
       {!issued ? (
         <Banner tone={c.status === 'failed' ? 'warning' : 'info'}>
-          {c.status === 'failed' ? 'Your organization has been told; ask them for help.' : "Your certificate is being prepared. We'll email you when it's ready."}
+          {c.status === 'failed' ? 'Ask your organization admin for help.' : "Your certificate is being prepared. We'll email you when it's ready."}
         </Banner>
       ) : null}
       <section className={detail.sheet} aria-label="Certificate summary">

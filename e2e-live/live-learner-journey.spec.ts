@@ -1,0 +1,185 @@
+import { expect, test, type Page } from '@playwright/test'
+import { COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
+
+/*
+ * WP-5: from first sign-in to certificate. A quiz never costs an attempt by surprise, and no point of
+ * the course is a dead end while lessons are unfinished.
+ */
+
+const READING = COURSE.course_modules[0].lessons[0]
+const QUIZ_LESSON = COURSE.course_modules[0].lessons[1]
+const LESSON = `/learn/courses/${COURSE.id}/lessons/${READING.id}`
+const QUIZ = `/learn/courses/${COURSE.id}/quizzes/${QUIZ_LESSON.id}`
+const COMPLETE = `/learn/courses/${COURSE.id}/complete`
+
+const RIGHT = ['a1', 'b1']
+function state(changes = {}) {
+  return { enrolled: true, courseStatus: 'published', done: [] as string[], retake: false, attempts: [] as number[], certificate: null as string | null, down: false, ...changes }
+}
+type State = ReturnType<typeof state>
+
+async function setup(page: Page, s: State, path: string) {
+  const completed = () => s.done.length === 2
+  const enrolment = () => ({ id: 'en1', course_id: COURSE.id, status: completed() ? 'completed' : 'active', source: 'assigned', enrolled_at: '2026-10-20T00:00:00Z', due_at: null, completed_at: completed() ? '2026-10-27T00:00:00Z' : null })
+  const option = (id: string, label: string, position: number) => ({ id, label, position })
+  await signIn(page)
+  const mock = await mockSupabase(page, {
+    tables: {
+      ...sessionTables(),
+      courses: () => (s.down ? { status: 400, json: { message: 'down' } } : { json: [{ ...COURSE, status: s.courseStatus }] }),
+      course_instructor_names: () => ({ json: [] }),
+      enrollments: () => ({ json: s.enrolled ? [enrolment()] : [] }),
+      lesson_progress: () => ({ json: s.done.map((id) => ({ course_id: COURSE.id, lesson_id: id })) }),
+      lesson_contents: () => ({ json: [{ lesson_id: READING.id, body: 'Know your exits.', video_path: null, youtube_id: null }] }),
+      lesson_resources: () => ({ json: [] }),
+      quizzes: () => ({ json: [{
+        id: 'q1', lesson_id: QUIZ_LESSON.id, pass_mark: 70, max_attempts: 3, retake_after_pass: s.retake, reveal_policy: 'after_final_attempt',
+        quiz_questions: [
+          { id: 'qa', prompt: 'Where do you meet?', type: 'single', position: 0, quiz_options: [option('a1', 'Assembly point', 0), option('a2', 'Lift', 1)] },
+          { id: 'qb', prompt: 'Who do you call?', type: 'single', position: 1, quiz_options: [option('b1', 'Fire service', 0), option('b2', 'Nobody', 1)] },
+        ],
+      }] }),
+    },
+    rpc: {
+      enrol_in_course: () => { s.enrolled = true; return { json: 'en1' } },
+      complete_lesson: () => { s.done.push(READING.id); return { json: null } },
+      my_certificates: () => ({ json: s.certificate && completed() ? [{ id: 'c1', code: 'AQS-1', course_id: COURSE.id, course_title: COURSE.title, organization_name: 'ABC', completed_at: '2026-10-27T00:00:00Z', status: s.certificate }] : [] }),
+      my_enrolled_course_titles: () => ({ json: [] }),
+      my_quiz_status: () => {
+        const passed = s.attempts.some((n) => n >= 70)
+        const left = passed && !s.retake ? 0 : 3 - s.attempts.length
+        return { json: [{ attempts_used: s.attempts.length, attempts_left: left, best_score: s.attempts.length ? Math.max(...s.attempts) : null, passed, answers_revealed: left === 0 }] }
+      },
+      submit_quiz_attempt: ({ body }) => {
+        const chosen = (body as { p_option_ids: string[] }).p_option_ids
+        const score = RIGHT.filter((id) => chosen.includes(id)).length * 50
+        s.attempts.push(score)
+        if (score >= 70 && !s.done.includes(QUIZ_LESSON.id)) s.done.push(QUIZ_LESSON.id)
+        return { json: { attempt_id: `t${s.attempts.length}`, attempt_number: s.attempts.length, score, passed: score >= 70, replay: false } }
+      },
+    },
+  })
+  await page.goto(path)
+  return mock
+}
+
+const answer = (page: Page, text: string) => page.getByText(text, { exact: true }).click()
+async function answerAll(page: Page, second = 'Fire service') {
+  await answer(page, 'Assembly point')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await answer(page, second)
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+}
+
+test('a new learner goes from the course page to the certificate', async ({ page }) => {
+  await setup(page, state({ enrolled: false, certificate: 'generated' }), `/courses/${COURSE.id}`)
+  await page.getByRole('button', { name: 'Enroll' }).click()
+  await page.getByRole('link', { name: 'Start course' }).click()
+  await page.getByRole('button', { name: 'Mark as done' }).click()
+  await page.getByRole('link', { name: 'Go to quiz' }).click()
+  await answerAll(page)
+  await expect(page.getByRole('heading', { name: 'Passed', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Continue' }).click()
+  await expect(page).toHaveURL(COMPLETE)
+  await expect(page.getByText('Congratulations!')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Download certificate' })).toBeVisible()
+})
+
+test('unanswered questions are pointed out before an attempt is used', async ({ page }) => {
+  const s = state()
+  const mock = await setup(page, s, QUIZ)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await answer(page, 'Fire service')
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Submit with 1 unanswered question?' })
+  await expect(dialog).toContainText('3 left')
+  await dialog.getByRole('button', { name: 'Go to the question' }).click()
+  await expect(page.getByText('Where do you meet?')).toBeVisible()
+  expect(mock.calls.some((c) => c.name === 'submit_quiz_attempt')).toBe(false)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByRole('radio', { name: 'Fire service' })).toBeChecked()
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  await dialog.getByRole('button', { name: 'Submit anyway' }).click()
+  await expect(page.getByRole('heading', { name: 'Not passed' })).toBeVisible()
+  expect(s.attempts).toEqual([50])
+})
+
+test('leaving a quiz with answers chosen asks first; without any, or after submitting, it does not', async ({ page }) => {
+  await setup(page, state(), QUIZ)
+  const dialog = page.getByRole('dialog', { name: 'Leave this quiz?' })
+  await answer(page, 'Assembly point')
+  await page.getByRole('link', { name: 'Back to course' }).click()
+  await dialog.getByRole('button', { name: 'Stay' }).click()
+  await expect(page.getByRole('radio', { name: 'Assembly point' })).toBeChecked()
+  await page.getByRole('link', { name: 'Back to course' }).click()
+  await dialog.getByRole('button', { name: 'Leave quiz' }).click()
+  await expect(page).toHaveURL(`/courses/${COURSE.id}`)
+  await page.goto(QUIZ)
+  await expect(page.getByText('Where do you meet?')).toBeVisible()
+  await page.getByRole('link', { name: 'Back to course' }).click()
+  await expect(page).toHaveURL(`/courses/${COURSE.id}`)
+  await page.goto(QUIZ)
+  await answerAll(page, 'Nobody')
+  await expect(page.getByRole('heading', { name: 'Not passed' })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to course' }).click()
+  await expect(page).toHaveURL(`/courses/${COURSE.id}`)
+})
+
+test('passing the final quiz first leads to the lesson still to finish', async ({ page }) => {
+  await setup(page, state(), QUIZ)
+  await answerAll(page)
+  await expect(page.getByText('You still have other lessons to finish in this course.')).toBeVisible()
+  await page.getByRole('link', { name: 'Continue' }).click()
+  await expect(page).toHaveURL(LESSON)
+})
+
+test('the completion page of an unfinished course says what is left and leads there', async ({ page }) => {
+  await setup(page, state({ attempts: [100], done: [QUIZ_LESSON.id] }), COMPLETE)
+  await expect(page.getByText('You have 1 lesson left to finish.')).toBeVisible()
+  await page.getByRole('link', { name: `Continue with ${READING.title}` }).click()
+  await expect(page).toHaveURL(LESSON)
+})
+
+test('the last lesson leads to an earlier unfinished one', async ({ page }) => {
+  const reversed = COURSE.course_modules[0].lessons
+  const positions = reversed.map((l) => l.position)
+  reversed[0].position = 1
+  reversed[1].position = 0
+  try {
+    await setup(page, state(), LESSON)
+    await expect(page.getByRole('link', { name: 'Next unfinished lesson' })).toHaveAttribute('href', QUIZ)
+  } finally {
+    reversed.forEach((l, i) => { l.position = positions[i] })
+  }
+})
+
+test('failing a retake after passing still lets the learner continue', async ({ page }) => {
+  await setup(page, state({ retake: true, attempts: [100], done: [READING.id, QUIZ_LESSON.id] }), QUIZ)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await answerAll(page, 'Nobody')
+  await expect(page.getByText('You passed this quiz earlier, so it still counts as completed.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', COMPLETE)
+})
+
+test('an archived course does not offer a quiz that would be refused', async ({ page }) => {
+  await setup(page, state({ courseStatus: 'archived' }), QUIZ)
+  await expect(page.getByText('Its quizzes can no longer be taken.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Submit answers' })).toHaveCount(0)
+})
+
+test('a failed refresh after submitting keeps the result on screen', async ({ page }) => {
+  const s = state()
+  await setup(page, s, QUIZ)
+  await expect(page.getByText('Where do you meet?')).toBeVisible()
+  s.down = true
+  await answerAll(page)
+  await expect(page.getByText(/couldn.t refresh/i)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: 'Passed', exact: true })).toBeVisible()
+})
+
+test('a certificate that could not be created is not called "being prepared"', async ({ page }) => {
+  await setup(page, state({ certificate: 'failed', done: [READING.id, QUIZ_LESSON.id] }), COMPLETE)
+  // Nobody is messaged when a certificate fails, so the page must not say so.
+  await expect(page.getByText('Your certificate could not be created. Ask your organization admin for help.')).toBeVisible()
+  await expect(page.getByText(/being prepared/)).toHaveCount(0)
+})

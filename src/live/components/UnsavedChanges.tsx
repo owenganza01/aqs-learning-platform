@@ -7,7 +7,19 @@ import { isStartingDownload, setLeaveQuestion, UnsavedContext, type UnsavedRegis
  * Asks before unsaved text is discarded: another lesson or tab (both are in the address), a link,
  * Back, signing out, and closing or refreshing the page (the browser's own question).
  */
-export function UnsavedChanges({ children }: { children: ReactNode }) {
+export function UnsavedChanges({
+  children,
+  title = 'Leave without saving?',
+  message = "You have changes that aren't saved. If you leave now, they're lost.",
+  leaveLabel = 'Leave without saving',
+  stayLabel = 'Keep editing',
+}: {
+  children: ReactNode
+  title?: string
+  message?: string
+  leaveLabel?: string
+  stayLabel?: string
+}) {
   const dirty = useRef(new Set<string>())
   const answer = useRef<((leave: boolean) => void) | null>(null)
   const [asking, setAsking] = useState(false)
@@ -67,10 +79,10 @@ export function UnsavedChanges({ children }: { children: ReactNode }) {
       {children}
       <ConfirmDialog
         open={asking || blocker.state === 'blocked'}
-        title="Leave without saving?"
-        message="You have changes that aren't saved. If you leave now, they're lost."
-        confirmLabel="Leave without saving"
-        cancelLabel="Keep editing"
+        title={title}
+        message={message}
+        confirmLabel={leaveLabel}
+        cancelLabel={stayLabel}
         onConfirm={() => settle(true)}
         onCancel={() => settle(false)}
       />
