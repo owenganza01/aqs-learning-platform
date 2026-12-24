@@ -71,4 +71,5 @@ check 0039 "$R/0039_course_tagline.rollback.sql"             || status=1
 check 0040 "$R/0040_access_check_plans.rollback.sql"            || status=1
 check 0041 "$R/0041_uniform_refusals.rollback.sql"              || status=1
 check 0042 "$R/0042_publication_checklist.rollback.sql"         || status=1
+check 0043 "$R/0043_profile_name_required.rollback.sql"         || status=1
 exit $status
