@@ -68,4 +68,5 @@ check 0032 "$R/0032_youtube_r2_upload.rollback.sql"           || status=1
 check 0033 "$R/0033_email_daily_limit.rollback.sql"           || status=1
 check 0038 "$R/0038_retention.rollback.sql"                 || status=1
 check 0039 "$R/0039_course_tagline.rollback.sql"             || status=1
+check 0040 "$R/0040_access_check_plans.rollback.sql"            || status=1
 exit $status
