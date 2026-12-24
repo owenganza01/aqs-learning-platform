@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, Select, TextArea, TextField } from '../../../components/ui'
@@ -269,6 +269,11 @@ function QuestionEditor({
   // After a save this question is locked until the page has re-read it: new options get their IDs from
   // the database, and saving again without them would add the same options twice.
   const [savedFrom, setSavedFrom] = useState<BuilderQuestion | null>(null)
+  // Another action's reload may replace `question` while this one is being saved: lock against the latest.
+  const latest = useRef(question)
+  useLayoutEffect(() => {
+    latest.current = question
+  })
   const change = (changes: Partial<typeof draft>) => {
     setSaved(false)
     edit(changes)
@@ -393,7 +398,7 @@ function QuestionEditor({
               if (!(await save.run()).ok) return
               markSaved(draft)
               setSaved(true)
-              setSavedFrom(question)
+              setSavedFrom(latest.current)
               onSaved()
             }}
           >

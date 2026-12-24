@@ -12,7 +12,7 @@ const URL = `/o/abc/teach/courses/${ID}`
 const LONG = 'Unsaved text.\n\nSecond paragraph,  with two spaces.'
 
 function state() {
-  return { body: 'First text.', summary: 'Old summary', prompt: 'Which way?', modules: 'Week one', status: 'draft', fail: false }
+  return { body: 'First text.', summary: 'Old summary', prompt: 'Which way?', modules: 'Week one', status: 'draft', fail: false, order: ['l1', 'l2', 'l3'], title1: 'Fire exits', options: 2 }
 }
 type State = ReturnType<typeof state>
 
@@ -25,7 +25,8 @@ async function setup(page: Page, s: State, path = URL, roles = ['instructor']) {
     id: 'q1', lesson_id: 'l3', course_id: ID, pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: 'after_final_attempt',
     quiz_questions: [
       { id: 'qq1', prompt: s.prompt, type: 'single', position: 0, quiz_options: [
-        { id: 'o1', label: 'Left', position: 0 }, { id: 'o2', label: 'Right', position: 1 } ] },
+        { id: 'o1', label: 'Left', position: 0 }, { id: 'o2', label: 'Right', position: 1 },
+        ...Array.from({ length: s.options - 2 }, (_, i) => ({ id: `new${i}`, label: 'Straight on', position: 2 + i })) ] },
       { id: 'qq2', prompt: 'Second question?', type: 'single', position: 1, quiz_options: [
         { id: 'o3', label: 'Yes', position: 0 }, { id: 'o4', label: 'No', position: 1 } ] },
     ],
@@ -39,7 +40,8 @@ async function setup(page: Page, s: State, path = URL, roles = ['instructor']) {
         status: s.status, visibility: 'organization', enrollment_policy: 'assigned', publication_requested_at: null, publication_requested_by: null,
         created_by: USER.id, updated_at: '2026-10-27T00:00:00Z', published_at: null, course_staff: [{ user_id: USER.id }],
         course_modules: [{ id: 'm1', title: s.modules, position: 0, lessons: [
-          lesson('l1', 'Fire exits', 'reading', s.body, 0), lesson('l2', 'Assembly points', 'reading', 'Second text.', 1), lesson('l3', 'Final check', 'quiz', '', 2) ] }],
+          lesson('l1', s.title1, 'reading', s.body, 0), lesson('l2', 'Assembly points', 'reading', 'Second text.', 1), lesson('l3', 'Final check', 'quiz', '', 2) ]
+          .filter((l) => s.order.includes(l.id)).map((l) => ({ ...l, position: s.order.indexOf(l.id) })).sort((a, b) => a.position - b.position) }],
       }] },
       quizzes: () => ({ json: quiz() }),
       quiz_option_keys: () => ({ json: [{ option_id: 'o1', is_correct: true }, { option_id: 'o2', is_correct: false }, { option_id: 'o3', is_correct: true }, { option_id: 'o4', is_correct: false }] }),
@@ -55,6 +57,11 @@ async function setup(page: Page, s: State, path = URL, roles = ['instructor']) {
       set_lesson_body: ({ body }) => { s.body = (body as { p_body: string }).p_body; return { json: null } },
       update_course_details: ({ body }) => { s.summary = (body as { p_summary: string }).p_summary; return { json: null } },
       update_quiz_question: ({ body }) => { s.prompt = (body as { p_prompt: string }).p_prompt; return { json: null } },
+      set_quiz_settings: () => ({ json: 'q1' }),
+      reorder_lessons: ({ body }) => { s.order = (body as { p_lessons: string[] }).p_lessons; return { json: null } },
+      delete_lesson: ({ body }) => { s.order = s.order.filter((id) => id !== (body as { p_lesson: string }).p_lesson); return { json: null } },
+      rename_lesson: ({ body }) => { s.title1 = (body as { p_title: string }).p_title; return { json: null } },
+      add_quiz_option: () => { s.options++; return { json: 'new' } },
       rename_course_module: ({ body }) => { s.modules = (body as { p_title: string }).p_title; return { json: null } },
     },
   })
@@ -291,4 +298,67 @@ test('corrections: unsent text is protected, a proposal is not, and declining us
   await page.getByRole('tab', { name: 'Details' }).click()
   await expect(page.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true')
   expect(native).toBe(0)
+})
+
+test('reordering lessons keeps the open lesson and its unsaved text', async ({ page }) => {
+  await openWithEdit(page)
+  await page.getByRole('button', { name: 'Move Fire exits down' }).click()
+  await expect(page.getByRole('button', { name: 'Move Assembly points up' })).toBeDisabled()
+  await expect(text(page)).toHaveValue(LONG)
+})
+
+test('an edited field is kept while a field someone else changed is refreshed', async ({ page }) => {
+  const s = state()
+  const mock = await openWithEdit(page, s)
+  s.title1 = 'Exits, renamed by a colleague'
+  await page.getByLabel('New module title').fill('Week two')
+  await page.getByRole('button', { name: 'Add module' }).click()
+  await expect(page.getByLabel('Lesson title').first()).toHaveValue('Exits, renamed by a colleague')
+  await expect(text(page)).toHaveValue(LONG)
+  await page.getByRole('button', { name: 'Save lesson' }).click()
+  await expect(page.getByText('Lesson saved.')).toBeVisible()
+  expect(mock.calls.some((c) => c.name === 'rename_lesson')).toBe(false)
+})
+
+test('deleting the open lesson does not ask about its text, and opens another', async ({ page }) => {
+  await openWithEdit(page)
+  await page.getByRole('button', { name: 'Delete lesson' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete lesson' }).click()
+  await expect(text(page)).toHaveValue('Second text.')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('leaving through sign-out ends on the home page', async ({ page }) => {
+  await openWithEdit(page)
+  const signOut = page.getByRole('button', { name: /sign out/i })
+  if (!(await signOut.first().isVisible().catch(() => false))) await page.getByRole('button', { name: /account|Test Person|menu/i }).first().click()
+  await signOut.first().click()
+  await discard(page)
+  await expect(page).toHaveURL(/:5181\/$/)
+})
+
+test('a question stays locked after its save when another refresh lands during the save', async ({ page }) => {
+  const s = state()
+  const mock = await setup(page, s, `${URL}/quizzes/l3`)
+  let releaseSave = () => {}
+  let refreshes = 0
+  await page.route(/rest\/v1\/rpc\/add_quiz_option/, async (route) => {
+    await new Promise<void>((resolve) => { releaseSave = resolve })
+    await route.fallback()
+  })
+  await page.getByRole('button', { name: 'Add option' }).first().click()
+  await page.getByRole('textbox', { name: 'Option C for Question 1' }).fill('Straight on')
+  await page.getByRole('button', { name: 'Save question 1' }).click()
+  // Another action refreshes the page while question 1 is still being saved.
+  page.on('response', (r) => { if (/rest\/v1\/quizzes/.test(r.url())) refreshes++ })
+  await page.getByLabel('Pass mark (%)').fill('80')
+  await page.getByRole('button', { name: 'Save settings' }).click()
+  await expect.poll(() => refreshes).toBeGreaterThan(0)
+  await page.waitForTimeout(500)
+  s.fail = true
+  releaseSave()
+  await expect(page.getByText('Question 1 saved.')).toBeVisible()
+  await expect(page.getByText(/couldn.t refresh/i)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('button', { name: 'Save question 1' })).toBeDisabled()
+  expect(mock.calls.filter((c) => c.name === 'add_quiz_option')).toHaveLength(1)
 })

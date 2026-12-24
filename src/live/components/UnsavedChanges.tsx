@@ -18,7 +18,6 @@ export function UnsavedChanges({ children }: { children: ReactNode }) {
         if (isDirty) dirty.current.add(id)
         else dirty.current.delete(id)
       },
-      release: () => dirty.current.clear(),
     }),
     [],
   )

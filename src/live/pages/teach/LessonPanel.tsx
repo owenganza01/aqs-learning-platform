@@ -27,14 +27,12 @@ export function LessonPanel({
   lesson,
   editable,
   quizPath,
-  onDeleted,
   onChanged,
 }: {
   course: AuthoringCourse
   lesson: AuthoringLesson
   editable: boolean
   quizPath: string
-  onDeleted: () => void
   onChanged: () => void
 }) {
   const { draft, base: savedText, dirty, edit, markSaved } = useDraft({ title: lesson.title, body: lesson.body })
@@ -112,7 +110,6 @@ export function LessonPanel({
                   void run.run(async () => {
                     await authoring.deleteLesson(lesson.id)
                     release()
-                    onDeleted()
                   }, 'Lesson deleted.')
                 }
               }}

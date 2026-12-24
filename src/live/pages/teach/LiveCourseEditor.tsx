@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, ButtonLink, Tabs } from '../../../components/ui'
@@ -87,7 +88,12 @@ function Editor({
   const lessons = course.modules.flatMap((m) => m.lessons)
   const [params, setParams] = useSearchParams()
   const selectedId = params.get('lesson')
-  const selected = lessons.find((l) => l.id === selectedId) ?? lessons[0] ?? null
+  // Without a (valid) lesson in the address the first one opens, and stays open by ID: reordering or adding
+  // lessons must not swap the lesson someone is typing in.
+  const [openedId, setOpenedId] = useState(lessons[0]?.id ?? null)
+  const opened = lessons.find((l) => l.id === openedId) ?? lessons[0] ?? null
+  if (opened && opened.id !== openedId) setOpenedId(opened.id)
+  const selected = lessons.find((l) => l.id === selectedId) ?? opened
   const isStaff = course.staff.some((s) => s.userId === userId)
   const editable = isStaff && course.status === 'draft' && course.publicationRequestedAt === null
   const platform = course.ownerType === 'platform'
@@ -105,12 +111,11 @@ function Editor({
   const requested = params.get('tab')
   const tab: TabId = TAB_IDS.includes(requested as TabId) ? (requested as TabId) : 'content'
   // A copy, never the current object: a navigation that is held must leave the address as it was.
-  const setParam = (name: 'tab' | 'lesson', value: string | null) =>
+  const setParam = (name: 'tab' | 'lesson', value: string) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
-        if (value === null) next.delete(name)
-        else next.set(name, value)
+        next.set(name, value)
         return next
       },
       { replace: true },
@@ -171,7 +176,6 @@ function Editor({
                         lesson={selected}
                         editable={editable}
                         quizPath={`${platform ? '/admin/courses' : `${teachBase}/courses`}/${course.id}/quizzes/${selected.id}`}
-                        onDeleted={() => setParam('lesson', null)}
                         onChanged={onChanged}
                       />
                     ) : (

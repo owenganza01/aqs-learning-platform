@@ -8,13 +8,11 @@ import { createContext, useContext, useEffect, useId } from 'react'
 
 export type UnsavedRegistry = {
   report: (id: string, dirty: boolean) => void
-  /** Forget everything reported, for example once the item being edited has been deleted. */
-  release: () => void
 }
 
 export const UnsavedContext = createContext<UnsavedRegistry | null>(null)
 
-/** Report this form's unsaved state. Returns `release` for when the edited item is gone. */
+/** Report this form's unsaved state. Returns `release`, for when the item being edited has been deleted. */
 export function useUnsavedChanges(dirty: boolean): () => void {
   const registry = useContext(UnsavedContext)
   const id = useId()
@@ -22,7 +20,7 @@ export function useUnsavedChanges(dirty: boolean): () => void {
     registry?.report(id, dirty)
     return () => registry?.report(id, false)
   }, [registry, id, dirty])
-  return () => registry?.release()
+  return () => registry?.report(id, false)
 }
 
 /*

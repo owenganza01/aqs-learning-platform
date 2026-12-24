@@ -4,8 +4,8 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
  * Form values that survive a reload of the page's data (WP-1). `server` is what the database last
- * returned. When it changes, an untouched form shows the new values and an edited form keeps the
- * person's text. `markSaved` records what was just saved, so it no longer counts as unsaved even if
+ * returned. When it changes, each field the person has not touched shows the new value and each edited
+ * field keeps their text, so saving never puts back an old value they did not type. `markSaved` records what was just saved, so it no longer counts as unsaved even if
  * the reload after the save fails. Values must be plain data.
  */
 export function useDraft<T extends object>(server: T) {
@@ -16,7 +16,9 @@ export function useDraft<T extends object>(server: T) {
   if (!same(seen, server)) {
     setSeen(server)
     setBase(server)
-    if (same(draft, base)) setDraft(server)
+    const next = { ...server }
+    for (const key of Object.keys(server) as Array<keyof T>) if (!same(draft[key], base[key])) next[key] = draft[key]
+    setDraft(next)
   }
 
   return {
