@@ -157,6 +157,24 @@ export function ErrorBanner({ error, onRetry }: { error: AppError; onRetry?: () 
   )
 }
 
+/** WP-1: a reload failed but the page still shows what it had, including anything being typed. */
+export function ReloadFailed({ error, onRetry }: { error: AppError; onRetry: () => void }) {
+  return (
+    <div style={{ marginBottom: 'var(--space-16)' }}>
+      <Banner
+        tone="warning"
+        action={
+          <Button variant="secondary" size="sm" onClick={onRetry}>
+            Try again
+          </Button>
+        }
+      >
+        We couldn't refresh this page, so it may be out of date. Anything you typed is still here. {error.message}
+      </Banner>
+    </div>
+  )
+}
+
 /** Renders a resource: a loading block, an error with retry, or the content. */
 export function Loaded<T>({
   resource,

@@ -4,8 +4,9 @@ import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, ButtonLink, Tabs } from '../../../components/ui'
 import base from '../../../pages/InstructorCoursePage.module.css'
 import { NotFound } from '../../../pages/NotFound'
-import { ErrorBanner, LoadingBlock } from '../../components/States'
+import { ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { getAuthoringCourse, type AuthoringCourse } from '../../data/authoring'
 import { instructorShell, platformShell } from '../../navigation'
 import { useCurrentOrgOptional } from '../../org-context'
@@ -30,6 +31,8 @@ import { courseStatus } from './teach-data'
  * B.3 (Revision 2 Phase 4): the builder is in three tabs, so each set of controls stands alone:
  * Content (outline, lesson editor with video, captions), Details (details, staff, assignment) and
  * Publish (publication, corrections, clone, then archive set apart). The selected tab is in ?tab=.
+ * The selected lesson is in ?lesson= (WP-1), so a refresh or Back returns to it, and unsaved text is
+ * protected by <UnsavedChanges>.
  * The same panels, props and calls as before; the same tabs for Platform Admins on platform courses.
  */
 const TAB_IDS = ['content', 'details', 'publish'] as const
@@ -38,7 +41,7 @@ export default function LiveCourseEditor() {
   const { courseId = '' } = useParams()
   const org = useCurrentOrgOptional()
   const { me, userId } = useSession()
-  const data = useResource(() => getAuthoringCourse(courseId), courseId)
+  const data = useResource(() => getAuthoringCourse(courseId), courseId, { keepOnReloadError: true })
   const person = me.state === 'ready' ? me.data : null
   const shell = org ? instructorShell(org.slug, org.name) : platformShell()
 
@@ -48,15 +51,18 @@ export default function LiveCourseEditor() {
       {data.state === 'error' ? <ErrorBanner error={data.error} onRetry={data.reload} /> : null}
       {data.state === 'ready' && !data.data ? <NotFound /> : null}
       {data.state === 'ready' && data.data && person ? (
-        <Editor
-          course={data.data}
-          userId={userId ?? ''}
-          isOrgAdmin={!!org?.roles.includes('org_admin')}
-          orgId={org?.id ?? null}
-          isPlatformAdmin={person.isPlatformAdmin}
-          teachBase={org ? `/o/${org.slug}/teach` : '/admin'}
-          onChanged={data.reload}
-        />
+        <UnsavedChanges key={courseId}>
+          {data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
+          <Editor
+            course={data.data}
+            userId={userId ?? ''}
+            isOrgAdmin={!!org?.roles.includes('org_admin')}
+            orgId={org?.id ?? null}
+            isPlatformAdmin={person.isPlatformAdmin}
+            teachBase={org ? `/o/${org.slug}/teach` : '/admin'}
+            onChanged={data.reload}
+          />
+        </UnsavedChanges>
       ) : null}
     </LiveShell>
   )
@@ -80,8 +86,14 @@ function Editor({
   onChanged: () => void
 }) {
   const lessons = course.modules.flatMap((m) => m.lessons)
-  const [selectedId, setSelectedId] = useState<string | null>(lessons[0]?.id ?? null)
-  const selected = lessons.find((l) => l.id === selectedId) ?? lessons[0] ?? null
+  const [params, setParams] = useSearchParams()
+  const selectedId = params.get('lesson')
+  // Without a (valid) lesson in the address the first one opens, and stays open by ID: reordering or adding
+  // lessons must not swap the lesson someone is typing in.
+  const [openedId, setOpenedId] = useState(lessons[0]?.id ?? null)
+  const opened = lessons.find((l) => l.id === openedId) ?? lessons[0] ?? null
+  if (opened && opened.id !== openedId) setOpenedId(opened.id)
+  const selected = lessons.find((l) => l.id === selectedId) ?? opened
   const isStaff = course.staff.some((s) => s.userId === userId)
   const editable = isStaff && course.status === 'draft' && course.publicationRequestedAt === null
   const platform = course.ownerType === 'platform'
@@ -96,9 +108,18 @@ function Editor({
   const canArchive = platform ? isPlatformAdmin : isOrgAdmin && orgId !== null && orgId === course.orgId
   const status = courseStatus(course)
   const coursesPath = platform ? '/admin/courses' : `${teachBase}/courses`
-  const [params, setParams] = useSearchParams()
   const requested = params.get('tab')
   const tab: TabId = TAB_IDS.includes(requested as TabId) ? (requested as TabId) : 'content'
+  // A copy, never the current object: a navigation that is held must leave the address as it was.
+  const setParam = (name: 'tab' | 'lesson', value: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current)
+        next.set(name, value)
+        return next
+      },
+      { replace: true },
+    )
 
   return (
     <>
@@ -134,7 +155,9 @@ function Editor({
       <Tabs
         label="Course builder sections"
         value={tab}
-        onChange={(id) => setParams((p) => { p.set('tab', id); return p }, { replace: true })}
+        onChange={(id) => {
+          if (id !== tab) setParam('tab', id)
+        }}
         items={[
           {
             id: 'content',
@@ -143,15 +166,16 @@ function Editor({
               <div className={styles.tabBody}>
                 {course.modules.length > 0 || editable ? (
                   <div className={base.layout}>
-                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} selectedId={selected?.id ?? null} onSelect={setSelectedId} onChanged={onChanged} />
+                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} selectedId={selected?.id ?? null} onSelect={(id) => {
+                      if (id !== selected?.id) setParam('lesson', id)
+                    }} onChanged={onChanged} />
                     {selected ? (
                       <LessonPanel
-                        key={`${selected.id}:${selected.title}:${selected.body.length}`}
+                        key={selected.id}
                         course={course}
                         lesson={selected}
                         editable={editable}
                         quizPath={`${platform ? '/admin/courses' : `${teachBase}/courses`}/${course.id}/quizzes/${selected.id}`}
-                        onDeleted={() => setSelectedId(null)}
                         onChanged={onChanged}
                       />
                     ) : (
@@ -173,7 +197,7 @@ function Editor({
             label: 'Details',
             content: (
               <div className={styles.panelGrid}>
-                <DetailsPanel key={`${course.title}:${course.summary}:${course.visibility}:${course.enrollmentPolicy}`} course={course} editable={editable} onChanged={onChanged} />
+                <DetailsPanel course={course} editable={editable} onChanged={onChanged} />
                 {isStaff ? <CourseDocumentsPanel course={course} editable={editable} /> : null}
                 {!platform ? <StaffPanel course={course} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
                 {course.status === 'published' && !platform && isOrgAdmin ? <AssignPanel course={course} /> : null}
