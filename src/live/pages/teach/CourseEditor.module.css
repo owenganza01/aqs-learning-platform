@@ -269,3 +269,71 @@
   flex: none;
   margin-top: 3px;
 }
+
+/* WP-4: the "Ready to publish" checklist and the approver's summary. */
+.checklist {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.checklist > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.checklist > li > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Text buttons line up with the text and the rules, not with their own padding. */
+.checklist > li > :last-child:not(:first-child),
+.reminder > :last-child {
+  margin-inline: calc(-1 * var(--space-12));
+}
+
+.reminder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-16);
+}
+
+.readyLine {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--color-success);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-16);
+}
+
+.facts dt {
+  flex: 0 0 150px;
+  color: var(--color-text-muted);
+}
+
+.facts dd {
+  flex: 1 1 180px;
+  margin: 0;
+}

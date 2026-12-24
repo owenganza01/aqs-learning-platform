@@ -1057,6 +1057,7 @@ export type Database = {
       course_learners: { Args: { p_course: string }; Returns: { user_id: string | null; display_name: string | null; source: Database['public']['Enums']['enrollment_source'] | null; status: Database['public']['Enums']['enrollment_status'] | null; enrolled_at: string | null; due_at: string | null; completed_at: string | null; lessons_completed: number | null; lessons_total: number | null }[] }
       course_learning_summary: { Args: { p_courses: string[] }; Returns: { course_id: string | null; learners: number | null; completed: number | null; overdue: number | null; quiz_attempted: number | null; quiz_passed: number | null }[] }
       course_people: { Args: { p_courses: string[] }; Returns: { course_id: string | null; created_by: string | null; publication_requested_by: string | null; published_by: string | null; archived_by: string | null }[] }
+      course_publication_checklist: { Args: { p_course: string }; Returns: { code: string | null; module_id: string | null; lesson_id: string | null; lesson_title: string | null; detail: string | null; message: string | null }[] }
       create_certificate_template: { Args: { p_org: string; p_name: string; p_file_path: string; p_kind: string; p_page_width: number; p_page_height: number }; Returns: string }
       create_course: { Args: { p_org: string; p_title: string; p_slug: string }; Returns: string }
       create_invitation: { Args: { p_org: string; p_email: string; p_role: Database['public']['Enums']['org_role']; p_token_hash: string }; Returns: string }

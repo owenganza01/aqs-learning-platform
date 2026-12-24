@@ -2,6 +2,7 @@ import { AppError, client, query, rpc, toAppError } from '../api'
 import { noteCall } from '../kept-data'
 import { resumeOptions, type OptionDraft, type SaveProgress } from './quiz-save'
 import { checkDocument } from '../components/DocumentUpload/document-files'
+import type { ChecklistItem } from '../pages/teach/publication-checklist'
 import type { LessonType } from './learning'
 
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024
@@ -306,13 +307,26 @@ async function uploadWithProgress(bucket: string, path: string, body: Blob, onPr
   })
 }
 
-/** Calls a function that only exists once migration 0018 is applied; `missing` before that. */
+/** Calls a function that a database may not have yet (0018, 0042); `missing` before that. */
 async function rpcIfPresent<T>(fn: string, args: Record<string, unknown>): Promise<{ missing: true } | { missing: false; value: T }> {
   const { data, error } = await client().rpc(fn, args)
   noteCall(fn)
   if (error?.code === 'PGRST202') return { missing: true } // Transition only: remove once 0018 is applied everywhere.
   if (error) throw toAppError(error)
   return { missing: false, value: data as T }
+}
+
+/**
+ * What a draft still needs before it can be proposed (0042). Null when the database does not have the
+ * checklist yet; the page then shows none, and proposing reports what is missing, as before.
+ */
+export async function publicationChecklist(courseId: string): Promise<ChecklistItem[] | null> {
+  const answer = await rpcIfPresent<Array<{ code: string; module_id: string | null; lesson_id: string | null; lesson_title: string | null; detail: string | null; message: string }>>(
+    'course_publication_checklist',
+    { p_course: courseId },
+  )
+  if (answer.missing) return null
+  return answer.value.map((r) => ({ code: r.code, moduleId: r.module_id, lessonId: r.lesson_id, lessonTitle: r.lesson_title, detail: r.detail, message: r.message }))
 }
 
 function checkFile(file: File, types: string[], maxBytes: number, typeMessage: string, sizeMessage: string) {

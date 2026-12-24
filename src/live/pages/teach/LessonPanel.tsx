@@ -141,7 +141,7 @@ export function LessonPanel({
 
       {lesson.type !== 'quiz' ? (
         <section className={base.materials} aria-labelledby={`materials-${lesson.id}`}>
-          <h3 id={`materials-${lesson.id}`} className={base.sectionTitle}>
+          <h3 id={`materials-${lesson.id}`} tabIndex={-1} className={base.sectionTitle}>
             Upload materials
           </h3>
           {editable ? (

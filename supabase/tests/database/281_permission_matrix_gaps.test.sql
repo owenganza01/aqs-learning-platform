@@ -81,7 +81,7 @@ create function pg_temp.only_staff() returns text language sql as $$
 $$;
 grant execute on function pg_temp.only_staff() to authenticated;
 
-select plan(63);
+select plan(64);
 
 -- Fixture ----------------------------------------------------------------------------------------
 do $$
@@ -209,6 +209,8 @@ select is(pg_temp.edit_row($$ select public.reorder_lessons(pg_temp.id('ma'), ar
   'reorder_lessons: course staff only');
 select is(pg_temp.edit_row($$ select public.reorder_course_modules(pg_temp.id('ca'), array[pg_temp.id('ma')]) $$), pg_temp.only_staff(),
   'reorder_course_modules: course staff only');
+select is(pg_temp.edit_row($$ select count(*) from public.course_publication_checklist(pg_temp.id('ca')) $$), pg_temp.only_staff(),
+  'course_publication_checklist (0042): course staff only');
 
 -- Course staff changes: the owning organisation's admins only ----------------------------------
 select is(pg_temp.row_for($$ select public.add_course_staff(pg_temp.id('ca'), pg_temp.id('ains2')) $$,
