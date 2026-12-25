@@ -133,7 +133,7 @@ export function OutlinePanel({
         headingLevel="h2"
         size="md"
       />
-      <p className={base.outlineCount}>{countOf(course.modules.length, 'module')}</p>
+      <p className={base.outlineCount}>{`${countOf(course.modules.length, 'module')} · ${countOf(lessonCount, 'lesson')}`}</p>
       <ActionFeedback error={run.error} success={announcement || null} />
 
       <ol className={base.moduleList}>
@@ -319,7 +319,6 @@ export function OutlinePanel({
           </div>
         </form>
       ) : null}
-      <p className={base.outlineFooter}>{countOf(lessonCount, 'lesson')}</p>
     </Card>
   )
 }
