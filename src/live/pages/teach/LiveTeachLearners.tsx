@@ -5,7 +5,7 @@ import { rpc } from '../../api'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { getAuthoringCourse } from '../../data/authoring'
-import { formatDate } from '../../learner-model'
+import { formatCompletionDate, formatDate } from '../../learner-model'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useSession } from '../../session-context'
@@ -112,7 +112,7 @@ function CourseLearners({ courseId }: { courseId: string }) {
       header: 'Status',
       render: (r) =>
         r.status === 'completed' ? (
-          <Badge tone="success">Completed {formatDate(r.completed_at)}</Badge>
+          <Badge tone="success">Completed {formatCompletionDate(r.completed_at)}</Badge>
         ) : data.state === 'ready' && isOverdueRow(r, data.data.now) ? (
           <Badge tone="danger">Overdue</Badge>
         ) : (

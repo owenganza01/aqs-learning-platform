@@ -28,7 +28,7 @@ Abbreviations: **PA** Platform Admin · **OA** Org Admin of the organisation con
 | Activate / suspend an organisation | Yes | No | No | No | No | No | `set_organization_status` (0003) + P12 rule (0005b) | `020:162`, `045`, `281` (same row) |
 | Read memberships | Active Org Admin rows only (L11 P1) | All of own org | Own row | Own row | Own row | No | `organization_memberships_select`, `authz.platform_admin_sees_membership` (0006) | `042:98`, `020:169`, `020:214`, `281 "out reads no Org B memberships…"` |
 | Member directory (names, emails) | No (L11) | Own org, active members | No | No | No | No | `organization_members` (0006) | `042:129`, `042:137`, `281 "organization_members(Org B): Org B's admin only; Platform Admins get no member directory (L11)"` |
-| Suspended members (names, emails, roles), to lift a suspension (0044; not yet on staging) | No (L11) | Own org, suspended members | No | No | No | No | `organization_suspended_members`; lifting is `set_membership_status` (0003), audited | `042 "0044: ..."`, `281 "organization_suspended_members (0044)"` |
+| Suspended members (names, emails, roles), to lift a suspension (0044) | No (L11) | Own org, suspended members | No | No | No | No | `organization_suspended_members`; lifting is `set_membership_status` (0003), audited | `042 "0044: ..."`, `281 "organization_suspended_members (0044)"` |
 
 ## 2. Manage users and assign roles
 

@@ -2,10 +2,12 @@
  * One date format for every page (WP1 task 1-5; gap analysis C7). Before this, some pages used the
  * browser's default format, which gives "10/25/2026" on a US-English device and "25/10/2026" on others.
  * Dates are now always written as "25 Oct 2026", and date-times as "25 Oct 2026, 14:05" (24-hour clock),
- * whatever the device language. The time zone is the viewer's own, as before.
+ * whatever the device language. The time zone is the viewer's own, as before,
+ * except for a completion date, which is the certificate's.
  */
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+const UTC_DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 const TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
 
 function toDate(value: string | number | Date | null | undefined): Date | null {
@@ -18,6 +20,15 @@ function toDate(value: string | number | Date | null | undefined): Date | null {
 export function formatDate(value: string | number | Date | null | undefined): string {
   const date = toDate(value)
   return date ? DATE.format(date) : '—'
+}
+
+/**
+ * The day a course was completed, as its certificate and the public checker write it: always UTC. In the
+ * viewer's own zone the pages could name another day than the certificate.
+ */
+export function formatCompletionDate(value: string | number | Date | null | undefined): string {
+  const date = toDate(value)
+  return date ? UTC_DATE.format(date) : '—'
 }
 
 /** "25 Oct 2026, 14:05"; "—" when there is no date. */

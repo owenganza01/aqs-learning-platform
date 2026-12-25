@@ -10,6 +10,7 @@ import { LiveShell } from '../../components/LiveShell'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { getAuthoringCourse, publicationChecklist, type AuthoringCourse } from '../../data/authoring'
+import { captionStatus } from '../../data/video'
 import { instructorShell, platformShell } from '../../navigation'
 import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
@@ -135,9 +136,16 @@ function Editor({
   // WP-4: what is left before the course can be proposed; asked again after every change and when a tab opens.
   const checklist = useResource(() => (editable ? publicationChecklist(course.id) : Promise.resolve(null)), `${course.id}:${editable}`)
   const unmet = editable && checklist.state === 'ready' ? (checklist.data ?? []) : []
+  // Shared by the lesson's caption status and the confirmation panel, so neither shows an older answer than the
+  // other. Read only where it is shown, and only once a video is stored: captions belong to one.
+  // D39 #7: the owning organization's admins confirm the captions of organization-only videos.
+  const confirmsCaptions = !platform && isOrgAdmin && orgId === course.orgId && course.visibility === 'organization' && course.status === 'draft'
+  const showsCaptions = course.visibility === 'organization' && (confirmsCaptions ? lessons.some((l) => l.videoPath) : Boolean(selected?.videoPath))
+  const captions = useResource(() => (showsCaptions ? captionStatus(course.id) : Promise.resolve([])), `${course.id}:${showsCaptions}`, { keepOnReloadError: true })
   const onChanged = () => {
     reloadCourse()
     checklist.reload()
+    captions.reload()
   }
   // L2, P1, P22: who may approve publication of this course.
   const canApprove = platform ? isPlatformAdmin : isOrgAdmin || isPlatformAdmin
@@ -246,6 +254,7 @@ function Editor({
                         key={selected.id}
                         course={course}
                         lesson={selected}
+                        captions={captions}
                         editable={editable}
                         quizPath={`${platform ? '/admin/courses' : `${teachBase}/courses`}/${course.id}/quizzes/${selected.id}`}
                         justAdded={selected.id === justAdded}
@@ -261,9 +270,8 @@ function Editor({
                 ) : (
                   <p className={styles.muted}>This course has no lessons.</p>
                 )}
-                {/* D39 #7: the owning organisation's admins confirm the captions of organisation-only videos. */}
-                {!platform && isOrgAdmin && orgId === course.orgId && course.visibility === 'organization' && course.status === 'draft' ? (
-                  <CaptionConfirmationPanel course={course} />
+                {confirmsCaptions ? (
+                  <CaptionConfirmationPanel course={course} tracks={captions} onConfirmed={onChanged} />
                 ) : null}
                 {focusHere}
               </div>

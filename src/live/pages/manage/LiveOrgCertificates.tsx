@@ -13,7 +13,7 @@ import {
   type CertificateTemplate,
   type OrgCertificate,
 } from '../../data/certificates'
-import { formatDate } from '../../learner-model'
+import { formatCompletionDate, formatDate } from '../../learner-model'
 import { orgAdminShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
@@ -192,7 +192,7 @@ function IssuedTable({ rows, onDownload, busy }: { rows: OrgCertificate[]; onDow
   const columns: Array<TableColumn<OrgCertificate>> = [
     { key: 'name', header: 'Participant', render: (c) => c.participantName },
     { key: 'course', header: 'Course', render: (c) => c.courseTitle },
-    { key: 'completed', header: 'Completed', render: (c) => formatDate(c.completedAt) },
+    { key: 'completed', header: 'Completed', render: (c) => formatCompletionDate(c.completedAt) },
     {
       key: 'status',
       header: 'Status',
