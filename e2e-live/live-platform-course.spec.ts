@@ -51,7 +51,7 @@ test('a platform draft that only allows assignment cannot be proposed, and says 
   await expect(page.getByRole('button', { name: 'Propose for publication' })).toBeDisabled()
 })
 
-test('a platform draft with open enrolment can be proposed', async ({ page }) => {
+test('a platform draft with open enrollment can be proposed', async ({ page }) => {
   await open(page, 'open')
   await expect(page.getByText("Platform courses can't be assigned to learners")).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Propose for publication' })).toBeEnabled()

@@ -1,0 +1,108 @@
+import { expect, test, type Page } from '@playwright/test'
+import { mockSupabase, sessionTables, signIn, USER } from './mock-supabase.js'
+
+/*
+ * WP-8, check B on staging (24 December 2026): a Platform Admin reads another organization's draft only while
+ * it waits for approval (P22, Q-07-2). So the list must open it, and the page must still say what was decided
+ * after the course has gone from their sight. Page behaviour only; the database decides every write.
+ */
+
+const COURSE = '00000000-0000-4000-8000-0000000000e8'
+const ORG = '00000000-0000-4000-8000-0000000000a9'
+
+async function open(page: Page, path: string, { keepsAccess = false } = {}) {
+  const state = { decided: null as null | 'approved' | 'declined', reason: '' }
+  const row = () => ({
+    id: COURSE,
+    org_id: ORG,
+    owner_type: 'organization',
+    title: 'Fire safety',
+    slug: 'fire-safety',
+    summary: '',
+    thumbnail_path: null,
+    status: state.decided === 'approved' ? 'published' : 'draft',
+    visibility: 'private',
+    enrollment_policy: 'assigned',
+    publication_requested_at: state.decided ? null : '2026-12-24T20:00:00Z',
+    publication_requested_by: state.decided ? null : 'someone-else',
+    course_staff: [{ user_id: 'someone-else' }],
+    course_modules: [{ id: 'm1', title: 'Module one', position: 0, lessons: [
+      { id: 'l1', title: 'Exits', type: 'reading', position: 0, is_preview: false, preview_requested_at: null, lesson_contents: [], lesson_resources: [], quizzes: [] },
+    ] }],
+  })
+  await signIn(page)
+  await mockSupabase(page, {
+    tables: {
+      ...sessionTables(),
+      platform_admins: () => ({ json: [{ user_id: USER.id }] }),
+      courses: ({ url }) => {
+        if (url.searchParams.get('org_id') === 'is.null') return { json: [] }
+        return { json: state.decided && !keepsAccess ? [] : [row()] }
+      },
+      enrollments: () => ({ json: [] }),
+    },
+    rpc: {
+      course_people: () => ({ json: [] }),
+      approve_course_publication: () => {
+        state.decided = 'approved'
+        return { json: null }
+      },
+      decline_course_publication: ({ body }) => {
+        state.decided = 'declined'
+        state.reason = (body as { p_reason: string }).p_reason
+        return { json: null }
+      },
+    },
+  })
+  await page.goto(path)
+  return state
+}
+
+test('a course waiting for approval opens from the Platform Admin list, on the decision', async ({ page }) => {
+  await open(page, '/admin/courses')
+  const waiting = page.getByRole('region', { name: 'Organization courses awaiting approval' })
+  await waiting.getByRole('link', { name: 'Fire safety' }).click()
+  await expect(page).toHaveURL(`/admin/courses/${COURSE}?tab=publish`)
+  await expect(page.getByRole('button', { name: 'Approve and publish' })).toBeVisible()
+})
+
+for (const decision of ['declined', 'approved'] as const) {
+  test(`the page still says a course was ${decision} once the Platform Admin can no longer open it`, async ({ page }) => {
+    const state = await open(page, `/admin/courses/${COURSE}?tab=publish`)
+    if (decision === 'declined') {
+      await page.getByLabel('Reason for declining').fill('Needs a clearer summary.')
+      await page.getByRole('button', { name: 'Decline', exact: true }).click()
+    } else {
+      await page.getByRole('button', { name: 'Approve and publish' }).click()
+    }
+    const heading = page.getByRole('heading', { name: decision === 'declined' ? 'Request declined' : 'Course published' })
+    await expect(heading).toBeVisible()
+    await expect(heading).toBeFocused()
+    await expect(page.getByRole('heading', { level: 1, name: 'Fire safety' })).toBeVisible()
+    await expect(page.getByText("We couldn't find that page")).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Approve and publish' })).toHaveCount(0)
+    if (decision === 'declined') expect(state.reason).toBe('Needs a clearer summary.')
+    await page.getByRole('link', { name: 'Back to courses' }).click()
+    await expect(page).toHaveURL('/admin/courses')
+  })
+}
+
+test('an approver who can still open the course stays on it after deciding', async ({ page }) => {
+  await open(page, `/admin/courses/${COURSE}?tab=publish`, { keepsAccess: true })
+  await page.getByRole('button', { name: 'Approve and publish' }).click()
+  await expect(page.getByText('Course published.')).toBeVisible()
+  await expect(page.getByText('Published and open to learners.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Back to courses' })).toHaveCount(0)
+})
+
+test('a course that was never there is still "not found"', async ({ page }) => {
+  const state = await open(page, '/admin/courses')
+  state.decided = 'declined'
+  await page.goto(`/admin/courses/${COURSE}`)
+  await expect(page.getByRole('heading', { name: "We couldn't find that page" })).toBeVisible()
+})
+
+test('a Platform Admin is told that lesson text is withheld, not missing', async ({ page }) => {
+  await open(page, `/admin/courses/${COURSE}`)
+  await expect(page.getByText("You can see this course's outline, but not its lesson text or files.")).toBeVisible()
+})

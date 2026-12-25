@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Banner, Button, TextField } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
@@ -24,6 +24,8 @@ export default function LiveResetPasswordPage() {
   const { session, loading, updatePassword } = useAuth()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
+  // Set by /auth/callback: the link did not work, so the form must not open for whoever is signed in here.
+  const linkFailed = (useLocation().state as { linkFailed?: boolean } | null)?.linkFailed === true
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({})
@@ -60,7 +62,7 @@ export default function LiveResetPasswordPage() {
   let body
   if (loading) {
     body = <LoadingBlock label="Checking your link" rows={2} />
-  } else if (!session && !done) {
+  } else if ((!session || linkFailed) && !done) {
     body = (
       <>
         <h1 className={cx('text-h2', styles.heading)}>This link no longer works</h1>
@@ -90,7 +92,9 @@ export default function LiveResetPasswordPage() {
     body = (
       <>
         <h1 className={cx('text-h2', styles.heading)}>Choose a new password</h1>
-        <p className={cx('text-body', styles.lead)}>{NEW_PASSWORD_HINT}</p>
+        <p className={cx('text-body', styles.lead)}>
+          For the account <strong>{session?.user.email}</strong>. {NEW_PASSWORD_HINT}
+        </p>
         <form className={formStyles.form} onSubmit={submit} noValidate aria-label="Choose a new password">
           <fieldset className={formStyles.fieldset}>
             <TextField

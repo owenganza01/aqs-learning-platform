@@ -133,7 +133,7 @@ function LessonContentView({
         <Banner tone="info">
           {course.enrollmentPolicy === 'assigned'
             ? 'Your organization assigns this course. Ask your organization admin to assign it to you to open its lessons.'
-            : 'Enrol in this course to open its lessons.'}
+            : 'Enroll in this course to open its lessons.'}
         </Banner>
         <p style={{ marginTop: 'var(--space-16)' }}>
           <ButtonLink to={`/courses/${course.id}`}>Go to the course page</ButtonLink>

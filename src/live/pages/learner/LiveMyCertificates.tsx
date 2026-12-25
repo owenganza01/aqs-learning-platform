@@ -6,7 +6,7 @@ import { certificateStatus, isIssued } from '../../certificate-model'
 import { LiveShell } from '../../components/LiveShell'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { downloadCertificate, myCertificates, type MyCertificate } from '../../data/certificates'
-import { formatDate } from '../../learner-model'
+import { formatCompletionDate } from '../../learner-model'
 import { learnerShell } from '../../navigation'
 import { useSession } from '../../session-context'
 import type { AppError } from '../../api'
@@ -105,7 +105,7 @@ function CertificateItem({ c, onDownload, busy }: { c: MyCertificate; onDownload
           <div>
             <h2 className={styles.itemTitle}>{c.courseTitle}</h2>
             <p className={styles.meta}>
-              {c.organizationName} · completed {formatDate(c.completedAt)}
+              {c.organizationName} · completed {formatCompletionDate(c.completedAt)}
             </p>
             <p className={styles.meta}>
               Certificate ID <span className={styles.code}>{c.code}</span>
@@ -146,7 +146,7 @@ function CertificateDetail({ c, onDownload, busy, error }: { c: MyCertificate; o
       </Link>
       <PageHeader
         title={c.courseTitle}
-        description={`Completed ${formatDate(c.completedAt)} with ${c.organizationName}.`}
+        description={`Completed ${formatCompletionDate(c.completedAt)} with ${c.organizationName}.`}
         actions={
           issued ? (
             <Button iconStart="download" loading={busy} onClick={onDownload} aria-label={`Download certificate for ${c.courseTitle}`}>
@@ -170,7 +170,7 @@ function CertificateDetail({ c, onDownload, busy, error }: { c: MyCertificate; o
         <p className={detail.line}>has successfully completed</p>
         <p className={detail.course}>{c.courseTitle}</p>
         <p className={detail.line}>
-          {c.organizationName} · {formatDate(c.completedAt)}
+          {c.organizationName} · {formatCompletionDate(c.completedAt)}
         </p>
         <span className={detail.ticks} aria-hidden="true" />
         <p className={detail.code}>Certificate ID {c.code}</p>

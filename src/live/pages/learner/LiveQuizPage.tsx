@@ -127,7 +127,7 @@ function QuizFlow({
         <Banner tone="info">
           {detail.course.enrollmentPolicy === 'assigned'
             ? 'Your organization assigns this course. Ask your organization admin to assign it to you to take its quizzes.'
-            : 'Enrol in this course to take its quizzes.'}
+            : 'Enroll in this course to take its quizzes.'}
         </Banner>
       </FocusLayout>
     )

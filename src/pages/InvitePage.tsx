@@ -102,7 +102,7 @@ export default function InvitePage() {
             <>
               <h1 id="invite-heading" className={styles.heading}>This invitation is for a different address</h1>
               <p>This invitation is for <strong>{INVITED}</strong>. You're signed in as <strong>mary@other-sample.test</strong>.</p>
-              <Button onClick={() => simulate('Signing out is not connected in this preview.')}>Use a different Google account</Button>
+              <Button onClick={() => simulate('Signing out is not connected in this preview.')}>Use a different account</Button>
             </>
           )}
 

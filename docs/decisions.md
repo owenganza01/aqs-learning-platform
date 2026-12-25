@@ -1069,6 +1069,20 @@ Auth settings changes until Owen separately approves each design and change.
 - **Certificate design.** The owner approved the AQS certificate design (`AQS-certificate-template-A4-landscape.png`, A4 landscape, 3508 × 2480 px, SHA-256 `f9acaa4a…b814`). The platform draws the learner name, course title, organization name, completion date and certificate ID on it. On 22 December 2026 it was uploaded and made the active template for ZZ Test Org B on staging. Certificates issued before then keep their earlier design. No signatory name is set; a name and title need a separate owner decision.
 - **Not authorised by this entry:** production changes of any kind, and making this design the template for any other organization.
 
+## D45 — Decisions of the independent review (24 December 2026)
+
+*Source: the independent review of the improvement programme's evidence and of migrations 0040–0042, sent to the implementer by the owner in chat on 24 December 2026. Settled requirements, not proposals.*
+
+- **Reading lessons need content.** A course cannot be proposed or approved while a reading lesson has neither meaningful text nor a file that learners can download. Spaces, punctuation and invisible characters alone are not text. Enforced in the database (`private.course_publication_problems`, rule 15, migration 0043) and shown in the "Ready to publish" checklist. Courses already published are not affected.
+- **Checklist.** The design is accepted: proposing stays available, unmet requirements are explained, and a missing summary is a reminder only.
+- **Lifting a suspension.** An Organization Admin can see their own organization's suspended members and lift a suspension; the change is audited as before (`set_membership_status`). The list is a new read-only function (`public.organization_suspended_members`, migration 0044). *Extends* P7, which showed active members only. A suspended Organization Admin is still changed only by a Platform Admin.
+- **Invitations.** The wording explains both ways of signing in: a learner may use Google or a confirmed email and password; an Instructor or Organization Admin needs Google. This is D42's rule, unchanged.
+- **Spelling on screen and in emails:** "Organization" and "Enroll". Legal documents, course content and internal names are not changed by this entry.
+- **Corporate courses** stay for organization members only unless the owner decides otherwise, and the public catalog says so.
+- **Breadcrumbs** have one place: the header on desktop, above the page title on smaller screens.
+- **Tutorial videos** are checked against what they show before any YouTube title is corrected.
+- **Not authorised by this entry:** production changes, new courses, legal-document work, and changes to roles or permissions other than the list of suspended members above.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
@@ -1122,6 +1136,7 @@ The older entries listed here keep their original text. This index records how l
 | D15, D26 | D42 | Reported owner approval, 12 November 2026: Google, Apple, Facebook and email with a password for sign-up and sign-in; staff access (invitations, domain admission) stays Google-only through D33; no hosted setting changed. Owner's written confirmation pending. D15's and D26's text is unchanged. |
 | D7, D14, D27, D30, D34 (F4), D32 (L9), 0021 (3-4, 3-6), 7-2 | D43 | Owner decisions of 23 November 2026: the implemented interface is the design baseline (C1); approving an organisation application activates it and sends the Org Admin invitations, still accepted only through D33 (C2); Global Admin = Platform Admin, no new roles (C3); charts move to one library (C4); certificates with organisation templates are in scope (A11). Earlier entries' text is unchanged. |
 | D7, D43 (A11) | D44 | Owner decisions of 21–22 December 2026: optional course taglines stored in the database and set only by Organization Admins (migration 0039); the AQS certificate design approved and active for ZZ Test Org B on staging. Earlier entries' text is unchanged. |
+| D34 (P7), D42 | D45 | Independent review decisions of 24 December 2026: Organization Admins also see suspended members, to lift a suspension (P7 showed active members only); reading lessons need content before publication; invitation wording follows D42. Earlier entries' text is unchanged. |
 
 ### Owner confirmations — 22 October 2026
 

@@ -12,7 +12,7 @@ import { useAction } from '../../useResource'
 /*
  * Profile at /profile (profile draft). The display name is the one field a person may change
  * (0002 grants UPDATE on full_name only); the email comes from Google and is read-only.
- * UAT-D02: a blank name is refused here and, since 0043, by the database ('AQS: enter a display name').
+ * UAT-D02: a blank name is refused here and, since 0045, by the database ('AQS: enter a display name').
  */
 
 const NAME_REQUIRED = 'Enter a display name.'

@@ -7,6 +7,7 @@ import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse } from '../../data/authoring'
 import type { LessonType } from '../../data/learning'
 import { LESSON_TYPE_LABEL } from '../../learner-model'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction } from '../../useResource'
 import styles from './CourseEditor.module.css'
 
@@ -37,6 +38,7 @@ export function OutlinePanel({
   course,
   editable,
   isStaff = true,
+  outlineOnly = false,
   selectedId,
   statusOf,
   adding,
@@ -49,6 +51,8 @@ export function OutlinePanel({
   editable: boolean
   /** Phase 3 (W32): says why the outline is locked. */
   isStaff?: boolean
+  /** Sees the outline while the course waits for a decision, never the lessons themselves (L11 P3). */
+  outlineOnly?: boolean
   selectedId: string | null
   /** WP-4: what a lesson still needs before the course can be proposed, or null. */
   statusOf: (lessonId: string) => string | null
@@ -70,6 +74,8 @@ export function OutlinePanel({
     await work()
     onChanged()
   })
+  // WP-8: half-typed names are work too. The outline stays on screen while the open lesson changes.
+  useUnsavedChanges(editable && (moduleTitle.trim() !== '' || (adding !== null && lessonTitle.trim() !== '')), 'lesson')
   const lessonCount = course.modules.reduce((n, m) => n + m.lessons.length, 0)
   const [moved, setMoved] = useState<Moved | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -116,11 +122,13 @@ export function OutlinePanel({
         subtitle={
           editable
             ? 'Use the arrows to reorder modules and lessons.'
-            : !isStaff
-              ? 'You can’t edit this course because you aren’t one of its course staff.'
-              : course.status !== 'draft'
-                ? 'The outline is locked because this course is no longer a draft.'
-                : 'The outline is locked while the course is not an editable draft.'
+            : outlineOnly
+              ? "You can see this course's outline, but not its lesson text or files."
+              : !isStaff
+                ? 'You can’t edit this course because you aren’t one of its course staff.'
+                : course.status !== 'draft'
+                  ? 'The outline is locked because this course is no longer a draft.'
+                  : 'The outline is locked while the course is not an editable draft.'
         }
         headingLevel="h2"
         size="md"
@@ -272,7 +280,10 @@ export function OutlinePanel({
                     <Button type="submit" size="sm" loading={run.busy}>
                       Add lesson
                     </Button>
-                    <Button variant="text" size="sm" onClick={() => onAdding(null)}>
+                    <Button variant="text" size="sm" onClick={() => {
+                      setLessonTitle('')
+                      onAdding(null)
+                    }}>
                       Cancel
                     </Button>
                   </div>

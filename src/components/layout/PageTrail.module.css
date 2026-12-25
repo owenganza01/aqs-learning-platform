@@ -1,0 +1,21 @@
+/* Below 1024 px only; on desktop the shell's header shows the trail (AppShell.module.css). */
+.trail {
+  margin-bottom: var(--space-12);
+  font-size: 0.875rem;
+}
+
+.trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+}
+
+/* The separator belongs to the item before it, so a wrapped line never starts with "/". */
+.trail li:not(:last-child)::after {
+  content: '/';
+  margin-left: var(--space-8);
+}

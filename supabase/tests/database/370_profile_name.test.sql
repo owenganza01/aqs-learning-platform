@@ -1,5 +1,5 @@
 -- =============================================================================
--- Tests for migration 0043 (UAT-D02: a display name cannot be changed to blank).
+-- Tests for migration 0045 (UAT-D02: a display name cannot be changed to blank).
 -- Identity simulated as the Data API does it; synthetic data; the whole file is rolled back.
 --
 -- People: N1 7d1 (signed up with a name), N2 7d2 (signed up without one: profile name '').

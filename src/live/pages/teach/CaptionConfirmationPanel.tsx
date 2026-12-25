@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Badge, Banner, Button, Card, CardHeader, TextArea } from '../../../components/ui'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
 import type { AuthoringCourse, AuthoringLesson } from '../../data/authoring'
-import { captionStatus, confirmLessonCaptions, reviewMediaUrl, type CaptionStatus } from '../../data/video'
-import { useAction, useResource } from '../../useResource'
+import { confirmLessonCaptions, reviewMediaUrl, type CaptionStatus } from '../../data/video'
+import { useAction, type Resource } from '../../useResource'
 import styles from './CourseEditor.module.css'
 
 /*
@@ -17,15 +17,14 @@ import styles from './CourseEditor.module.css'
  * caption quality, and screens say "confirmed by", never "verified".
  */
 
-export function CaptionConfirmationPanel({ course }: { course: AuthoringCourse }) {
-  const tracks = useResource(() => captionStatus(course.id), course.id)
+export function CaptionConfirmationPanel({ course, tracks, onConfirmed }: { course: AuthoringCourse; tracks: Resource<CaptionStatus[]>; onConfirmed: () => void }) {
   const lessons = course.modules.flatMap((m) => m.lessons).filter((l) => l.type === 'video' && l.videoPath)
   if (lessons.length === 0) return null
   const waiting = course.publicationRequestedAt !== null
 
   return (
     <Card as="section" padding="md" aria-label="Caption confirmation">
-      <CardHeader title="Caption confirmation" subtitle="Organisation-only videos need confirmed timed captions before publication" headingLevel="h2" size="md" />
+      <CardHeader title="Caption confirmation" subtitle="Organization-only videos need confirmed timed captions before publication" headingLevel="h2" size="md" />
       <p className={styles.muted}>
         Watch each video with its captions shown, then check timing, accuracy and completeness. Your confirmation records your judgement and is
         audited; the system does not check caption quality. You cannot request publication of a course whose captions you confirmed yourself.
@@ -33,6 +32,7 @@ export function CaptionConfirmationPanel({ course }: { course: AuthoringCourse }
       {waiting ? <Banner tone="info">This course is waiting for approval. Captions can be confirmed only while it is an editable draft.</Banner> : null}
       {tracks.state === 'loading' ? <LoadingBlock label="Loading captions" rows={2} /> : null}
       {tracks.state === 'error' ? <ErrorBanner error={tracks.error} onRetry={tracks.reload} /> : null}
+      {tracks.state === 'ready' && tracks.reloadError ? <ErrorBanner error={tracks.reloadError} onRetry={tracks.reload} /> : null}
       {tracks.state === 'ready' ? (
         <div className={styles.stack}>
           {lessons.map((lesson) => (
@@ -41,7 +41,7 @@ export function CaptionConfirmationPanel({ course }: { course: AuthoringCourse }
               lesson={lesson}
               track={tracks.data.find((t) => t.lessonId === lesson.id) ?? null}
               disabled={waiting}
-              onConfirmed={tracks.reload}
+              onConfirmed={onConfirmed}
             />
           ))}
         </div>

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { noteCall } from './kept-data'
-import { tidyMessage } from './messages'
+import { refusalText } from './refusal-text'
 
 /*
  * Thin access layer for live data. Every write goes through a database function (T5); the
@@ -37,7 +37,9 @@ type DbError = { code?: string; message?: string; details?: string | null; hint?
 function friendly(message: string | undefined): string | null {
   if (!message) return null
   const match = /^AQS: (.+)$/s.exec(message.trim())
-  return match ? tidyMessage(match[1]) || null : null
+  if (!match) return null
+  // 'not permitted' alone stays as it is: toAppError replaces it with a fuller sentence.
+  return match[1] === 'not permitted' ? match[1] : refusalText(match[1])
 }
 
 export function toAppError(error: unknown): AppError {
@@ -128,4 +130,13 @@ export async function callFunction<T>(name: string, body: Record<string, unknown
 
 export function errorMessage(error: unknown): string {
   return toAppError(error).message
+}
+
+/** Calls a function that a database may not have yet (0018, 0042); `missing` before that. */
+export async function rpcIfPresent<T>(fn: string, args: Record<string, unknown>): Promise<{ missing: true } | { missing: false; value: T }> {
+  const { data, error } = await client().rpc(fn, args)
+  noteCall(fn)
+  if (error?.code === 'PGRST202') return { missing: true } // Transition only: remove once 0018 is applied everywhere.
+  if (error) throw toAppError(error)
+  return { missing: false, value: data as T }
 }

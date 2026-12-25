@@ -35,6 +35,12 @@ create function pg_temp.u(p_suffix text) returns uuid language sql as $$ select 
 grant execute on function pg_temp.u(text) to anon, authenticated;
 create function pg_temp.id(p_name text) returns uuid language sql as $$ select current_setting('t.' || p_name)::uuid $$;
 grant execute on function pg_temp.id(text) to anon, authenticated;
+-- 0043: a reading needs content before its course can be proposed. The caller, its staff, gives it some.
+create function pg_temp.give_text(p_course uuid) returns void language sql as $$
+  select public.set_lesson_body(l.id, 'ZZ text') from public.lessons l left join public.lesson_contents b on b.lesson_id = l.id
+   where l.course_id = p_course and l.type = 'reading' and coalesce(b.body, '') = '';
+$$;
+grant execute on function pg_temp.give_text(uuid) to authenticated;
 create function pg_temp.p12_accept(p_org uuid, p_admin uuid) returns void language sql security definer as $p12$
   insert into public.invitations (org_id, email, role, token_hash, status, invited_by, accepted_by, accepted_at)
   select p_org, p.email, 'org_admin', sha256(convert_to('p12-fixture-' || p_org::text || p_admin::text, 'UTF8')),
@@ -78,6 +84,7 @@ select set_config('t.ci', public.create_course(pg_temp.id('org_a'), 'Staff IDs c
 select public.update_course_details(pg_temp.id('ci'), 'Staff IDs course', '', 'public', 'open');
 select set_config('t.mod', public.add_course_module(pg_temp.id('ci'), 'Module')::text, true);
 select public.add_lesson(pg_temp.id('mod'), 'Lesson', 'reading');
+select pg_temp.give_text(pg_temp.id('ci'));
 select public.request_course_publication(pg_temp.id('ci'));
 select pg_temp.act_as(pg_temp.u('b11'));
 select public.approve_course_publication(pg_temp.id('ci'));
@@ -139,6 +146,7 @@ select pg_temp.act_as(pg_temp.u('b13'));
 select set_config('t.cd', public.create_course(pg_temp.id('org_a'), 'Pending course', 'r-pending-course')::text, true);
 select set_config('t.mod2', public.add_course_module(pg_temp.id('cd'), 'Module')::text, true);
 select public.add_lesson(pg_temp.id('mod2'), 'Lesson', 'reading');
+select pg_temp.give_text(pg_temp.id('cd'));
 select public.request_course_publication(pg_temp.id('cd'));
 select pg_temp.act_as(pg_temp.u('b11'));
 select results_eq($$ select publication_requested_by from pg_temp.people_of(pg_temp.id('cd')) $$,

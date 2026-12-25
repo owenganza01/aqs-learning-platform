@@ -1,4 +1,4 @@
--- Rollback of 0043: restores 0002's private.profiles_guard (a changed name is no longer trimmed or required). No data change.
+-- Rollback of 0045: restores 0002's private.profiles_guard (a changed name is no longer trimmed or required). No data change.
 begin;
 
 create or replace function private.profiles_guard()

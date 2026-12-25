@@ -305,7 +305,7 @@ function EnrolControl({ data, signedIn, onChanged }: { data: DetailData; signedI
       <p className={styles.accessNote}>
         {course.visibility === 'organization'
           ? 'Your organization assigns this course. Ask your organization administrator if you need it.'
-          : 'Enrolment in this course is arranged by its organization.'}
+          : 'Enrollment in this course is arranged by its organization.'}
       </p>
     </div>
   )

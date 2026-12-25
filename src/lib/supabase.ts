@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { RECOVERY_RETURN, recoveryTokens, type RecoveryTokens } from './recovery-link'
 
 /*
  * Supabase client (decision D15, clarified 23 October 2026; D42: Google and email).
@@ -11,6 +12,13 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const supabaseUrl: string | undefined = import.meta.env.VITE_SUPABASE_URL
 const supabasePublishableKey: string | undefined = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+
+/**
+ * The recovery session this page was opened with, if any (see recovery-link.ts). Read before the client
+ * and the router start, and taken out of the address at once so it is not kept in the history.
+ */
+export const openedRecoveryLink: RecoveryTokens | null = supabaseUrl && supabasePublishableKey ? recoveryTokens(window.location.hash) : null
+if (openedRecoveryLink) window.history.replaceState(null, '', RECOVERY_RETURN)
 
 export const supabase: SupabaseClient | null =
   supabaseUrl && supabasePublishableKey

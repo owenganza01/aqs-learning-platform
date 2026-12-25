@@ -2,7 +2,7 @@ import { useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, ButtonLink, ProgressBar, SpotIllustration } from '../../../components/ui'
 import { isIssued } from '../../certificate-model'
-import { formatDate, lessonHref, progressOf } from '../../learner-model'
+import { formatCompletionDate, lessonHref, progressOf } from '../../learner-model'
 import styles from '../../../pages/CourseCompletionPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
@@ -72,7 +72,7 @@ export default function LiveCompletion() {
               {data.data.title}
             </h1>
             <p className={styles.courseTitle}>
-              {completedAt ? `Completed ${formatDate(completedAt)}` : 'Completed'}
+              {completedAt ? `Completed ${formatCompletionDate(completedAt)}` : 'Completed'}
             </p>
             <p className={styles.lead}>You completed every lesson in this course.</p>
             <div className={styles.summary}>

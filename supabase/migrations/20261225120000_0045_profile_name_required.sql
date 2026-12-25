@@ -1,5 +1,5 @@
 -- =============================================================================
--- 0043 (UAT-D02, staging acceptance audit of 24 December 2026): a display name cannot be changed to blank.
+-- 0045 (UAT-D02, staging acceptance audit of 24 December 2026): a display name cannot be changed to blank.
 --
 -- Why: the Profile page accepted an empty name and the database stored it (0002 checks only the length,
 -- at most 200). Members lists then show a blank name and certificates fall back to the email's local part.
@@ -13,7 +13,7 @@
 -- when the identity provider gives none; certificates keep their fallback). Who may edit the name (only
 -- the person, column grant of 0002), the 200-character limit, the id/created_at rules, DELETE and
 -- TRUNCATE refusals, updated_at. No data change: there is no blank or untrimmed name on staging.
--- Rollback: supabase/rollbacks/0043_profile_name_required.rollback.sql (restores 0002's function).
+-- Rollback: supabase/rollbacks/0045_profile_name_required.rollback.sql (restores 0002's function).
 -- =============================================================================
 
 create or replace function private.profiles_guard()
@@ -28,7 +28,7 @@ begin
   if new.id is distinct from old.id or new.created_at is distinct from old.created_at then
     raise exception 'AQS: profile id and created_at cannot be changed';
   end if;
-  -- 0043 (UAT-D02): a changed name is trimmed and may not be blank. Every kind of white space is
+  -- 0045 (UAT-D02): a changed name is trimmed and may not be blank. Every kind of white space is
   -- trimmed (tabs, line breaks, no-break spaces), as the page's String.trim() does; btrim alone
   -- removes only spaces.
   if new.full_name is distinct from old.full_name then

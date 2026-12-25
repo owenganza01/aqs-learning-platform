@@ -4,7 +4,6 @@ import base from '../../../pages/InstructorCoursePage.module.css'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
 import {
-  captionStatus,
   mySubmissions,
   OPEN_STATUSES,
   submitVideo,
@@ -12,6 +11,7 @@ import {
   uploadStatus,
   type UploadStatus as Transfer,
   videoReview,
+  type CaptionStatus,
   type Submission,
   type UploadControl,
 } from '../../data/video'
@@ -19,7 +19,8 @@ import { formatBytes } from '../../learner-model'
 import { toAppError } from '../../api'
 import { UploadStatus } from '../../components/UploadStatus'
 import type { UploadState } from '../../components/upload-status'
-import { useAction, useResource } from '../../useResource'
+import { useUnsavedChanges } from '../../unsaved-context'
+import { useAction, useResource, type Resource } from '../../useResource'
 import { isLanguageTag, REQUIREMENT_KEYS, REQUIREMENT_LABELS, type RequirementKey } from '../../video-captions'
 import styles from './CourseEditor.module.css'
 import { SUBMISSION_STATUS, transferText } from './video-status'
@@ -35,7 +36,7 @@ import { SUBMISSION_STATUS, transferText } from './video-status'
  * database would accept.
  */
 
-export function VideoSection({ course, lesson, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; editable: boolean; onChanged: () => void }) {
+export function VideoSection({ course, lesson, captions, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; captions: Resource<CaptionStatus[]>; editable: boolean; onChanged: () => void }) {
   return (
     <section className={base.materials} aria-labelledby={`video-${lesson.id}`}>
       <h3 id={`video-${lesson.id}`} tabIndex={-1} className={base.sectionTitle}>
@@ -44,7 +45,7 @@ export function VideoSection({ course, lesson, editable, onChanged }: { course: 
       {course.visibility === 'public' ? (
         <PublicVideo course={course} lesson={lesson} editable={editable} onChanged={onChanged} />
       ) : (
-        <OrganizationVideo course={course} lesson={lesson} editable={editable} onChanged={onChanged} />
+        <OrganizationVideo lesson={lesson} tracks={captions} editable={editable} onChanged={onChanged} />
       )}
     </section>
   )
@@ -221,12 +222,17 @@ function SubmissionForm({
         onProgress: (sent, total) => setProgress(total > 0 ? Math.round((sent / total) * 100) : 0),
         onControl: setControl,
       })
+      release()
       onDone('Video submitted for AQS review.')
     } finally {
       setControl(null)
       setPaused(false)
     }
   })
+  // WP-8: a chosen file, or anything typed or ticked, is lost when the page is left before it is submitted.
+  const release = useUnsavedChanges(
+    Boolean(file || captionFile) || note.trim() !== '' || attest || Object.values(checked).some(Boolean) || language !== (resume?.spokenLanguage ?? ''),
+  )
   const languageOk = isLanguageTag(language)
   const allChecked = REQUIREMENT_KEYS.every((k) => checked[k])
   const ready = Boolean(file) && languageOk && (captionSource === 'youtube_automatic' || Boolean(captionFile)) && allChecked && attest
@@ -340,9 +346,7 @@ function SubmissionForm({
 
 // ---- Organisation-only courses: stored video and its timed caption track ------------------------
 
-function OrganizationVideo({ course, lesson, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; editable: boolean; onChanged: () => void }) {
-  // Captions belong to a stored video: nothing to read before one is attached.
-  const tracks = useResource(() => (lesson.videoPath ? captionStatus(course.id) : Promise.resolve([])), `${course.id}:${lesson.id}:${lesson.videoPath ?? ''}`)
+function OrganizationVideo({ lesson, tracks, editable, onChanged }: { lesson: AuthoringLesson; tracks: Resource<CaptionStatus[]>; editable: boolean; onChanged: () => void }) {
   const [language, setLanguage] = useState('')
   const [saved, setSaved] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
@@ -350,7 +354,6 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
     setSaved(null)
     await work()
     setSaved(message)
-    tracks.reload()
     onChanged()
   })
   // CM3-8: each upload's own status, next to its control, with a cause-specific error.
@@ -361,12 +364,12 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
     try {
       await work()
       set({ phase: 'done', message })
-      tracks.reload()
       onChanged()
     } catch (error) {
       set({ phase: 'failed', error: toAppError(error) })
     }
   }
+  useUnsavedChanges(videoUpload.phase === 'uploading' || captionUpload.phase === 'uploading')
   const captionTrack = tracks.state === 'ready' ? (tracks.data.find((t) => t.lessonId === lesson.id) ?? null) : null
   const captionState = !lesson.videoPath ? null : !captionTrack ? 'missing' : captionTrack.confirmed ? 'confirmed' : 'uploaded'
 
@@ -386,7 +389,7 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
             onChange={(event) => {
               const file = event.target.files?.[0]
               event.target.value = ''
-              if (file) void track(setVideoUpload, file.name, () => authoring.uploadVideo(lesson.id, file, Boolean(lesson.videoPath)), 'Video uploaded. Its captions must be confirmed again.')
+              if (file) void track(setVideoUpload, file.name, () => authoring.uploadVideo(lesson.id, file, Boolean(lesson.videoPath)), captionTrack ? 'Video uploaded. Its captions must be confirmed again.' : 'Video uploaded. Now add its caption file.')
             }}
             aria-describedby={`video-upload-${lesson.id}`}
           />
@@ -410,7 +413,7 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
           </span>
           <span className={base.fileMeta}>
             {captionState === 'missing'
-              ? 'Required: organisation-only videos need a timed caption track before publication.'
+              ? 'Required: organization-only videos need a timed caption track before publication.'
               : captionState === 'uploaded'
                 ? 'An Organization Admin must watch the video with these captions and confirm them.'
                 : 'Confirmed by an Organization Admin. A new video or caption file needs a new confirmation.'}

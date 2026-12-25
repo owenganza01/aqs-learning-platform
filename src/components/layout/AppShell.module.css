@@ -299,7 +299,6 @@
 
 .breadcrumb ol {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
   margin: 0;
@@ -324,6 +323,14 @@
 .breadcrumb a {
   color: var(--color-text-subtle);
   text-decoration: none;
+}
+
+/* One line in the 64 px header: a long course title is cut short, and its full text is the page title. */
+.breadcrumb li > a,
+.breadcrumb li > [aria-current] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .breadcrumb a:hover {

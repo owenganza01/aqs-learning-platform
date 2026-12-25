@@ -31,7 +31,7 @@ test.describe('live mode, signed out', () => {
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeEnabled()
   })
 
-  test('the catalog and course page show public courses with a preview and sign-in to enrol', async ({ page }) => {
+  test('the catalog and course page show public courses with a preview and sign-in to enroll', async ({ page }) => {
     await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
     await page.goto('/catalog')
     await expect(page.getByRole('heading', { name: COURSE.title })).toBeVisible()
@@ -225,7 +225,7 @@ test.describe('live mode, signed-in learner', () => {
     await mockSupabase(page, { tables: { ...learnerTables({ enrolled: false, done: [] }), courses: () => ({ json: [assigned] }) } })
     await page.goto(`/learn/courses/${COURSE.id}/lessons/${READING.id}`)
     await expect(page.getByText('Ask your organization admin to assign it to you to open its lessons.')).toBeVisible()
-    await expect(page.getByText('Enrol in this course to open its lessons.')).toHaveCount(0)
+    await expect(page.getByText('Enroll in this course to open its lessons.')).toHaveCount(0)
   })
 
   test('sign out leaves the app', async ({ page }) => {
@@ -244,7 +244,7 @@ test.describe('live mode, signed-in learner', () => {
   })
 
   // UAT-D02 (audit of 24 December 2026): a blank name is refused on the page, nothing is sent; the database
-  // refuses it too (0043), and its message reaches the person in plain words.
+  // refuses it too (0045), and its message reaches the person in plain words.
   test('D02: a blank display name is refused before anything is sent', async ({ page }) => {
     await signIn(page)
     const mock = await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })

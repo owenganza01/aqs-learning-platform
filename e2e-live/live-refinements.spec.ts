@@ -55,7 +55,7 @@ test('inline upload status: a file refused by Storage says "Too large" next to i
   await expect(status).toContainText(/upload failed/i)
 })
 
-test('inline upload status: an organisation video of the wrong type says "Wrong file type"; a good one says uploaded', async ({ page }) => {
+test('inline upload status: an organization video of the wrong type says "Wrong file type"; a good one says uploaded', async ({ page }) => {
   await editor(page, {
     begin_lesson_video_upload: () => ({ json: `${COURSE_ID}/l1/0000-lecture.mp4` }),
     finish_lesson_video_upload: () => ({ json: null }),
