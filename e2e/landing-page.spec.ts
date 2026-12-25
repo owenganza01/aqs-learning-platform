@@ -66,9 +66,17 @@ test.describe('landing page content', () => {
   test('without published public courses the Courses block shows the subjects and says who the courses are for', async ({ page }) => {
     await page.goto('/')
     const courses = page.locator('#courses')
-    await expect(courses.getByRole('list', { name: 'Subjects' }).getByRole('listitem')).toHaveText([
-      'Health and safety', 'Digital responsibility', 'Environment and resilience', 'Leadership and people', 'Quality and operations', 'Business skills',
-    ])
+    // As a screen reader hears it: the lettering inside the artwork is decoration and stays hidden.
+    await expect(courses.getByRole('list', { name: 'Subjects' })).toMatchAriaSnapshot(`
+      - list "Subjects":
+        - /children: equal
+        - listitem: Health and safety
+        - listitem: Digital responsibility
+        - listitem: Environment and resilience
+        - listitem: Leadership and people
+        - listitem: Quality and operations
+        - listitem: Business skills
+    `)
     await expect(courses.getByText(/^These courses are for members of an organization\./)).toBeVisible()
     await expect(courses.getByRole('link', { name: 'sign in' })).toHaveAttribute('href', '/sign-in')
     // No launch date or promise

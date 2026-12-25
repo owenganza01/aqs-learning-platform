@@ -36,6 +36,10 @@ export function RequireSignedIn() {
   }
   if (loading) return <FullPage><LoadingBlock label="Checking your sign-in" /></FullPage>
   if (!session) {
+    // Signing out opens the home page, then ends the session. The new page is drawn at low priority, so
+    // on a slow device the session can end while this guard still shows the old page. The address has
+    // already moved on by then: wait for that page instead of sending the person to sign-in.
+    if (window.location.pathname !== location.pathname) return <FullPage><LoadingBlock label="Loading page" /></FullPage>
     const next = `${location.pathname}${location.search}${location.hash}`
     return <Navigate to={`/sign-in?next=${encodeURIComponent(next)}`} replace />
   }

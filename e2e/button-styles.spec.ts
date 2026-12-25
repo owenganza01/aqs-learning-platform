@@ -24,7 +24,7 @@ test('secondary buttons are white with a grey outline and a navy label, with hov
   await secondary.hover()
   await expectColours(secondary, 'rgb(236, 239, 243)', INK, 'rgb(131, 145, 167)') // #ECEFF3
   await page.mouse.down()
-  await expect(secondary).toHaveCSS('background-color', 'rgb(217, 222, 230)') // #D9DEE6
+  await expect(secondary).toHaveCSS('background-color', 'rgb(225, 229, 235)') // #E1E5EB
   await page.mouse.up()
 })
 

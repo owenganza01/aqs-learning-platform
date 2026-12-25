@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useLocation, useParams } from 'react-router'
 import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, StatCard, Table, TextField, type TableColumn, useConfirm, highImpact, revokeInvitation } from '../../../components/ui'
+import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, Table, TextField, type TableColumn, useConfirm, highImpact, revokeInvitation } from '../../../components/ui'
 import { ORGANIZATION_TYPE_OPTIONS, organizationTypeLabel } from '../../../lib/workspace-request'
 import styles from '../../../pages/PlatformAdminOrganizationDetailPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
+import { Figures } from '../../components/Dashboard/Dashboard'
 import { ActionFeedback, ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { DomainsCard } from '../../components/DomainsCard'
 import { LiveShell } from '../../components/LiveShell'
@@ -149,12 +150,15 @@ export default function LivePlatformOrganizationDetail() {
       <ActionFeedback error={act.error} success={message} />
 
       {row ? (
-        <div className={styles.stats}>
-          <StatCard label="Organization Admins" value={row.activeOrgAdmins ?? 0} note={pending(row.pendingOrgAdminInvites)} />
-          <StatCard label="Instructors" value={row.activeInstructors ?? 0} note={pending(row.pendingInstructorInvites)} />
-          <StatCard label="Learners" value={row.activeLearners ?? 0} note={pending(row.pendingLearnerInvites)} />
-          <StatCard label="Published courses" value={row.coursesPublished} note={`${row.coursesDraft} draft · ${row.coursesArchived} archived`} />
-        </div>
+        <Figures
+          label="People and courses"
+          items={[
+            { label: 'Organization Admins', value: row.activeOrgAdmins ?? 0, note: pending(row.pendingOrgAdminInvites) },
+            { label: 'Instructors', value: row.activeInstructors ?? 0, note: pending(row.pendingInstructorInvites) },
+            { label: 'Learners', value: row.activeLearners ?? 0, note: pending(row.pendingLearnerInvites) },
+            { label: 'Published courses', value: row.coursesPublished, note: `${row.coursesDraft} draft · ${row.coursesArchived} archived` },
+          ]}
+        />
       ) : null}
 
       <Card as="section" padding="lg" aria-label="Status" className={styles.panel}>
@@ -187,7 +191,7 @@ export default function LivePlatformOrganizationDetail() {
         ) : null}
         {org.status === 'active' ? (
           <Button needsConnection
-            variant="danger"
+            variant="secondary"
             onClick={async () => {
               const ok = await confirm(
                 highImpact({

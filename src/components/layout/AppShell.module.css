@@ -756,7 +756,6 @@
     letter-spacing: 0.04em;
     line-height: var(--leading-hint);
     text-overflow: ellipsis;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 }

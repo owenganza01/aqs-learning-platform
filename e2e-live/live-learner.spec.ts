@@ -243,6 +243,26 @@ test.describe('live mode, signed-in learner', () => {
     await expect(page).toHaveURL('/')
   })
 
+  // The home page is drawn at low priority, so on a slow device the session used to end first and the
+  // old page's guard sent the person to sign-in (4 times in 6 at this speed).
+  test('sign out opens the home page on a slow device too', async ({ page }) => {
+    await signIn(page)
+    await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
+    await page.goto('/learn')
+    await page.getByRole('button', { name: /^Account menu for/ }).click()
+    const visited: string[] = []
+    page.on('framenavigated', (frame) => visited.push(new URL(frame.url()).pathname))
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 12 })
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('sb-127-auth-token'))).toBeNull()
+    // The session has ended, so the order no longer matters: draw the rest at full speed.
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+    await expect(page.getByRole('heading', { level: 1, name: /Workplace training/ })).toBeVisible()
+    expect(visited).not.toContain('/sign-in')
+    await expect(page).toHaveURL('/')
+  })
+
   test('the profile saves the display name only', async ({ page }) => {
     await signIn(page)
     const mock = await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })

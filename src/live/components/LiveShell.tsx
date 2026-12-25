@@ -53,7 +53,8 @@ export function FramedShell({ shell, children }: { shell: ShellDefinition; child
       onSignOut={async () => {
         if (!(await mayLeave())) return
         // Leave the protected page first, then end the session. In the other order the page guard
-        // sees the session end and sends the person to sign-in before this navigation runs.
+        // sees the session end and sends the person to sign-in before this navigation runs
+        // (RequireSignedIn also waits while this navigation is still being drawn).
         navigate('/', { replace: true })
         await signOut()
       }}
