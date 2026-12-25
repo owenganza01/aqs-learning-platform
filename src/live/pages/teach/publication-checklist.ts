@@ -106,6 +106,8 @@ export function lessonStatus(items: ChecklistItem[], lessonId: string, isPublic:
   const codes = items.filter((i) => i.lessonId === lessonId && !NOT_THE_LESSON.has(i.code)).map((i) => i.code)
   if (codes.length === 0) return null
   if (codes.every((c) => VIDEO_WAITING.has(c) || (isPublic && c === 'video_missing'))) return 'Video not ready'
+  // You confirmed them, but the person who proposes the course can't be the one who did (D39).
+  if (codes.every((c) => c === 'captions_self')) return 'Captions need another admin'
   if (codes.every((c) => CAPTIONS_WAITING.has(c))) return 'Captions not confirmed'
   return 'Needs content'
 }

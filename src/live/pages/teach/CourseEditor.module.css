@@ -337,3 +337,8 @@
   flex: 1 1 180px;
   margin: 0;
 }
+
+/* Takes the focus after a proposal so its result is read out; it is not a control, so it shows no ring. */
+.result:focus {
+  outline: none;
+}

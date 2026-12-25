@@ -193,6 +193,8 @@ for (const width of [1440, 390]) {
     await page.keyboard.type('Walk, do not run.')
     await press(page, editor.getByRole('button', { name: 'Save lesson' }))
     await expect(editor.getByText('Lesson saved.')).toBeVisible()
+    // Saving switches the button off while it works; the keyboard keeps its place.
+    await expect(editor.getByRole('button', { name: 'Save lesson' })).toBeFocused()
 
     // A video with its captions.
     const add = async (title: string, kind: 'video' | 'quiz') => {
@@ -222,7 +224,9 @@ for (const width of [1440, 390]) {
     await add('Final check', 'quiz')
     await press(page, editor.getByRole('link', { name: 'Open quiz builder for Final check' }))
     await press(page, page.getByRole('button', { name: 'Create quiz' }))
+    await expect(page.getByRole('button', { name: 'Save settings' }), 'the button that was pressed keeps the focus').toBeFocused()
     await press(page, page.getByRole('button', { name: 'Add question' }))
+    await expect(page.getByRole('button', { name: 'Add question' })).toBeFocused()
     await type(page, page.getByLabel('Question 1 text'), 'What comes first?')
     await press(page, page.getByRole('button', { name: 'Add option' }))
     await type(page, page.getByRole('textbox', { name: 'Option A for Question 1' }), 'Pull the pin')
@@ -240,6 +244,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('region', { name: 'Ready to publish' })).toContainText('Nothing is missing.')
     await press(page, page.getByRole('button', { name: 'Propose for publication' }))
     await expect(page.getByText(/^Waiting for approval/)).toBeVisible()
+    expect(await page.evaluate(() => document.activeElement?.textContent), 'focus moves to the result').toContain('Proposed for publication.')
     expect(lessonsOf(s).map((l) => l.type)).toEqual(['reading', 'video', 'quiz'])
     expect(mock.calls.filter((c) => c.name === 'request_course_publication')).toHaveLength(3)
   })

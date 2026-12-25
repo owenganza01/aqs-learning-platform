@@ -555,6 +555,12 @@
   padding-inline: var(--space-32);
 }
 
+.inFrame .lower {
+  padding-top: var(--space-16);
+  background: none;
+  border-top: 0;
+}
+
 .inFrame .heroInner {
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: var(--space-32);

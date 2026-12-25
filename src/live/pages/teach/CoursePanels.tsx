@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Badge, Banner, Button, Card, CardHeader, Select, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
 import { query, rpc } from '../../api'
@@ -290,6 +290,11 @@ export function PublicationPanel({
   // Q-08-7 (D38 #13): nobody can assign a platform course (Q-08-4), so a platform course with
   // the "assigned" policy could be published but never joined. Ask staff to open it first.
   const unjoinable = course.ownerType === 'platform' && course.enrollmentPolicy === 'assigned'
+  // Proposing or withdrawing replaces the button that was pressed; keyboard focus goes to its result instead of nowhere.
+  const resultRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (message && document.activeElement === document.body) resultRef.current?.focus()
+  }, [message, pending])
   const previewLessons = course.modules.flatMap((m) => m.lessons).filter((l) => l.previewRequested && !l.isPreview)
 
   return (
@@ -308,7 +313,9 @@ export function PublicationPanel({
         headingLevel="h2"
         size="md"
       />
-      <ActionFeedback error={run.error} success={message} />
+      <div ref={resultRef} tabIndex={-1} className={styles.result}>
+        <ActionFeedback error={run.error} success={message} />
+      </div>
       <div className={styles.stack}>
         {course.status === 'draft' && !pending && isStaff ? (
           <PublicationChecklist course={course} checklist={checklist} unjoinable={unjoinable} quizPath={(lessonId) => `${teachBase}/courses/${course.id}/quizzes/${lessonId}`} onFix={onFix} />

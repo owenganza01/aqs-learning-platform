@@ -83,6 +83,7 @@ function Decided({ title, decision, coursesPath }: { title: string; decision: De
     <>
       <PageHeader title={title} />
       <Card as="section" padding="lg" aria-labelledby="decided-heading">
+        <div className={styles.stack}>
         <h2 id="decided-heading" tabIndex={-1} className="text-card-md">
           {decision === 'approved' ? 'Course published' : 'Request declined'}
         </h2>
@@ -94,6 +95,7 @@ function Decided({ title, decision, coursesPath }: { title: string; decision: De
         <ButtonLink to={coursesPath} variant="neutral">
           Back to courses
         </ButtonLink>
+        </div>
       </Card>
       <FocusOnOpen target="decided-heading" />
     </>

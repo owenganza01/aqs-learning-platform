@@ -33,7 +33,7 @@
   box-shadow: var(--focus-ring);
 }
 
-.button:disabled,
+.button[data-off],
 .button[aria-disabled='true'] {
   cursor: not-allowed;
 }
@@ -55,17 +55,17 @@
   box-shadow: var(--shadow-1);
 }
 
-.primary:hover:not(:disabled),
+.primary:hover:not([data-off]),
 .primary[data-preview-state='hover'] {
   background: var(--color-action-hover);
 }
 
-.primary:active:not(:disabled),
+.primary:active:not([data-off]),
 .primary[data-preview-state='pressed'] {
   background: var(--color-action-pressed);
 }
 
-.primary:disabled {
+.primary[data-off] {
   background: var(--color-disabled-bg);
   color: var(--color-disabled-text);
   box-shadow: none;
@@ -80,19 +80,19 @@
   color: var(--color-text);
 }
 
-.secondary:hover:not(:disabled),
+.secondary:hover:not([data-off]),
 .secondary[data-preview-state='hover'] {
   background: var(--color-surface-muted);
   border-color: var(--color-input-border);
 }
 
-.secondary:active:not(:disabled),
+.secondary:active:not([data-off]),
 .secondary[data-preview-state='pressed'] {
   background: var(--color-border);
   border-color: var(--color-text-muted);
 }
 
-.secondary:disabled {
+.secondary[data-off] {
   border-color: var(--color-border-strong);
   color: var(--color-disabled-text);
   /* Same muted fill as a disabled Neutral button, so an unavailable outline button never reads as active. */
@@ -111,14 +111,14 @@
   font-weight: var(--weight-medium);
 }
 
-.neutral:hover:not(:disabled),
+.neutral:hover:not([data-off]),
 .neutral[data-preview-state='hover'] {
   background: var(--color-canvas);
   border-color: var(--color-input-border);
   color: var(--color-navy);
 }
 
-.neutral:disabled {
+.neutral[data-off] {
   color: var(--color-disabled-text);
   background: var(--color-surface-muted);
 }
@@ -131,14 +131,14 @@
   color: var(--color-blue);
 }
 
-.text:hover:not(:disabled),
+.text:hover:not([data-off]),
 .text[data-preview-state='hover'] {
   background: var(--color-blue-50);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.text:disabled {
+.text[data-off] {
   color: var(--color-disabled-text);
 }
 
@@ -150,13 +150,13 @@
   color: var(--color-white);
 }
 
-.danger:hover:not(:disabled),
+.danger:hover:not([data-off]),
 .danger[data-preview-state='hover'] {
   background: var(--aqs-status-danger-hover);
   border-color: var(--aqs-status-danger-hover);
 }
 
-.danger:disabled {
+.danger[data-off] {
   color: var(--color-disabled-text);
   background: var(--color-surface-muted);
 }
@@ -166,33 +166,33 @@
    the strongest action. The secondary turns into a white outline with a white label (11.5:1), so the two
    never look the same. Disabled buttons keep the standard grey (7.75:1 against navy). The focus ring
    switches to light blue with a navy gap through the .on-dark variables. */
-:global(.on-dark) .primary:not(:disabled) {
+:global(.on-dark) .primary:not([data-off]) {
   background: var(--color-white);
   color: var(--color-navy);
 }
 
-:global(.on-dark) .primary:hover:not(:disabled),
+:global(.on-dark) .primary:hover:not([data-off]),
 :global(.on-dark) .primary[data-preview-state='hover'] {
   background: var(--color-blue-50);
 }
 
-:global(.on-dark) .primary:active:not(:disabled),
+:global(.on-dark) .primary:active:not([data-off]),
 :global(.on-dark) .primary[data-preview-state='pressed'] {
   background: var(--color-blue-100);
 }
 
-:global(.on-dark) .secondary:not(:disabled) {
+:global(.on-dark) .secondary:not([data-off]) {
   background: transparent;
   border-color: var(--color-white);
   color: var(--color-white);
 }
 
-:global(.on-dark) .secondary:hover:not(:disabled),
+:global(.on-dark) .secondary:hover:not([data-off]),
 :global(.on-dark) .secondary[data-preview-state='hover'] {
   background: rgb(255 255 255 / 12%);
 }
 
-:global(.on-dark) .secondary:active:not(:disabled),
+:global(.on-dark) .secondary:active:not([data-off]),
 :global(.on-dark) .secondary[data-preview-state='pressed'] {
   background: rgb(255 255 255 / 20%);
 }
