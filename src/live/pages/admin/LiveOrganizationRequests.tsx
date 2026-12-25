@@ -28,7 +28,7 @@ const FILTERS: Array<{ id: RequestStatus; label: string }> = [
 export default function LiveOrganizationRequests() {
   const [filter, setFilter] = useState<RequestStatus>('new')
   // Phase 3 (W51, audit E18): each tab shows how many requests it holds, as in Figma.
-  const all = useResource(() => requestQueue(), 'requests:counts')
+  const all = useResource(() => requestQueue(), 'requests:counts', { keepAs: 'workspace-requests' })
   const countFor = (status: RequestStatus) => (all.state === 'ready' ? all.data.filter((r) => r.status === status).length : undefined)
   return (
     <LiveShell shell={platformShell()}>
@@ -48,7 +48,7 @@ export default function LiveOrganizationRequests() {
 }
 
 function Queue({ status }: { status: RequestStatus }) {
-  const rows = useResource(() => requestQueue(status), status)
+  const rows = useResource(() => requestQueue(status), status, { keepAs: 'workspace-requests' })
   const columns: Array<TableColumn<RequestRow>> = [
     {
       key: 'org',

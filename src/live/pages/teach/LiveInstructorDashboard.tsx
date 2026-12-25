@@ -80,7 +80,7 @@ function columns(base: string): Array<TableColumn<TeachCourse>> {
 export default function LiveInstructorDashboard() {
   const org = useCurrentOrg()
   const { userId } = useSession()
-  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`, { keepAs: 'teach-dashboard' })
+  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`, { keepAs: 'teach-courses' })
   const base = `/o/${org.slug}/teach`
 
   return (

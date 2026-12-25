@@ -64,7 +64,7 @@ export default function LiveVideoReviews() {
 }
 
 function Queue({ status }: { status: SubmissionStatus }) {
-  const rows = useResource(() => reviewQueue(status), status)
+  const rows = useResource(() => reviewQueue(status), status, { keepAs: 'video-reviews' })
   const columns: Array<TableColumn<QueueRow>> = [
     { key: 'course', header: 'Course', render: (r) => <span className={sectionStyles.strong}>{r.courseTitle}</span> },
     { key: 'lesson', header: 'Lesson', render: (r) => `${r.lessonTitle} (version ${r.version})` },

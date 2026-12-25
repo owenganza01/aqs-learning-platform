@@ -47,7 +47,7 @@ type ResultRow = { user_id: string; display_name: string; attempts: number; best
 export default function LiveTeachLearners() {
   const org = useCurrentOrg()
   const { userId } = useSession()
-  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`)
+  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`, { keepAs: 'teach-courses' })
   // The organization's home page links here with the course that has overdue learners.
   const [params] = useSearchParams()
   const [courseId, setCourseId] = useState(params.get('course') ?? '')
