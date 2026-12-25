@@ -4,7 +4,6 @@ import base from '../../../pages/InstructorCoursePage.module.css'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
 import {
-  captionStatus,
   mySubmissions,
   OPEN_STATUSES,
   submitVideo,
@@ -12,6 +11,7 @@ import {
   uploadStatus,
   type UploadStatus as Transfer,
   videoReview,
+  type CaptionStatus,
   type Submission,
   type UploadControl,
 } from '../../data/video'
@@ -20,7 +20,7 @@ import { toAppError } from '../../api'
 import { UploadStatus } from '../../components/UploadStatus'
 import type { UploadState } from '../../components/upload-status'
 import { useUnsavedChanges } from '../../unsaved-context'
-import { useAction, useResource } from '../../useResource'
+import { useAction, useResource, type Resource } from '../../useResource'
 import { isLanguageTag, REQUIREMENT_KEYS, REQUIREMENT_LABELS, type RequirementKey } from '../../video-captions'
 import styles from './CourseEditor.module.css'
 import { SUBMISSION_STATUS, transferText } from './video-status'
@@ -36,7 +36,7 @@ import { SUBMISSION_STATUS, transferText } from './video-status'
  * database would accept.
  */
 
-export function VideoSection({ course, lesson, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; editable: boolean; onChanged: () => void }) {
+export function VideoSection({ course, lesson, captions, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; captions: Resource<CaptionStatus[]>; editable: boolean; onChanged: () => void }) {
   return (
     <section className={base.materials} aria-labelledby={`video-${lesson.id}`}>
       <h3 id={`video-${lesson.id}`} tabIndex={-1} className={base.sectionTitle}>
@@ -45,7 +45,7 @@ export function VideoSection({ course, lesson, editable, onChanged }: { course: 
       {course.visibility === 'public' ? (
         <PublicVideo course={course} lesson={lesson} editable={editable} onChanged={onChanged} />
       ) : (
-        <OrganizationVideo course={course} lesson={lesson} editable={editable} onChanged={onChanged} />
+        <OrganizationVideo lesson={lesson} tracks={captions} editable={editable} onChanged={onChanged} />
       )}
     </section>
   )
@@ -346,9 +346,7 @@ function SubmissionForm({
 
 // ---- Organisation-only courses: stored video and its timed caption track ------------------------
 
-function OrganizationVideo({ course, lesson, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; editable: boolean; onChanged: () => void }) {
-  // Captions belong to a stored video: nothing to read before one is attached.
-  const tracks = useResource(() => (lesson.videoPath ? captionStatus(course.id) : Promise.resolve([])), `${course.id}:${lesson.id}:${lesson.videoPath ?? ''}`)
+function OrganizationVideo({ lesson, tracks, editable, onChanged }: { lesson: AuthoringLesson; tracks: Resource<CaptionStatus[]>; editable: boolean; onChanged: () => void }) {
   const [language, setLanguage] = useState('')
   const [saved, setSaved] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
@@ -356,7 +354,6 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
     setSaved(null)
     await work()
     setSaved(message)
-    tracks.reload()
     onChanged()
   })
   // CM3-8: each upload's own status, next to its control, with a cause-specific error.
@@ -367,7 +364,6 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
     try {
       await work()
       set({ phase: 'done', message })
-      tracks.reload()
       onChanged()
     } catch (error) {
       set({ phase: 'failed', error: toAppError(error) })
@@ -393,7 +389,7 @@ function OrganizationVideo({ course, lesson, editable, onChanged }: { course: Au
             onChange={(event) => {
               const file = event.target.files?.[0]
               event.target.value = ''
-              if (file) void track(setVideoUpload, file.name, () => authoring.uploadVideo(lesson.id, file, Boolean(lesson.videoPath)), 'Video uploaded. Its captions must be confirmed again.')
+              if (file) void track(setVideoUpload, file.name, () => authoring.uploadVideo(lesson.id, file, Boolean(lesson.videoPath)), captionTrack ? 'Video uploaded. Its captions must be confirmed again.' : 'Video uploaded. Now add its caption file.')
             }}
             aria-describedby={`video-upload-${lesson.id}`}
           />

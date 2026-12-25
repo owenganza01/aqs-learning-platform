@@ -6,7 +6,7 @@ import { Banner, Button, Card, TextField } from '../../components/ui'
 import { toAppError, type AppError } from '../api'
 import { ActionFeedback } from '../components/States'
 import { verifyCertificate, type Verification } from '../data/certificates'
-import { formatDate } from '../learner-model'
+import { formatCompletionDate } from '../learner-model'
 import styles from './manage/Certificates.module.css'
 
 /*
@@ -77,7 +77,7 @@ export default function LiveVerifyCertificatePage() {
                 </div>
                 <div>
                   <dt>Completed</dt>
-                  <dd>{formatDate(result.completedOn)}</dd>
+                  <dd>{formatCompletionDate(result.completedOn)}</dd>
                 </div>
               </dl>
             </>
