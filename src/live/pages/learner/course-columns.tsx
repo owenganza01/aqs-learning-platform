@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { Badge, ButtonLink, ProgressBar, type TableColumn } from '../../../components/ui'
 import { formatDate, isOverdue } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
@@ -15,7 +16,9 @@ export const COURSE_COLUMNS: Array<TableColumn<EnrolledCourse>> = [
     header: 'Course',
     render: ({ course, progress }) => (
       <CourseThumbRow course={course} small>
-        <p className={table.title}>{course.title}</p>
+        <Link to={`/courses/${course.id}`} className={table.title}>
+          {course.title}
+        </Link>
         <p className={table.meta}>
           {countOf(progress.total, 'lesson')}
           {course.status === 'archived' ? ' · Archived (read only)' : ''}

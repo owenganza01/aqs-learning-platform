@@ -246,7 +246,7 @@ test('quiz settings ask before leaving; a failed refresh after saving a question
   s.fail = false
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('button', { name: 'Save question 1' })).toBeEnabled()
-  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Dashboard' }).click()
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Courses' }).click()
   await expect(leave(page)).toBeVisible()
 })
 

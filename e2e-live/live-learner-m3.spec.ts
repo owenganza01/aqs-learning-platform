@@ -34,16 +34,16 @@ function tables() {
 }
 
 const titles = (page: import('@playwright/test').Page) =>
-  page.getByRole('list', { name: 'My courses' }).getByRole('heading', { level: 2 }).allTextContents()
+  page.getByRole('table', { name: 'My courses' }).locator('tbody tr').getByRole('link').and(page.locator('[href^="/courses/"]')).allTextContents()
 
 test('I2: My courses filters by status and overdue, and sorts by due date, title and progress', async ({ page }) => {
   await signIn(page)
   await mockSupabase(page, { tables: tables() })
   await page.goto('/my-courses')
-  await expect(page.getByRole('heading', { name: 'Zoning law' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Zoning law', exact: true })).toBeVisible()
   // Default sort: due date, soonest first; undated last.
   expect(await titles(page)).toEqual(['Zoning law', 'Budgeting basics', 'Applied statistics'])
-  await expect(page.getByText('Overdue', { exact: true }).last()).toBeVisible()
+  await expect(page.getByRole('table', { name: 'My courses' }).getByText(/^Overdue · /)).toBeVisible()
 
   await page.getByLabel('Sort by').selectOption('progress')
   expect(await titles(page)).toEqual(['Budgeting basics', 'Zoning law', 'Applied statistics'])

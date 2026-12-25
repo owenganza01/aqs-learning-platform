@@ -275,3 +275,18 @@ a {
   height: 120px;
   margin-bottom: var(--space-16);
 }
+
+/* Checkboxes and radio buttons: the browser's own 13 px is hard to hit. Any component's own size still wins. */
+:where(input[type='checkbox'], input[type='radio']) {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-action);
+}
+
+@media (max-width: 1023px) {
+  :where(input[type='checkbox'], input[type='radio']) {
+    width: 24px;
+    height: 24px;
+  }
+}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Button, ButtonLink, Card, EmptyState, Table, TextField, type TableColumn } from '../../../components/ui'
+import { Badge, Banner, Button, ButtonLink, Card, EmptyState, Table, TextField, type TableColumn } from '../../../components/ui'
 import styles from '../../../pages/PlatformAdminOrganizationsPage.module.css'
 import createStyles from '../../../pages/OrganizationCreatePage.module.css'
 import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
@@ -98,11 +98,11 @@ export function LivePlatformOverview() {
   const queues = useResource(
     async () => {
       const [fresh, inReview, videos] = await Promise.all([
-        requestQueue('new').catch(() => []),
-        requestQueue('in_review').catch(() => []),
-        reviewQueue('submitted').catch(() => []),
+        requestQueue('new').catch(() => null),
+        requestQueue('in_review').catch(() => null),
+        reviewQueue('submitted').catch(() => null),
       ])
-      return { requests: [...fresh, ...inReview], videos }
+      return { requests: [...(fresh ?? []), ...(inReview ?? [])], videos: videos ?? [], incomplete: !fresh || !inReview || !videos }
     },
     'overview-queues',
     { keepAs: 'platform-queues' },
@@ -123,10 +123,11 @@ export function LivePlatformOverview() {
           const orgs = rows.filter((r) => r.orgId)
           const by = (s: OrgStatus) => orgs.filter((r) => r.orgStatus === s).length
           const states = [`${by('active')} active`, by('draft') ? `${by('draft')} draft` : '', by('suspended') ? `${by('suspended')} suspended` : '']
-          const ready = queues.state === 'ready' ? queues.data : { requests: [], videos: [] }
+          const ready = queues.state === 'ready' ? queues.data : { requests: [], videos: [], incomplete: queues.state === 'error' }
           const invites = sumOf(orgs, openInvites)
           return (
             <>
+              {ready.incomplete ? <Banner tone="warning">We couldn't check every waiting request and video just now. Open Workspace requests and Video reviews to see them.</Banner> : null}
               <Attention items={platformAttention(orgs, ready.requests, ready.videos)} />
               <Figures
                 label="Platform figures"
@@ -267,7 +268,7 @@ export function LivePlatformReports() {
             <Link to={`/admin/organizations/${r.orgId}`} className={homeTable.title}>
               {r.orgName}
             </Link>
-            <span className={sectionStyles.reportDates}>{r.activatedAt ? `Active since ${formatDate(r.activatedAt)}` : `Created ${formatDate(r.createdAt)}`}</span>
+            <span className={sectionStyles.reportDates}>{`Created ${formatDate(r.createdAt)}`}{r.activatedAt ? ` · active since ${formatDate(r.activatedAt)}` : ''}</span>
           </OrgName>
         ) : (
           <span className={sectionStyles.reportName}>AQS platform courses</span>
@@ -285,10 +286,10 @@ export function LivePlatformReports() {
         if (!r.orgId) return '—'
         const parts = [countIf(r.pendingOrgAdminInvites, 'admin'), countIf(r.pendingInstructorInvites, 'instructor'), countIf(r.pendingLearnerInvites, 'learner')].filter(Boolean)
         return (
-          <>
+          <span>
             {openInvites(r)}
             {parts.length > 0 ? <span className={sectionStyles.reportDates}>{parts.join(', ')}</span> : null}
-          </>
+          </span>
         )
       },
     },

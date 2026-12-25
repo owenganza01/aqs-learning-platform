@@ -29,7 +29,7 @@ export function Attention({ items: unordered }: { items: AttentionItem[] }) {
         Needs your attention
       </h2>
       <ul className={styles.attention}>
-        {items.map((item, index) => (
+        {items.map((item) => (
           <li key={item.key} className={styles.attentionItem}>
             <span className={cx(styles.attentionIcon, item.tone === 'danger' && styles.danger)} aria-hidden="true">
               <Icon name={item.icon} size={18} />
@@ -38,7 +38,7 @@ export function Attention({ items: unordered }: { items: AttentionItem[] }) {
               <p className={styles.attentionTitle}>{item.title}</p>
               {item.detail ? <p className={styles.attentionDetail}>{item.detail}</p> : null}
             </div>
-            <ButtonLink to={item.action.to} size="sm" variant={index === 0 ? 'primary' : 'secondary'} className={styles.attentionAction}>
+            <ButtonLink to={item.action.to} size="sm" variant="secondary" className={styles.attentionAction}>
               {item.action.label}
               {item.action.about ? <span className="visually-hidden"> {item.action.about}</span> : null}
             </ButtonLink>

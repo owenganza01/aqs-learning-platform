@@ -89,8 +89,8 @@
 
 .courseTitle {
   margin: 0;
-  font-size: var(--text-h3);
-  line-height: var(--leading-h3);
+  font-size: 18px;
+  line-height: 26px;
   font-weight: var(--weight-semibold);
   color: var(--color-text);
 }

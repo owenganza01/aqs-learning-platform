@@ -52,7 +52,7 @@ test.describe('live mode, signed-in learner', () => {
     await page.goto('/learn')
     await expect(page.getByRole('heading', { name: 'Welcome back, Ada' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Start your first course' }).first()).toBeVisible()
-    await expect(page.getByText('Ada Learner', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Account menu for Ada Learner, Learner' })).toBeVisible()
   })
 
   // WP1 1-7 and 1-8: the removed filler copy stays gone, and certificates have one signal only

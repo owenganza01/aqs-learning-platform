@@ -401,7 +401,6 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
   line-height: var(--leading-label);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 

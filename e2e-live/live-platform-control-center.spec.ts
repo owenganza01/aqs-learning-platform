@@ -307,7 +307,8 @@ for (const width of [1440, 768, 390]) {
     for (const { path, heading } of PAGES) {
       await page.goto(path)
       await ready(page, heading)
-      await expect(page.getByText('Platform-wide', { exact: true }).locator('visible=true').first(), path).toBeVisible()
+      // The menu's workspace block says it on a wide screen (redesign, 25 December 2026); the top bar does below 1024 px.
+      await expect(page.getByText(width >= 1024 ? 'Control Center' : 'Platform-wide', { exact: true }).locator('visible=true').first(), path).toBeVisible()
       expect(await page.locator('#main-content [class*="_primary_"]').count(), `${path}: at most one primary button`).toBeLessThanOrEqual(1)
     }
   })

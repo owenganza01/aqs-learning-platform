@@ -23,7 +23,7 @@ import { courseStatus } from '../teach/teach-data'
  * organization's own records (org_learning_summary, 0023: active members only, public learners excluded).
  * If the summary can't be loaded the page says so once; everything else still works.
  */
-const WEEK = 7 * 24 * 60 * 60 * 1000
+const TWO_DAYS = 2 * 24 * 60 * 60 * 1000
 
 interface CourseRow {
   course: OrgCourse
@@ -54,7 +54,7 @@ function attention(base: string, courses: CourseRow[], pending: Invitation[], ro
       action: { label: 'Review course', to: `${base}/teach/courses/${course.id}?tab=publish`, about: course.title },
     })
   }
-  const expiring = pending.filter((i) => Date.parse(i.expiresAt) - now < 2 * WEEK / 7)
+  const expiring = pending.filter((i) => Date.parse(i.expiresAt) - now < TWO_DAYS)
   if (expiring.length > 0) {
     items.push({
       key: 'expiring',

@@ -29,7 +29,7 @@ async function openCatalog(page: Page) {
   await signIn(page)
   const mock = await mockSupabase(page, { tables: { ...sessionTables(), courses }, rpc: { my_enrolled_course_titles: () => ({ json: [] }) } })
   await page.goto('/catalog')
-  await expect(page.getByRole('heading', { level: 1, name: 'Courses', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Find courses', exact: true })).toBeVisible()
   return mock
 }
 

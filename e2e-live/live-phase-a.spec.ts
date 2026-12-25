@@ -237,11 +237,11 @@ test('A.4 /learn for a learner with no progress shows no number card reading 0',
   await expect(page.getByText('Lessons completed')).toHaveCount(0)
 })
 
-test('A.4 a learner with progress still sees the number cards', async ({ page }) => {
+test('A.4 a learner with progress sees it on the course to continue', async ({ page }) => {
   await asLearner(page, { done: [READING.id] })
   await page.goto('/learn')
-  await expect(page.getByText('Courses in progress', { exact: true })).toBeVisible()
-  await expect(page.getByText('Lessons completed', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/^1 of \d+ lessons completed$/)).toBeVisible()
+  await expect(page.getByRole('main').getByRole('progressbar').first()).toHaveAttribute('aria-valuenow', '50')
 })
 
 /* ------------------------------------------------------------------ A.5 lesson side padding */

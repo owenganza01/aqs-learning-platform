@@ -22,20 +22,19 @@ function orgAdmin(options: { invitations: unknown[]; courses: unknown[] }) {
 }
 
 test.describe('8-1 organization admin dashboard', () => {
-  test('a new organization shows no zero-value cards, and the people card says what to do next', async ({ page }) => {
+  test('a new organization shows no zero-value figures, and says what to do next', async ({ page }) => {
     await signIn(page)
     await mockSupabase(page, orgAdmin({ invitations: [], courses: [] }))
     await page.goto('/o/abc/manage')
-    await expect(page.getByText('Active members')).toBeVisible()
+    await expect(page.getByText('Members', { exact: true }).last()).toBeVisible()
     for (const label of ['Pending invitations', 'Courses awaiting approval', 'Published courses']) {
       await expect(page.getByText(label, { exact: true })).toHaveCount(0)
     }
-    const people = page.getByRole('region', { name: 'Your people' })
-    await expect(people.getByRole('heading', { name: 'Your people' })).toBeVisible()
-    await expect(people.getByText('No instructors yet: invite one so courses can be created.')).toBeVisible()
-    await expect(people.getByText('No learners yet: invite your staff to start learning.')).toBeVisible()
-    await expect(people.getByRole('link', { name: 'Invite members' })).toHaveAttribute('href', '/o/abc/manage/invitations')
-    await expect(page.getByRole('region', { name: 'Roles' })).toHaveCount(0)
+    const next = page.getByRole('region', { name: 'Needs your attention' })
+    await expect(next.getByText('No instructors yet')).toBeVisible()
+    await expect(next.getByText('No learners yet')).toBeVisible()
+    await expect(next.getByRole('link', { name: 'Invite an instructor' })).toHaveAttribute('href', '/o/abc/manage/invitations')
+    await expect(next.getByRole('link', { name: 'Invite learners' })).toHaveAttribute('href', '/o/abc/manage/invitations')
   })
 
   test('figures with something to count appear as cards', async ({ page }) => {
