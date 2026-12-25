@@ -321,6 +321,7 @@ begin
         v_args := v_args || case when i > 0 then ', ' else '' end || case
           when v_type = 'uuid' then format('%L::uuid', pg_temp.id(case when v_first then v_name else 'alrn' end))
           when v_type = 'uuid[]' then format('array[%L]::uuid[]', pg_temp.id(v_name))
+          when v_type = 'text[]' then $a$array['zz-text']$a$
           when v_type in ('integer', 'bigint', 'numeric') then '300'
           when v_type = 'boolean' then 'true'
           when v_type = 'jsonb' then $a$'{}'::jsonb$a$
