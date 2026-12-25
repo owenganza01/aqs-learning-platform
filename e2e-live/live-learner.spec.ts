@@ -243,6 +243,38 @@ test.describe('live mode, signed-in learner', () => {
     await expect(page).toHaveURL('/')
   })
 
+  // UAT-D02 (audit of 24 December 2026): a blank name is refused on the page, nothing is sent; the database
+  // refuses it too (0045), and its message reaches the person in plain words.
+  test('D02: a blank display name is refused before anything is sent', async ({ page }) => {
+    await signIn(page)
+    const mock = await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
+    await page.goto('/profile')
+    for (const blank of ['', '    ']) {
+      await page.getByLabel('Display name').fill(blank)
+      await page.getByRole('button', { name: 'Save name' }).click()
+      await expect(page.getByLabel('Display name')).toBeFocused()
+      await expect(page.getByLabel('Display name')).toHaveAccessibleDescription(/Enter a display name\./)
+      await expect(page.getByText('Your name was saved.')).toHaveCount(0)
+    }
+    expect(mock.calls.filter((c) => c.name === 'profiles' && c.method === 'PATCH')).toEqual([])
+    await page.getByLabel('Display name').fill('Ada L.')
+    await expect(page.getByText('Enter a display name.')).toHaveCount(0)
+  })
+
+  test('D02: when the database refuses a name, its message is shown and no success is claimed', async ({ page }) => {
+    await signIn(page)
+    const tables = learnerTables({ enrolled: false, done: [] })
+    const profiles = sessionTables().profiles
+    await mockSupabase(page, {
+      tables: { ...tables, profiles: (req) => (req.method === 'PATCH' ? { status: 400, json: { code: '23514', message: 'AQS: enter a display name' } } : profiles(req)) },
+    })
+    await page.goto('/profile')
+    await page.getByLabel('Display name').fill('Ada L.')
+    await page.getByRole('button', { name: 'Save name' }).click()
+    await expect(page.getByRole('alert')).toContainText('Enter a display name')
+    await expect(page.getByText('Your name was saved.')).toHaveCount(0)
+  })
+
   test('the profile saves the display name only', async ({ page }) => {
     await signIn(page)
     const mock = await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })

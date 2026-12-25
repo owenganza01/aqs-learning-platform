@@ -4,6 +4,7 @@ import {
   addToQueue,
   batchSummary,
   checkDocument,
+  contentMatches,
   DOCUMENT_ACCEPT,
   DOCUMENT_MESSAGES,
   documentContentType,
@@ -90,4 +91,51 @@ test('the batch summary says what arrived and what did not', () => {
   assert.equal(batchSummary(1, 0), '1 file uploaded.')
   assert.equal(batchSummary(0, 1), '1 file could not be uploaded. Retry or remove it.')
   assert.equal(batchSummary(2, 2), '2 files uploaded. 2 files could not be uploaded. Retry or remove them.')
+})
+
+// UAT-D04 (audit of 24 December 2026): the first bytes must match the type, so a renamed program is refused.
+const bytes = (...parts) => new Uint8Array(parts.flatMap((p) => (typeof p === 'string' ? Array.from(p, (c) => c.charCodeAt(0)) : p)))
+const MZ = bytes('MZ', [0x90, 0x00, 0x03, 0x00])
+const ELF = bytes([0x7f, 0x45, 0x4c, 0x46, 0x02])
+const SAMPLES = {
+  'application/pdf': bytes('%PDF-1.7\n'),
+  'image/png': bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]),
+  'image/jpeg': bytes([0xff, 0xd8, 0xff, 0xe0]),
+  'image/webp': bytes('RIFF', [0x24, 0, 0, 0], 'WEBPVP8 '),
+  'application/zip': bytes('PK', [0x03, 0x04, 0x14]),
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': bytes('PK', [0x03, 0x04]),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': bytes('PK', [0x03, 0x04]),
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': bytes('PK', [0x03, 0x04]),
+  'application/msword': bytes([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+  'application/vnd.ms-excel': bytes([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+  'application/vnd.ms-powerpoint': bytes([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]),
+  'audio/mpeg': bytes('ID3', [0x04, 0x00]),
+  'audio/mp4': bytes([0, 0, 0, 0x20], 'ftypM4A '),
+  'text/plain': bytes('Notes for week one.\n'),
+  'text/csv': bytes('name,score\nZZ,1\n'),
+}
+
+test('D04: each allowed type is accepted with its own signature', () => {
+  for (const [type, head] of Object.entries(SAMPLES)) assert.equal(contentMatches(type, head), true, type)
+  assert.equal(contentMatches('audio/mpeg', bytes([0xff, 0xfb, 0x90])), true, 'an MP3 without an ID3 tag (frame sync)')
+  assert.equal(contentMatches('application/pdf', bytes('\r\n%PDF-1.4')), true, 'a short preamble before the PDF header')
+  assert.equal(contentMatches('application/zip', bytes('PK', [0x05, 0x06])), true, 'an empty ZIP')
+})
+
+test('D04: a renamed program, a web page or another type is refused for every allowed type', () => {
+  for (const type of Object.keys(SAMPLES)) {
+    assert.equal(contentMatches(type, MZ), false, `${type}: Windows program`)
+    assert.equal(contentMatches(type, ELF), false, `${type}: Linux program`)
+    assert.equal(contentMatches(type, new Uint8Array(0)), false, `${type}: no bytes`)
+  }
+  assert.equal(contentMatches('application/pdf', bytes('<!doctype html><script>')), false)
+  assert.equal(contentMatches('application/pdf', bytes(' '.repeat(1100), '%PDF-1.4')), false, 'a PDF header far from the start')
+  assert.equal(contentMatches('image/png', SAMPLES['image/jpeg']), false)
+  assert.equal(contentMatches('image/jpeg', SAMPLES['image/png']), false)
+  assert.equal(contentMatches('image/webp', bytes('RIFF', [0, 0, 0, 0], 'WAVE')), false, 'a WAV file is RIFF but not WebP')
+  assert.equal(contentMatches('application/msword', SAMPLES['application/zip']), false)
+  assert.equal(contentMatches('application/vnd.openxmlformats-officedocument.wordprocessingml.document', SAMPLES['application/msword']), false)
+  assert.equal(contentMatches('text/plain', bytes('abc', [0], 'def')), false, 'text with a NUL byte is binary')
+  assert.equal(contentMatches('text/csv', SAMPLES['image/png']), false)
+  assert.equal(contentMatches('application/x-msdownload', MZ), false, 'a type that is not allowed never matches')
 })
