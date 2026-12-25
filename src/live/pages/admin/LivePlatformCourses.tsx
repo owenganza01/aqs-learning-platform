@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Table, type TableColumn } from '../../../components/ui'
-import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
+import sectionStyles from './Sections.module.css'
 import { query } from '../../api'
 import { Loaded } from '../../components/States'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'

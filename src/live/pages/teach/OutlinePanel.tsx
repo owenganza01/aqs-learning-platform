@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Card, CardHeader, Icon, Select, TextField, highImpact, useConfirm, useTextPrompt } from '../../../components/ui'
 import { countOf } from '../../../lib/plural'
-import base from '../../../pages/InstructorCoursePage.module.css'
+import base from '../shared/Course.module.css'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse } from '../../data/authoring'

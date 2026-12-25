@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Badge, Button, Card, EmptyState, Table, TextField, type TableColumn } from '../../../components/ui'
-import styles from '../../../pages/LearnerProfilePage.module.css'
+import styles from './LearnerProfile.module.css'
 import { query } from '../../api'
 import { forgetKept } from '../../kept-data'
 import { ActionFeedback } from '../../components/States'

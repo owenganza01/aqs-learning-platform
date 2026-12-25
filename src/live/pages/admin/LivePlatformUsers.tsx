@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, Table, TextField, revokeInvitation, useConfirm, type TableColumn } from '../../../components/ui'
-import styles from '../../../pages/PlatformAdminUsersPage.module.css'
+import styles from './Users.module.css'
 import { ActionFeedback } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { invitationActions } from '../../data/orgAdmin'

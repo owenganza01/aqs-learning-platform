@@ -1,0 +1,45 @@
+/* The existing-account link on the sign-up screen: a real link to /sign-in. */
+
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: var(--space-32);
+  padding-top: var(--space-24);
+  border-top: 1px solid var(--color-border);
+}
+
+.footerRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-16);
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  color: var(--color-text-muted);
+}
+
+/* Dot separator between footer items, as in the reference */
+.footerRow > span + span::before {
+  content: '·';
+  margin-right: var(--space-16);
+  color: var(--color-text-subtle);
+}
+
+/* Sign-in notice with the Terms and Privacy links (live cards, 15 November 2026). */
+.legalNotice {
+  max-width: 360px;
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  text-align: center;
+}
+
+.legalNotice a,
+.footerRow a {
+  color: var(--color-blue);
+  font-weight: var(--weight-medium);
+}

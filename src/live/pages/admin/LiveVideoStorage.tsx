@@ -1,7 +1,7 @@
 import { useSearchParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, highImpact, useConfirm } from '../../../components/ui'
-import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
+import sectionStyles from './Sections.module.css'
 import styles from '../teach/CourseEditor.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'

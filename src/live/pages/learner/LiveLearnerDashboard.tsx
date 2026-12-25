@@ -4,7 +4,7 @@ import { Badge, Banner, ButtonLink, EmptyState, ProgressBar, Table } from '../..
 import { cx } from '../../../lib/cx'
 import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
 import { CourseCard } from '../../components/CourseCard/CourseCard'
-import styles from '../../../pages/LearnerDashboardPage.module.css'
+import styles from './LearnerDashboard.module.css'
 import home from './LearnerHome.module.css'
 import { DashboardSection, SectionHeading } from '../../components/Dashboard/Dashboard'
 import { ErrorBanner, LoadingBlock } from '../../components/States'

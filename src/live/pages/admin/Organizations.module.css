@@ -1,0 +1,26 @@
+.panel {
+  margin-top: var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+/* Status filter buttons (live Organizations page): one row that wraps, not the search-and-select grid above */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  padding: var(--space-16) var(--space-24);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+/* Phase 3 (W51): the count after each status filter, as in Figma. */
+.filterCount {
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,88 @@
+.titleRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+/* Phones: the name sits on its own line and the status badge below it. 768px and above keep the row. */
+@media (max-width: 767px) {
+  .titleRow {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+}
+
+/* Phones: two equal columns, so all four cards and the tabs fit sooner. 768px and above keep the row. */
+
+.panel {
+  margin-top: var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+  overflow: hidden;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.muted {
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+.note {
+  margin: var(--space-24) 0 0;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
+
+/* WP3 (0021): proposed administrators from the request, and the organisation profile. */
+.proposed {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proposed li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  overflow-wrap: anywhere;
+}
+
+.profile {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0 0 var(--space-16);
+}
+
+.profile > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--space-16);
+}
+
+.profile dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+
+.profile dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .profile > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
