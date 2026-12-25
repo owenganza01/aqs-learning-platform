@@ -19,3 +19,7 @@
 .newCourse {
   margin: var(--space-24) 0;
 }
+
+.afterAttention {
+  margin-top: var(--space-32);
+}

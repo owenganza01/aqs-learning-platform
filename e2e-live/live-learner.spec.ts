@@ -255,7 +255,8 @@ test.describe('live mode, signed-in learner', () => {
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 12 })
     await page.getByRole('button', { name: 'Sign out', exact: true }).click()
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('sb-127-auth-token'))).toBeNull()
+    // Slowed 12 times on a busy machine this can take longer than the usual 5 seconds; how long is not what is tested.
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('sb-127-auth-token')), { timeout: 20_000 }).toBeNull()
     // The session has ended, so the order no longer matters: draw the rest at full speed.
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     await expect(page.getByRole('heading', { level: 1, name: /Workplace training/ })).toBeVisible()

@@ -138,12 +138,14 @@ function enrollmentOf(row: {
   }
 }
 
-/** Published courses this person (or a signed-out visitor) may see. */
-export async function listCatalog(): Promise<CourseSummary[]> {
+export type CourseWithOutline = CourseSummary & { outline: OutlineModule[] }
+
+/** Published courses this person (or a signed-out visitor) may see, with their outlines. */
+export async function listCatalog(): Promise<CourseWithOutline[]> {
   const rows = await query<CourseRow[]>((db) =>
     db.from('courses').select(`${COURSE_COLUMNS}, ${OUTLINE}`).eq('status', 'published').order('title'),
   )
-  return rows.map(summaryOf)
+  return rows.map((row) => ({ ...summaryOf(row), outline: outlineOf(row) }))
 }
 
 /**
@@ -208,7 +210,7 @@ export async function listCatalogCategories(): Promise<string[]> {
 }
 
 /** Courses by ID with their outlines (any status the person may see, e.g. archived, L13). */
-export async function listCoursesWithOutline(ids: string[]): Promise<Array<CourseSummary & { outline: OutlineModule[] }>> {
+export async function listCoursesWithOutline(ids: string[]): Promise<CourseWithOutline[]> {
   if (ids.length === 0) return []
   const rows = await query<CourseRow[]>((db) => db.from('courses').select(`${COURSE_COLUMNS}, ${OUTLINE}`).in('id', ids))
   return rows.map((row) => ({ ...summaryOf(row), outline: outlineOf(row) }))

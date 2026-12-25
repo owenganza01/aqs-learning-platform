@@ -118,6 +118,40 @@ test('the builder saves the facts, checks them first, and says how long the text
   expect(mock.calls.find((c) => c.name === 'set_course_facts')?.body).toEqual({ p_course: COURSE.id, p_category: 'Occupational Health & Safety', p_level: 'Intermediate', p_duration_minutes: 30, p_outcomes: ['First thing.', 'Second thing.'] })
 })
 
+test('an admin writes the one line shown on the card; an instructor sees who sets it', async ({ page }) => {
+  const mock = await builder(page, 'details', authoring({ tagline: 'Old line' }), ['org_admin'], { set_course_facts: () => ({ json: null }), set_course_tagline: () => ({ json: null }) })
+  const facts = page.getByRole('region', { name: 'Course facts' })
+  await facts.getByLabel('One line about the course').fill('  Work safely every day.  ')
+  await facts.getByRole('button', { name: 'Save facts' }).click()
+  await expect(facts.getByText('Facts saved.')).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'set_course_tagline').map((c) => c.body)).toEqual([{ p_course: COURSE.id, p_tagline: 'Work safely every day.' }])
+})
+test('an instructor can save the facts of a draft, but not the line an admin sets', async ({ page }) => {
+  const mock = await builder(page, 'details', authoring({ tagline: 'Old line' }), ['instructor'], { set_course_facts: () => ({ json: null }) })
+  const facts = page.getByRole('region', { name: 'Course facts' })
+  await expect(facts.getByLabel('One line about the course')).toBeDisabled()
+  await expect(facts).toContainText('An admin sets it.')
+  await facts.getByRole('button', { name: 'Save facts' }).click()
+  await expect(facts.getByText('Facts saved.')).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'set_course_tagline')).toEqual([])
+})
+
+test('after a decline the people who edit the course read why, until they propose it again', async ({ page }) => {
+  const declined: Handler = () => ({ json: [{ reason: 'Add the emergency numbers.', declined_at: '2026-12-24T22:00:00Z' }] })
+  const mock = await builder(page, 'content', authoring({}), ['instructor'], { course_last_decline: declined })
+  await expect(page.getByText('Not approved on')).toBeVisible()
+  await expect(page.getByText('The approver wrote: “Add the emergency numbers.”')).toBeVisible()
+  await noA11yIssues(page)
+  // An older database without the function shows no notice and no error.
+  mock.calls.length = 0
+  mock.rpc.course_last_decline = () => ({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function' } })
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: /Safety at work/ })).toBeVisible()
+  await expect.poll(() => mock.calls.filter((c) => c.name === 'course_last_decline').length).toBeGreaterThan(0)
+  await expect(page.getByText('Not approved on')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
 test('a published course: an Organization Admin corrects the facts while the rest stays locked; an instructor cannot', async ({ page }) => {
   await builder(page, 'details', authoring({ status: 'published' }))
   await expect(page.getByLabel('Title', { exact: true })).toBeDisabled()

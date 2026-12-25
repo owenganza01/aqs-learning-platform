@@ -11,6 +11,11 @@ export interface TeachCourse extends OrgCourse {
 
 type Counts = Pick<TeachCourse, 'enrolled' | 'completed' | 'figures'>
 
+/** The courses this person works on, without enrolment figures. */
+export async function myTeachCourses(orgId: string, userId: string, onlyMine: boolean): Promise<OrgCourse[]> {
+  return (await listOrgCourses(orgId)).filter((c) => !onlyMine || c.staffIds.includes(userId))
+}
+
 /**
  * The organization's courses with enrolment figures (G2).
  * A7 (23 November 2026): the figures come from course_learning_summary (0023), counted in the
@@ -20,7 +25,7 @@ type Counts = Pick<TeachCourse, 'enrolled' | 'completed' | 'figures'>
  * The row count is kept only as a fallback for a database without 0023.
  */
 export async function loadTeachCourses(orgId: string, userId: string, onlyMine: boolean): Promise<TeachCourse[]> {
-  const courses = (await listOrgCourses(orgId)).filter((c) => !onlyMine || c.staffIds.includes(userId))
+  const courses = await myTeachCourses(orgId, userId, onlyMine)
   // Drafts have no learners: enrolment and assignment need a published course (0008).
   const counts = await enrolmentCounts(courses.filter((c) => c.status !== 'draft').map((c) => c.id))
   return courses.map((c) => ({ ...c, ...(counts.get(c.id) ?? { enrolled: 0, completed: 0, figures: null }) }))

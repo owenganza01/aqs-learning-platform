@@ -35,17 +35,20 @@ export default function LivePlatformOrganizationDetail() {
   const { orgId = '' } = useParams()
   const { userId } = useSession()
   const data = useResource(async () => {
-    const org = await getOrganization(orgId)
-    if (!org) return null
+    const found = getOrganization(orgId)
     // WP3 (0021): the profile and the request that created the organisation. Until 0021 is applied
     // these calls fail; the rest of the page still works, so their failure is not fatal here.
-    const [report, admins, invitations, profile, origin] = await Promise.all([
+    const details = Promise.all([
       platformReport(orgId),
       orgAdminMemberships(orgId),
       platformInvitations(orgId, userId),
       organizationProfile(orgId).catch(() => undefined),
       originRequest(orgId).catch(() => null),
     ])
+    details.catch(() => {}) // Reported below, unless the organization itself does not exist.
+    const org = await found
+    if (!org) return null
+    const [report, admins, invitations, profile, origin] = await details
     return { org, row: report[0] ?? null, admins, invitations, profile, origin, loadedAt: Date.now() }
   }, `${orgId}:${userId}`, { keepOnReloadError: true })
   const location = useLocation()

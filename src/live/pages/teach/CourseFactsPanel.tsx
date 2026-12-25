@@ -10,11 +10,12 @@ import { useAction } from '../../useResource'
 import styles from './CourseEditor.module.css'
 
 /*
- * Subject, level, time and outcomes (0046; Figma page 12, screen F). A draft: whoever may edit it. A published
+ * The line on the card (0039), subject, level, time and outcomes (0046; Figma page 12, screen F). A draft: whoever may edit it. A published
  * course: its Organization Admins (or Platform Admins for platform courses), while everything else stays frozen.
  */
-export function CourseFactsPanel({ course, canEdit, onChanged }: { course: AuthoringCourse; canEdit: boolean; onChanged: () => void }) {
+export function CourseFactsPanel({ course, canEdit, isOwnerAdmin, onChanged }: { course: AuthoringCourse; canEdit: boolean; /** Only an admin of the course's owner may set the line on the card (0039). */ isOwnerAdmin: boolean; onChanged: () => void }) {
   const { draft, dirty, edit, markSaved } = useDraft({
+    tagline: course.tagline ?? '',
     category: course.category ?? '',
     level: course.level ?? '',
     minutes: course.durationMinutes ? String(course.durationMinutes) : '',
@@ -33,6 +34,7 @@ export function CourseFactsPanel({ course, canEdit, onChanged }: { course: Autho
     outcomes.length > 12 ? `You have ${outcomes.length} outcomes. Keep the 12 that matter most.` : outcomes.some((o) => o.length < 3 || o.length > 300) ? 'Each outcome needs 3 to 300 characters.' : undefined
   const save = useAction(async () => {
     await authoring.setFacts(course.id, { category: draft.category, level: draft.level, durationMinutes: minutes, outcomes })
+    if (isOwnerAdmin && draft.tagline.trim() !== (course.tagline ?? '')) await authoring.setTagline(course.id, draft.tagline.trim())
     markSaved(draft)
     setSaved('Facts saved.')
     onChanged()
@@ -53,6 +55,7 @@ export function CourseFactsPanel({ course, canEdit, onChanged }: { course: Autho
           if (!minutesError && !outcomesError) void save.run()
         }}
       >
+        <TextField id="course-tagline" label="One line about the course" value={draft.tagline} maxLength={160} disabled={!canEdit || !isOwnerAdmin} hint={canEdit && !isOwnerAdmin ? 'Shown under the title. An admin sets it.' : 'Shown under the title. 160 characters at most.'} onChange={(e) => change({ tagline: e.target.value })} />
         <Select id="course-category" label="Subject" value={draft.category} disabled={!canEdit} onChange={(e) => change({ category: e.target.value })} options={[{ value: '', label: 'Not set' }, ...subjects.map((name) => ({ value: name, label: name }))]} />
         <div className={styles.twoFields}>
           <Select id="course-level" label="Level" value={draft.level} disabled={!canEdit} onChange={(e) => change({ level: e.target.value })} options={[{ value: '', label: 'Not set' }, ...COURSE_LEVELS.map((name) => ({ value: name, label: name }))]} />

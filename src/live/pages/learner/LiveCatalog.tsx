@@ -164,11 +164,11 @@ function CatalogSkeleton() {
       <ul className={styles.grid} aria-hidden="true">
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i}>
-            <div className={styles.placeholder}>
+            <article className={styles.placeholder}>
               <Skeleton height={190} width="100%" />
               <Skeleton shape="text" width="75%" height={20} />
               <Skeleton shape="text" width="45%" />
-            </div>
+            </article>
           </li>
         ))}
       </ul>

@@ -84,12 +84,14 @@ export default function LivePlatformCourses() {
                 action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=publish`, about: p.title },
               }))}
             />
-            <CourseList
-              list={platform}
-              columns={columns}
-              label="Platform courses"
-              empty={<EmptyState title="No platform courses yet" description="Use Create course to start the first course for every organization." />}
-            />
+            <div className={pending.length > 0 ? styles.afterAttention : undefined}>
+              <CourseList
+                list={platform}
+                columns={columns}
+                label="Platform courses"
+                empty={<EmptyState title="No platform courses yet" description="Use Create course to start the first course for every organization." />}
+              />
+            </div>
           </>
         )}
       </Loaded>
