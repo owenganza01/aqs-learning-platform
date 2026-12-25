@@ -1083,6 +1083,15 @@ Auth settings changes until Owen separately approves each design and change.
 - **Tutorial videos** are checked against what they show before any YouTube title is corrected.
 - **Not authorised by this entry:** production changes, new courses, legal-document work, and changes to roles or permissions other than the list of suspended members above.
 
+## D46 — Minimum password length stays 8 characters (owner decision, 25 December 2026)
+
+*Source: the owner's decision on UAT finding D12, reported to the implementer in chat on 25 December 2026. Not to be confused with decision D12 above.*
+
+- **New passwords need at least 8 characters**, with upper-case and lower-case letters and a number, and at most 72 bytes (bcrypt's limit). A 12-character minimum was proposed and is **not adopted**.
+- One rule everywhere: the sign-up form and the "Choose a new password" page (reset link) use the same check (`src/lib/auth-validation.ts`), and Supabase Auth enforces the same minimum and character classes (`supabase/config.toml`; on staging, `npm run test:auth-config`, verified 25 December 2026). Signing in checks only that a password was entered.
+- This settles "the password policy in Supabase Auth" in D42's open list. A password change for signed-in email accounts (the other half of UAT-D12) is **not** decided by this entry; until then, people change a password through "Forgot your password?".
+- **Not authorised by this entry:** hosted Auth configuration changes and production changes.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
@@ -1137,6 +1146,7 @@ The older entries listed here keep their original text. This index records how l
 | D7, D14, D27, D30, D34 (F4), D32 (L9), 0021 (3-4, 3-6), 7-2 | D43 | Owner decisions of 23 November 2026: the implemented interface is the design baseline (C1); approving an organisation application activates it and sends the Org Admin invitations, still accepted only through D33 (C2); Global Admin = Platform Admin, no new roles (C3); charts move to one library (C4); certificates with organisation templates are in scope (A11). Earlier entries' text is unchanged. |
 | D7, D43 (A11) | D44 | Owner decisions of 21–22 December 2026: optional course taglines stored in the database and set only by Organization Admins (migration 0039); the AQS certificate design approved and active for ZZ Test Org B on staging. Earlier entries' text is unchanged. |
 | D34 (P7), D42 | D45 | Independent review decisions of 24 December 2026: Organization Admins also see suspended members, to lift a suspension (P7 showed active members only); reading lessons need content before publication; invitation wording follows D42. Earlier entries' text is unchanged. |
+| D42 | D46 | Owner decision of 25 December 2026 (UAT-D12): the minimum password length stays 8 characters (12 not adopted), with letters of both cases and a number, the same in the forms and in Supabase Auth. Settles D42's open "password policy" item; a signed-in password change stays undecided. D42's text is unchanged. |
 
 ### Owner confirmations — 22 October 2026
 

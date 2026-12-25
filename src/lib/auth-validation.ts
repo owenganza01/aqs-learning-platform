@@ -4,7 +4,11 @@
  * logged by the app: Supabase Auth hashes them.
  */
 
-/** Minimum length asked of new passwords (Supabase Auth's own minimum is lower and still applies). */
+/**
+ * Minimum length of new passwords: 8 characters (owner decision D46, 25 December 2026; a 12-character
+ * minimum was proposed and not adopted). Supabase Auth enforces the same minimum (`supabase/config.toml`,
+ * and on staging `npm run test:auth-config`), so this check only explains the rule before sending.
+ */
 export const PASSWORD_MIN_LENGTH = 8
 /** bcrypt, used by Supabase Auth, reads at most 72 bytes; longer passwords are refused up front. */
 export const PASSWORD_MAX_LENGTH = 72

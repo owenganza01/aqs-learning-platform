@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { AUTH_METHOD_ORDER, OAUTH_PROVIDER_LABELS, isOAuthProvider, parseAuthMethods } from '../../src/lib/auth-methods.ts'
-import { confirmPasswordError, emailError, existingPasswordError, fullNameError, newPasswordError } from '../../src/lib/auth-validation.ts'
+import { readFileSync } from 'node:fs'
+import {
+  NEW_PASSWORD_HINT,
+  PASSWORD_MIN_LENGTH,
+  confirmPasswordError,
+  emailError,
+  existingPasswordError,
+  fullNameError,
+  newPasswordError,
+} from '../../src/lib/auth-validation.ts'
 import { friendlyAuthError } from '../../src/lib/auth-errors.ts'
 
 // D42: which sign-in methods a deployment offers, the form checks and the plain error messages.
@@ -58,6 +67,30 @@ test('new passwords: 8 to 72 bytes', () => {
   // 36 two-byte characters are 72 bytes; 37 are too many for bcrypt
   assert.equal(newPasswordError('Aa1' + 'é'.repeat(34)), null)
   assert.equal(newPasswordError('Aa1' + 'é'.repeat(35)), 'Use at most 72 characters.')
+})
+
+// UAT-D12, D46 (owner, 25 December 2026): the minimum stays 8 characters, not 12.
+test('UAT-D12: the minimum is 8 characters; 8 and longer pass the length check', () => {
+  assert.equal(PASSWORD_MIN_LENGTH, 8)
+  assert.match(NEW_PASSWORD_HINT, /^At least 8 characters,/)
+  for (const short of ['Abcdef1', 'Aa1', 'A1b']) assert.equal(newPasswordError(short), 'Use at least 8 characters.', short)
+  for (const ok of ['Abcdefg1', 'Abcdef12', '12345Abc', 'Abcdefgh1', 'Abcdefghij1', 'Abcdefghij12', 'Correct Horse 9 battery']) {
+    assert.equal(newPasswordError(ok), null, `${ok.length} characters`)
+  }
+})
+
+test('UAT-D12: the other password rules are unchanged at 8 characters and above', () => {
+  for (const weak of ['abcdefgh', 'ABCDEFG1', 'abcdefg1', 'Abcdefgh', '12345678', 'abcdefghijkl']) {
+    assert.equal(newPasswordError(weak), 'Use upper-case and lower-case letters and at least one number.', weak)
+  }
+  assert.equal(newPasswordError('Aa1' + 'a'.repeat(70)), 'Use at most 72 characters.')
+  assert.equal(newPasswordError(''), 'Enter a password.')
+})
+
+test('UAT-D12: the repository Auth configuration asks for the same minimum and character classes', () => {
+  const auth = readFileSync(new URL('../../supabase/config.toml', import.meta.url), 'utf8')
+  assert.match(auth, new RegExp(`^minimum_password_length = ${PASSWORD_MIN_LENGTH}$`, 'm'))
+  assert.match(auth, /^password_requirements = "lower_upper_letters_digits"$/m)
 })
 
 test('confirmation, name and sign-in password', () => {
