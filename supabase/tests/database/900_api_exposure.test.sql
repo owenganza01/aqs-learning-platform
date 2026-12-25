@@ -227,6 +227,7 @@ select set_eq(
             ('public.complete_lesson(uuid)'),
             ('public.course_learners(uuid)'),
             ('public.course_people(uuid[])'),  -- 0014 (Q-07-12)
+            ('public.course_last_decline(uuid)'),  -- 0047
             ('public.my_enrolled_course_titles()'),  -- 0016 (D38 #10, Q-08-1)
             ('public.begin_lesson_video_upload(uuid, text, text, bigint)'),  -- 0018 (N1)
             ('public.finish_lesson_video_upload(uuid, text)'),  -- 0018 (N1)
@@ -388,6 +389,7 @@ select set_eq(
             ('public.complete_lesson(uuid)'),
             ('public.course_learners(uuid)'),
             ('public.course_people(uuid[])'),  -- 0014 (Q-07-12)
+            ('public.course_last_decline(uuid)'),  -- 0047
             ('public.my_enrolled_course_titles()'),  -- 0016 (D38 #10, Q-08-1)
             ('public.begin_lesson_video_upload(uuid, text, text, bigint)'),  -- 0018 (N1)
             ('public.finish_lesson_video_upload(uuid, text)'),  -- 0018 (N1)
