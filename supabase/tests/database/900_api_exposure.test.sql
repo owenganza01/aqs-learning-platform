@@ -182,6 +182,7 @@ select set_eq(
             ) $$,
   $$ values ('public.create_organization(text, text)'),
             ('public.set_organization_status(uuid, organization_status)'),
+            ('public.rename_organization(uuid, text)'),  -- 0048
             ('public.grant_org_role(uuid, uuid, org_role)'),
             ('public.revoke_org_role(uuid, uuid, org_role)'),
             ('public.set_membership_status(uuid, uuid, membership_status)'),
@@ -344,6 +345,7 @@ select set_eq(
             ('authz.is_org_member(uuid)'),
             ('public.create_organization(text, text)'),
             ('public.set_organization_status(uuid, organization_status)'),
+            ('public.rename_organization(uuid, text)'),  -- 0048
             ('public.grant_org_role(uuid, uuid, org_role)'),
             ('public.revoke_org_role(uuid, uuid, org_role)'),
             ('public.set_membership_status(uuid, uuid, membership_status)'),

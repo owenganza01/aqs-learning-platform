@@ -315,6 +315,8 @@ export default function LivePlatformOrganizationDetail() {
         </Card>
       ) : null}
 
+      <NameCard key={org.name} name={org.name} slug={org.slug} busy={act.busy} onSave={(name) => act.run(() => platformActions.rename(org.id, name), `The name is now ${name}.`)} />
+
       {profile !== undefined ? (
         <ProfileCard
           orgId={org.id}
@@ -334,6 +336,52 @@ export default function LivePlatformOrganizationDetail() {
         <p className={styles.note}>Shows pending Organization Admin invitations and the invitations you sent.</p>
       </section>
     </LiveShell>
+  )
+}
+
+/** 0048: correct a spelling mistake, or follow a change of company name. */
+function NameCard({ name, slug, busy, onSave }: { name: string; slug: string; busy: boolean; onSave: (name: string) => Promise<{ ok: boolean }> }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const next = (draft ?? '').trim().replace(/\s+/g, ' ')
+  return (
+    <Card as="section" padding="lg" aria-label="Name" className={styles.panel}>
+      <CardHeader title="Name" subtitle="Members and learners see it. Certificates already issued keep the name printed on them." headingLevel="h2" size="md" />
+      {draft === null ? (
+        <>
+          <dl className={styles.profile}>
+            <div>
+              <dt>Name</dt>
+              <dd>{name}</dd>
+            </div>
+            <div>
+              <dt>Web address</dt>
+              <dd>/o/{slug}</dd>
+            </div>
+          </dl>
+          <Button variant="secondary" onClick={() => setDraft(name)}>
+            Change name
+          </Button>
+        </>
+      ) : (
+        <form
+          style={{ display: 'grid', gap: 'var(--space-12)', maxWidth: 560 }}
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if ((await onSave(next)).ok) setDraft(null)
+          }}
+        >
+          <TextField id="organization-name" label="Organization name" hint="The web address does not change." value={draft} minLength={2} maxLength={200} autoFocus required onChange={(e) => setDraft(e.target.value)} />
+          <div style={{ display: 'flex', gap: 'var(--space-12)' }}>
+            <Button type="submit" variant="secondary" loading={busy} disabled={next.length < 2 || next === name}>
+              Save name
+            </Button>
+            <Button variant="neutral" onClick={() => setDraft(null)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+    </Card>
   )
 }
 

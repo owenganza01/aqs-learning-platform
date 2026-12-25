@@ -75,4 +75,5 @@ check 0043 "$R/0043_reading_content.rollback.sql"               || status=1
 check 0044 "$R/0044_suspended_members.rollback.sql"             || status=1
 check 0046 "$R/0046_course_facts.rollback.sql"                 || status=1
 check 0047 "$R/0047_decline_reason.rollback.sql"               || status=1
+check 0048 "$R/0048_rename_organization.rollback.sql"          || status=1
 exit $status

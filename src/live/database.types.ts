@@ -1140,6 +1140,7 @@ export type Database = {
       retry_youtube_upload: { Args: { p_submission: string }; Returns: undefined }
       revoke_invitation: { Args: { p_invitation: string }; Returns: undefined }
       revoke_org_role: { Args: { p_org: string; p_user: string; p_role: Database['public']['Enums']['org_role'] }; Returns: undefined }
+      rename_organization: { Args: { p_org: string; p_name: string }; Returns: undefined }
       set_course_facts: { Args: { p_course: string; p_category: string | null; p_level: string | null; p_duration_minutes: number | null; p_outcomes: string[] | null }; Returns: undefined }
       set_course_tagline: { Args: { p_course: string; p_tagline: string }; Returns: undefined }
       set_course_thumbnail: { Args: { p_course: string; p_content_type: string }; Returns: string }
