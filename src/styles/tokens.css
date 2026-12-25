@@ -118,40 +118,40 @@
    * Heading SIZE is chosen with a class (see global.css), not by the HTML
    * heading level, so pages keep a correct h1 → h2 → h3 outline.
    */
-  --text-h1: 56px; /* landing hero — measured 56–58 */
-  --leading-h1: 60px;
-  --text-h2: 40px; /* landing sections, sign-in heading — measured 40–42 */
-  --leading-h2: 46px;
-  --text-title: 32px; /* dashboard & admin page titles — measured 32–34 */
-  --leading-title: 40px;
-  --text-section: 28px; /* course builder, lesson title, quiz question, course-detail sections — measured ≈29 */
-  --leading-section: 36px;
-  --text-h3: 24px; /* large card titles, empty states — measured 24–25 */
-  --leading-h3: 31px;
-  --text-card-md: 20px; /* landing cards, course-player & quiz header — measured 20–21 */
-  --leading-card-md: 28px;
-  --text-card-sm: 18px; /* panel titles, list course-card titles — measured 18 */
-  --leading-card-sm: 26px;
-  --text-lead: 18px; /* hero & section intro paragraphs — measured 18 */
-  --leading-lead: 28px;
-  --text-body: 16px;
-  --leading-body: 25px;
-  --text-body-sm: 15px; /* form text, tabs, card descriptions — measured 15 */
-  --leading-body-sm: 22px;
-  --text-caption: 14px;
-  --leading-caption: 20px;
-  --text-label: 12px; /* eyebrows, table headers */
-  --leading-label: 16px;
-  --text-hint: 12px; /* helper text, subtitles under names — measured 11–12 */
-  --leading-hint: 16px;
-  --text-badge: 11px; /* status badges — measured 10–11; 11 is the readable minimum */
-  --leading-badge: 14px;
-  --text-button-sm: 13px; /* row/table actions — measured 12–14 */
+  --text-h1: 3.5rem; /* landing hero — measured 56–58 */
+  --leading-h1: 3.75rem;
+  --text-h2: 2.5rem; /* landing sections, sign-in heading — measured 40–42 */
+  --leading-h2: 2.875rem;
+  --text-title: 2rem; /* dashboard & admin page titles — measured 32–34 */
+  --leading-title: 2.5rem;
+  --text-section: 1.75rem; /* course builder, lesson title, quiz question, course-detail sections — measured ≈29 */
+  --leading-section: 2.25rem;
+  --text-h3: 1.5rem; /* large card titles, empty states — measured 24–25 */
+  --leading-h3: 1.9375rem;
+  --text-card-md: 1.25rem; /* landing cards, course-player & quiz header — measured 20–21 */
+  --leading-card-md: 1.75rem;
+  --text-card-sm: 1.125rem; /* panel titles, list course-card titles — measured 18 */
+  --leading-card-sm: 1.625rem;
+  --text-lead: 1.125rem; /* hero & section intro paragraphs — measured 18 */
+  --leading-lead: 1.75rem;
+  --text-body: 1rem;
+  --leading-body: 1.5625rem;
+  --text-body-sm: 0.9375rem; /* form text, tabs, card descriptions — measured 15 */
+  --leading-body-sm: 1.375rem;
+  --text-caption: 0.875rem;
+  --leading-caption: 1.25rem;
+  --text-label: 0.75rem; /* eyebrows, table headers */
+  --leading-label: 1rem;
+  --text-hint: 0.75rem; /* helper text, subtitles under names — measured 11–12 */
+  --leading-hint: 1rem;
+  --text-badge: 0.6875rem; /* status badges — measured 10–11; 11 is the readable minimum */
+  --leading-badge: 0.875rem;
+  --text-button-sm: 0.8125rem; /* row/table actions — measured 12–14 */
   /* Task 8-4: sizes already used consistently across pages, now named so they stay consistent. */
-  --text-meta: 13px; /* course meta lines, dates and small labels under titles */
-  --text-subsection: 22px; /* sub-section headings inside a page section */
-  --text-h1-mobile: 36px; /* h1 and h2 headings on narrow screens */
-  --text-display: 48px; /* display titles (course hero, auth panel, quiz score) */
+  --text-meta: 0.8125rem; /* course meta lines, dates and small labels under titles */
+  --text-subsection: 1.375rem; /* sub-section headings inside a page section */
+  --text-h1-mobile: 2.25rem; /* h1 and h2 headings on narrow screens */
+  --text-display: 3rem; /* display titles (course hero, auth panel, quiz score) */
 
   --weight-regular: 400;
   --weight-medium: 500;

@@ -36,7 +36,7 @@
 .heroTitle {
   margin-top: var(--space-4);
   color: var(--color-text);
-  font-size: 22px;
+  font-size: var(--text-subsection);
   line-height: 30px;
   font-weight: var(--weight-semibold);
   letter-spacing: -0.015em;

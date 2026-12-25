@@ -27,7 +27,7 @@
 
 @media (max-width: 767px) {
   .title:is(h1) {
-    font-size: 22px;
+    font-size: var(--text-subsection);
     line-height: 30px;
   }
 }

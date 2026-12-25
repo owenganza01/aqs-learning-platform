@@ -17,7 +17,7 @@
 
 .outlineCount {
   margin: var(--space-12) 0 var(--space-8);
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
 
@@ -46,7 +46,7 @@
 }
 
 .moduleMeta {
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
   font-weight: 400;
   color: var(--color-text-muted);
 }
@@ -88,7 +88,7 @@
 }
 
 .lessonMeta {
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
   color: var(--color-text-muted);
 }
 
@@ -104,7 +104,7 @@
 
 .sectionTitle {
   margin: 0 0 var(--space-8);
-  font-size: 1rem;
+  font-size: var(--text-body);
   color: var(--color-text);
 }
 
@@ -129,7 +129,7 @@
 }
 
 .dropzoneHint {
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
   color: var(--color-text-muted);
 }
 
@@ -156,7 +156,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
 
@@ -168,7 +168,7 @@
 
 .quizHeading {
   margin: 0 0 var(--space-8);
-  font-size: 1rem;
+  font-size: var(--text-body);
   color: var(--color-text);
 }
 /* WCAG 1.4.3 (M5): muted text falls to 4.34:1 on the selected/hovered lesson's tint; use the token for tinted fills. */

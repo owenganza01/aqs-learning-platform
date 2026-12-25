@@ -484,7 +484,7 @@
 
 .inFrame .heroTitle {
   margin-top: var(--space-8);
-  font-size: 32px;
+  font-size: var(--text-title);
   line-height: 38px;
 }
 
@@ -500,7 +500,7 @@
   }
 
   .inFrame .heroTitle {
-    font-size: 24px;
+    font-size: var(--text-h3);
     line-height: 30px;
   }
 }

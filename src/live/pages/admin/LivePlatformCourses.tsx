@@ -1,14 +1,18 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, ButtonLink, Card, CardHeader, EmptyState, Table, type TableColumn } from '../../../components/ui'
-import sectionStyles from './Sections.module.css'
+import { Badge, Button, Card, CardHeader, EmptyState, type TableColumn } from '../../../components/ui'
+import styles from '../teach/Courses.module.css'
 import { query } from '../../api'
+import { Attention } from '../../components/Dashboard/Dashboard'
+import homeTable from '../../components/Dashboard/HomeTable.module.css'
 import { Loaded } from '../../components/States'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
 import { listOrgCourses, type OrgCourse } from '../../data/authoring'
 import { platformShell } from '../../navigation'
 import { useResource } from '../../useResource'
+import { CourseList } from '../teach/CourseList'
 import { CreateCourseForm } from '../teach/LiveInstructorDashboard'
 import { courseStatus } from '../teach/teach-data'
 
@@ -21,6 +25,7 @@ import { courseStatus } from '../teach/teach-data'
 type Pending = { id: string; title: string; org_id: string }
 
 export default function LivePlatformCourses() {
+  const [creating, setCreating] = useState(false)
   const data = useResource(async () => {
     const [platform, pending] = await Promise.all([
       listOrgCourses(null),
@@ -37,57 +42,55 @@ export default function LivePlatformCourses() {
       header: 'Course',
       render: (c) => (
         <CourseThumbRow course={c}>
-          <span className={sectionStyles.strong}>{c.title}</span>
+          <Link to={`/admin/courses/${c.id}`} className={homeTable.title}>
+            {c.title}
+          </Link>
         </CourseThumbRow>
       ),
     },
     { key: 'lessons', header: 'Lessons', align: 'right', render: (c) => c.lessonCount },
     { key: 'status', header: 'Status', render: (c) => <Badge tone={courseStatus(c).tone}>{courseStatus(c).label}</Badge> },
-    {
-      key: 'action',
-      header: <span className="visually-hidden">Action</span>,
-      align: 'right',
-      render: (c) => (
-        <ButtonLink to={`/admin/courses/${c.id}`} variant="secondary" size="sm">
-          Open<span className="visually-hidden"> {c.title}</span>
-        </ButtonLink>
-      ),
-    },
   ]
 
   return (
     <LiveShell shell={platformShell()}>
-      <PageHeader title="Courses" description="Platform courses, and organization courses waiting for a decision." />
+      <PageHeader
+        title="Courses"
+        description="Courses AQS offers to every organization, and organization courses waiting for a decision."
+        actions={
+          creating ? undefined : (
+            <Button iconStart="plus" onClick={() => setCreating(true)}>
+              Create course
+            </Button>
+          )
+        }
+      />
+      {creating ? (
+        <Card padding="lg" as="section" aria-label="New platform course" className={styles.newCourse}>
+          <CardHeader title="New platform course" subtitle="Another Platform Admin approves its publication." headingLevel="h2" size="md" />
+          <CreateCourseForm orgId={null} base="/admin" autoFocus onCancel={() => setCreating(false)} />
+        </Card>
+      ) : null}
       <Loaded resource={data} label="Loading courses" loading="table">
         {({ platform, pending }) => (
-          <div style={{ display: 'grid', gap: 'var(--space-24)' }}>
-            <Card padding="none" as="section" aria-label="Platform courses">
-              <div className={sectionStyles.cardPad}>
-                <CardHeader title="Platform courses" subtitle="Public courses owned by AQS." size="md" />
-              </div>
-              <div className={sectionStyles.tableWrap}>
-                <Table density="compact" caption="Platform courses" columns={columns} rows={platform} getRowKey={(c) => c.id} emptyMessage={<EmptyState title="No platform courses yet" description="Courses that Platform Admins create for every organization appear here." />} />
-              </div>
-            </Card>
-            <Card padding="lg" as="section" aria-label="New platform course">
-              <CardHeader title="New platform course" subtitle="Another Platform Admin approves its publication." headingLevel="h2" size="md" />
-              <CreateCourseForm orgId={null} base="/admin" />
-            </Card>
-            {pending.length > 0 ? (
-              <Card padding="lg" as="section" aria-label="Organization courses awaiting approval">
-                <CardHeader title="Organization courses awaiting approval" subtitle="Usually decided by the organization's own admins." headingLevel="h2" size="md" />
-                <ul className={sectionStyles.list}>
-                  {pending.map((p) => (
-                    <li key={p.id}>
-                      <Link to={`/admin/courses/${p.id}?tab=publish`} className={sectionStyles.link}>
-                        {p.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </Card>
-            ) : null}
-          </div>
+          <>
+            <Attention
+              items={pending.map((p) => ({
+                key: p.id,
+                icon: 'bookOpen',
+                tone: 'notice',
+                title: p.title,
+                detail: "Organization course awaiting approval · usually decided by the organization's own admins",
+                action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=publish`, about: p.title },
+              }))}
+            />
+            <CourseList
+              list={platform}
+              columns={columns}
+              label="Platform courses"
+              empty={<EmptyState title="No platform courses yet" description="Use Create course to start the first course for every organization." />}
+            />
+          </>
         )}
       </Loaded>
     </LiveShell>

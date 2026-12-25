@@ -1,6 +1,6 @@
 .heading {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--text-h3);
   line-height: 1.25;
   font-weight: var(--weight-bold);
   color: var(--color-text);

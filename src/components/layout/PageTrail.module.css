@@ -1,7 +1,7 @@
 /* Below 1024 px only; on desktop the shell's header shows the trail (AppShell.module.css). */
 .trail {
   margin-bottom: var(--space-12);
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
 }
 
 .trail ol {

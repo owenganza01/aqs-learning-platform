@@ -26,7 +26,7 @@
 
 .hint {
   margin: var(--space-4) 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
   color: var(--color-text-muted);
 }
 
@@ -36,7 +36,7 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-body);
   color: var(--color-text);
 }
 
@@ -87,7 +87,7 @@
 
 .legend {
   margin-bottom: var(--space-4);
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
   font-weight: 600;
   color: var(--color-text);
 }
@@ -125,14 +125,14 @@
 }
 
 .correct {
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
   font-weight: 600;
   color: var(--color-blue);
 }
 
 .error {
   margin: var(--space-4) 0 0;
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
   color: var(--color-danger);
 }
 
