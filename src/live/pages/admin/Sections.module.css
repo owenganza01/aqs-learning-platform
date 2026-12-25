@@ -1,0 +1,50 @@
+.muted {
+  margin: 0;
+  font-size: var(--text-body-sm);
+  color: var(--color-text-muted);
+}
+
+.strong {
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.list {
+  margin: 0;
+  padding-left: var(--space-24);
+  display: grid;
+  gap: var(--space-8);
+}
+
+.link {
+  color: var(--color-blue);
+  font-weight: 600;
+}
+
+.tableWrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+/* The panel has its own border; the first row needs none above it. */
+.tableWrap tbody tr:first-child {
+  border-top: 0;
+}
+
+.cardPad {
+  padding: var(--space-24) var(--space-24) var(--space-16);
+}
+
+/* Phase 3 (audit E14): the platform report fits at 1366 px. */
+.reportName {
+  display: inline-block;
+  min-width: 10rem;
+}
+
+/* Reports: the second line of a cell. */
+.reportDates {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+}

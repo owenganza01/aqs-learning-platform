@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Badge, Banner, Button, ButtonLink, Card, CardHeader, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
-import base from '../../../pages/InstructorCoursePage.module.css'
+import base from '../shared/Course.module.css'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'

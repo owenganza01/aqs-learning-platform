@@ -36,12 +36,14 @@ export interface LearnerOverview {
   lessonsCompleted: number
 }
 
-/** Everything the learner dashboard and My courses need, in three queries. */
+/**
+ * Everything the learner dashboard and My courses need, asked for at the same time. Only an enrolled course that is
+ * not in the catalog (archived, or hidden) needs a second request.
+ */
 export async function loadLearnerOverview(userId: string): Promise<LearnerOverview> {
-  const [enrollments, catalog] = await Promise.all([myEnrollments(userId), listCatalog()])
-  const ids = enrollments.map((e) => e.courseId)
-  const [courses, done] = await Promise.all([listCoursesWithOutline(ids), myCompletedLessons(userId, ids)])
-  const byId = new Map(courses.map((c) => [c.id, c]))
+  const [enrollments, catalog, done] = await Promise.all([myEnrollments(userId), listCatalog(), myCompletedLessons(userId)])
+  const byId = new Map(catalog.map((c) => [c.id, c]))
+  for (const course of await listCoursesWithOutline(enrollments.map((e) => e.courseId).filter((id) => !byId.has(id)))) byId.set(course.id, course)
   const enrolled: EnrolledCourse[] = []
   const hidden: Enrollment[] = []
   for (const enrollment of enrollments) {
@@ -55,7 +57,7 @@ export async function loadLearnerOverview(userId: string): Promise<LearnerOvervi
       enrollment.status === 'completed' ? 'completed' : progress.done === 0 ? 'not-started' : 'in-progress'
     enrolled.push({ course, outline: course.outline, enrollment, progress, status })
   }
-  const enrolledIds = new Set(ids)
+  const enrolledIds = new Set(enrollments.map((e) => e.courseId))
   const titles = hidden.length > 0 ? await myEnrolledCourseTitles() : new Map<string, { title: string }>()
   const unavailable = hidden.flatMap((enrollment) => {
     const known = titles.get(enrollment.courseId)
@@ -65,6 +67,6 @@ export async function loadLearnerOverview(userId: string): Promise<LearnerOvervi
     enrolled,
     unavailable,
     others: catalog.filter((c) => !enrolledIds.has(c.id)),
-    lessonsCompleted: [...done.values()].reduce((n, set) => n + set.size, 0),
+    lessonsCompleted: [...done].reduce((n, [courseId, set]) => n + (enrolledIds.has(courseId) ? set.size : 0), 0),
   }
 }

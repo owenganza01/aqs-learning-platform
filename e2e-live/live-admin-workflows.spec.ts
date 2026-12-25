@@ -122,6 +122,26 @@ test('organization page: a new invitation replaces the previous message; its one
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
 })
 
+test("organization page: a Platform Admin corrects the organization's name", async ({ page }) => {
+  let name = ORG.name
+  const mock = await platform(page, {
+    tables: { organizations: () => ({ json: [{ ...ORG, name, created_at: '2026-10-01T00:00:00Z', activated_at: '2026-10-02T00:00:00Z', suspended_at: null }] }) },
+    rpc: { rename_organization: ({ body }) => { name = (body as { p_name: string }).p_name; return { json: null } } },
+  })
+  await page.goto(`/admin/organizations/${ORG.id}`)
+  const card = page.getByRole('region', { name: 'Name', exact: true })
+  await expect(card).toContainText('Certificates already issued keep the name printed on them.')
+  await card.getByRole('button', { name: 'Change name' }).click()
+  const field = card.getByLabel('Organization name')
+  await expect(field).toBeFocused()
+  await expect(card.getByRole('button', { name: 'Save name' })).toBeDisabled()
+  await field.fill('  Harbour   Training Ltd ')
+  await card.getByRole('button', { name: 'Save name' }).click()
+  await expect(page.getByText('The name is now Harbour Training Ltd.')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: /Harbour Training Ltd/ })).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'rename_organization').map((c) => c.body)).toEqual([{ p_org: ORG.id, p_name: 'Harbour Training Ltd' }])
+})
+
 test('organization page: cancelled profile edits are gone when the form opens again', async ({ page }) => {
   await platform(page)
   await page.goto(`/admin/organizations/${ORG.id}`)

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { Banner, Button, Icon } from '../../../components/ui'
 import { countOf } from '../../../lib/plural'
-import styles from '../../../pages/LessonPage.module.css'
+import styles from '../shared/Lesson.module.css'
 import { mediaUrl, type LessonContent } from '../../data/learning'
 import { formatBytes } from '../../learner-model'
 

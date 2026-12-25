@@ -26,8 +26,16 @@ function alreadyHere<C>(code: C): Promise<C> {
   return { then: (done: (code: C) => void) => done(code) } as unknown as Promise<C>
 }
 
-function preloadPage(pathname: string): Promise<unknown> {
-  const match = pages.find((p) => p.paths.some((path) => matchPath(path, pathname)))
+const pageAt = (pathname: string) => pages.findIndex((p) => p.paths.some((path) => matchPath(path, pathname)))
+
+/** Names the page at an address: the same for two addresses the same page shows (two courses, for example). */
+export function pageKey(pathname: string): string {
+  const index = pageAt(pathname)
+  return index < 0 ? pathname : String(index)
+}
+
+export function preloadPage(pathname: string): Promise<unknown> {
+  const match = pages[pageAt(pathname)]
   // A failure is reported when the page itself is shown (PageErrorBoundary).
   return match ? match.load().catch(() => {}) : Promise.resolve()
 }

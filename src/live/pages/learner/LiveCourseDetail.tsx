@@ -7,12 +7,14 @@ import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
 import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
 import { CourseLabels, CourseTagline } from '../../components/CourseMeta/CourseMeta'
-import { courseLabels, courseStructure, objectivesFrom } from '../../course-presentation'
+import { courseFacts, courseStructure, objectivesFrom } from '../../course-presentation'
 import { myCertificates } from '../../data/certificates'
-import styles from '../../../pages/CourseDetailPage.module.css'
+import styles from './CourseDetail.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { query } from '../../api'
+import { LiveShell } from '../../components/LiveShell'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
+import { learnerShell } from '../../navigation'
 import { LessonText } from '../../components/LessonText'
 import {
   enrol,
@@ -45,7 +47,7 @@ type DetailData = {
   previews: Map<string, string>
   /** A10: course documents the database lets this person see (none when signed out or not enrolled). */
   documents: LessonContent['resources']
-  /** Phase 3 (W17): the objectives from the course's own "About this course" lesson, when the person may read it. */
+  /** What learners will be able to do: the course's outcomes (0046), or its "About this course" lesson when readable. */
   objectives: string[]
   /** Phase 3 (W19): the person's certificate for this course, if one was issued. */
   certificateId: string | null
@@ -59,7 +61,8 @@ async function loadDetail(courseId: string, userId: string | null): Promise<Deta
   if (!detail) return null
   const previewIds = detail.outline.flatMap((m) => m.lessons).filter((l) => l.isPreview).map((l) => l.id)
   const aboutLesson = detail.outline[0]?.lessons[0]
-  const aboutId = aboutLesson && ABOUT_LESSON.test(aboutLesson.title.trim()) ? aboutLesson.id : null
+  // 0046: a course with its own outcomes needs no second look; an older one lists them in its first lesson.
+  const aboutId = detail.course.outcomes.length === 0 && aboutLesson && ABOUT_LESSON.test(aboutLesson.title.trim()) ? aboutLesson.id : null
   const [enrollment, done, previews, documents, about] = await Promise.all([
     userId ? myEnrollmentFor(userId, courseId) : Promise.resolve(null),
     userId ? myCompletedLessons(userId, [courseId]) : Promise.resolve(new Map<string, Set<string>>()),
@@ -82,7 +85,7 @@ async function loadDetail(courseId: string, userId: string | null): Promise<Deta
     done: done.get(courseId) ?? new Set(),
     previews: new Map(previews.map((p) => [p.lesson_id, p.body])),
     documents,
-    objectives: objectivesFrom(about[0]?.body),
+    objectives: detail.course.outcomes.length > 0 ? detail.course.outcomes : objectivesFrom(about[0]?.body),
     certificateId: certificate?.id ?? null,
   }
 }
@@ -95,8 +98,8 @@ export default function LiveCourseDetail() {
 
   if (data.state === 'ready' && !data.data) return <NotFound />
 
-  return (
-    <PublicLayout>
+  const page = (
+    <>
       {data.state === 'loading' ? (
         <div className={styles.container}>
           <LoadingBlock label="Loading course" shape="detail" />
@@ -110,14 +113,16 @@ export default function LiveCourseDetail() {
       {data.state === 'ready' && data.data ? (
         <DetailContent data={data.data} signedIn={!!session} onChanged={data.reload} />
       ) : null}
-    </PublicLayout>
+    </>
   )
+  // Redesign: a signed-in person stays in their workspace; the public site's header is for visitors.
+  return session ? <LiveShell shell={learnerShell()}><div className={styles.inFrame}>{page}</div></LiveShell> : <PublicLayout>{page}</PublicLayout>
 }
 
 function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signedIn: boolean; onChanged: () => void }) {
   const { course, outline, instructors } = data.detail
   const structure = courseStructure(course)
-  const about = courseLabels(course.summary).about
+  const about = courseFacts(course).about
   const thumbnail = publicThumbnailUrl(course.thumbnailPath)
   const enrolled = data.enrollment !== null
 
@@ -150,7 +155,7 @@ function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signed
               <img src={thumbnail} alt="" className={styles.imagePlaceholder} style={{ objectFit: 'cover' }} />
             ) : (
               <div className={styles.imagePlaceholder} aria-hidden="true" style={{ border: 0, padding: 0 }}>
-                <CourseArtwork title={course.title} summary={course.summary} />
+                <CourseArtwork title={course.title} summary={course.summary} category={course.category} />
               </div>
             )}
           </figure>

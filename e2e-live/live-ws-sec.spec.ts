@@ -26,7 +26,7 @@ test('A9: a learner has no admin navigation and every admin address shows the no
   await expect(page).toHaveURL('/learn')
   const nav = page.getByRole('navigation', { name: /workspace|main|primary/i }).first()
   // Profile is in the header account menu (presentation snapshot, 21 November 2026); still no admin links.
-  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'My courses', 'Courses', 'Certificates'])
+  await expect(nav.getByRole('link')).toHaveText(['Home', 'My courses', 'Find courses', 'Certificates'])
   const switcher = page.getByRole('button', { name: /Switch workspace/ })
   if (await switcher.count()) {
     await switcher.click()
@@ -56,8 +56,12 @@ test('A7: Teaching Studio course figures use the database summary, so they match
   })
   await page.goto('/o/abc/teach')
   await expect(page.getByRole('heading', { level: 1, name: 'Your courses' })).toBeVisible()
-  await expect(page.getByText('1 lessons · 1500 enrolled').or(page.getByText(/1500 enrolled/))).toBeVisible()
-  await expect(page.getByText('1500', { exact: true })).toBeVisible()
+  const row = page.getByRole('table', { name: 'Your courses' }).locator('tbody tr').filter({ hasText: C1.title })
+  await expect(row.getByRole('cell', { name: '1500', exact: true })).toBeVisible()
+  await expect(row.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+  await expect(page.locator('dl[aria-label="Your figures"]').getByText('1500', { exact: true })).toBeVisible()
+  // One request serves the whole page.
+  expect(mock.calls.filter((c) => c.name === 'course_learning_summary').length).toBeLessThanOrEqual(2) // React checks effects twice in development
   expect(mock.calls.some((c) => c.kind === 'tables' && c.name === 'enrollments')).toBe(false)
 })
 
@@ -72,8 +76,10 @@ test('A7: with no summary available the course figures still load from the learn
     rpc: { course_people: () => ({ json: [] }) },
   })
   await page.goto('/o/abc/teach')
-  await expect(page.getByText(/2 enrolled/)).toBeVisible()
-  await expect(page.getByText('Course figures are not available right now.').first()).toBeVisible()
+  const row = page.getByRole('table', { name: 'Your courses' }).locator('tbody tr').filter({ hasText: C1.title })
+  await expect(row.getByRole('cell', { name: '2', exact: true })).toBeVisible()
+  await expect(row.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
+  await expect(page.getByText('Quiz and overdue figures are not available right now.')).toHaveCount(1)
 })
 
 test('A9: the Platform console asks only for active Organization Admins and the invitations it routinely sees', async ({ page }) => {

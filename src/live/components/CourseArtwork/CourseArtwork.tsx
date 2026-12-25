@@ -31,19 +31,22 @@ const TICKS = Array.from({ length: 13 }, (_, i) => i)
 export function CourseArtwork({
   title,
   summary,
+  category,
   variant = 'auto',
   glyph: glyphOverride,
   className,
 }: {
   title: string
-  /** The course summary: its "Category:" label sets the cover colour and default mark. */
+  /** Only read when there is no category: its "Category:" label then sets the cover. */
   summary?: string | null
+  /** Sets the cover colour and default mark. */
+  category?: string | null
   variant?: Variant
   /** Only for artwork that stands for a category rather than a course (the landing mosaic). */
   glyph?: CourseGlyph
   className?: string
 }) {
-  const found = courseCover({ title, summary })
+  const found = courseCover({ title, summary, category })
   const cover = glyphOverride ? { ...found, glyph: glyphOverride } : found
   const maskId = `cover-mark-${useId().replace(/:/g, '')}`
   const glyph = cover.glyph ? glyphUrl(cover.glyph) : null

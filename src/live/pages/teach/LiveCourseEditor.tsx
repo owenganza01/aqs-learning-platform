@@ -2,21 +2,23 @@ import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Button, ButtonLink, Card, CardHeader, Tabs } from '../../../components/ui'
-import base from '../../../pages/InstructorCoursePage.module.css'
+import { Badge, Banner, Button, ButtonLink, Card, CardHeader, Tabs } from '../../../components/ui'
+import base from '../shared/Course.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
-import { getAuthoringCourse, publicationChecklist, type AuthoringCourse } from '../../data/authoring'
+import { getAuthoringCourse, lastDecline, publicationChecklist, type AuthoringCourse } from '../../data/authoring'
 import { captionStatus } from '../../data/video'
+import { formatDate } from '../../../lib/format-date'
 import { instructorShell, platformShell } from '../../navigation'
 import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { CorrectionsPanel } from './CorrectionsPanel'
 import { CaptionConfirmationPanel } from './CaptionConfirmationPanel'
+import { CourseFactsPanel } from './CourseFactsPanel'
 import { ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel, type Decision } from './CoursePanels'
 import { CourseDocumentsPanel } from './CourseDocumentsPanel'
 import styles from './CourseEditor.module.css'
@@ -83,6 +85,7 @@ function Decided({ title, decision, coursesPath }: { title: string; decision: De
     <>
       <PageHeader title={title} />
       <Card as="section" padding="lg" aria-labelledby="decided-heading">
+        <div className={styles.stack}>
         <h2 id="decided-heading" tabIndex={-1} className="text-card-md">
           {decision === 'approved' ? 'Course published' : 'Request declined'}
         </h2>
@@ -94,6 +97,7 @@ function Decided({ title, decision, coursesPath }: { title: string; decision: De
         <ButtonLink to={coursesPath} variant="neutral">
           Back to courses
         </ButtonLink>
+        </div>
       </Card>
       <FocusOnOpen target="decided-heading" />
     </>
@@ -135,6 +139,8 @@ function Editor({
   const platform = course.ownerType === 'platform'
   // WP-4: what is left before the course can be proposed; asked again after every change and when a tab opens.
   const checklist = useResource(() => (editable ? publicationChecklist(course.id) : Promise.resolve(null)), `${course.id}:${editable}`)
+  // A failure here only leaves the notice out.
+  const declined = useResource(() => (editable ? lastDecline(course.id).catch(() => null) : Promise.resolve(null)), `${course.id}:${editable}`)
   const unmet = editable && checklist.state === 'ready' ? (checklist.data ?? []) : []
   // Shared by the lesson's caption status and the confirmation panel, so neither shows an older answer than the
   // other. Read only where it is shown, and only once a video is stored: captions belong to one.
@@ -202,7 +208,6 @@ function Editor({
     <>
       <PageTrail
         trail={[
-          { label: platform ? 'Overview' : 'Dashboard', to: teachBase },
           { label: 'Courses', to: coursesPath },
           { label: course.title },
         ]}
@@ -224,6 +229,12 @@ function Editor({
           ) : undefined
         }
       />
+
+      {declined.data ? (
+        <Banner tone="warning" icon="alert" live={false}>
+          <strong>Not approved on {formatDate(declined.data.declinedAt)}.</strong> The approver wrote: “{declined.data.reason}” Make the changes, then propose the course again.
+        </Banner>
+      ) : null}
 
       <Tabs
         label="Course builder sections"
@@ -283,6 +294,7 @@ function Editor({
             content: (
               <div className={styles.panelGrid}>
                 <DetailsPanel course={course} editable={editable} onChanged={onChanged} />
+                <CourseFactsPanel course={course} canEdit={editable || (course.status === 'published' && canArchive)} isOwnerAdmin={canArchive} onChanged={onChanged} />
                 {isStaff ? <CourseDocumentsPanel course={course} editable={editable} /> : null}
                 {!platform ? <StaffPanel course={course} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
                 {course.status === 'published' && !platform && isOrgAdmin ? <AssignPanel course={course} /> : null}
@@ -307,7 +319,7 @@ function Editor({
                     canPropose={isStaff || canDecideCorrections}
                   />
                 ) : null}
-                {course.status === 'published' && canArchive ? <ArchivePanel course={course} onChanged={onChanged} /> : null}
+                {(course.status === 'published' || (course.status === 'draft' && !course.publicationRequestedAt)) && canArchive ? <ArchivePanel course={course} onChanged={onChanged} /> : null}
               </div>
             ),
           },

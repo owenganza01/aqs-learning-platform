@@ -30,6 +30,38 @@ export function courseLabels(summary: string | null | undefined): CourseLabels {
   }
 }
 
+/** The levels a course can have (0046, the same list as the database). */
+export const COURSE_LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const
+
+export interface CourseFactFields {
+  summary?: string | null
+  category?: string | null
+  level?: string | null
+  durationMinutes?: number | null
+}
+
+/** 285 -> "About 4 hours 45 minutes", 60 -> "About 1 hour", 15 -> "About 15 minutes". */
+export function durationLabel(minutes: number | null | undefined): string | null {
+  if (!minutes || minutes < 1) return null
+  const part = (n: number, word: string) => (n > 0 ? `${n} ${n === 1 ? word : `${word}s`}` : '')
+  return `About ${[part(Math.floor(minutes / 60), 'hour'), part(minutes % 60, 'minute')].filter(Boolean).join(' ')}`
+}
+
+/**
+ * Category, level and time of a course (0046). The course's own fields come first; a course that has
+ * none of them yet (archived before 0046) still shows the labels typed at the start of its summary.
+ */
+export function courseFacts(course: CourseFactFields): CourseLabels {
+  const typed = courseLabels(course.summary)
+  if (!course.category && !course.level && !course.durationMinutes) return typed
+  return { category: course.category ?? null, level: course.level ?? null, duration: durationLabel(course.durationMinutes), about: typed.about }
+}
+
+/** Whole minutes to read this many words, at 238 words a minute (Brysbaert 2019, adults, non-fiction). */
+export function readingMinutes(words: number): number {
+  return words > 0 ? Math.max(1, Math.round(words / 238)) : 0
+}
+
 /** The labels in display order, skipping any that are missing. */
 export function labelList(labels: CourseLabels): string[] {
   return [labels.category, labels.level, labels.duration].filter((value): value is string => Boolean(value))

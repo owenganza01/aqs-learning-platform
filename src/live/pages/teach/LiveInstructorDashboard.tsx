@@ -1,40 +1,86 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, BarChart, Button, ButtonLink, Card, EmptyState, ProgressBar, StatCard, TextField } from '../../../components/ui'
-import styles from '../../../pages/InstructorDashboardPage.module.css'
+import { Badge, Button, ButtonLink, EmptyState, ProgressBar, Table, TextField, type TableColumn } from '../../../components/ui'
+import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
+import { DashboardSection, Figures, type Figure } from '../../components/Dashboard/Dashboard'
+import table from '../../components/Dashboard/HomeTable.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { authoring, slugify } from '../../data/authoring'
-import { courseLearningSummary } from '../../data/summaries'
-import { completionByCourse, quizPassShareByCourse } from '../../summary-charts'
+import { percent } from '../../summary-charts'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
-import { courseStatus, loadTeachCourses } from './teach-data'
+import { courseStatus, loadTeachCourses, type TeachCourse } from './teach-data'
 import teach from './CourseEditor.module.css'
 import { countOf } from '../../../lib/plural'
 
 /*
- * Instructor dashboard at /o/:orgSlug/teach, from the approved instructor dashboard frame
- * (InstructorDashboardPage.tsx). Enrolment and completion figures are counted from the
- * learner records course staff may read (G2). The design's "Recent learner activity" needs an
- * activity feed the first release does not record, so it is not shown.
- * B.1 (Revision 2 Phase 4): the heading names the page's purpose, and each course is a card with its status
- * and completion, as in the instructor dashboard frame.
- * Task 7-4 (P5): charts of completion and quiz pass share by course from course_learning_summary
- * (migration 0023; the database returns only courses this person may see). If the summary cannot
- * be loaded the charts say so; the course cards still work.
+ * Teaching home at /o/:orgSlug/teach (redesign, 25 December 2026): the figures, then every course in one table with
+ * its completion and quiz pass rate, like the other home pages. Figures come from course_learning_summary (0023; the
+ * database returns only courses this person may see). If it can't be loaded the page says so; the courses stay.
  */
+function columns(base: string): Array<TableColumn<TeachCourse>> {
+  return [
+    {
+      key: 'course',
+      header: 'Course',
+      render: (c) => (
+        <CourseThumbRow course={c} small>
+          <Link to={`${base}/courses/${c.id}`} className={table.title}>
+            {c.title}
+          </Link>
+          <p className={table.meta}>{countOf(c.lessonCount, 'lesson')}</p>
+        </CourseThumbRow>
+      ),
+    },
+    { key: 'status', header: 'Status', render: (c) => <Badge tone={courseStatus(c).tone}>{courseStatus(c).label}</Badge> },
+    { key: 'learners', header: 'Learners', align: 'right', render: (c) => c.enrolled },
+    {
+      key: 'completed',
+      header: 'Completed',
+      render: (c) => {
+        const share = percent(c.completed, c.enrolled)
+        return share === null ? (
+          <span className={table.quiet}>No learners yet</span>
+        ) : (
+          <span className={table.progress}>
+            <ProgressBar value={share} label={`${c.title}: learners who completed it`} hideLabel />
+            <span className={table.progressValue}>{share}%</span>
+          </span>
+        )
+      },
+    },
+    {
+      key: 'quiz',
+      header: 'Quiz pass rate',
+      align: 'right',
+      render: (c) => {
+        const share = c.figures ? percent(c.figures.quizPassed, c.figures.quizAttempted) : null
+        return share === null ? <span className={table.quiet}>—</span> : `${share}%`
+      },
+    },
+    {
+      key: 'overdue',
+      header: 'Overdue',
+      render: (c) =>
+        c.figures && c.figures.overdue > 0 ? (
+          <Link to={`${base}/learners?course=${c.id}`} className={table.badgeLink}>
+            <Badge tone="danger">{c.figures.overdue} overdue</Badge>
+          </Link>
+        ) : (
+          <span className={table.quiet}>{c.figures || c.status === 'draft' ? 'None' : '—'}</span>
+        ),
+    },
+  ]
+}
+
 export default function LiveInstructorDashboard() {
   const org = useCurrentOrg()
   const { userId } = useSession()
-  const courses = useResource(async () => {
-    const list = await loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin'))
-    const summary = await courseLearningSummary(list.filter((c) => c.status !== 'draft').map((c) => c.id)).catch(() => null)
-    return { list, summary }
-  }, `${org.id}:${userId}`, { keepAs: 'teach-dashboard' })
+  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`, { keepAs: 'teach-courses' })
   const base = `/o/${org.slug}/teach`
 
   return (
@@ -49,63 +95,30 @@ export default function LiveInstructorDashboard() {
         }
       />
       <Loaded resource={courses} label="Loading your courses" loading="dashboard">
-        {({ list, summary }) => {
-          const titled = (summary ?? []).map((row) => ({ ...row, title: list.find((c) => c.id === row.courseId)?.title ?? 'Course' }))
+        {(list) => {
+          if (list.length === 0) return <EmptyState title="No courses yet" description="Use Create course to start your first draft." />
+          const drafts = list.filter((c) => c.status === 'draft').length
+          const enrolled = list.reduce((n, c) => n + c.enrolled, 0)
+          const figures: Figure[] = [{ label: 'Courses', value: list.length, note: drafts > 0 ? `${drafts} in draft` : 'None in draft' }]
+          if (drafts < list.length) figures.push({ label: 'Published', value: list.filter((c) => c.status === 'published').length, note: 'Open to learners' })
+          if (enrolled > 0) figures.push({ label: 'Learners enrolled', value: enrolled, note: 'Across your courses' })
+          const unavailable = list.some((c) => c.status !== 'draft') && list.every((c) => c.figures === null)
           return (
-          <>
-            <div className={styles.stats}>
-              <StatCard label="Courses" value={list.length} note={`${list.filter((c) => c.status === 'draft').length} in draft`} />
-              <StatCard label="Published" value={list.filter((c) => c.status === 'published').length} note="Open to learners" />
-              <StatCard label="Learners enrolled" value={list.reduce((n, c) => n + c.enrolled, 0)} note="Across your courses" />
-            </div>
-            {list.some((c) => c.status !== 'draft') ? (
-              <section className={styles.charts} aria-label="Charts">
-                <Card padding="lg">
-                  {summary ? (
-                    <BarChart title="Course completion" description="Learners who completed each course, as of now." unit="percent" labelHeading="Course" valueHeading="Completion" data={completionByCourse(titled)} emptyMessage="No learners in your courses yet." />
-                  ) : (
-                    <p className={styles.courseMeta}>Course figures are not available right now.</p>
-                  )}
-                </Card>
-                <Card padding="lg">
-                  {summary ? (
-                    <BarChart title="Quiz pass rate" description="Learners who passed each course's quizzes, out of those who tried." unit="percent" labelHeading="Course" valueHeading="Passed" data={quizPassShareByCourse(titled)} emptyMessage="No quiz attempts yet." />
-                  ) : (
-                    <p className={styles.courseMeta}>Course figures are not available right now.</p>
-                  )}
-                </Card>
-              </section>
-            ) : null}
-            {list.length === 0 ? (
-              <EmptyState title="No courses yet" description="Use Create course to start your first draft." />
-            ) : (
-              <ul className={teach.courseCards} aria-label="Your courses">
-                {list.map((c) => {
-                  const percent = c.enrolled ? Math.round((c.completed / c.enrolled) * 100) : 0
-                  const status = courseStatus(c)
-                  return (
-                    <li key={c.id}>
-                      <Card as="article" className={teach.courseCard}>
-                        <div className={teach.courseCardTop}>
-                          <h2 className={styles.courseTitle}>{c.title}</h2>
-                          <Badge tone={status.tone}>{status.label}</Badge>
-                        </div>
-                        <p className={styles.courseMeta}>
-                          {countOf(c.lessonCount, 'lesson')} · {c.enrolled} enrolled
-                        </p>
-                        <ProgressBar value={percent} label="Completion" />
-                        <div>
-                          <ButtonLink to={`${base}/courses/${c.id}`} variant="secondary" size="sm">
-                            Open<span className="visually-hidden"> {c.title}</span>
-                          </ButtonLink>
-                        </div>
-                      </Card>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </>
+            <>
+              <Figures label="Your figures" items={figures} />
+              <DashboardSection
+                id="teaching-heading"
+                title="Course progress"
+                action={
+                  <ButtonLink to={`${base}/learners`} variant="text" size="sm">
+                    Learners
+                  </ButtonLink>
+                }
+              >
+                {unavailable ? <p className={table.notice}>Quiz and overdue figures are not available right now.</p> : null}
+                <Table caption="Your courses" columns={columns(base)} rows={list} getRowKey={(c) => c.id} />
+              </DashboardSection>
+            </>
           )
         }}
       </Loaded>

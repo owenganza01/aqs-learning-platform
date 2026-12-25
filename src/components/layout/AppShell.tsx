@@ -44,8 +44,11 @@ type AppShellProps = {
   hideUnbuilt?: boolean
   /** Live pages: signs the person out. When given, "Sign out" works even if other actions are unavailable. */
   onSignOut?: () => void
-  /** Live pages: a control after the workspace title, e.g. the workspace switcher. */
-  workspaceExtra?: ReactNode
+  /**
+   * Live pages: turns the workspace's name at the top of the menu into the workspace switcher. It receives the
+   * tile and name, and returns them inside its button (or unchanged, for a person with one workspace).
+   */
+  switcher?: (identity: ReactNode) => ReactNode
   children: ReactNode
   mainId?: string
 }
@@ -65,7 +68,7 @@ export function AppShell({
   unavailableActions = false,
   hideUnbuilt = false,
   onSignOut,
-  workspaceExtra,
+  switcher,
   children,
   mainId = 'main-content',
 }: AppShellProps) {
@@ -191,6 +194,16 @@ export function AppShell({
     </span>
   ) : null
 
+  const identity = workspace ? (
+    <span className={styles.identity}>
+      {identityTile}
+      <span className={styles.workspaceText}>
+        <span className={styles.workspaceTitle}>{workspace.title}</span>
+        {workspace.subtitle ? <span className={styles.workspaceSubtitle}>{workspace.subtitle}</span> : null}
+      </span>
+    </span>
+  ) : null
+
   return (
     <div className={styles.shell} data-drawer={drawerOpen ? 'open' : 'closed'} data-workspace={workspaceKind}>
       <a className="skip-link" href={`#${mainId}`} inert={drawerOpen}>
@@ -208,12 +221,7 @@ export function AppShell({
         <div className={styles.sidebarTop}>
           {workspace ? (
             <div className={styles.workspaceBlock} data-workspace-identity="sidebar">
-              {identityTile}
-              <div className={styles.workspaceText}>
-                <p className={styles.workspaceTitle}>{workspace.title}</p>
-                {workspace.subtitle ? <p className={styles.workspaceSubtitle}>{workspace.subtitle}</p> : null}
-                {workspace.scope ? <p className={styles.blockScope}>{workspace.scope}</p> : null}
-              </div>
+              {switcher ? switcher(identity) : identity}
             </div>
           ) : (
             <Wordmark />
@@ -227,9 +235,6 @@ export function AppShell({
             <Icon name="close" size={22} label="Close menu" />
           </button>
         </div>
-
-        {/* Below 1024px the workspace switcher lives in the drawer, so the header keeps the identity block. */}
-        {workspaceExtra ? <div className={styles.drawerSwitcher}>{workspaceExtra}</div> : null}
 
         <nav aria-label="Workspace">
           <ul className={styles.navList}>
@@ -349,7 +354,6 @@ export function AppShell({
               {workspace.scope ? <span className={styles.scopeTag}>{workspace.scope}</span> : null}
             </div>
           ) : null}
-          {workspaceExtra ? <div className={styles.headerSwitcher}>{workspaceExtra}</div> : null}
 
           {searchPlaceholder ? (
             <form className={styles.search} role="search" onSubmit={(event) => event.preventDefault()}>

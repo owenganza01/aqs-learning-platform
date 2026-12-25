@@ -22,7 +22,7 @@ import detail from './CertificateDetail.module.css'
  */
 export default function LiveMyCertificates() {
   const { certificateId } = useParams()
-  const data = useResource(() => myCertificates(), 'mine')
+  const data = useResource(() => myCertificates(), 'mine', { keepAs: 'my-certificates' })
   const download = useAction((id: string) => downloadCertificate(id))
 
   if (certificateId) {

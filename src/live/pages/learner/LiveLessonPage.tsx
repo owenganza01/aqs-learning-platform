@@ -1,10 +1,10 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, ButtonLink, Icon, Skeleton } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
-import styles from '../../../pages/LessonPage.module.css'
+import styles from '../shared/Lesson.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ErrorBanner, ReloadFailed } from '../../components/States'
 import { Attachments } from './Attachments'
@@ -122,6 +122,15 @@ function LessonContentView({
   const unfinished = readOnly ? null : unfinishedElsewhere(outline, data.done, lesson.id)
   const [outlineOpen, setOutlineOpen] = useState(false)
   const outlineId = useId()
+  // A long outline scrolls on its own; bring the current lesson into it without moving the page.
+  const outlineRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const box = outlineRef.current
+    const current = box?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!box || !current) return
+    const offset = current.getBoundingClientRect().top - box.getBoundingClientRect().top
+    if (offset < 0 || offset > box.clientHeight - 80) box.scrollTop += offset - box.clientHeight / 3
+  }, [lesson.id])
   const complete = useAction(() => completeLesson(lesson.id))
   // CM2-4: the saved video position is kept per learner (browser storage only).
   const { userId: sessionUserId } = useSession()
@@ -209,7 +218,7 @@ function LessonContentView({
           Course content
         </button>
 
-        <aside className={cx(styles.outline, outlineOpen && styles.outlineOpen)} id={outlineId} aria-label="Course content">
+        <aside ref={outlineRef} className={cx(styles.outline, outlineOpen && styles.outlineOpen)} id={outlineId} aria-label="Course content">
           <p className={styles.outlineSummary}>
             {data.done.size} of {countOf(lessons.length, 'lesson')} completed
           </p>

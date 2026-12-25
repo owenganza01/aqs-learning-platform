@@ -1,0 +1,211 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { COURSE, mockSupabase, sessionTables, signIn, USER, type Handler } from './mock-supabase.js'
+import { settleAnimations } from '../e2e/settle-animations.js'
+
+/*
+ * Course facts (0046, D46): subject, level, time and outcomes on the card, the course page, the catalog filters
+ * and in the builder; archiving a draft; and knowledge checks that keep their answers until asked.
+ * MOCKED Supabase API, synthetic data. The database rules are in supabase/tests/database/380_course_facts.test.sql.
+ */
+const ORG = { id: '00000000-0000-4000-8000-0000000000b1', name: 'Test Org', slug: 'abc', status: 'active' }
+const member = (roles: string[]) => [{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: roles.map((role) => ({ role })), organizations: ORG }]
+const FACTS = { category: 'Occupational Health & Safety', level: 'Beginner', duration_minutes: 45, outcomes: ['Spot a hazard.', 'Report it.'] }
+const LIST = [
+  { ...COURSE, ...FACTS, title: 'Safety at work', visibility: 'organization', enrollment_policy: 'assigned' },
+  { ...COURSE, id: '00000000-0000-4000-8000-0000000000c2', title: 'Leading a team', category: 'Leadership & Human Resources', level: 'Intermediate', duration_minutes: 60, outcomes: [] },
+]
+
+const catalogCourses: Handler = ({ url }) => {
+  const want = (key: string) => url.searchParams.get(key)?.replace(/^eq\./, '')
+  if (!url.searchParams.has('offset')) return { json: LIST.map((c) => ({ category: c.category })) }
+  const rows = LIST.filter((c) => (!want('category') || c.category === want('category')) && (!want('level') || c.level === want('level')))
+  return { json: rows, headers: { 'Content-Range': `0-${Math.max(0, rows.length - 1)}/${rows.length}` } }
+}
+const EMPTY: Record<string, Handler> = Object.fromEntries(['enrollments', 'lesson_progress', 'lesson_contents', 'lesson_resources', 'course_instructor_names'].map((name) => [name, () => ({ json: [] })]))
+const noA11yIssues = async (page: Page) => {
+  await settleAnimations(page)
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([])
+}
+
+test('find a course by subject and level; the database filters, and a card is one link', async ({ page }) => {
+  await signIn(page)
+  const mock = await mockSupabase(page, { tables: { ...sessionTables(member(['learner'])), ...EMPTY, courses: catalogCourses } })
+  await page.goto('/catalog')
+  const cards = page.getByRole('list', { name: 'Courses open to you' }).getByRole('listitem')
+  await expect(cards).toHaveCount(2)
+  const safety = cards.filter({ hasText: 'Safety at work' })
+  await expect(safety).toContainText('Beginner · About 45 minutes · 2 lessons')
+  await expect(safety).toContainText('Assigned by your organization')
+  await expect(cards.filter({ hasText: 'Leading a team' })).toContainText('Open to everyone')
+  await expect(safety.getByRole('link')).toHaveCount(1)
+  await noA11yIssues(page)
+
+  await page.getByLabel('Subject').selectOption('Leadership & Human Resources')
+  await expect(cards).toHaveCount(1)
+  await expect(page.getByRole('status').filter({ hasText: 'match' })).toHaveText('1 course match')
+  await page.getByLabel('Level').selectOption('Beginner')
+  await expect(page.getByText('No matching courses')).toBeVisible()
+  const last = mock.calls.filter((c) => c.name === 'courses' && c.url.includes('offset=')).at(-1)
+  expect(new URL(last!.url).searchParams.get('category')).toBe('eq.Leadership & Human Resources')
+  expect(new URL(last!.url).searchParams.get('level')).toBe('eq.Beginner')
+  // The filters stay on the page, so the way back is always there.
+  await page.getByLabel('Level').selectOption('')
+  await page.getByLabel('Subject').selectOption('')
+  await expect(cards).toHaveCount(2)
+  await safety.click({ position: { x: 20, y: 20 } })
+  await expect(page).toHaveURL(`/courses/${COURSE.id}`)
+})
+
+test('without a list of subjects the courses still show', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, { tables: { ...sessionTables(member(['learner'])), ...EMPTY, courses: (request) => (request.url.searchParams.has('offset') ? catalogCourses(request) : { status: 500, json: { message: 'down' } }) } })
+  await page.goto('/catalog')
+  await expect(page.getByRole('link', { name: 'Safety at work' })).toBeVisible()
+  await expect(page.getByLabel('Subject')).toHaveCount(0)
+})
+
+test('the course page shows the facts and outcomes from the course itself', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, { tables: { ...sessionTables(member(['learner'])), ...EMPTY, courses: () => ({ json: [{ ...LIST[0], summary: 'Category: Old · Level: Advanced · About 4 hours. Work safely.' }] }) } })
+  await page.goto(`/courses/${COURSE.id}`)
+  await expect(page.getByRole('list', { name: 'Category, level and time' })).toHaveText('Occupational Health & SafetyBeginnerAbout 45 minutes')
+  await expect(page.getByRole('heading', { name: 'What you will be able to do' })).toBeVisible()
+  await expect(page.getByText('Spot a hazard.')).toBeVisible()
+  await expect(page.getByText('Work safely.', { exact: true })).toBeVisible()
+  await expect(page.getByText(/4 hours/)).toHaveCount(0)
+})
+
+/** A course as the builder reads it. */
+const authoring = (changes: object) => ({
+  ...LIST[0],
+  org_id: ORG.id,
+  owner_type: 'organization',
+  status: 'draft',
+  summary: 'Category: Old · Level: Advanced · About 4 hours. Work safely.',
+  publication_requested_at: null,
+  course_staff: [{ user_id: USER.id }],
+  course_modules: [{ id: 'm1', title: 'One', position: 0, lessons: [{ id: 'l1', title: 'Read', type: 'reading', position: 0, is_preview: false, preview_requested_at: null, lesson_contents: [{ body: 'word '.repeat(476), video_path: null, youtube_id: null }], lesson_resources: [], quizzes: [] }] }],
+  ...changes,
+})
+async function builder(page: Page, tab: string, course: object, roles = ['org_admin'], rpc: Record<string, Handler> = {}) {
+  await signIn(page)
+  const mock = await mockSupabase(page, {
+    tables: { ...sessionTables(member(roles)), courses: () => ({ json: [course] }) },
+    rpc: { course_people: () => ({ json: [] }), organization_members: () => ({ json: [] }), course_learners: () => ({ json: [] }), course_publication_checklist: () => ({ json: [] }), ...rpc },
+  })
+  await page.goto(`/o/abc/teach/courses/${COURSE.id}?tab=${tab}`)
+  await expect(page.getByRole('heading', { level: 1, name: /Safety at work/ })).toBeVisible()
+  return mock
+}
+
+test('the builder saves the facts, checks them first, and says how long the text takes to read', async ({ page }) => {
+  const mock = await builder(page, 'details', authoring({}), ['instructor'], { set_course_facts: () => ({ json: null }) })
+  const facts = page.getByRole('region', { name: 'Course facts' })
+  await expect(facts.getByLabel('Subject')).toHaveValue('Occupational Health & Safety')
+  await expect(facts).toContainText('takes about 2 minutes to read')
+  // The labels once typed into the summary are not offered for editing twice.
+  await expect(page.getByLabel('Summary')).toHaveValue('Work safely.')
+  await facts.getByLabel('Time to complete').fill('1.5')
+  await expect(facts.getByText('Enter whole minutes, from 1 to 6000.')).toBeVisible()
+  await expect(facts.getByRole('button', { name: 'Save facts' })).toBeDisabled()
+  await facts.getByLabel('Time to complete').fill('30')
+  await facts.getByLabel('Level').selectOption('Intermediate')
+  await facts.getByLabel('What learners will be able to do').fill('  First thing. \n\nSecond thing.')
+  await noA11yIssues(page)
+  await facts.getByRole('button', { name: 'Save facts' }).click()
+  await expect(facts.getByText('Facts saved.')).toBeVisible()
+  expect(mock.calls.find((c) => c.name === 'set_course_facts')?.body).toEqual({ p_course: COURSE.id, p_category: 'Occupational Health & Safety', p_level: 'Intermediate', p_duration_minutes: 30, p_outcomes: ['First thing.', 'Second thing.'] })
+})
+
+test('an admin writes the one line shown on the card; an instructor sees who sets it', async ({ page }) => {
+  const mock = await builder(page, 'details', authoring({ tagline: 'Old line' }), ['org_admin'], { set_course_facts: () => ({ json: null }), set_course_tagline: () => ({ json: null }) })
+  const facts = page.getByRole('region', { name: 'Course facts' })
+  await facts.getByLabel('One line about the course').fill('  Work safely every day.  ')
+  await facts.getByRole('button', { name: 'Save facts' }).click()
+  await expect(facts.getByText('Facts saved.')).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'set_course_tagline').map((c) => c.body)).toEqual([{ p_course: COURSE.id, p_tagline: 'Work safely every day.' }])
+})
+test('an instructor can save the facts of a draft, but not the line an admin sets', async ({ page }) => {
+  const mock = await builder(page, 'details', authoring({ tagline: 'Old line' }), ['instructor'], { set_course_facts: () => ({ json: null }) })
+  const facts = page.getByRole('region', { name: 'Course facts' })
+  await expect(facts.getByLabel('One line about the course')).toBeDisabled()
+  await expect(facts).toContainText('An admin sets it.')
+  await facts.getByRole('button', { name: 'Save facts' }).click()
+  await expect(facts.getByText('Facts saved.')).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'set_course_tagline')).toEqual([])
+})
+
+test('after a decline the people who edit the course read why, until they propose it again', async ({ page }) => {
+  const declined: Handler = () => ({ json: [{ reason: 'Add the emergency numbers.', declined_at: '2026-12-24T22:00:00Z' }] })
+  const mock = await builder(page, 'content', authoring({}), ['instructor'], { course_last_decline: declined })
+  await expect(page.getByText('Not approved on')).toBeVisible()
+  await expect(page.getByText('The approver wrote: “Add the emergency numbers.”')).toBeVisible()
+  await noA11yIssues(page)
+  // An older database without the function shows no notice and no error.
+  mock.calls.length = 0
+  mock.rpc.course_last_decline = () => ({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function' } })
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: /Safety at work/ })).toBeVisible()
+  await expect.poll(() => mock.calls.filter((c) => c.name === 'course_last_decline').length).toBeGreaterThan(0)
+  await expect(page.getByText('Not approved on')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('a published course: an Organization Admin corrects the facts while the rest stays locked; an instructor cannot', async ({ page }) => {
+  await builder(page, 'details', authoring({ status: 'published' }))
+  await expect(page.getByLabel('Title', { exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save facts' })).toBeVisible()
+})
+test('a published course: an instructor sees the facts but cannot change them', async ({ page }) => {
+  await builder(page, 'details', authoring({ status: 'published' }), ['instructor'])
+  await expect(page.getByRole('region', { name: 'Course facts' }).getByLabel('Level')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Save facts' })).toHaveCount(0)
+})
+
+test('an Organization Admin archives a draft after a confirmation that says what happens', async ({ page }) => {
+  const mock = await builder(page, 'publish', authoring({}), ['org_admin'], { archive_course: () => ({ json: null }) })
+  const zone = page.getByRole('region', { name: 'Archive this draft' })
+  await zone.getByLabel('Reason for archiving').fill('Not needed')
+  await zone.getByRole('button', { name: 'Archive draft' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('can no longer be edited or published')
+  await dialog.getByRole('button', { name: 'Archive draft' }).click()
+  await expect.poll(() => mock.calls.find((c) => c.name === 'archive_course')?.body).toEqual({ p_course: COURSE.id, p_reason: 'Not needed' })
+})
+for (const [who, roles, changes] of [
+  ['an instructor', ['instructor'], {}],
+  ['anyone while the draft awaits approval', ['org_admin'], { publication_requested_at: '2026-12-25T08:00:00Z' }],
+] as const)
+  test(`archiving a draft is not offered to ${who}`, async ({ page }) => {
+    await builder(page, 'publish', authoring(changes), [...roles])
+    await expect(page.getByRole('region', { name: 'Publication', exact: true })).toBeVisible()
+    await expect(page.getByLabel('Reason for archiving')).toHaveCount(0)
+  })
+
+test('a knowledge check keeps each answer until the learner asks for it', async ({ page }) => {
+  await signIn(page)
+  const lesson = COURSE.course_modules[0].lessons[0]
+  const body = 'Compare your answers with the suggested answers at the end of this page.\n\n1. A hazard is:\n\n2. Report it to whom?\n\nSuggested answers\n1. Something that can cause harm.\n2. Your supervisor.'
+  await mockSupabase(page, {
+    tables: {
+      ...sessionTables(member(['learner'])),
+      ...EMPTY,
+      courses: () => ({ json: [COURSE] }),
+      enrollments: () => ({ json: [{ id: 'e1', course_id: COURSE.id, status: 'active', source: 'self', enrolled_at: '2026-12-01T00:00:00Z', due_at: null, completed_at: null }] }),
+      lesson_contents: () => ({ json: [{ lesson_id: lesson.id, body, video_path: null, youtube_id: null }] }),
+    },
+  })
+  await page.goto(`/learn/courses/${COURSE.id}/lessons/${lesson.id}`)
+  await expect(page.getByText('Question 1 of 2')).toBeVisible()
+  await expect(page.getByText('A hazard is:')).toBeVisible()
+  await expect(page.getByText('Something that can cause harm.')).toHaveCount(0)
+  const show = page.getByRole('button', { name: 'Show suggested answer to question 1' })
+  await show.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Something that can cause harm.')).toBeVisible()
+  await expect(page.getByText('Your supervisor.')).toHaveCount(0)
+  await noA11yIssues(page)
+  await page.getByRole('button', { name: 'Hide answer to question 1' }).click()
+  await expect(page.getByText('Something that can cause harm.')).toHaveCount(0)
+})

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { SIGN_IN_NOTICE } from '../../content/public-site'
-import authStyles from '../../pages/MockAuth.module.css'
+import authStyles from './Auth.module.css'
 
 /*
  * Footer of the live sign-in and sign-up cards (tasks 2-3 and 5-5, 15 November 2026): the sign-in
