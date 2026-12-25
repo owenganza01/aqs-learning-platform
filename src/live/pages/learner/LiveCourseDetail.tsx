@@ -12,7 +12,9 @@ import { myCertificates } from '../../data/certificates'
 import styles from '../../../pages/CourseDetailPage.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { query } from '../../api'
+import { LiveShell } from '../../components/LiveShell'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
+import { learnerShell } from '../../navigation'
 import { LessonText } from '../../components/LessonText'
 import {
   enrol,
@@ -95,8 +97,8 @@ export default function LiveCourseDetail() {
 
   if (data.state === 'ready' && !data.data) return <NotFound />
 
-  return (
-    <PublicLayout>
+  const page = (
+    <>
       {data.state === 'loading' ? (
         <div className={styles.container}>
           <LoadingBlock label="Loading course" shape="detail" />
@@ -110,8 +112,10 @@ export default function LiveCourseDetail() {
       {data.state === 'ready' && data.data ? (
         <DetailContent data={data.data} signedIn={!!session} onChanged={data.reload} />
       ) : null}
-    </PublicLayout>
+    </>
   )
+  // Redesign: a signed-in person stays in their workspace; the public site's header is for visitors.
+  return session ? <LiveShell shell={learnerShell()}><div className={styles.inFrame}>{page}</div></LiveShell> : <PublicLayout>{page}</PublicLayout>
 }
 
 function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signedIn: boolean; onChanged: () => void }) {

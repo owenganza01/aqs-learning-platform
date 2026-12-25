@@ -15,12 +15,12 @@
    * The --aqs-* names match the Figma code syntax one to one. The older --color-* names below now
    * point at the same values, so every existing component picks up the approved palette. ---- */
   --aqs-ink-900: #0f1e33; --aqs-ink-700: #1f2f47; --aqs-navy-700: #1e3a5f; --aqs-navy-50: #e9eef5;
-  --aqs-paper-50: #f7f6f2; --aqs-paper-100: #efede6; --aqs-white-1000: #ffffff;
+  --aqs-paper-50: #f6f7f9; --aqs-paper-100: #eceff3; --aqs-white-1000: #ffffff;
   --aqs-slate-600: #4b5565; --aqs-slate-400: #8391a7; --aqs-slate-300: #c4cbd6; --aqs-slate-100: #f1f3f6;
   --aqs-blue-900: #1e3a8a; --aqs-blue-800: #1e40af; --aqs-blue-700: #1d4ed8; --aqs-blue-300: #93b4fd; --aqs-blue-50: #eff4ff;
   --aqs-clay-700: #b4441a; --aqs-clay-400: #e8743b; --aqs-clay-50: #fbf1ec;
   --aqs-sage-700: #2f6b4f; --aqs-sage-50: #eef6f1; --aqs-amber-700: #8a5a00; --aqs-amber-50: #fbf4e6;
-  --aqs-brick-800: #912018; --aqs-brick-700: #b42318; --aqs-brick-50: #fdf0ef; --aqs-border-200: #d9dee6;
+  --aqs-brick-800: #912018; --aqs-brick-700: #b42318; --aqs-brick-50: #fdf0ef; --aqs-border-200: #e1e5eb;
   --aqs-surface-canvas: var(--aqs-paper-50); --aqs-surface-card: var(--aqs-white-1000);
   --aqs-surface-muted: var(--aqs-paper-100); --aqs-surface-inverse: var(--aqs-ink-900);
   --aqs-surface-action-subtle: var(--aqs-blue-50); --aqs-text-primary: var(--aqs-ink-900);
@@ -45,7 +45,7 @@
   --color-navy-light: #2c4d75; /* sidebar active item, help card (sampled) */
   --color-blue: #1d4ed8; /* links & selection · 5.17:1 */
   --color-orange: #e8743b; /* brand ACCENT only — 2.80:1, never behind or as small text */
-  --color-canvas: #f7f6f2; /* page background */
+  --color-canvas: var(--aqs-paper-50); /* menu, table headers, quiet panels: cool neutral since the redesign (25 December 2026) */
   --color-text: #0f1e33; /* primary content · 17.85:1 */
   --color-white: #ffffff; /* surfaces */
 
@@ -58,13 +58,13 @@
   /* ---- Neutrals ---- */
   --color-text-muted: #4b5565; /* secondary text · 4.76:1 (4.55:1 on canvas) — do not go lighter */
   --color-text-subtle: #4b5565; /* labels on tinted fills · 7.58:1 */
-  --color-border: #d9dee6; /* card & table borders (decorative) */
+  --color-border: var(--aqs-border-200); /* card & table borders (decorative) */
   --color-border-strong: #c4cbd6; /* input borders */
   --color-input-border: #8391a7; /* form control outline · 3.19:1 (WCAG 1.4.11 needs 3:1;
                                     slightly darker than the light grey in the designs) */
   --color-disabled-bg: #c4cbd6;
   --color-disabled-text: #4b5565;
-  --color-surface-muted: #efede6; /* skeletons, table header */
+  --color-surface-muted: var(--aqs-paper-100); /* skeletons, table header */
 
   /* ---- Tints used by badges, banners and selected states ---- */
   --color-blue-50: #eff4ff;
@@ -110,7 +110,7 @@
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif; /* display headings (Figma Display/Hero) */
+  --font-serif: var(--font-sans); /* redesign (25 December 2026): one typeface; display headings are Inter too */
 
   /*
    * Type scale. Sizes in the right-hand comments were measured from the
@@ -175,15 +175,15 @@
   --radius-full: 999px; /* pills, avatars */
 
   /* ---- Elevation: two levels only ---- */
-  --shadow-1: 0 2px 8px 0 rgb(0 0 0 / 0.06); /* Figma Elevation/Subtle */ /* cards and controls */
+  --shadow-1: none; /* redesign (25 December 2026): cards and controls are flat, separated by their border */
   --shadow-2: 0 4px 12px 0 rgb(0 0 0 / 0.08), 0 1px 3px 0 rgb(0 0 0 / 0.03); /* Figma Elevation/Panel */
   --shadow-3: 0 16px 40px -8px rgb(15 30 51 / 0.18); /* menus and dialogs floating over content */ /* menus and dialogs */
 
   /* ---- Sizes ---- */
   --control-height: 44px; /* Figma size/control */ /* buttons and inputs */
   --control-height-sm: 36px;
-  --sidebar-width: 240px;
-  --header-height: 88px;
+  --sidebar-width: 248px;
+  --header-height: 56px;
   --content-max-width: 1296px;
 
   --transition-fast: 120ms ease;
@@ -199,14 +199,14 @@
  */
 :root {
   --shell-bg: var(--aqs-paper-50);
-  --shell-border: transparent;
-  --shell-fg: var(--aqs-slate-600); /* on paper · 7.2:1 */
+  --shell-border: var(--aqs-border-200);
+  --shell-fg: var(--aqs-slate-600); /* on the menu · 7.0:1 */
   --shell-fg-strong: var(--aqs-ink-900);
   --shell-hover-bg: rgb(15 30 51 / 0.05);
-  --shell-active-bg: var(--aqs-white-1000);
+  --shell-active-bg: var(--aqs-paper-100);
   --shell-active-fg: var(--aqs-ink-900);
   --shell-active-bar: var(--aqs-ink-900); /* active nav icon (Figma: ink) */
-  --shell-active-border: var(--aqs-border-200);
+  --shell-active-border: transparent;
   --shell-focus-gap: var(--aqs-paper-50);
   --shell-focus-color: var(--aqs-blue-700);
   --shell-panel-bg: var(--aqs-white-1000);

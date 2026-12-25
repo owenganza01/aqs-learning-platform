@@ -19,7 +19,8 @@ type RoleShellProps = {
   banner?: ReactNode
   /** Live pages only (see AppShell). */
   onSignOut?: () => void
-  workspaceExtra?: ReactNode
+  /** Live pages: wraps the workspace's name in the switcher (see AppShell). */
+  switcher?: (identity: ReactNode) => ReactNode
   /** Live pages only: leave out unbuilt features (see AppShell). */
   hideUnbuilt?: boolean
   children: ReactNode
@@ -30,7 +31,7 @@ type RoleShellProps = {
  * focus handling and header behave the same for every role. Header actions stay
  * unavailable until their behaviour exists.
  */
-export function RoleShell({ shell, user, banner, onSignOut, workspaceExtra, hideUnbuilt, children }: RoleShellProps) {
+export function RoleShell({ shell, user, banner, onSignOut, switcher, hideUnbuilt, children }: RoleShellProps) {
   return (
     <AppShell
       navItems={shell.navItems}
@@ -42,7 +43,7 @@ export function RoleShell({ shell, user, banner, onSignOut, workspaceExtra, hide
       hideUnbuilt={hideUnbuilt}
       banner={banner}
       onSignOut={onSignOut}
-      workspaceExtra={workspaceExtra}
+      switcher={switcher}
     >
       {children}
     </AppShell>
