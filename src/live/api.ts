@@ -50,11 +50,14 @@ export function toAppError(error: unknown): AppError {
   switch (db.code) {
     case '42501':
       // A refusal never says why beyond what the function chose to say (no existence leaks).
-      return new AppError('forbidden', text && text !== 'not permitted' ? text : GENERIC.forbidden)
+      return new AppError('forbidden', text && text.toLowerCase() !== 'not permitted' ? text : GENERIC.forbidden)
     case '22023':
     case '23514':
     case '22P02':
       return new AppError('invalid', text ?? GENERIC.invalid)
+    case '22007': // invalid date or time format
+    case '22008': // date or time out of range (for example the year 12027)
+      return new AppError('invalid', text ?? 'Please check the date and try again.')
     case 'P0001':
       return new AppError('rule', text ?? GENERIC.rule)
     case 'PGRST116':

@@ -73,4 +73,5 @@ check 0041 "$R/0041_uniform_refusals.rollback.sql"              || status=1
 check 0042 "$R/0042_publication_checklist.rollback.sql"         || status=1
 check 0043 "$R/0043_reading_content.rollback.sql"               || status=1
 check 0044 "$R/0044_suspended_members.rollback.sql"             || status=1
+check 0045 "$R/0045_profile_name_required.rollback.sql"         || status=1
 exit $status

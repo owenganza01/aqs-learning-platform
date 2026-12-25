@@ -1,6 +1,6 @@
 import { AppError, client, query, rpc, rpcIfPresent, toAppError } from '../api'
 import { resumeOptions, type OptionDraft, type SaveProgress } from './quiz-save'
-import { checkDocument } from '../components/DocumentUpload/document-files'
+import { checkDocument, contentMatches, DOCUMENT_MESSAGES, SNIFF_BYTES } from '../components/DocumentUpload/document-files'
 import type { ChecklistItem } from '../pages/teach/publication-checklist'
 import type { LessonType } from './learning'
 
@@ -325,6 +325,12 @@ function checkFile(file: File, types: string[], maxBytes: number, typeMessage: s
   if (file.size > maxBytes) throw new AppError('invalid', sizeMessage)
 }
 
+/** UAT-D04: refuse a file whose first bytes do not match its type (a renamed program, for example). */
+async function checkContent(file: Blob, contentType: string, message: string) {
+  const head = new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer())
+  if (!contentMatches(contentType, head)) throw new AppError('invalid', message)
+}
+
 /**
  * Upload integrity (0018, audit finding N1): the database issues a pending path, the file is
  * uploaded, and only then does the database point the lesson or course at it. If the upload
@@ -388,6 +394,7 @@ export const authoring = {
   async addResource(lessonId: string, file: File, downloadable: boolean, onProgress: (fraction: number) => void = () => undefined): Promise<void> {
     const check = checkDocument(file)
     if (!check.ok) throw new AppError('invalid', check.message)
+    await checkContent(file, check.contentType, DOCUMENT_MESSAGES.mismatch)
     const body = file.slice(0, file.size, check.contentType)
     const issued = await rpcIfPresent<string>('begin_lesson_resource_upload', {
       p_lesson: lessonId,
@@ -440,6 +447,7 @@ export const authoring = {
   async uploadCourseDocument(courseId: string, file: File, downloadable: boolean, onProgress: (fraction: number) => void = () => undefined): Promise<void> {
     const check = checkDocument(file)
     if (!check.ok) throw new AppError('invalid', check.message)
+    await checkContent(file, check.contentType, DOCUMENT_MESSAGES.mismatch)
     const body = file.slice(0, file.size, check.contentType)
     const path = await rpc<string>('begin_course_resource_upload', {
       p_course: courseId,
@@ -465,6 +473,7 @@ export const authoring = {
 
   async setThumbnail(courseId: string, file: File, hadThumbnail = true) {
     checkFile(file, THUMBNAIL_TYPES, MAX_THUMBNAIL_BYTES, 'Cover images must be PNG, JPEG or WebP images.', 'Cover images can be at most 5 MB.')
+    await checkContent(file, file.type, "This image's contents don't match its type. Choose a PNG, JPEG or WebP image.")
     const result = await stagedUpload(
       () => rpcIfPresent<string>('begin_course_thumbnail_upload', { p_course: courseId, p_content_type: file.type }),
       splitFull,
