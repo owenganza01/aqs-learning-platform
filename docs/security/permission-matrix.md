@@ -21,7 +21,7 @@ Abbreviations: **PA** Platform Admin · **OA** Org Admin of the organisation con
 
 | Capability | PA | OA | IN | LE | PU | AN | Enforced by | Tests |
 |---|---|---|---|---|---|---|---|---|
-| Read own profile; edit own name | Yes | Yes | Yes | Yes | Yes | No | `profiles_select_own`, `profiles_update_own`, column grant `update (full_name)`, `private.profiles_guard` (0002) | `010` (RLS and rename tests, e.g. `010:228 "bob's attempt to rename alice changed nothing"`) |
+| Read own profile; edit own name | Yes | Yes | Yes | Yes | Yes | No | `profiles_select_own`, `profiles_update_own`, column grant `update (full_name)`, `private.profiles_guard` (0002; since 0045 a changed name is trimmed and cannot be blank) | `010` (RLS and rename tests, e.g. `010:228 "bob's attempt to rename alice changed nothing"`), `370` |
 | Read another person's profile | No (support lookup only) | No (names via `organization_members`) | No | No | No | No | `profiles_select_own` only | `010`, `042:129` |
 | See an organisation | All | Own (draft/active) | Own (draft/active) | Own (active only) | No | No | `organizations_select` = `is_org_member or is_platform_admin` | `020:188 "learners have no access to a draft organization"`, `020:232`, `020:216` |
 | Create an organisation | Yes | No | No | No | No | No | `create_organization` (0003) `is_platform_admin` | `281 "creating organisations and changing their status: Platform Admins only"` |

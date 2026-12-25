@@ -92,6 +92,24 @@ test('several files are chosen at once, checked one by one, and any can be remov
   expect(mock.calls.map((c) => c.name)).not.toContain('add_lesson_resource')
 })
 
+// UAT-D04 (audit of 24 December 2026): a renamed program is refused before anything is stored; a real PDF in
+// the same selection still uploads.
+test('D04: a file whose contents do not match its type is refused before anything is stored', async ({ page }) => {
+  const mock = await editor(page)
+  await materials(page).locator('input[type=file]').setInputFiles([
+    { name: 'zz-renamed.pdf', mimeType: 'application/pdf', buffer: Buffer.from('4d5a9000030000000400', 'hex') },
+    pdf('zz-real.pdf'),
+  ])
+  await materials(page).getByRole('button', { name: 'Upload 2 files' }).click()
+  await expect(materials(page).getByRole('status')).toContainText('1 file uploaded. 1 file could not be uploaded.')
+  await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-renamed.pdf' })).toContainText("This file's contents don't match its type.")
+  const begins = mock.calls.filter((c) => c.name === 'begin_lesson_resource_upload').map((c) => (c.body as { p_file_name: string }).p_file_name)
+  expect(begins).toEqual(['zz-real.pdf'])
+  const stored = mock.calls.filter((c) => c.name === 'course-files').map((c) => c.url)
+  expect(stored).toHaveLength(1)
+  expect(stored[0]).toContain(pathFor('zz-real.pdf'))
+})
+
 test('files can be dropped on the zone, and "Choose files" opens a multiple-file picker from the keyboard', async ({ page }) => {
   await editor(page)
   const data = await page.evaluateHandle(() => {

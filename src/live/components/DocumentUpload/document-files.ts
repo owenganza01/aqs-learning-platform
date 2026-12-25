@@ -54,7 +54,59 @@ export const DOCUMENT_MESSAGES = {
   tooLarge: 'Files can be at most 100 MB. Choose a smaller file.',
   wrongType: "This type of file can't be added. Use PDF, Word, Excel, PowerPoint, text, CSV, PNG, JPEG, WebP, ZIP, MP3 or M4A.",
   name: 'File names can be at most 255 characters, without slashes.',
+  mismatch: "This file's contents don't match its type. Choose the original file, or save it again in that format.",
 } as const
+
+/* ---- UAT-D04 (audit of 24 December 2026): the file's first bytes must match its type -------------
+ * The extension and the browser's type are only labels: a program renamed "notes.pdf" passed and was
+ * stored as a PDF. Each allowed type has a signature at the start of the file; text and CSV must not
+ * contain NUL bytes. This runs in the browser before upload (user experience: Storage receives bytes
+ * from the page, and no server code reads them; see the D04 note in the remediation report).
+ */
+
+/** How many bytes are read from the start of a file to check it. */
+export const SNIFF_BYTES = 8192
+
+const startsWith = (bytes: Uint8Array, sig: number[], at = 0) => bytes.length >= at + sig.length && sig.every((b, i) => bytes[at + i] === b)
+const ascii = (text: string) => Array.from(text, (c) => c.charCodeAt(0))
+const ZIP = [[0x50, 0x4b, 0x03, 0x04], [0x50, 0x4b, 0x05, 0x06]]
+const OLE = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]
+
+const SIGNATURES: Record<string, (b: Uint8Array) => boolean> = {
+  // PDF readers accept a short preamble before the header; the header must still be near the start.
+  'application/pdf': (b) => { const at = indexOf(b.subarray(0, 1024), ascii('%PDF-')); return at >= 0 },
+  'image/png': (b) => startsWith(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  'image/jpeg': (b) => startsWith(b, [0xff, 0xd8, 0xff]),
+  'image/webp': (b) => startsWith(b, ascii('RIFF')) && startsWith(b, ascii('WEBP'), 8),
+  'application/zip': (b) => ZIP.some((sig) => startsWith(b, sig)),
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': (b) => ZIP.some((sig) => startsWith(b, sig)),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': (b) => ZIP.some((sig) => startsWith(b, sig)),
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': (b) => ZIP.some((sig) => startsWith(b, sig)),
+  'application/msword': (b) => startsWith(b, OLE),
+  'application/vnd.ms-excel': (b) => startsWith(b, OLE),
+  'application/vnd.ms-powerpoint': (b) => startsWith(b, OLE),
+  // MP3: an ID3 tag, or an MPEG audio frame (11 sync bits).
+  'audio/mpeg': (b) => startsWith(b, ascii('ID3')) || (b.length >= 2 && b[0] === 0xff && (b[1] & 0xe0) === 0xe0),
+  'audio/mp4': (b) => startsWith(b, ascii('ftyp'), 4),
+  'text/plain': (b) => isText(b),
+  'text/csv': (b) => isText(b),
+}
+
+function indexOf(bytes: Uint8Array, sig: number[]): number {
+  for (let i = 0; i + sig.length <= bytes.length; i++) if (startsWith(bytes, sig, i)) return i
+  return -1
+}
+
+/** Text is not empty, has no NUL bytes and does not start like a program. */
+function isText(b: Uint8Array): boolean {
+  return b.length > 0 && !b.includes(0) && !startsWith(b, ascii('MZ')) && !startsWith(b, [0x7f, 0x45, 0x4c, 0x46])
+}
+
+/** True when the first bytes of a file (SNIFF_BYTES of them, or the whole file) match its content type. */
+export function contentMatches(contentType: string, head: Uint8Array): boolean {
+  const check = SIGNATURES[contentType]
+  return check ? check(head) : false
+}
 
 function extension(name: string): string {
   const dot = name.lastIndexOf('.')
