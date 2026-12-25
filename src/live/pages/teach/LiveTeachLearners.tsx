@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Card, CardHeader, EmptyState, Pagination, ProgressBar, Select, Table, TextField, usePagination, type TableColumn } from '../../../components/ui'
 import { rpc } from '../../api'
@@ -47,7 +48,9 @@ export default function LiveTeachLearners() {
   const org = useCurrentOrg()
   const { userId } = useSession()
   const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`)
-  const [courseId, setCourseId] = useState('')
+  // The organization's home page links here with the course that has overdue learners.
+  const [params] = useSearchParams()
+  const [courseId, setCourseId] = useState(params.get('course') ?? '')
 
   return (
     <LiveShell shell={instructorShell(org.slug, org.name)}>

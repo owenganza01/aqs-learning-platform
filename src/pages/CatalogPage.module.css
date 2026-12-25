@@ -19,7 +19,6 @@
 
 .title {
   margin: 0;
-  /* Redesign phase 2: public page title, Source Serif 4 SemiBold 48/40/32 (Figma /catalog). */
   font-family: var(--font-serif);
   font-size: 48px;
   line-height: 56px;
@@ -149,4 +148,9 @@
   line-height: 40px;
   font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
+}
+
+/* In the workspace the tutorials follow the course list. */
+.tutorialsAfter {
+  margin-top: var(--space-48);
 }

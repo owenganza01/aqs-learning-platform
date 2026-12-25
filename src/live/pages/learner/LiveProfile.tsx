@@ -4,6 +4,7 @@ import styles from '../../../pages/LearnerProfilePage.module.css'
 import { query } from '../../api'
 import { forgetKept } from '../../kept-data'
 import { ActionFeedback } from '../../components/States'
+import { PageHeader } from '../../../components/layout/PageHeader'
 import { LiveShell } from '../../components/LiveShell'
 import { learnerShell } from '../../navigation'
 import { useSession, type Membership, type OrgRole } from '../../session-context'
@@ -48,10 +49,7 @@ export default function LiveProfile() {
 
   return (
     <LiveShell shell={learnerShell()}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Profile</h1>
-        <p className={styles.intro}>Your account and the organizations you belong to.</p>
-      </header>
+      <PageHeader title="Profile" description="Your account and the organizations you belong to." />
 
       <div className={styles.grid}>
         <Card padding="lg" className={styles.card}>

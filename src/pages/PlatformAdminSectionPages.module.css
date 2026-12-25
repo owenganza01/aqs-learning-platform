@@ -105,3 +105,11 @@
   font-weight: var(--weight-regular);
   white-space: nowrap;
 }
+
+/* Reports: the second line of a cell. */
+.reportDates {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+}

@@ -1,25 +1,13 @@
 /*
- * Landing page, Concept C "Two doors, one platform" (approved 10 November 2026).
- * Grid: 1296px content column with 72px side padding at 1440px (same as the header),
- * 32px from 768px to 1023px (tablet), 16px below 768px (mobile).
- * Colours are the approved design-system tokens; no new colour is introduced.
+ * Landing page (redesign, 25 December 2026; Figma page 12, screen D). Content column 1200px, 32px side padding below
+ * 1024px and 16px on phones. Colours are the design-system tokens.
  */
 
 .container {
   width: 100%;
-  max-width: calc(var(--content-max-width) + 2 * 72px);
+  max-width: calc(1200px + 2 * 72px);
   margin: 0 auto;
   padding: 0 72px;
-}
-
-/* Anchor targets sit below the 96px sticky header */
-.section {
-  scroll-margin-top: 96px;
-}
-
-.section:focus {
-  outline: none;
-  box-shadow: none;
 }
 
 /* ------------------------------------------------------------------ Hero */
@@ -27,120 +15,98 @@
 .hero {
   position: relative;
   overflow: hidden;
-  background: var(--color-canvas); /* redesign phase 2: the hero sits on the paper canvas (Figma page 04) */
+  background: var(--aqs-surface-inverse);
+  color: var(--color-white);
 }
 
-/* Above the animated network (landing/HeroNetwork.tsx) */
+/* The dots are drawn for a light page; on ink they are kept faint, behind the text. */
+.hero > svg {
+  opacity: 0.16;
+}
+
 .heroInner {
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-64);
-  padding-top: 80px;
-  padding-bottom: 88px;
-}
-
-.heroText {
-  min-width: 0;
+  padding-top: 88px;
+  text-align: center;
 }
 
 .heroHeading {
-  max-width: 640px;
-  margin: 0;
-  color: var(--color-text);
+  max-width: 880px;
+  margin: 0 auto;
+  font-size: 64px;
+  line-height: 70px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .heroLead {
-  max-width: 580px;
-  margin: var(--space-24) 0 0;
-  color: var(--color-text-subtle);
-}
-
-.doors {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-16);
   max-width: 600px;
-  margin: var(--space-32) 0 0;
-  padding: 0;
-  list-style: none;
+  margin: var(--space-24) auto 0;
+  color: var(--color-border-strong); /* 11:1 on ink */
+  font-size: 19px;
+  line-height: 30px;
+  text-wrap: balance;
 }
 
-.door {
+.heroActions {
   display: flex;
-  flex-direction: column;
-  padding: var(--space-24) var(--space-24) var(--space-24);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-white);
-  box-shadow: 0 2px 8px 0 rgb(30 58 95 / 8%);
-}
-
-.doorTitle {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--text-card-sm);
-  line-height: var(--leading-card-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.doorText {
-  flex: 1;
-  margin: var(--space-4) 0 var(--space-16);
-  color: var(--color-text-muted);
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-12);
+  margin-top: var(--space-32);
 }
 
 .invited {
-  max-width: 600px;
-  margin: var(--space-24) 0 0;
-  color: var(--color-text-subtle);
+  margin: 20px 0 0;
+  color: var(--color-border-strong);
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
 }
 
-.invited a,
-.emptyHint a {
-  color: var(--color-blue);
+.invited a {
+  color: var(--color-white);
   font-weight: var(--weight-medium);
-}
-
-.heroMedia {
-  min-width: 0;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* Desktop: the course mosaic sits in the grid column beside the hero copy */
-@media (min-width: 1024px) {
-  .heroMedia {
-    align-self: center;
-    display: flex;
-    justify-content: flex-end;
-    margin: 0;
-  }
 }
 
 /* -------------------------------------------------------------- Sections */
 
 .section {
-  padding: 80px 0;
+  padding: 96px 0;
+  scroll-margin-top: 72px; /* below the sticky header */
+}
+
+/* Two white sections in a row share one gap. */
+.sectionFollowing {
+  padding-top: 0;
+}
+
+.section:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 .sectionMuted {
   background: var(--color-canvas);
-  border-top: 1px solid var(--color-border);
-  border-bottom: 1px solid var(--color-border);
 }
 
 .sectionHeading {
   max-width: 880px;
-  margin: var(--space-12) 0 0;
+  margin: 0;
   color: var(--color-text);
+  font-size: 40px;
+  line-height: 48px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.sectionLead {
+  max-width: 640px;
+  margin: var(--space-8) 0 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
 }
 
 .split {
@@ -158,13 +124,112 @@
   font-weight: var(--weight-semibold);
 }
 
+/* ---------------------------------------------------- Two ways to use AQS */
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-24);
+  margin-top: var(--space-40);
+}
+
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 36px;
+  border-radius: 16px;
+  background: var(--color-canvas);
+}
+
+.wayTitle {
+  color: var(--color-text);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+}
+
+.wayText {
+  margin-top: var(--space-4);
+  color: var(--color-text-subtle);
+}
+
+.wayList {
+  display: grid;
+  flex: 1;
+  gap: var(--space-12);
+  align-content: start;
+  margin: var(--space-24) 0 var(--space-32);
+  padding: 0;
+  list-style: none;
+}
+
+.wayList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-text);
+}
+
+.wayList svg {
+  flex: none;
+  color: var(--color-action);
+}
+
 /* --------------------------------------------------------------- Courses */
+
+.subjects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-16);
+  margin: var(--space-40) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subject {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+}
+
+.subjectMark {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+}
+
+.coursesNote {
+  margin: var(--space-24) 0 0;
+  color: var(--color-text-subtle);
+}
+
+.coursesNote a {
+  color: var(--color-action);
+  font-weight: var(--weight-medium);
+}
+
+.openHeading {
+  margin-top: var(--space-48);
+  color: var(--color-text);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: var(--weight-semibold);
+}
 
 .courseGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-24);
-  margin: var(--space-40) 0 0;
+  margin: var(--space-16) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -228,112 +293,43 @@
   margin: var(--space-24) 0 0;
 }
 
-.emptyCourses {
-  margin-top: var(--space-32);
-  padding: var(--space-40) var(--space-24);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius);
-  text-align: center;
-  color: var(--color-text-subtle);
-}
-
-.emptyCourses p {
-  margin: var(--space-8) 0 0;
-}
-
-.emptyIllustration {
-  display: block;
-  width: 160px;
-  height: 120px;
-  margin: 0 auto var(--space-8);
-}
-
-.emptyTitle {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--text-card-sm);
-  line-height: var(--leading-card-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.emptyHint {
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
-}
-
 /* ------------------------------------------------------ For organizations */
 
-/* Client request (11 November 2026): the band uses the page's light palette (the hero's blue-50
-   tint, dark text, the orange accent line) instead of a navy block. Text contrast: --color-text
-   17.2:1, --color-text-subtle 7.0:1 and the eyebrow's --color-accent-text 4.9:1 on blue-50. */
 .organizations {
-  background: var(--color-blue-50);
-  border-top: 1px solid var(--color-blue-100);
-  border-bottom: 1px solid var(--color-blue-100);
-}
-
-.facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-32);
-  margin: var(--space-40) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fact {
-  padding-top: var(--space-16);
-  border-top: 2px solid var(--color-orange);
-}
-
-.factTitle {
-  margin: 0 0 var(--space-8);
-  color: var(--color-text);
-  font-size: var(--text-card-sm);
-  line-height: var(--leading-card-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.fact p,
-.step p {
-  margin: 0;
-  color: var(--color-text-subtle);
-  font-size: var(--text-body-sm);
-  line-height: var(--leading-body-sm);
-}
-
-.stepsHeading {
-  margin: 56px 0 0;
-  color: var(--color-text);
-  font-size: 22px;
-  line-height: 30px;
-  font-weight: var(--weight-semibold);
+  background: var(--color-canvas);
 }
 
 .steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-32);
-  margin: var(--space-24) 0 0;
+  margin: var(--space-40) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .step {
   display: grid;
-  gap: var(--space-8);
+  align-content: start;
+  gap: var(--space-16);
 }
 
 .step p {
   color: var(--color-text);
-  font-size: var(--text-body);
-  line-height: var(--leading-body);
+  font-weight: var(--weight-medium);
 }
 
 .stepNumber {
-  color: var(--color-action);
-  font-size: var(--text-caption);
-  font-weight: var(--weight-bold);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--aqs-surface-inverse);
+  color: var(--color-white);
+  font-size: var(--text-body-sm);
+  font-weight: var(--weight-semibold);
 }
 
 /* "Request a workspace" under the steps (WP3) */
@@ -352,7 +348,7 @@
   line-height: var(--leading-body-sm);
 }
 
-/* ------------------------------------- Statements, learning items, About */
+/* ---------------------------- Private workspaces (not shown yet) */
 
 .statements {
   display: grid;
@@ -367,73 +363,39 @@
   border-left: 3px solid var(--color-blue);
 }
 
-.statement p,
-.learning p {
+.statement p {
   margin: 0;
   color: var(--color-text-subtle);
   font-size: var(--text-body-sm);
   line-height: var(--leading-body-sm);
 }
 
-.learning {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-32);
-  margin: var(--space-40) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* --------------------------------------------------------------- Closing */
-
-.closing {
-  text-align: center;
-  background: var(--color-canvas); /* redesign phase 2: paper closing band (Figma landing) */
-}
-
-.closingHeading {
-  margin: 0;
-  color: var(--color-text);
-}
-
-.closingActions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-16);
-  margin-top: var(--space-32);
-}
-
 /* ------------------------------------------------------------ Responsive */
 
-/* Tablet: one column hero; two-up grids */
 @media (max-width: 1023px) {
   .container {
     padding: 0 var(--space-32);
   }
 
   .section {
-    scroll-margin-top: 72px;
-    padding: 64px 0;
+    padding: 72px 0;
+  }
+
+  .sectionFollowing {
+    padding-top: 0;
   }
 
   .heroInner {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-40);
-    padding-top: var(--space-48);
-    padding-bottom: var(--space-64);
+    padding-top: 64px;
   }
 
-  .heroMedia {
-    max-width: 640px;
+  .heroHeading {
+    font-size: 52px;
+    line-height: 58px;
   }
 
+  .subjects,
   .courseGrid,
-  .facts,
-  .learning {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -444,40 +406,61 @@
   }
 }
 
-/* Mobile */
 @media (max-width: 767px) {
   .container {
     padding: 0 var(--space-16);
   }
 
   .section {
-    padding: 48px 0;
+    padding: 56px 0;
+  }
+
+  .sectionFollowing {
+    padding-top: 0;
   }
 
   .heroInner {
-    padding-top: var(--space-32);
-    padding-bottom: var(--space-48);
+    padding-top: var(--space-48);
   }
 
   .heroHeading {
-    font-size: 36px;
-    line-height: 42px;
+    font-size: 38px;
+    line-height: 44px;
   }
 
-  .doors,
+  .heroLead {
+    margin-top: var(--space-16);
+    font-size: 17px;
+    line-height: 27px;
+  }
+
+  .sectionHeading {
+    font-size: 30px;
+    line-height: 37px;
+  }
+
+  .ways,
   .courseGrid,
-  .facts,
-  .steps,
-  .learning {
+  .steps {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .doors {
-    gap: var(--space-12);
+  .way {
+    padding: var(--space-24);
   }
 
-  .closingActions {
-    flex-direction: column;
-    align-items: stretch;
+  .step {
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .subjects {
+    gap: var(--space-12);
+  }
+}
+
+@media (max-width: 479px) {
+  .subjects {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

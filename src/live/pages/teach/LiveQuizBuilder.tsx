@@ -110,7 +110,7 @@ function Builder({
     <>
       <PageTrail
         trail={[
-          { label: 'Dashboard', to: coursePath.replace(/\/courses\/.*$/, '') },
+          { label: 'Courses', to: coursePath.replace(/\/[^/]+$/, '') },
           { label: course.title, to: `${coursePath}?lesson=${lessonId}` },
           { label: lesson.title },
         ]}

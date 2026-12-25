@@ -202,7 +202,6 @@ function Editor({
     <>
       <PageTrail
         trail={[
-          { label: platform ? 'Overview' : 'Dashboard', to: teachBase },
           { label: 'Courses', to: coursesPath },
           { label: course.title },
         ]}

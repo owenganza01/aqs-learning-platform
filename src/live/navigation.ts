@@ -59,7 +59,7 @@ export function orgAdminShell(orgSlug: string, orgName: string): ShellDefinition
     navItems: [
       { label: 'Overview', to: manage, exact: true, icon: 'layoutDashboard' },
       { label: 'Courses', to: `${teach}/courses`, icon: 'bookOpen', section: 'Training' },
-      { label: 'Learner progress', to: `${teach}/learners`, icon: 'barChart' },
+      { label: 'Learners', to: `${teach}/learners`, icon: 'barChart' },
       { label: 'Certificates', to: `${manage}/certificates`, icon: 'award' },
       { label: 'Members', to: `${manage}/members`, icon: 'users', section: 'People' },
       // Task 4-6 (P4): the page also holds the organization's company email domains.

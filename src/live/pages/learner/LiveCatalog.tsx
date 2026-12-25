@@ -5,6 +5,7 @@ import { Badge, ButtonLink, Card, EmptyState, Pagination, Skeleton, TextField } 
 import { useAuth } from '../../../lib/auth-context'
 import { countOf } from '../../../lib/plural'
 import styles from '../../../pages/CatalogPage.module.css'
+import { PageHeader } from '../../../components/layout/PageHeader'
 import { LiveShell } from '../../components/LiveShell'
 import { Loaded } from '../../components/States'
 import { CATALOG_PAGE_SIZE, listCatalogPage } from '../../data/learning'
@@ -43,25 +44,25 @@ export default function LiveCatalog() {
 
   const body: ReactNode = (
     <>
+      {session ? (
+        <PageHeader title="Find courses" description="Courses you can take, from your organizations and open to everyone." />
+      ) : (
       <header className={styles.header}>
         <h1 className={styles.title}>Courses</h1>
-        <p className={styles.intro}>
-          {session
-            ? 'The courses open to you from your organizations and the public catalog.'
-            : 'Browse the public courses. You only need to sign in to enroll.'}
-        </p>
+        <p className={styles.intro}>Browse the public courses. You only need to sign in to enroll.</p>
         {/* Independent review, 24 December 2026: the corporate courses stay for organizations, and visitors are told so. */}
-        {session ? null : (
           <p className={styles.intro}>
             AQS&apos;s corporate courses are for members of an organization, so they aren&apos;t listed here. If your organization uses
             AQS, <Link to="/sign-in">sign in</Link> to see yours. To train your staff, <Link to="/request-workspace">request a workspace</Link>.
           </p>
-        )}
       </header>
-      {TUTORIAL_VIDEOS ? <PlatformTutorials /> : null}
-      <h2 className={styles.sectionTitle} id="catalog-courses-heading">
-        {session ? 'Courses open to you' : 'Public courses'}
-      </h2>
+      )}
+      {TUTORIAL_VIDEOS && !session ? <PlatformTutorials /> : null}
+      {session ? null : (
+        <h2 className={styles.sectionTitle} id="catalog-courses-heading">
+          Public courses
+        </h2>
+      )}
       {/* CM3-8: course-card-shaped skeletons while a page of the catalog loads. */}
       {catalog.state === 'loading' ? (
         <CatalogSkeleton />
@@ -91,7 +92,7 @@ export default function LiveCatalog() {
                 <EmptyState illustration="no-results" title="No matching courses" description={`No course title contains "${term}". Try another word.`} />
               ) : (
                 <>
-                  <ul className={styles.grid} aria-labelledby="catalog-courses-heading">
+                  <ul className={styles.grid} {...(session ? { 'aria-label': 'Courses open to you' } : { 'aria-labelledby': 'catalog-courses-heading' })}>
                     {courses.map((course, index) => (
                       <li key={course.id}>
                         {/* Phase 3 (W16, Phase 2 section D): artwork → title → tagline → labels → structure → badge → action. */}
@@ -135,6 +136,12 @@ export default function LiveCatalog() {
         }}
       </Loaded>
       )}
+      {/* Someone who is signed in came for a course; the tutorials follow the list. */}
+      {TUTORIAL_VIDEOS && session ? (
+        <div className={styles.tutorialsAfter}>
+          <PlatformTutorials />
+        </div>
+      ) : null}
       {TUTORIAL_VIDEOS ? null : <TutorialsComingNotice />}
     </>
   )
