@@ -64,7 +64,7 @@ export function FocusLayout({
         {children}
       </main>
 
-      {footer ? <div className={styles.footer}>{footer}</div> : null}
+      {footer ? <div className={styles.footer} role="region" aria-label="Page actions">{footer}</div> : null}
     </div>
   )
 }

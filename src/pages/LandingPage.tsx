@@ -176,7 +176,7 @@ export function LandingPage() {
             {SUBJECTS.map((subject) => (
               <li key={subject.name} className={styles.subject}>
                 <span className={styles.subjectMark} aria-hidden="true">
-                  <CourseArtwork title="" summary={`Category: ${subject.category} · Level: - · About 1 hour.`} glyph={subject.glyph} variant="compact" />
+                  <CourseArtwork title="" category={subject.category} glyph={subject.glyph} variant="compact" />
                 </span>
                 {subject.name}
               </li>

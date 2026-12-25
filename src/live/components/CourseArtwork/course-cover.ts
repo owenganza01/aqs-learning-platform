@@ -1,8 +1,8 @@
 /*
  * Visual Excellence Direction A ("Subject marks", approved 24 December 2026).
  *
- * The cover colour comes from the course's category, which is read from the course summary by
- * courseLabels (course-presentation.ts). The cover glyph is the approved mark for one of the 14 AQS
+ * The cover colour comes from the course's category (0046), or, for a course without one, the label at
+ * the start of its summary (course-presentation.ts). The cover glyph is the approved mark for one of the 14 AQS
  * courses, matched by its exact title, or the default mark for the course's category. Nothing here is
  * chosen by hashing the title: two courses in the same category always share a colour.
  *
@@ -93,8 +93,8 @@ function normalise(value: string): string {
 const CATEGORY_BY_KEY = new Map(Object.entries(CATEGORY_STYLES).map(([name, style]) => [normalise(name), style]))
 const GLYPH_BY_TITLE = new Map(Object.entries(COURSE_TITLE_GLYPHS).map(([title, glyph]) => [normalise(title), glyph]))
 
-export function courseCover(course: { title: string; summary?: string | null }): CourseCover {
-  const category = courseLabels(course.summary).category
+export function courseCover(course: { title: string; summary?: string | null; category?: string | null }): CourseCover {
+  const category = course.category || courseLabels(course.summary).category
   const style = category ? CATEGORY_BY_KEY.get(normalise(category)) : undefined
   const titleGlyph = GLYPH_BY_TITLE.get(normalise(course.title ?? ''))
   return {

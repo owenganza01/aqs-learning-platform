@@ -43,7 +43,7 @@ export function ProductPreview() {
             {COURSES.map((course, index) => (
               <div key={course.title} className={styles.row}>
                 <span className={styles.mark}>
-                  <CourseArtwork title={course.title} summary={`Category: ${course.category} · Level: - · About 1 hour.`} variant="compact" />
+                  <CourseArtwork title={course.title} category={course.category} variant="compact" />
                 </span>
                 <span className={styles.title}>{course.title}</span>
                 <span className={styles.track}>

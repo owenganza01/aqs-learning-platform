@@ -9,17 +9,17 @@ import styles from './CourseThumb.module.css'
  * comes first; without one, the compact Direction A cover (the subject mark on the category tint).
  * Decorative: the course title is next to it in the same row.
  */
-export function CourseThumb({ course, small = false }: { course: { title: string; summary?: string | null; thumbnailPath?: string | null }; /** 40px, for the tables on the home pages. */ small?: boolean }) {
+export function CourseThumb({ course, small = false }: { course: { title: string; summary?: string | null; category?: string | null; thumbnailPath?: string | null }; /** 40px, for the tables on the home pages. */ small?: boolean }) {
   const url = publicThumbnailUrl(course.thumbnailPath ?? null)
   return (
     <span className={cx(styles.thumb, small && styles.small)} aria-hidden="true">
-      {url ? <img src={url} alt="" width={64} height={64} className={styles.image} loading="lazy" /> : <CourseArtwork title={course.title} summary={course.summary} variant="compact" />}
+      {url ? <img src={url} alt="" width={64} height={64} className={styles.image} loading="lazy" /> : <CourseArtwork title={course.title} summary={course.summary} category={course.category} variant="compact" />}
     </span>
   )
 }
 
 /** A thumbnail followed by the row's text, kept on one line on wide screens. */
-export function CourseThumbRow({ course, small, children }: { small?: boolean; course: { title: string; summary?: string | null; thumbnailPath?: string | null }; children: ReactNode }) {
+export function CourseThumbRow({ course, small, children }: { small?: boolean; course: { title: string; summary?: string | null; category?: string | null; thumbnailPath?: string | null }; children: ReactNode }) {
   return (
     <div className={styles.row}>
       <CourseThumb course={course} small={small} />

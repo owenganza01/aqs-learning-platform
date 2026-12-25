@@ -226,6 +226,10 @@ export type Database = {
           archived_by: string | null
           archived_at: string | null
           tagline: string | null
+          category: string | null
+          level: string | null
+          duration_minutes: number | null
+          outcomes: string[]
         }
         Insert: {
           id?: string
@@ -249,6 +253,10 @@ export type Database = {
           archived_by?: string | null
           archived_at?: string | null
           tagline?: string | null
+          category?: string | null
+          level?: string | null
+          duration_minutes?: number | null
+          outcomes?: string[]
         }
         Update: {
           id?: string
@@ -272,6 +280,10 @@ export type Database = {
           archived_by?: string | null
           archived_at?: string | null
           tagline?: string | null
+          category?: string | null
+          level?: string | null
+          duration_minutes?: number | null
+          outcomes?: string[]
         }
         Relationships: []
       }
@@ -1127,6 +1139,7 @@ export type Database = {
       retry_youtube_upload: { Args: { p_submission: string }; Returns: undefined }
       revoke_invitation: { Args: { p_invitation: string }; Returns: undefined }
       revoke_org_role: { Args: { p_org: string; p_user: string; p_role: Database['public']['Enums']['org_role'] }; Returns: undefined }
+      set_course_facts: { Args: { p_course: string; p_category: string | null; p_level: string | null; p_duration_minutes: number | null; p_outcomes: string[] | null }; Returns: undefined }
       set_course_tagline: { Args: { p_course: string; p_tagline: string }; Returns: undefined }
       set_course_thumbnail: { Args: { p_course: string; p_content_type: string }; Returns: string }
       set_domain_admission_paused: { Args: { p_domain_id: string; p_paused: boolean }; Returns: undefined }

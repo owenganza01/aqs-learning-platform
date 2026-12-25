@@ -35,7 +35,7 @@ test.describe('live mode, signed out', () => {
     await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
     await page.goto('/catalog')
     await expect(page.getByRole('heading', { name: COURSE.title })).toBeVisible()
-    await page.getByRole('link', { name: `View course ${COURSE.title}` }).click()
+    await page.getByRole('link', { name: COURSE.title, exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: COURSE.title })).toBeVisible()
     await expect(page.getByText('Dr. Amara N.').first()).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign in to enroll' })).toHaveAttribute('href', `/sign-in?next=%2Fcourses%2F${COURSE.id}`)

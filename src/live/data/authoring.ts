@@ -35,6 +35,7 @@ export interface OrgCourse {
   lessonCount: number
   /** For the course list thumbnail (Direction A): the summary's category sets the cover. */
   summary: string | null
+  category: string | null
   thumbnailPath: string | null
 }
 
@@ -47,6 +48,7 @@ type OrgCourseRow = {
   publication_requested_at: string | null
   published_at: string | null
   summary?: string | null
+  category?: string | null
   thumbnail_path?: string | null
   course_staff: Array<{ user_id: string }> | null
   course_modules: Array<{ lessons: Array<{ id: string }> | null }> | null
@@ -91,7 +93,7 @@ export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]>
   const rows = await query<OrgCourseRow[]>((db) => {
     const q = db
       .from('courses')
-      .select('id, title, slug, status, visibility, publication_requested_at, published_at, summary, thumbnail_path, course_staff(user_id), course_modules(lessons(id))')
+      .select('id, title, slug, status, visibility, publication_requested_at, published_at, summary, category, thumbnail_path, course_staff(user_id), course_modules(lessons(id))')
       .order('updated_at', { ascending: false })
     return orgId ? q.eq('org_id', orgId) : q.is('org_id', null)
   })
@@ -108,6 +110,7 @@ export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]>
     staffIds: (r.course_staff ?? []).map((s) => s.user_id),
     lessonCount: (r.course_modules ?? []).reduce((n, m) => n + (m.lessons?.length ?? 0), 0),
     summary: r.summary ?? null,
+    category: r.category ?? null,
     thumbnailPath: r.thumbnail_path ?? null,
   }))
 }
@@ -140,6 +143,11 @@ export interface AuthoringCourse {
   title: string
   slug: string
   summary: string
+  /** 0046. */
+  category: string | null
+  level: string | null
+  durationMinutes: number | null
+  outcomes: string[]
   thumbnailPath: string | null
   status: CourseStatus
   visibility: 'public' | 'organization'
@@ -159,6 +167,10 @@ type AuthoringRow = {
   title: string
   slug: string
   summary: string
+  category?: string | null
+  level?: string | null
+  duration_minutes?: number | null
+  outcomes?: string[] | null
   thumbnail_path: string | null
   status: CourseStatus
   visibility: AuthoringCourse['visibility']
@@ -194,7 +206,7 @@ export async function getAuthoringCourse(courseId: string): Promise<AuthoringCou
     db
       .from('courses')
       .select(
-        'id, org_id, owner_type, title, slug, summary, thumbnail_path, status, visibility, enrollment_policy, publication_requested_at, course_staff(user_id), course_modules(id, title, position, lessons(id, title, type, position, is_preview, preview_requested_at, lesson_contents(body, video_path, youtube_id), lesson_resources(id, file_name, content_type, size_bytes, downloadable, storage_path), quizzes(id)))',
+        'id, org_id, owner_type, title, slug, summary, category, level, duration_minutes, outcomes, thumbnail_path, status, visibility, enrollment_policy, publication_requested_at, course_staff(user_id), course_modules(id, title, position, lessons(id, title, type, position, is_preview, preview_requested_at, lesson_contents(body, video_path, youtube_id), lesson_resources(id, file_name, content_type, size_bytes, downloadable, storage_path), quizzes(id)))',
       )
       .eq('id', courseId)
       .maybeSingle(),
@@ -208,6 +220,10 @@ export async function getAuthoringCourse(courseId: string): Promise<AuthoringCou
     title: row.title,
     slug: row.slug,
     summary: row.summary,
+    category: row.category ?? null,
+    level: row.level ?? null,
+    durationMinutes: row.duration_minutes ?? null,
+    outcomes: row.outcomes ?? [],
     thumbnailPath: row.thumbnail_path,
     status: row.status,
     visibility: row.visibility,
@@ -366,6 +382,14 @@ export const authoring = {
       p_summary: d.summary,
       p_visibility: d.visibility,
       p_enrollment_policy: d.enrollmentPolicy,
+    }),
+  setFacts: (courseId: string, f: { category: string; level: string; durationMinutes: number | null; outcomes: string[] }) =>
+    rpc('set_course_facts', {
+      p_course: courseId,
+      p_category: f.category,
+      p_level: f.level,
+      p_duration_minutes: f.durationMinutes,
+      p_outcomes: f.outcomes,
     }),
   addModule: (courseId: string, title: string) => rpc<string>('add_course_module', { p_course: courseId, p_title: title }),
   renameModule: (moduleId: string, title: string) => rpc('rename_course_module', { p_module: moduleId, p_title: title }),

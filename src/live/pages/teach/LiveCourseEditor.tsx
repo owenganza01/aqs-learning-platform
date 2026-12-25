@@ -17,6 +17,7 @@ import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { CorrectionsPanel } from './CorrectionsPanel'
 import { CaptionConfirmationPanel } from './CaptionConfirmationPanel'
+import { CourseFactsPanel } from './CourseFactsPanel'
 import { ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel, type Decision } from './CoursePanels'
 import { CourseDocumentsPanel } from './CourseDocumentsPanel'
 import styles from './CourseEditor.module.css'
@@ -284,6 +285,7 @@ function Editor({
             content: (
               <div className={styles.panelGrid}>
                 <DetailsPanel course={course} editable={editable} onChanged={onChanged} />
+                <CourseFactsPanel course={course} canEdit={editable || (course.status === 'published' && canArchive)} onChanged={onChanged} />
                 {isStaff ? <CourseDocumentsPanel course={course} editable={editable} /> : null}
                 {!platform ? <StaffPanel course={course} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
                 {course.status === 'published' && !platform && isOrgAdmin ? <AssignPanel course={course} /> : null}
@@ -308,7 +310,7 @@ function Editor({
                     canPropose={isStaff || canDecideCorrections}
                   />
                 ) : null}
-                {course.status === 'published' && canArchive ? <ArchivePanel course={course} onChanged={onChanged} /> : null}
+                {(course.status === 'published' || (course.status === 'draft' && !course.publicationRequestedAt)) && canArchive ? <ArchivePanel course={course} onChanged={onChanged} /> : null}
               </div>
             ),
           },

@@ -3,7 +3,7 @@ import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, ButtonLink, EmptyState, ProgressBar, Table } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
-import { CourseLabels, CourseStructure, CourseTagline } from '../../components/CourseMeta/CourseMeta'
+import { CourseCard } from '../../components/CourseCard/CourseCard'
 import styles from '../../../pages/LearnerDashboardPage.module.css'
 import home from './LearnerHome.module.css'
 import { DashboardSection, SectionHeading } from '../../components/Dashboard/Dashboard'
@@ -25,8 +25,6 @@ import { countOf } from '../../../lib/plural'
  * (category, level, duration, star ratings) are left out rather than invented; certificates
  * are outside the first release (P21) and the dimmed sidebar item is their only signal (1-8).
  */
-
-const TINTS = [styles.tintBlue, styles.tintOrange, styles.tintBlueStrong]
 
 export default function LiveLearnerDashboard() {
   const { me, userId } = useSession()
@@ -118,9 +116,9 @@ function DashboardBody({ enrolled, others }: { enrolled: EnrolledCourse[]; other
             }
           />
           <ul className={cx(styles.grid, styles.gridThree)}>
-            {others.slice(0, 3).map((course, index) => (
+            {others.slice(0, 3).map((course) => (
               <li key={course.id}>
-                <CatalogCard course={course} tint={TINTS[index % TINTS.length]} />
+                <CourseCard course={course} />
               </li>
             ))}
           </ul>
@@ -130,9 +128,7 @@ function DashboardBody({ enrolled, others }: { enrolled: EnrolledCourse[]; other
   )
 }
 
-export const COURSE_TINTS = TINTS
-
-export function CourseImage({ course, tint, wide = false }: { course: CourseSummary; tint: string; wide?: boolean }) {
+function CourseImage({ course, tint, wide = false }: { course: CourseSummary; tint: string; wide?: boolean }) {
   const url = publicThumbnailUrl(course.thumbnailPath)
   const className = cx(styles.image, tint, wide && styles.imageWide)
   if (url) {
@@ -145,7 +141,7 @@ export function CourseImage({ course, tint, wide = false }: { course: CourseSumm
   // Task 8-2: no thumbnail yet, so the course's own artwork in AQS colours, not an empty box.
   return (
     <div className={className} aria-hidden="true">
-      <CourseArtwork title={course.title} summary={course.summary} />
+      <CourseArtwork title={course.title} summary={course.summary} category={course.category} />
     </div>
   )
 }
@@ -185,24 +181,5 @@ function ContinueHero({ course }: { course: EnrolledCourse }) {
         </div>
       </div>
     </section>
-  )
-}
-
-function CatalogCard({ course, tint }: { course: CourseSummary; tint: string }) {
-  return (
-    <article className={styles.card}>
-      <CourseImage course={course} tint={tint} />
-      <div className={styles.cardBody}>
-        <h3 className={styles.cardTitle}>{course.title}</h3>
-        {/* Phase 3 (W16, Phase 2 section D): tagline and labels, no summary paragraph. */}
-        <CourseTagline course={course} />
-        <CourseLabels course={course} />
-        <CourseStructure course={course} />
-        <ButtonLink variant="text" iconEnd="arrowRight" to={`/courses/${course.id}`} className={styles.viewCourse}>
-          View course
-          <span className="visually-hidden"> {course.title}</span>
-        </ButtonLink>
-      </div>
-    </article>
   )
 }

@@ -34,7 +34,7 @@ async function openCatalog(page: Page) {
 }
 
 const courseRequests = (mock: Awaited<ReturnType<typeof openCatalog>>) =>
-  mock.calls.filter((c) => c.kind === 'tables' && c.name === 'courses').map((c) => new URL(c.url).searchParams)
+  mock.calls.filter((c) => c.kind === 'tables' && c.name === 'courses').map((c) => new URL(c.url).searchParams).filter((p) => p.has('offset')) // the course pages, not the list of subjects
 
 test('the catalog fetches one page of 12, counted by the database, and pages through the rest', async ({ page }) => {
   const mock = await openCatalog(page)

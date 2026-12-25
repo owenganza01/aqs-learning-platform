@@ -72,3 +72,23 @@ test('browser-tab titles follow the page heading', async () => {
   assert.equal(titleFromHeading(''), 'AQS E-Learning')
   assert.equal(titleFromHeading(null), 'AQS E-Learning')
 })
+
+test('course facts come from the course fields; the typed labels are only for a course without them', async () => {
+  const { courseFacts, durationLabel, readingMinutes } = await import('../../src/live/course-presentation.ts')
+  const summary = 'Category: Typed · Level: Beginner · About 4 hours 45 minutes. The text.'
+  assert.deepEqual(courseFacts({ summary, category: 'Safety', level: 'Advanced', durationMinutes: 15 }), { category: 'Safety', level: 'Advanced', duration: 'About 15 minutes', about: 'The text.' })
+  // A cleared field stays cleared: the typed label must not come back.
+  assert.equal(courseFacts({ summary, category: 'Safety', level: null, durationMinutes: null }).duration, null)
+  assert.equal(courseFacts({ summary }).category, 'Typed')
+  assert.deepEqual([285, 60, 61, 1, 120, 0, null].map(durationLabel), ['About 4 hours 45 minutes', 'About 1 hour', 'About 1 hour 1 minute', 'About 1 minute', 'About 2 hours', null, null])
+  assert.deepEqual([0, 20, 238, 2186].map(readingMinutes), [0, 1, 1, 9])
+})
+
+test('a knowledge check is read only when every question has its answer; nothing is reworded', async () => {
+  const { selfCheckFrom } = await import('../../src/live/components/self-check-model.ts')
+  const body = 'Check your understanding. Compare with the suggested answers at the end of this page.\n\n1. ZZ first:\n\n2. ZZ second?\n   A. Yes\n   B. No\n\nSuggested answers\n1. One. Because.\n2. B. No.'
+  assert.deepEqual(selfCheckFrom(body), { intro: '', questions: [{ question: 'ZZ first:', answer: 'One. Because.' }, { question: 'ZZ second?\n   A. Yes\n   B. No', answer: 'B. No.' }] })
+  assert.equal(selfCheckFrom('Think first.\n1. Q?\nSuggested answers\n1. A.').intro, 'Think first.')
+  for (const other of ['Plain text.', '1. Step\n2. Step', '1. Q?\n2. Q?\nSuggested answers\n1. Only one', '1. Q?\nSuggested answers\nSee your manual.\n1. A', '1. Q?\nSuggested answers\n1. '])
+    assert.equal(selfCheckFrom(other), null, other)
+})

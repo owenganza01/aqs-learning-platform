@@ -15,6 +15,11 @@ export interface CourseSummary {
   summary: string
   /** 0039 (Phase 3): one-line tagline, or null. Course data behind the course row rules. */
   tagline: string | null
+  /** 0046: subject area, level, time in minutes and outcomes; null or empty when not set. */
+  category: string | null
+  level: string | null
+  durationMinutes: number | null
+  outcomes: string[]
   thumbnailPath: string | null
   visibility: 'public' | 'organization'
   enrollmentPolicy: 'open' | 'assigned'
@@ -56,6 +61,10 @@ type CourseRow = {
   slug: string
   summary: string
   tagline?: string | null
+  category?: string | null
+  level?: string | null
+  duration_minutes?: number | null
+  outcomes?: string[] | null
   thumbnail_path: string | null
   visibility: CourseSummary['visibility']
   enrollment_policy: CourseSummary['enrollmentPolicy']
@@ -70,7 +79,7 @@ type CourseRow = {
   }> | null
 }
 
-const COURSE_COLUMNS = 'id, title, slug, summary, tagline, thumbnail_path, visibility, enrollment_policy, owner_type, org_id, status'
+const COURSE_COLUMNS = 'id, title, slug, summary, tagline, category, level, duration_minutes, outcomes, thumbnail_path, visibility, enrollment_policy, owner_type, org_id, status'
 const OUTLINE = 'course_modules(id, title, position, lessons(id, title, type, position, is_preview))'
 
 function outlineOf(row: CourseRow): OutlineModule[] {
@@ -94,6 +103,10 @@ function summaryOf(row: CourseRow): CourseSummary {
     slug: row.slug,
     summary: row.summary,
     tagline: row.tagline ?? null,
+    category: row.category ?? null,
+    level: row.level ?? null,
+    durationMinutes: row.duration_minutes ?? null,
+    outcomes: row.outcomes ?? [],
     thumbnailPath: row.thumbnail_path,
     visibility: row.visibility,
     enrollmentPolicy: row.enrollment_policy,
@@ -157,18 +170,26 @@ export function likePattern(term: string): string {
   return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 }
 
+export interface CatalogFilter {
+  search: string
+  category?: string
+  level?: string
+}
+
 /**
  * One page of the catalog (CM3-2, G30): the database pages and counts (`count: 'exact'`), and the
  * title search runs there too, so only one page of courses is fetched. Row rules still decide
  * which courses the person may see (F1, L8).
  */
-export async function listCatalogPage(page: number, search: string, pageSize = CATALOG_PAGE_SIZE): Promise<{ courses: CourseSummary[]; total: number }> {
+export async function listCatalogPage(page: number, { search, category, level }: CatalogFilter, pageSize = CATALOG_PAGE_SIZE): Promise<{ courses: CourseSummary[]; total: number }> {
   const from = Math.max(0, (page - 1) * pageSize)
   const term = search.trim()
   let result
   try {
     let q = client().from('courses').select(`${COURSE_COLUMNS}, ${OUTLINE}`, { count: 'exact' }).eq('status', 'published')
     if (term) q = q.ilike('title', likePattern(term))
+    if (category) q = q.eq('category', category)
+    if (level) q = q.eq('level', level)
     result = await q.order('title').order('id').range(from, from + pageSize - 1)
   } catch (error) {
     throw toAppError(error)
@@ -178,6 +199,12 @@ export async function listCatalogPage(page: number, search: string, pageSize = C
   // The client reports NaN (not null) when the server sends no total; fall back to what was fetched.
   const total = typeof result.count === 'number' && Number.isFinite(result.count) ? result.count : from + rows.length
   return { courses: rows.map(summaryOf), total }
+}
+
+/** The subjects of the published courses this person may see, A to Z (0046). */
+export async function listCatalogCategories(): Promise<string[]> {
+  const rows = await query<Array<{ category: string | null }>>((db) => db.from('courses').select('category').eq('status', 'published').not('category', 'is', null))
+  return [...new Set(rows.map((r) => r.category).filter((c): c is string => Boolean(c)))].sort((a, b) => a.localeCompare(b))
 }
 
 /** Courses by ID with their outlines (any status the person may see, e.g. archived, L13). */

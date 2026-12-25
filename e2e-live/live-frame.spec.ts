@@ -57,7 +57,7 @@ test('the frame is the same element on every page and in every area', async ({ p
   await menu(page).getByRole('link', { name: 'Find courses', exact: true }).click()
   await expect(page).toHaveURL('/catalog')
   expect(await kept(), 'on the course list').toBe(true)
-  await page.getByRole('main').getByRole('link', { name: /View course/ }).first().click()
+  await page.getByRole('main').getByRole('link', { name: COURSE.title, exact: true }).click()
   await expect(page).toHaveURL(`/courses/${COURSE.id}`)
   await expect(page.getByRole('heading', { level: 1, name: COURSE.title })).toBeVisible()
   expect(await kept(), 'on a course page').toBe(true)
@@ -93,7 +93,7 @@ test('pointing at a link fetches its page before the click', async ({ page }) =>
 
 test('a new page opens at the top', async ({ page }) => {
   await open(page, '/catalog')
-  await expect(page.getByRole('link', { name: /View course/ }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: COURSE.title, exact: true })).toBeVisible()
   await page.evaluate(() => {
     document.body.style.minHeight = '3000px'
     window.scrollTo(0, 900)

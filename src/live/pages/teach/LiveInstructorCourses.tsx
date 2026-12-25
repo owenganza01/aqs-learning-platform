@@ -81,15 +81,15 @@ export default function LiveInstructorCourses() {
   )
 }
 
-type StatusFilter = 'all' | TeachCourse['status']
+type StatusFilter = 'current' | TeachCourse['status']
 const PAGE_SIZE = 10
 
 /** WP-6 (audit E3): find a course by title or status, a page at a time, as on the Members page. */
 function CourseList({ list, columns }: { list: TeachCourse[]; columns: Array<TableColumn<TeachCourse>> }) {
-  const [status, setStatus] = useState<StatusFilter>('all')
+  const [status, setStatus] = useState<StatusFilter>('current')
   const [query, setQuery] = useState('')
   const needle = query.trim().toLowerCase()
-  const visible = studioOrder(list).filter((c) => (status === 'all' || c.status === status) && c.title.toLowerCase().includes(needle))
+  const visible = studioOrder(list).filter((c) => (status === 'current' ? c.status !== 'archived' : c.status === status) && c.title.toLowerCase().includes(needle))
   const paged = usePagination(visible, PAGE_SIZE, `${status}|${needle}`)
   const count = (s: TeachCourse['status']) => list.filter((c) => c.status === s).length
   return (
@@ -100,7 +100,7 @@ function CourseList({ list, columns }: { list: TeachCourse[]; columns: Array<Tab
           value={status}
           onChange={(id) => setStatus(id as StatusFilter)}
           items={[
-            { id: 'all', label: 'All', count: list.length, content: null },
+            { id: 'current', label: 'Current', count: list.length - count('archived'), content: null },
             { id: 'published', label: 'Published', count: count('published'), content: null },
             { id: 'draft', label: 'Drafts', count: count('draft'), content: null },
             { id: 'archived', label: 'Archived', count: count('archived'), content: null },
