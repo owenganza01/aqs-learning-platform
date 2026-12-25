@@ -1,10 +1,19 @@
 import { query } from '../../api'
 import { listOrgCourses, type OrgCourse } from '../../data/authoring'
-import { courseLearningSummary } from '../../data/summaries'
+import { courseLearningSummary, type CourseSummary } from '../../data/summaries'
 
 export interface TeachCourse extends OrgCourse {
   enrolled: number
   completed: number
+  /** Overdue and quiz figures, from the same request; null when the summary could not be loaded. */
+  figures: CourseSummary | null
+}
+
+type Counts = Pick<TeachCourse, 'enrolled' | 'completed' | 'figures'>
+
+/** The courses this person works on, without enrolment figures. */
+export async function myTeachCourses(orgId: string, userId: string, onlyMine: boolean): Promise<OrgCourse[]> {
+  return (await listOrgCourses(orgId)).filter((c) => !onlyMine || c.staffIds.includes(userId))
 }
 
 /**
@@ -16,17 +25,17 @@ export interface TeachCourse extends OrgCourse {
  * The row count is kept only as a fallback for a database without 0023.
  */
 export async function loadTeachCourses(orgId: string, userId: string, onlyMine: boolean): Promise<TeachCourse[]> {
-  const courses = (await listOrgCourses(orgId)).filter((c) => !onlyMine || c.staffIds.includes(userId))
+  const courses = await myTeachCourses(orgId, userId, onlyMine)
   // Drafts have no learners: enrolment and assignment need a published course (0008).
   const counts = await enrolmentCounts(courses.filter((c) => c.status !== 'draft').map((c) => c.id))
-  return courses.map((c) => ({ ...c, ...(counts.get(c.id) ?? { enrolled: 0, completed: 0 }) }))
+  return courses.map((c) => ({ ...c, ...(counts.get(c.id) ?? { enrolled: 0, completed: 0, figures: null }) }))
 }
 
-async function enrolmentCounts(ids: string[]): Promise<Map<string, { enrolled: number; completed: number }>> {
+async function enrolmentCounts(ids: string[]): Promise<Map<string, Counts>> {
   if (ids.length === 0) return new Map()
   try {
     const rows = await courseLearningSummary(ids)
-    return new Map(rows.map((r) => [r.courseId, { enrolled: r.learners, completed: r.completed }]))
+    return new Map(rows.map((r) => [r.courseId, { enrolled: r.learners, completed: r.completed, figures: r }]))
   } catch {
     const rows = await query<Array<{ course_id: string; status: string }>>((db) =>
       db.from('enrollments').select('course_id, status').in('course_id', ids),
@@ -34,7 +43,7 @@ async function enrolmentCounts(ids: string[]): Promise<Map<string, { enrolled: n
     return new Map(
       ids.map((id) => {
         const mine = rows.filter((e) => e.course_id === id)
-        return [id, { enrolled: mine.length, completed: mine.filter((e) => e.status === 'completed').length }]
+        return [id, { enrolled: mine.length, completed: mine.filter((e) => e.status === 'completed').length, figures: null }]
       }),
     )
   }

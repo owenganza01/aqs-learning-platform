@@ -98,10 +98,10 @@ test.describe('quiz sample (development only)', () => {
     expect(writes).toEqual([])
   })
 
-  test('the result score uses the Figma display style (Phase 3 staging review)', async ({ page }) => {
+  test('the result score uses the display style: large Inter (redesign, D46)', async ({ page }) => {
     await page.goto(`${QUIZ}?view=results&outcome=pass`)
     const score = page.getByText(/^\d+%$/).first()
-    await expect(score).toHaveCSS('font-family', /Source Serif 4/)
+    await expect(score).toHaveCSS('font-family', /^Inter\b/)
     await expect(score).toHaveCSS('font-size', '56px')
     await expect(score).toHaveCSS('font-weight', '600')
     await expect(score).toHaveCSS('color', 'rgb(15, 30, 51)')

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Avatar, Badge, Button, ButtonLink, EmptyState, Pagination, Table, Tabs, TextField, usePagination, type BadgeTone, type TableColumn, useConfirm, highImpact } from '../../../components/ui'
-import styles from '../../../pages/OrgAdminMembersPage.module.css'
+import styles from '../shared/Members.module.css'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { countInactiveMemberships, listMembers, listSuspendedMembers, memberActions, type OrgMember, type SuspendedMember } from '../../data/orgAdmin'

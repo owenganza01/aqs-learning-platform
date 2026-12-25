@@ -18,13 +18,13 @@ async function expectColours(button: Locator, background: string, color: string,
 
 test('secondary buttons are white with a grey outline and a navy label, with hover and pressed states', async ({ page }) => {
   await page.goto('/')
-  const secondary = page.getByRole('link', { name: 'Find a course', exact: true }).first()
+  const secondary = page.getByRole('region', { name: 'Two ways to use AQS' }).getByRole('link', { name: 'Find a course', exact: true })
   // Redesign phase 2 (approved Figma Button): ink label, the outline stays #8391A7 on hover.
   await expectColours(secondary, WHITE, INK, 'rgb(131, 145, 167)') // #8391A7
   await secondary.hover()
-  await expectColours(secondary, 'rgb(239, 237, 230)', INK, 'rgb(131, 145, 167)') // #EFEDE6
+  await expectColours(secondary, 'rgb(236, 239, 243)', INK, 'rgb(131, 145, 167)') // #ECEFF3
   await page.mouse.down()
-  await expect(secondary).toHaveCSS('background-color', 'rgb(217, 222, 230)') // #D9DEE6
+  await expect(secondary).toHaveCSS('background-color', 'rgb(225, 229, 235)') // #E1E5EB
   await page.mouse.up()
 })
 
@@ -42,12 +42,12 @@ test('Neutral is quieter than Secondary: lighter outline, slate label, medium we
   // Same height as the buttons beside it; hover still responds and darkens the label
   expect((await neutral.boundingBox())?.height).toBe((await secondary.boundingBox())?.height)
   await neutral.hover()
-  await expectColours(neutral, 'rgb(247, 246, 242)', NAVY, 'rgb(131, 145, 167)')
+  await expectColours(neutral, 'rgb(246, 247, 249)', NAVY, 'rgb(131, 145, 167)')
 })
 
 test('keyboard focus shows the blue ring on light surfaces', async ({ page }) => {
   await page.goto('/')
-  const secondary = page.getByRole('link', { name: 'Find a course', exact: true }).first()
+  const secondary = page.getByRole('region', { name: 'Two ways to use AQS' }).getByRole('link', { name: 'Find a course', exact: true })
   await secondary.focus()
   await page.keyboard.press('Shift+Tab')
   await page.keyboard.press('Tab')

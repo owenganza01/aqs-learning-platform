@@ -1,13 +1,12 @@
 /*
- * Signed-in workspaces (learner, instructor, admins). Redesign phase 2 (approved Figma shell
- * templates): a paper sidebar on the left and the page in an inset white panel with a 64px header.
- * Sidebar 240px; panel inset 8px from the top, right and bottom; panel radius 12px.
+ * Signed-in workspaces (learner, instructor, admins). Redesign (25 December 2026, Figma page 12): a quiet menu
+ * 248px wide on the left and the page on white, with a 56px bar for where you are and your account.
  */
 .shell {
   display: grid;
   grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   min-height: 100vh;
-  background: var(--color-canvas);
+  background: var(--shell-panel-bg);
 }
 
 /* ---- Sidebar ---- */
@@ -17,7 +16,7 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  padding: var(--space-16) var(--space-8) var(--space-16);
+  padding: var(--space-12);
   overflow-y: auto;
   /* An inset shadow, not a border, so the sidebar's inner width is the same in every workspace. */
   box-shadow: inset -1px 0 0 var(--shell-border);
@@ -50,13 +49,20 @@
   align-items: center;
   gap: 10px;
   min-width: 0;
-  padding: var(--space-8);
+}
+
+.identity {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
 .blockScope {
   margin-top: 2px;
   color: var(--workspace-accent-text);
-  font-size: 11px;
+  font-size: var(--text-badge);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
   line-height: 14px;
@@ -68,7 +74,7 @@
   align-items: center;
   gap: var(--space-8);
   color: var(--color-text-subtle);
-  font-size: 12px;
+  font-size: var(--text-label);
   font-weight: var(--weight-medium);
 }
 
@@ -88,7 +94,7 @@
 .navSectionHeader {
   /* Figma: sentence-case 12 Medium section labels ("People and access"). */
   margin: var(--space-16) 0 var(--space-4) 10px;
-  font-size: 12px;
+  font-size: var(--text-label);
   line-height: 16px;
   font-weight: var(--weight-medium);
   color: var(--color-text-subtle); /* full strength for WCAG AA contrast (axe) */
@@ -256,10 +262,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: calc(100vh - 2 * var(--space-8));
-  margin: var(--space-8) var(--space-8) var(--space-8) 0;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  min-height: 100vh;
   background: var(--shell-panel-bg);
 }
 
@@ -270,10 +273,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-24);
-  height: 64px;
-  padding: 0 var(--space-32);
-  border-bottom: 1px solid var(--color-border);
-  border-radius: var(--radius) var(--radius) 0 0;
+  height: var(--header-height);
+  padding: 0 var(--space-40);
   /* A thin rule in the workspace's colour where one is set (Platform Control Center). */
   box-shadow: inset 0 3px 0 var(--workspace-header-rule);
   background: var(--color-white);
@@ -283,14 +284,6 @@
   display: none;
 }
 
-/* Figma "App header": the switcher (when a person has more than one workspace) sits with the account. */
-.headerSwitcher {
-  margin-left: auto;
-}
-
-.headerSwitcher + .headerEnd {
-  margin-left: 0;
-}
 
 /* Figma "App header": the breadcrumb on the left. */
 .breadcrumb {
@@ -304,7 +297,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--text-caption);
   line-height: 20px;
 }
 
@@ -366,11 +359,11 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 var(--space-8);
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
   border: 1px solid var(--workspace-mark-border);
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: var(--workspace-mark-bg);
   color: var(--workspace-mark-fg);
   font-size: var(--text-button-sm);
@@ -384,6 +377,7 @@
 
 .workspaceTitle,
 .workspaceSubtitle {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -407,7 +401,6 @@
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
   line-height: var(--leading-label);
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -486,12 +479,17 @@
   position: relative;
 }
 
+.userText,
+.userChevron {
+  display: none;
+}
+
 .userMenuButton {
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: 4px 10px;
-  margin: 0;
+  padding: 4px;
+  margin: 0 -4px 0 0;
   border: 1px solid transparent;
   border-radius: var(--radius);
   background: transparent;
@@ -632,7 +630,7 @@
   flex: 1;
   width: 100%;
   max-width: calc(1200px + 2 * var(--space-40));
-  padding: var(--space-32) var(--space-40) var(--space-48);
+  padding: var(--space-16) var(--space-40) var(--space-64);
 }
 
 .content:focus {
@@ -643,8 +641,7 @@
   display: none;
 }
 
-.scopeInline,
-.drawerSwitcher {
+.scopeInline {
   display: none;
 }
 
@@ -714,28 +711,15 @@
   }
 
   .header {
-    height: 64px;
     padding: 0 var(--space-24);
-    border-radius: 0;
+    border-bottom: 1px solid var(--color-border);
     gap: var(--space-12);
   }
 
   .search,
   .divider,
-  .userText,
-  .headerSwitcher {
+  .userText {
     display: none;
-  }
-
-  /* The switcher, full width, between the wordmark and the menu. */
-  .drawerSwitcher {
-    display: block;
-    margin: calc(-1 * var(--space-12)) 0 var(--space-24);
-    padding: 0 var(--space-8);
-    --switcher-margin: 0;
-    --switcher-button-width: 100%;
-    --switcher-menu-position: static;
-    --switcher-menu-min: 0;
   }
 
   .workspace {
@@ -772,7 +756,6 @@
     letter-spacing: 0.04em;
     line-height: var(--leading-hint);
     text-overflow: ellipsis;
-    text-transform: uppercase;
     white-space: nowrap;
   }
 }

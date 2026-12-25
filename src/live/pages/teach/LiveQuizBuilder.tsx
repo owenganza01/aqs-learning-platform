@@ -3,7 +3,7 @@ import { useParams } from 'react-router'
 import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, Select, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
-import styles from '../../../pages/InstructorQuizBuilderPage.module.css'
+import styles from './QuizBuilder.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ActionFeedback, ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
@@ -110,7 +110,7 @@ function Builder({
     <>
       <PageTrail
         trail={[
-          { label: 'Dashboard', to: coursePath.replace(/\/courses\/.*$/, '') },
+          { label: 'Courses', to: coursePath.replace(/\/[^/]+$/, '') },
           { label: course.title, to: `${coursePath}?lesson=${lessonId}` },
           { label: lesson.title },
         ]}

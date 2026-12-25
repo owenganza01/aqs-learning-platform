@@ -1,0 +1,70 @@
+.intro {
+  margin: 0 0 var(--space-16);
+  color: var(--color-text-muted);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-12);
+  padding: var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+.count,
+.answerLabel {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-meta);
+  line-height: 20px;
+  font-weight: var(--weight-medium);
+}
+
+.question {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-card-sm);
+  line-height: 26px;
+  font-weight: var(--weight-semibold);
+  white-space: pre-line;
+}
+
+.item > div {
+  width: 100%;
+}
+
+.item > div:empty {
+  display: none;
+}
+
+.answer {
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+}
+
+.answerLabel {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.answerText {
+  margin: var(--space-4) 0 0;
+  white-space: pre-line;
+}
+
+@media (max-width: 767px) {
+  .item {
+    padding: var(--space-16);
+  }
+}

@@ -53,7 +53,7 @@ test('the outline label says what kind of thing is missing', () => {
   assert.equal(status(['reading_empty']), 'Needs content')
   assert.equal(status(['video_missing']), 'Needs content')
   assert.equal(status(['video_missing'], true), 'Video not ready')
-  assert.equal(status(['captions_self']), 'Captions not confirmed')
+  assert.equal(status(['captions_self']), 'Captions need another admin')
   assert.equal(status(['captions_unconfirmed', 'file_missing']), 'Needs content')
   assert.equal(status(['preview_not_public']), null)
   assert.equal(lessonStatus([item('quiz_empty')], 'another', false), null)

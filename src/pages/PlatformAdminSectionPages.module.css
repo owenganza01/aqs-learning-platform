@@ -74,6 +74,11 @@
   overflow-x: auto;
 }
 
+/* The panel has its own border; the first row needs none above it. */
+.tableWrap tbody tr:first-child {
+  border-top: 0;
+}
+
 .cardPad {
   padding: var(--space-24) var(--space-24) var(--space-16);
 }
@@ -104,4 +109,12 @@
   color: var(--color-text-subtle);
   font-weight: var(--weight-regular);
   white-space: nowrap;
+}
+
+/* Reports: the second line of a cell. */
+.reportDates {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
 }

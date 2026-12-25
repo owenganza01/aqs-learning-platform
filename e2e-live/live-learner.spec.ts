@@ -35,7 +35,7 @@ test.describe('live mode, signed out', () => {
     await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
     await page.goto('/catalog')
     await expect(page.getByRole('heading', { name: COURSE.title })).toBeVisible()
-    await page.getByRole('link', { name: `View course ${COURSE.title}` }).click()
+    await page.getByRole('link', { name: COURSE.title, exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: COURSE.title })).toBeVisible()
     await expect(page.getByText('Dr. Amara N.').first()).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign in to enroll' })).toHaveAttribute('href', `/sign-in?next=%2Fcourses%2F${COURSE.id}`)
@@ -52,7 +52,7 @@ test.describe('live mode, signed-in learner', () => {
     await page.goto('/learn')
     await expect(page.getByRole('heading', { name: 'Welcome back, Ada' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Start your first course' }).first()).toBeVisible()
-    await expect(page.getByText('Ada Learner', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Account menu for Ada Learner, Learner' })).toBeVisible()
   })
 
   // WP1 1-7 and 1-8: the removed filler copy stays gone, and certificates have one signal only
@@ -240,6 +240,27 @@ test.describe('live mode, signed-in learner', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('sb-127-auth-token'))).toBeNull()
     // and the person stays on the home page, not sent to sign-in
     await page.waitForTimeout(500)
+    await expect(page).toHaveURL('/')
+  })
+
+  // The home page is drawn at low priority, so on a slow device the session used to end first and the
+  // old page's guard sent the person to sign-in (4 times in 6 at this speed).
+  test('sign out opens the home page on a slow device too', async ({ page }) => {
+    await signIn(page)
+    await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
+    await page.goto('/learn')
+    await page.getByRole('button', { name: /^Account menu for/ }).click()
+    const visited: string[] = []
+    page.on('framenavigated', (frame) => visited.push(new URL(frame.url()).pathname))
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 12 })
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+    // Slowed 12 times on a busy machine this can take longer than the usual 5 seconds; how long is not what is tested.
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('sb-127-auth-token')), { timeout: 20_000 }).toBeNull()
+    // The session has ended, so the order no longer matters: draw the rest at full speed.
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
+    await expect(page.getByRole('heading', { level: 1, name: /Workplace training/ })).toBeVisible()
+    expect(visited).not.toContain('/sign-in')
     await expect(page).toHaveURL('/')
   })
 

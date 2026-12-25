@@ -23,10 +23,21 @@ const off = (shell: ShellDefinition, labels: string[]): ShellDefinition => ({
   navItems: shell.navItems.filter((item) => !labels.includes(item.label)),
 })
 
+/*
+ * Redesign (25 December 2026, Figma page 12). "Courses" used to be the name of a different page in each area, so the
+ * learner's list of courses to join is now "Find courses", and each area's first page is "Home" or "Overview".
+ */
+const LEARNER_LABEL: Record<string, string> = { Dashboard: 'Home', Courses: 'Find courses' }
+
 export function learnerShell(): ShellDefinition {
   // A11 (0026, 23 November 2026): certificates are built, so the design's Certificates entry is live.
   const shell = off(getShellDefinition('learner', '/learn'), ['Messages'])
-  return { ...shell, navItems: shell.navItems.map((item) => (item.label === 'Certificates' ? { label: 'Certificates', to: '/certificates', icon: 'award' as const } : item)) }
+  const navItems = shell.navItems.map((item) =>
+    item.label === 'Certificates'
+      ? { label: 'Certificates', to: '/certificates', icon: 'award' as const }
+      : { ...item, label: LEARNER_LABEL[item.label] ?? item.label },
+  )
+  return { ...shell, navItems, workspace: { ...shell.workspace, title: 'My learning', subtitle: 'AQS E-Learning' } }
 }
 
 export function instructorShell(orgSlug: string, orgName: string): ShellDefinition {
@@ -35,42 +46,45 @@ export function instructorShell(orgSlug: string, orgName: string): ShellDefiniti
   return { ...shell, workspace: { title: 'Teaching Studio', subtitle: orgName, mark: workspaceInitials(orgName) } }
 }
 
+/**
+ * The organization's workspace: training, people and the organization's own records in one menu. An Organization
+ * Admin's teaching pages (P3) used to be a second workspace, reached through the switcher.
+ */
 export function orgAdminShell(orgSlug: string, orgName: string): ShellDefinition {
   const shell = getOrgAdminShell(orgSlug)
-  // Task 4-6 (P4): domain admission is built, so the design's "Invitations and domains" label is back
-  // (WP1 task 1-4 had shortened it to "Invitations" until then).
-  // Assignment 2.7: the page is read-only, so the live menu says "Organization details".
-  const LIVE_LABEL: Record<string, string> = { 'Organization settings': 'Organization details' }
-  const renamed = shell.navItems.map((item) => (LIVE_LABEL[item.label] ? { ...item, label: LIVE_LABEL[item.label] } : item))
-  // A11 (0026): Certificates (templates and issued certificates), before Organization details. Not in the
-  // approved shell: added with the certificates feature.
-  const at = renamed.findIndex((item) => item.label === 'Organization details')
-  const navItems = [...renamed.slice(0, at), { label: 'Certificates', to: `/o/${orgSlug}/manage/certificates`, icon: 'award' as const }, ...renamed.slice(at)]
-  // Phase 2: the Organization Workspace is named after the organization, with its initials as a badge.
-  return { ...shell, navItems, workspace: { title: orgName, subtitle: 'Organization workspace', mark: workspaceInitials(orgName) } }
+  const manage = `/o/${orgSlug}/manage`
+  const teach = `/o/${orgSlug}/teach`
+  return {
+    ...shell,
+    navItems: [
+      { label: 'Overview', to: manage, exact: true, icon: 'layoutDashboard' },
+      { label: 'Courses', to: `${teach}/courses`, icon: 'bookOpen', section: 'Training' },
+      { label: 'Learners', to: `${teach}/learners`, icon: 'barChart' },
+      { label: 'Certificates', to: `${manage}/certificates`, icon: 'award' },
+      { label: 'Members', to: `${manage}/members`, icon: 'users', section: 'People' },
+      // Task 4-6 (P4): the page also holds the organization's company email domains.
+      { label: 'Invitations and domains', to: `${manage}/invitations`, icon: 'mail' },
+      // Assignment 2.7: the page is read-only for most fields, so it is "details", not "settings".
+      { label: 'Organization details', to: `${manage}/settings`, icon: 'building', section: 'Organization' },
+    ],
+    // Phase 2: the Organization Workspace is named after the organization, with its initials as a badge.
+    workspace: { title: orgName, subtitle: 'Organization workspace', mark: workspaceInitials(orgName) },
+  }
 }
 
+/** The Platform Admin console: seven pages in the order they are used, without section labels (Figma page 12). */
 export function platformShell(): ShellDefinition {
-  const shell = off(getPlatformAdminShell(), ['Settings'])
-  // CM2-3 (D39): the video review queue, after Courses. Not in the approved shell: a proposal.
-  const at = shell.navItems.findIndex((item) => item.label === 'Courses') + 1
-  const withVideo = [
-    ...shell.navItems.slice(0, at),
-    { label: 'Video reviews', to: '/admin/video-reviews', icon: 'video' as const },
-    ...shell.navItems.slice(at),
+  const navItems: ShellDefinition['navItems'] = [
+    { label: 'Overview', to: '/admin', exact: true, icon: 'layoutDashboard' },
+    { label: 'Organizations', to: '/admin/organizations', icon: 'building' },
+    // WP3 (task 3-4): requests from the public form.
+    { label: 'Workspace requests', to: '/admin/requests', icon: 'fileText' },
+    { label: 'Courses', to: '/admin/courses', icon: 'bookOpen' },
+    // CM2-3 (D39): the video review queue.
+    { label: 'Video reviews', to: '/admin/video-reviews', icon: 'video' },
+    { label: 'Reports', to: '/admin/reports', icon: 'barChart' },
+    // Assignment 3.5: a lookup for one support case, not a list of users. The URL stays /admin/users.
+    { label: 'Support lookup', to: '/admin/users', icon: 'search' },
   ]
-  // WP3 (task 3-4): workspace requests from the public form, after Organizations. Not in the approved
-  // shell either: added with the request review (research and design report, 10 November 2026).
-  const orgs = withVideo.findIndex((item) => item.label === 'Organizations') + 1
-  const withRequests = [
-    ...withVideo.slice(0, orgs),
-    { label: 'Workspace requests', to: '/admin/requests', icon: 'fileText' as const },
-    ...withVideo.slice(orgs),
-  ]
-  // Assignment 3.5: the page is a support lookup for one case, not a list of users, so the live menu says so.
-  // The URL stays /admin/users; design previews keep the design label.
-  const navItems = withRequests.map((item) =>
-    item.label === 'Users and roles' ? { ...item, label: 'Support lookup', icon: 'search' as const } : item,
-  )
-  return { ...shell, navItems }
+  return { ...getPlatformAdminShell(), navItems }
 }

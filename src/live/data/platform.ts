@@ -124,6 +124,8 @@ export async function platformInvitations(orgId: string, viewerId: string | null
 
 export const platformActions = {
   createOrganization: (name: string, slug: string) => rpc<string>('create_organization', { p_name: name, p_slug: slug }),
+  /** 0048: the web address and issued certificates keep what they had. */
+  rename: (orgId: string, name: string) => rpc('rename_organization', { p_org: orgId, p_name: name }),
   setStatus: (orgId: string, status: OrgStatus) => rpc('set_organization_status', { p_org: orgId, p_status: status }),
   findInvitations: (caseRef: string, reason: string, filters: { orgId?: string; email?: string; invitationId?: string }) =>
     rpc<Array<{ id: string; org_id: string; email: string; role: string; status: string; created_at: string; expires_at: string; accepted_at: string | null; revoked_at: string | null }>>(

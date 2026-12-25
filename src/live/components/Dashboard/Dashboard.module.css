@@ -1,0 +1,208 @@
+/* Home pages (Figma page 12): 24px between parts, 16px headings, flat panels with one border. */
+.section {
+  margin: 0;
+}
+
+.section + .section {
+  margin-top: var(--space-32);
+}
+
+.heading {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-height: 36px;
+  margin-bottom: var(--space-8);
+}
+
+/* The text link's own padding would set it in from the panel's edge. */
+.sectionHeader > a {
+  margin-right: calc(-1 * var(--space-12));
+}
+
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+/* The panel already draws the outer edge, so the table's own first and last lines go. */
+.panel th {
+  border-top: 0;
+}
+
+.panel tbody tr:first-child {
+  border-top: 0;
+}
+
+.panel tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---- Needs your attention ---- */
+.attention {
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  list-style: none;
+}
+
+.attentionItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+  padding: 14px var(--space-16);
+}
+
+.attentionItem + .attentionItem {
+  border-top: 1px solid var(--color-border);
+}
+
+.attentionIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.attentionText {
+  flex: 1;
+  min-width: 0;
+}
+
+.attentionTitle {
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+  line-height: 22px;
+  font-weight: var(--weight-medium);
+}
+
+.attentionDetail {
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  overflow-wrap: anywhere;
+}
+
+.attentionAction {
+  flex: none;
+}
+
+/* ---- Figures ---- */
+.figures {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-16) 20px;
+}
+
+.figure + .figure {
+  border-left: 1px solid var(--color-border);
+}
+
+.figureLabel,
+.figureNote {
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.figureValue {
+  margin: 2px 0;
+  color: var(--color-text);
+  font-size: 26px;
+  line-height: 34px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ---- Organization tile ---- */
+.org {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.orgTile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--color-blue-50);
+  color: var(--color-blue);
+  font-size: var(--text-hint);
+  font-weight: var(--weight-semibold);
+}
+
+.orgText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .attentionItem {
+    flex-wrap: wrap;
+    gap: var(--space-12);
+  }
+
+  .attentionText {
+    flex-basis: calc(100% - 48px);
+  }
+
+  .attentionAction {
+    margin-left: 48px;
+  }
+
+  .figures {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--color-border);
+  }
+
+  .figure,
+  .figure + .figure {
+    border: 0;
+    padding: var(--space-12) var(--space-16);
+    background: var(--color-white);
+  }
+
+  .figure:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}

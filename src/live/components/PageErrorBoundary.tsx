@@ -8,7 +8,7 @@ import { Banner, Button, SpotIllustration } from '../../components/ui'
  */
 type State = { failed: boolean }
 
-export class PageErrorBoundary extends Component<{ children: ReactNode }, State> {
+export class PageErrorBoundary extends Component<{ children: ReactNode; /** In the workspace frame the page is already inside <main>. */ inFrame?: boolean }, State> {
   state: State = { failed: false }
 
   static getDerivedStateFromError(): State {
@@ -17,8 +17,8 @@ export class PageErrorBoundary extends Component<{ children: ReactNode }, State>
 
   render() {
     if (!this.state.failed) return this.props.children
-    return (
-      <main id="main-content" style={{ maxWidth: 960, margin: 'var(--space-48) auto', padding: '0 var(--space-16)' }}>
+    const message = (
+      <>
         {/* Visual Excellence: offline when the browser says so, otherwise the general error picture. */}
         <SpotIllustration
           name={typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error'}
@@ -35,6 +35,12 @@ export class PageErrorBoundary extends Component<{ children: ReactNode }, State>
         >
           Check your internet connection, then reload the page. Nothing you had already saved is lost.
         </Banner>
+      </>
+    )
+    if (this.props.inFrame) return message
+    return (
+      <main id="main-content" style={{ maxWidth: 960, margin: 'var(--space-48) auto', padding: '0 var(--space-16)' }}>
+        {message}
       </main>
     )
   }

@@ -60,8 +60,9 @@ async function open(page: Page, path: string, { keepsAccess = false } = {}) {
 
 test('a course waiting for approval opens from the Platform Admin list, on the decision', async ({ page }) => {
   await open(page, '/admin/courses')
-  const waiting = page.getByRole('region', { name: 'Organization courses awaiting approval' })
-  await waiting.getByRole('link', { name: 'Fire safety' }).click()
+  const waiting = page.getByRole('region', { name: 'Needs your attention' })
+  await expect(waiting).toContainText('Organization course awaiting approval')
+  await waiting.getByRole('link', { name: 'Review course Fire safety' }).click()
   await expect(page).toHaveURL(`/admin/courses/${COURSE}?tab=publish`)
   await expect(page.getByRole('button', { name: 'Approve and publish' })).toBeVisible()
 })

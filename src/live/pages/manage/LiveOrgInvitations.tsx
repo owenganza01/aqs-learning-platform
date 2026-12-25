@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, Table, TextField, revokeInvitation, useConfirm, type BadgeTone, type TableColumn } from '../../../components/ui'
-import styles from '../../../pages/OrgInvitationsPage.module.css'
+import styles from './OrgInvitations.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { DomainsCard } from '../../components/DomainsCard'
 import { LiveShell } from '../../components/LiveShell'

@@ -93,6 +93,10 @@ select set_eq(
             ('courses', 'enrollment_policy', 'anon', 'SELECT'),
             ('courses', 'published_at', 'anon', 'SELECT'),
             ('courses', 'tagline', 'anon', 'SELECT'),  -- 0039 (Phase 3 course presentation)
+            ('courses', 'category', 'anon', 'SELECT'),  -- 0046
+            ('courses', 'level', 'anon', 'SELECT'),  -- 0046
+            ('courses', 'duration_minutes', 'anon', 'SELECT'),  -- 0046
+            ('courses', 'outcomes', 'anon', 'SELECT'),  -- 0046
             ('courses', 'id', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
             ('courses', 'owner_type', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
             ('courses', 'org_id', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
@@ -110,6 +114,10 @@ select set_eq(
             ('courses', 'published_at', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
             ('courses', 'archived_at', 'authenticated', 'SELECT'),  -- 0014 (Q-07-12)
             ('courses', 'tagline', 'authenticated', 'SELECT'),  -- 0039 (Phase 3 course presentation)
+            ('courses', 'category', 'authenticated', 'SELECT'),  -- 0046
+            ('courses', 'level', 'authenticated', 'SELECT'),  -- 0046
+            ('courses', 'duration_minutes', 'authenticated', 'SELECT'),  -- 0046
+            ('courses', 'outcomes', 'authenticated', 'SELECT'),  -- 0046
             ('course_modules', 'id', 'anon', 'SELECT'),
             ('course_modules', 'course_id', 'anon', 'SELECT'),
             ('course_modules', 'position', 'anon', 'SELECT'),
@@ -174,6 +182,7 @@ select set_eq(
             ) $$,
   $$ values ('public.create_organization(text, text)'),
             ('public.set_organization_status(uuid, organization_status)'),
+            ('public.rename_organization(uuid, text)'),  -- 0048
             ('public.grant_org_role(uuid, uuid, org_role)'),
             ('public.revoke_org_role(uuid, uuid, org_role)'),
             ('public.set_membership_status(uuid, uuid, membership_status)'),
@@ -219,6 +228,7 @@ select set_eq(
             ('public.complete_lesson(uuid)'),
             ('public.course_learners(uuid)'),
             ('public.course_people(uuid[])'),  -- 0014 (Q-07-12)
+            ('public.course_last_decline(uuid)'),  -- 0047
             ('public.my_enrolled_course_titles()'),  -- 0016 (D38 #10, Q-08-1)
             ('public.begin_lesson_video_upload(uuid, text, text, bigint)'),  -- 0018 (N1)
             ('public.finish_lesson_video_upload(uuid, text)'),  -- 0018 (N1)
@@ -248,6 +258,7 @@ select set_eq(
             ('public.clone_course(uuid, text, text)'),
             ('public.set_course_thumbnail(uuid, text)'),
             ('public.set_course_tagline(uuid, text)'),  -- 0039
+            ('public.set_course_facts(uuid, text, text, integer, text[])'),  -- 0046
             ('public.clear_course_thumbnail(uuid)'),
             ('public.set_lesson_video_upload(uuid, text, text, bigint)'),
             ('public.clear_lesson_video(uuid)'),
@@ -334,6 +345,7 @@ select set_eq(
             ('authz.is_org_member(uuid)'),
             ('public.create_organization(text, text)'),
             ('public.set_organization_status(uuid, organization_status)'),
+            ('public.rename_organization(uuid, text)'),  -- 0048
             ('public.grant_org_role(uuid, uuid, org_role)'),
             ('public.revoke_org_role(uuid, uuid, org_role)'),
             ('public.set_membership_status(uuid, uuid, membership_status)'),
@@ -379,6 +391,7 @@ select set_eq(
             ('public.complete_lesson(uuid)'),
             ('public.course_learners(uuid)'),
             ('public.course_people(uuid[])'),  -- 0014 (Q-07-12)
+            ('public.course_last_decline(uuid)'),  -- 0047
             ('public.my_enrolled_course_titles()'),  -- 0016 (D38 #10, Q-08-1)
             ('public.begin_lesson_video_upload(uuid, text, text, bigint)'),  -- 0018 (N1)
             ('public.finish_lesson_video_upload(uuid, text)'),  -- 0018 (N1)
@@ -486,6 +499,7 @@ select set_eq(
             ('public.clone_course(uuid, text, text)'),
             ('public.set_course_thumbnail(uuid, text)'),
             ('public.set_course_tagline(uuid, text)'),  -- 0039
+            ('public.set_course_facts(uuid, text, text, integer, text[])'),  -- 0046
             ('public.clear_course_thumbnail(uuid)'),
             ('public.set_lesson_video_upload(uuid, text, text, bigint)'),
             ('public.set_lesson_youtube(uuid, text, boolean)'),

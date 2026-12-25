@@ -27,7 +27,7 @@
 
 .value,
 .valueInside {
-  font-size: 13px;
+  font-size: var(--text-meta);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }

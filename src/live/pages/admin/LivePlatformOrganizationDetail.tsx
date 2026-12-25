@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { useLocation, useParams } from 'react-router'
 import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, StatCard, Table, TextField, type TableColumn, useConfirm, highImpact, revokeInvitation } from '../../../components/ui'
+import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, Table, TextField, type TableColumn, useConfirm, highImpact, revokeInvitation } from '../../../components/ui'
 import { ORGANIZATION_TYPE_OPTIONS, organizationTypeLabel } from '../../../lib/workspace-request'
-import styles from '../../../pages/PlatformAdminOrganizationDetailPage.module.css'
+import styles from './OrganizationDetail.module.css'
 import { NotFound } from '../../../pages/NotFound'
+import { Figures } from '../../components/Dashboard/Dashboard'
 import { ActionFeedback, ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { DomainsCard } from '../../components/DomainsCard'
 import { LiveShell } from '../../components/LiveShell'
@@ -34,17 +35,20 @@ export default function LivePlatformOrganizationDetail() {
   const { orgId = '' } = useParams()
   const { userId } = useSession()
   const data = useResource(async () => {
-    const org = await getOrganization(orgId)
-    if (!org) return null
+    const found = getOrganization(orgId)
     // WP3 (0021): the profile and the request that created the organisation. Until 0021 is applied
     // these calls fail; the rest of the page still works, so their failure is not fatal here.
-    const [report, admins, invitations, profile, origin] = await Promise.all([
+    const details = Promise.all([
       platformReport(orgId),
       orgAdminMemberships(orgId),
       platformInvitations(orgId, userId),
       organizationProfile(orgId).catch(() => undefined),
       originRequest(orgId).catch(() => null),
     ])
+    details.catch(() => {}) // Reported below, unless the organization itself does not exist.
+    const org = await found
+    if (!org) return null
+    const [report, admins, invitations, profile, origin] = await details
     return { org, row: report[0] ?? null, admins, invitations, profile, origin, loadedAt: Date.now() }
   }, `${orgId}:${userId}`, { keepOnReloadError: true })
   const location = useLocation()
@@ -149,12 +153,15 @@ export default function LivePlatformOrganizationDetail() {
       <ActionFeedback error={act.error} success={message} />
 
       {row ? (
-        <div className={styles.stats}>
-          <StatCard label="Organization Admins" value={row.activeOrgAdmins ?? 0} note={pending(row.pendingOrgAdminInvites)} />
-          <StatCard label="Instructors" value={row.activeInstructors ?? 0} note={pending(row.pendingInstructorInvites)} />
-          <StatCard label="Learners" value={row.activeLearners ?? 0} note={pending(row.pendingLearnerInvites)} />
-          <StatCard label="Published courses" value={row.coursesPublished} note={`${row.coursesDraft} draft · ${row.coursesArchived} archived`} />
-        </div>
+        <Figures
+          label="People and courses"
+          items={[
+            { label: 'Organization Admins', value: row.activeOrgAdmins ?? 0, note: pending(row.pendingOrgAdminInvites) },
+            { label: 'Instructors', value: row.activeInstructors ?? 0, note: pending(row.pendingInstructorInvites) },
+            { label: 'Learners', value: row.activeLearners ?? 0, note: pending(row.pendingLearnerInvites) },
+            { label: 'Published courses', value: row.coursesPublished, note: `${row.coursesDraft} draft · ${row.coursesArchived} archived` },
+          ]}
+        />
       ) : null}
 
       <Card as="section" padding="lg" aria-label="Status" className={styles.panel}>
@@ -187,7 +194,7 @@ export default function LivePlatformOrganizationDetail() {
         ) : null}
         {org.status === 'active' ? (
           <Button needsConnection
-            variant="danger"
+            variant="secondary"
             onClick={async () => {
               const ok = await confirm(
                 highImpact({
@@ -308,6 +315,8 @@ export default function LivePlatformOrganizationDetail() {
         </Card>
       ) : null}
 
+      <NameCard key={org.name} name={org.name} slug={org.slug} busy={act.busy} onSave={(name) => act.run(() => platformActions.rename(org.id, name), `The name is now ${name}.`)} />
+
       {profile !== undefined ? (
         <ProfileCard
           orgId={org.id}
@@ -327,6 +336,52 @@ export default function LivePlatformOrganizationDetail() {
         <p className={styles.note}>Shows pending Organization Admin invitations and the invitations you sent.</p>
       </section>
     </LiveShell>
+  )
+}
+
+/** 0048: correct a spelling mistake, or follow a change of company name. */
+function NameCard({ name, slug, busy, onSave }: { name: string; slug: string; busy: boolean; onSave: (name: string) => Promise<{ ok: boolean }> }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const next = (draft ?? '').trim().replace(/\s+/g, ' ')
+  return (
+    <Card as="section" padding="lg" aria-label="Name" className={styles.panel}>
+      <CardHeader title="Name" subtitle="Members and learners see it. Certificates already issued keep the name printed on them." headingLevel="h2" size="md" />
+      {draft === null ? (
+        <>
+          <dl className={styles.profile}>
+            <div>
+              <dt>Name</dt>
+              <dd>{name}</dd>
+            </div>
+            <div>
+              <dt>Web address</dt>
+              <dd>/o/{slug}</dd>
+            </div>
+          </dl>
+          <Button variant="secondary" onClick={() => setDraft(name)}>
+            Change name
+          </Button>
+        </>
+      ) : (
+        <form
+          style={{ display: 'grid', gap: 'var(--space-12)', maxWidth: 560 }}
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if ((await onSave(next)).ok) setDraft(null)
+          }}
+        >
+          <TextField id="organization-name" label="Organization name" hint="The web address does not change." value={draft} minLength={2} maxLength={200} autoFocus required onChange={(e) => setDraft(e.target.value)} />
+          <div style={{ display: 'flex', gap: 'var(--space-12)' }}>
+            <Button type="submit" variant="secondary" loading={busy} disabled={next.length < 2 || next === name}>
+              Save name
+            </Button>
+            <Button variant="neutral" onClick={() => setDraft(null)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+    </Card>
   )
 }
 

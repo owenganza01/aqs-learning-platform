@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import { Icon, type IconName } from '../Icon/Icon'
 import { buttonClasses, spinnerClass, type ButtonSize, type ButtonVariant } from './buttonClasses'
@@ -41,17 +41,39 @@ export function Button({
   className,
   type = 'button',
   children,
+  onClick,
+  onFocus,
+  onBlur,
   ...rest
 }: ButtonProps) {
   const online = useConnection()
   const loading = loadingProp ?? false
   const blockedOffline = !online && (needsConnection ?? (type === 'submit' || loadingProp !== undefined))
+  const off = disabled || loading || blockedOffline
+  // A browser drops keyboard focus from a button that becomes disabled, for example while it saves. The one
+  // that has focus is therefore switched off in name and in effect, but stays in place until focus moves on.
+  const [focused, setFocused] = useState(false)
+  const soft = off && focused
   return (
     <button
       type={type}
       className={buttonClasses(variant, size, fullWidth, className)}
-      disabled={disabled || loading || blockedOffline}
+      disabled={off && !soft}
+      aria-disabled={soft || undefined}
+      data-off={off || undefined}
       aria-busy={loading || undefined}
+      onClick={(event) => {
+        if (off) event.preventDefault()
+        else onClick?.(event)
+      }}
+      onFocus={(event) => {
+        setFocused(true)
+        onFocus?.(event)
+      }}
+      onBlur={(event) => {
+        setFocused(false)
+        onBlur?.(event)
+      }}
       {...rest}
     >
       {loading ? <span className={spinnerClass} aria-hidden="true" /> : null}

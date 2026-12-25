@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Card, CardHeader, Icon, Select, TextField, highImpact, useConfirm, useTextPrompt } from '../../../components/ui'
 import { countOf } from '../../../lib/plural'
-import base from '../../../pages/InstructorCoursePage.module.css'
+import base from '../shared/Course.module.css'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse } from '../../data/authoring'
@@ -133,7 +133,7 @@ export function OutlinePanel({
         headingLevel="h2"
         size="md"
       />
-      <p className={base.outlineCount}>{countOf(course.modules.length, 'module')}</p>
+      <p className={base.outlineCount}>{`${countOf(course.modules.length, 'module')} · ${countOf(lessonCount, 'lesson')}`}</p>
       <ActionFeedback error={run.error} success={announcement || null} />
 
       <ol className={base.moduleList}>
@@ -319,7 +319,6 @@ export function OutlinePanel({
           </div>
         </form>
       ) : null}
-      <p className={base.outlineFooter}>{countOf(lessonCount, 'lesson')}</p>
     </Card>
   )
 }

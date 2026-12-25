@@ -28,7 +28,7 @@
 
 .hint {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--text-meta);
   color: var(--color-text-muted);
 }
 
@@ -60,7 +60,7 @@
 }
 
 .meta {
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
 

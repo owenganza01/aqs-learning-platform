@@ -3,6 +3,9 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
+**26 December 2026 (Claude): platform redesign (D46), on local branch `redesign/foundation`, not pushed.** Read
+`docs/implementation-record.md` first. Next: owner approval for `docs/staging-update-pack-6.md` (0046 to 0048 before the frontend).
+
 Updated 21 December 2026 (finalisation phase closed by the owner) by Claude.
 
 - **Finalisation scope (owner brief, 21 Dec) closed on staging.** Record: project doc `AQS_Finalisation_Record_2026-12-21.md`.

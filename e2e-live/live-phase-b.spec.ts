@@ -100,17 +100,17 @@ async function ready(page: Page, heading: string | RegExp) {
 
 /* ------------------------------------------------------------------ B.1 dashboard */
 
-test('B.1 the dashboard names its purpose and shows each course as a card with status and progress; no chart', async ({ page }) => {
+test('B.1 the dashboard names its purpose and shows each course with its status and progress; no chart', async ({ page }) => {
   await studio(page)
   await page.goto('/o/abc/teach')
   await ready(page, 'Your courses')
   await expect(page.getByText(/Welcome back/)).toHaveCount(0)
-  const cards = page.getByRole('list', { name: 'Your courses' }).getByRole('listitem')
+  const cards = page.getByRole('table', { name: 'Your courses' }).locator('tbody tr')
   await expect(cards).toHaveCount(2)
   const first = cards.filter({ hasText: 'ZZ First aid' })
   await expect(first.getByText('Published')).toBeVisible()
   await expect(first.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50')
-  await expect(first.getByRole('link', { name: /Open.*ZZ First aid/ })).toHaveAttribute('href', `/o/abc/teach/courses/${PUBLISHED_ID}`)
+  await expect(first.getByRole('link', { name: 'ZZ First aid', exact: true })).toHaveAttribute('href', `/o/abc/teach/courses/${PUBLISHED_ID}`)
   await expect(page.getByText(/chart/i)).toHaveCount(0)
   await expect(page.locator('#main-content canvas, #main-content svg[role="img"]')).toHaveCount(0)
 })

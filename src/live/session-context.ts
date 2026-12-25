@@ -118,14 +118,25 @@ export function workspacesFor(me: Me): Workspace[] {
     if (m.roles.includes('org_admin')) {
       list.push({ kind: 'manage', to: `/o/${m.org.slug}/manage`, label: `${m.org.name} · Organization workspace`, orgSlug: m.org.slug, orgName: m.org.name })
     }
-    if (m.roles.includes('instructor') || m.roles.includes('org_admin')) {
-      // P3: Organization Admins create and author courses as well as Instructors.
+    // Redesign (25 December 2026): an Organization Admin's teaching pages (P3) are in the organization's own menu, so
+    // an organization is one workspace, not two.
+    if (m.roles.includes('instructor') && !m.roles.includes('org_admin')) {
       list.push({ kind: 'teach', to: `/o/${m.org.slug}/teach`, label: `${m.org.name} · Teaching Studio`, orgSlug: m.org.slug, orgName: m.org.name })
     }
   }
   // F1, P13: every signed-in person has a learner space (their courses and the catalog).
   list.push({ kind: 'learn', to: '/learn', label: 'My learning' })
   return list
+}
+
+/** The workspace an address belongs to. An Organization Admin's teaching pages belong to the organization. */
+export function currentWorkspace(workspaces: Workspace[], pathname: string): Workspace | undefined {
+  const within = (to: string) => pathname === to || pathname.startsWith(`${to}/`)
+  return (
+    workspaces.find((w) => within(w.to)) ??
+    workspaces.find((w) => w.kind === 'manage' && within(`/o/${w.orgSlug}`)) ??
+    (/^\/(o|admin)\//.test(pathname) ? undefined : workspaces.find((w) => w.kind === 'learn'))
+  )
 }
 
 /** Where to go after signing in. */

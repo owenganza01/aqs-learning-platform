@@ -3,7 +3,7 @@
   display: inline-block;
   margin-bottom: var(--space-12);
   color: var(--color-link, var(--color-blue));
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: var(--weight-medium);
   text-decoration: none;
 }
@@ -31,7 +31,7 @@
   align-items: center;
   gap: var(--space-8);
   color: var(--color-text);
-  font-size: 14px;
+  font-size: var(--text-caption);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -40,7 +40,7 @@
 .kicker {
   margin-top: var(--space-8);
   color: var(--color-accent-text);
-  font-size: 12px;
+  font-size: var(--text-label);
   font-weight: var(--weight-semibold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -49,7 +49,7 @@
 .name {
   margin-top: var(--space-8);
   font-family: var(--font-serif);
-  font-size: 48px;
+  font-size: var(--text-display);
   line-height: 56px;
   font-weight: var(--weight-semibold);
   color: var(--color-text);
@@ -58,12 +58,12 @@
 
 .line {
   color: var(--color-text-subtle);
-  font-size: 16px;
+  font-size: var(--text-body);
   line-height: 24px;
 }
 
 .course {
-  font-size: 28px;
+  font-size: var(--text-section);
   line-height: 36px;
   font-weight: var(--weight-semibold);
   color: var(--color-text);
@@ -84,12 +84,12 @@
 .code,
 .mono {
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: var(--text-caption);
   color: var(--color-text-subtle);
 }
 
 .h2 {
-  font-size: 20px;
+  font-size: var(--text-card-md);
   line-height: 28px;
   font-weight: var(--weight-semibold);
 }
@@ -114,7 +114,7 @@
 
 .facts dt {
   color: var(--color-text-subtle);
-  font-size: 14px;
+  font-size: var(--text-caption);
 }
 
 .facts dd {
@@ -132,7 +132,7 @@
   }
 
   .course {
-    font-size: 22px;
+    font-size: var(--text-subsection);
     line-height: 30px;
   }
 

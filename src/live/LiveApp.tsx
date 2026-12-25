@@ -1,11 +1,13 @@
 import { lazy, Suspense, type ReactNode } from 'react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { AuthErrorRedirect } from './AuthErrorRedirect'
 import { LandingPage } from '../pages/LandingPage'
 import { NotFound } from '../pages/NotFound'
 import { LoadingBlock } from './components/States'
 import { HomeRedirect, RequireOrgRole, RequirePlatformAdmin, RequireSignedIn } from './guards'
-import { page } from './page-code'
+import { useInFrame } from './frame/frame-context'
+import { WorkspaceFrame } from './frame/WorkspaceFrame'
+import { page, pageKey } from './page-code'
 import { SessionProvider } from './SessionProvider'
 import { ConnectionProvider } from './components/Connection'
 import { LiveAccessDenied, LiveSignInRequired } from './pages/LiveNotices'
@@ -25,8 +27,8 @@ const LiveForgotPasswordPage = lazy(() => import('./pages/LiveForgotPasswordPage
 const LiveResetPasswordPage = lazy(() => import('./pages/LiveResetPasswordPage'))
 const LiveInvitePage = lazy(() => import('./pages/LiveInvitePage'))
 const LiveLearnerDashboard = page(['/learn'], () => import('./pages/learner/LiveLearnerDashboard'))
-const LiveCatalog = lazy(() => import('./pages/learner/LiveCatalog'))
-const LiveCourseDetail = lazy(() => import('./pages/learner/LiveCourseDetail'))
+const LiveCatalog = page(['/catalog'], () => import('./pages/learner/LiveCatalog'))
+const LiveCourseDetail = page(['/courses/:courseId'], () => import('./pages/learner/LiveCourseDetail'))
 const LiveMyCourses = page(['/my-courses'], () => import('./pages/learner/LiveMyCourses'))
 const LiveLessonPage = page(['/learn/courses/:courseId/lessons/:lessonId'], () => import('./pages/learner/LiveLessonPage'))
 const LiveQuizPage = page(['/learn/courses/:courseId/quizzes/:quizId'], () => import('./pages/learner/LiveQuizPage'))
@@ -75,17 +77,26 @@ const ContactPage = lazy(() => import('../pages/ContactPage'))
 
 function Page({ children }: { children: ReactNode }) {
   // Phase 3 (audit E13): a page whose code fails to load shows a reload message, not a blank screen.
+  // Keyed by page: the router changes pages in a transition, which would otherwise keep the old page on screen, with
+  // no sign that the click worked, until the next page's code arrives. A new key shows the placeholder at once.
+  const key = pageKey(useLocation().pathname)
+  const inFrame = useInFrame()
+  const loading = <LoadingBlock label="Loading page" rows={3} />
   return (
-    <PageErrorBoundary>
-    <Suspense
-      fallback={
-        <main id="main-content" style={{ maxWidth: 960, margin: 'var(--space-48) auto', padding: '0 var(--space-16)' }}>
-          <LoadingBlock label="Loading page" rows={3} />
-        </main>
-      }
-    >
-      {children}
-    </Suspense>
+    <PageErrorBoundary key={key} inFrame={inFrame}>
+      <Suspense
+        fallback={
+          inFrame ? (
+            loading
+          ) : (
+            <main id="main-content" style={{ maxWidth: 960, margin: 'var(--space-48) auto', padding: '0 var(--space-16)' }}>
+              {loading}
+            </main>
+          )
+        }
+      >
+        {children}
+      </Suspense>
     </PageErrorBoundary>
   )
 }
@@ -105,10 +116,8 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
         <Route path="/reset-password" element={<Page><LiveResetPasswordPage /></Page>} />
         <Route path="/invite" element={<Page><LiveInvitePage /></Page>} />
         <Route path="/invite/:token" element={<Page><LiveInvitePage /></Page>} />
-        <Route path="/catalog" element={<Page><LiveCatalog /></Page>} />
         <Route path="/get-started" element={<Page><GetStartedPage /></Page>} />
         <Route path="/request-workspace" element={<Page><LiveRequestWorkspacePage /></Page>} />
-        <Route path="/courses/:courseId" element={<Page><LiveCourseDetail /></Page>} />
         <Route path="/verify-certificate" element={<Page><LiveVerifyCertificatePage /></Page>} />
         <Route path="/access-denied" element={<LiveAccessDenied />} />
         <Route path="/session-expired" element={<LiveSignInRequired />} />
@@ -119,51 +128,55 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
         {AboutPage ? <Route path="/about" element={<Page><AboutPage /></Page>} /> : null}
         {ContactPage ? <Route path="/contact" element={<Page><ContactPage /></Page>} /> : null}
 
-        <Route element={<RequireSignedIn />}>
-          <Route path="/home" element={<HomeRedirect />} />
-          <Route path="/learn" element={<Page><LiveLearnerDashboard /></Page>} />
-          <Route path="/my-courses" element={<Page><LiveMyCourses /></Page>} />
-          <Route path="/profile" element={<Page><LiveProfile /></Page>} />
-          <Route path="/certificates" element={<Page><LiveMyCertificates /></Page>} />
-          <Route path="/certificates/:certificateId" element={<Page><LiveMyCertificates /></Page>} />
-          <Route path="/learn/courses/:courseId/lessons/:lessonId" element={<Page><LiveLessonPage /></Page>} />
-          <Route path="/learn/courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizPage /></Page>} />
-          <Route path="/learn/courses/:courseId/complete" element={<Page><LiveCompletion /></Page>} />
+        <Route element={<WorkspaceFrame />}>
+          <Route path="/catalog" element={<Page><LiveCatalog /></Page>} />
+          <Route path="/courses/:courseId" element={<Page><LiveCourseDetail /></Page>} />
+          <Route element={<RequireSignedIn />}>
+            <Route path="/home" element={<HomeRedirect />} />
+            <Route path="/learn" element={<Page><LiveLearnerDashboard /></Page>} />
+            <Route path="/my-courses" element={<Page><LiveMyCourses /></Page>} />
+            <Route path="/profile" element={<Page><LiveProfile /></Page>} />
+            <Route path="/certificates" element={<Page><LiveMyCertificates /></Page>} />
+            <Route path="/certificates/:certificateId" element={<Page><LiveMyCertificates /></Page>} />
+            <Route path="/learn/courses/:courseId/lessons/:lessonId" element={<Page><LiveLessonPage /></Page>} />
+            <Route path="/learn/courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizPage /></Page>} />
+            <Route path="/learn/courses/:courseId/complete" element={<Page><LiveCompletion /></Page>} />
 
-          <Route path="/o/:orgSlug/teach" element={<RequireOrgRole roles={['instructor', 'org_admin']} />}>
-            <Route index element={<Page><LiveInstructorDashboard /></Page>} />
-            <Route path="courses" element={<Page><LiveInstructorCourses /></Page>} />
-            <Route path="courses/:courseId" element={<Page><LiveCourseEditor /></Page>} />
-            <Route path="courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizBuilder /></Page>} />
-            <Route path="courses/:courseId/preview" element={<Page><LiveLessonPreview /></Page>} />
-            <Route path="courses/:courseId/preview/:lessonId" element={<Page><LiveLessonPreview /></Page>} />
-            <Route path="learners" element={<Page><LiveTeachLearners /></Page>} />
-          </Route>
-          <Route path="/o/:orgSlug/manage" element={<RequireOrgRole roles={['org_admin']} />}>
-            <Route index element={<Page><LiveOrgAdminDashboard /></Page>} />
-            <Route path="members" element={<Page><LiveOrgMembers /></Page>} />
-            <Route path="invitations" element={<Page><LiveOrgInvitations /></Page>} />
-            <Route path="settings" element={<Page><LiveOrgSettings /></Page>} />
-            <Route path="certificates" element={<Page><LiveOrgCertificates /></Page>} />
-          </Route>
-          <Route path="/admin" element={<RequirePlatformAdmin />}>
-            <Route index element={<Page><LivePlatformOverview /></Page>} />
-            <Route path="organizations" element={<Page><LivePlatformOrganizations /></Page>} />
-            <Route path="organizations/new" element={<Page><LiveOrganizationCreate /></Page>} />
-            <Route path="organizations/:orgId" element={<Page><LivePlatformOrganizationDetail /></Page>} />
-            <Route path="organizations/:orgId/review" element={<Page><LivePlatformOrganizationDetail /></Page>} />
-            <Route path="requests" element={<Page><LiveOrganizationRequests /></Page>} />
-            <Route path="requests/:requestId" element={<Page><LiveOrganizationRequestDetail /></Page>} />
-            <Route path="users" element={<Page><LivePlatformUsers /></Page>} />
-            <Route path="courses" element={<Page><LivePlatformCourses /></Page>} />
-            <Route path="courses/:courseId" element={<Page><LiveCourseEditor /></Page>} />
-            <Route path="courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizBuilder /></Page>} />
-            <Route path="courses/:courseId/preview" element={<Page><LiveLessonPreview /></Page>} />
-            <Route path="courses/:courseId/preview/:lessonId" element={<Page><LiveLessonPreview /></Page>} />
-            <Route path="reports" element={<Page><LivePlatformReports /></Page>} />
-            <Route path="video-reviews" element={<Page><LiveVideoReviews /></Page>} />
-            <Route path="video-reviews/:submissionId" element={<Page><LiveVideoReviewDetail /></Page>} />
-            <Route path="youtube" element={<Page><LiveVideoStorage /></Page>} />
+            <Route path="/o/:orgSlug/teach" element={<RequireOrgRole roles={['instructor', 'org_admin']} />}>
+              <Route index element={<Page><LiveInstructorDashboard /></Page>} />
+              <Route path="courses" element={<Page><LiveInstructorCourses /></Page>} />
+              <Route path="courses/:courseId" element={<Page><LiveCourseEditor /></Page>} />
+              <Route path="courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizBuilder /></Page>} />
+              <Route path="courses/:courseId/preview" element={<Page><LiveLessonPreview /></Page>} />
+              <Route path="courses/:courseId/preview/:lessonId" element={<Page><LiveLessonPreview /></Page>} />
+              <Route path="learners" element={<Page><LiveTeachLearners /></Page>} />
+            </Route>
+            <Route path="/o/:orgSlug/manage" element={<RequireOrgRole roles={['org_admin']} />}>
+              <Route index element={<Page><LiveOrgAdminDashboard /></Page>} />
+              <Route path="members" element={<Page><LiveOrgMembers /></Page>} />
+              <Route path="invitations" element={<Page><LiveOrgInvitations /></Page>} />
+              <Route path="settings" element={<Page><LiveOrgSettings /></Page>} />
+              <Route path="certificates" element={<Page><LiveOrgCertificates /></Page>} />
+            </Route>
+            <Route path="/admin" element={<RequirePlatformAdmin />}>
+              <Route index element={<Page><LivePlatformOverview /></Page>} />
+              <Route path="organizations" element={<Page><LivePlatformOrganizations /></Page>} />
+              <Route path="organizations/new" element={<Page><LiveOrganizationCreate /></Page>} />
+              <Route path="organizations/:orgId" element={<Page><LivePlatformOrganizationDetail /></Page>} />
+              <Route path="organizations/:orgId/review" element={<Page><LivePlatformOrganizationDetail /></Page>} />
+              <Route path="requests" element={<Page><LiveOrganizationRequests /></Page>} />
+              <Route path="requests/:requestId" element={<Page><LiveOrganizationRequestDetail /></Page>} />
+              <Route path="users" element={<Page><LivePlatformUsers /></Page>} />
+              <Route path="courses" element={<Page><LivePlatformCourses /></Page>} />
+              <Route path="courses/:courseId" element={<Page><LiveCourseEditor /></Page>} />
+              <Route path="courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizBuilder /></Page>} />
+              <Route path="courses/:courseId/preview" element={<Page><LiveLessonPreview /></Page>} />
+              <Route path="courses/:courseId/preview/:lessonId" element={<Page><LiveLessonPreview /></Page>} />
+              <Route path="reports" element={<Page><LivePlatformReports /></Page>} />
+              <Route path="video-reviews" element={<Page><LiveVideoReviews /></Page>} />
+              <Route path="video-reviews/:submissionId" element={<Page><LiveVideoReviewDetail /></Page>} />
+              <Route path="youtube" element={<Page><LiveVideoStorage /></Page>} />
+            </Route>
           </Route>
         </Route>
 

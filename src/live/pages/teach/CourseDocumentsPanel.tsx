@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Badge, Banner, Button, Card, CardHeader, highImpact, useConfirm } from '../../../components/ui'
-import base from '../../../pages/InstructorCoursePage.module.css'
+import base from '../shared/Course.module.css'
 import { ActionFeedback, LoadingBlock } from '../../components/States'
 import { DocumentUpload } from '../../components/DocumentUpload/DocumentUpload'
 import { previewKind, typeLabel } from '../../components/DocumentUpload/document-files'

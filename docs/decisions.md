@@ -1083,6 +1083,18 @@ Auth settings changes until Owen separately approves each design and change.
 - **Tutorial videos** are checked against what they show before any YouTube title is corrected.
 - **Not authorised by this entry:** production changes, new courses, legal-document work, and changes to roles or permissions other than the list of suspended members above.
 
+## D46 — Redesign of the platform; ownership of design and priorities (owner, 25 December 2026)
+
+**Status:** Current owner decision, from the owner's written briefs of 25 December 2026.
+
+- **The interface is to be redesigned.** The owner asked for the structure, navigation, visual design and user experience to be reworked into something modern, clean, intuitive and consistent, without losing functions. This replaces D43 (C1): the interface as implemented is no longer the design baseline, and Figma is no longer a historical reference only. The current direction is page "12 Redesign — 25 Dec 2026" of the Figma file "AQS — Complete Platform Redesign".
+- **Who decides.** Claude owns technical investigation, implementation choices and execution within the agreed scope, and makes routine technical decisions independently.
+- **One implementation.** The work is delivered as one complete, continuous implementation, without an approval stop after each stage. The owner is involved when a decision materially changes the scope, removes or changes important existing functionality, needs owner-only access or approval, or is a significant business or product decision. Named approvals for pushes, merges, deployments, migrations, hosted settings, staging data and production are unchanged.
+- **Content.** Approved course content is preserved unless a justified correction or improvement is necessary. Legal-document work remains excluded.
+- **Source of truth.** Scope, findings, status, evidence and next actions are kept in `docs/implementation-record.md`.
+- **What the redesign replaces.** Concept C of the landing page (10 November 2026), its course mosaic (V1 and V2, 24 December 2026) and the light hero; the separate Teaching Studio workspace for Organization Admins, whose teaching pages (P3) are now in the organization's own menu; the dashboards' cards and charts, replaced by figures and one table.
+- **What stays.** Blue primary buttons, and white ones on dark surfaces (D41); the connected-dots network in the hero (D41); only cleared statements on public pages; no About AQS block and a light organizations section (client requests, 11 November 2026); roles, permissions and publishing rules.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
@@ -1137,6 +1149,7 @@ The older entries listed here keep their original text. This index records how l
 | D7, D14, D27, D30, D34 (F4), D32 (L9), 0021 (3-4, 3-6), 7-2 | D43 | Owner decisions of 23 November 2026: the implemented interface is the design baseline (C1); approving an organisation application activates it and sends the Org Admin invitations, still accepted only through D33 (C2); Global Admin = Platform Admin, no new roles (C3); charts move to one library (C4); certificates with organisation templates are in scope (A11). Earlier entries' text is unchanged. |
 | D7, D43 (A11) | D44 | Owner decisions of 21–22 December 2026: optional course taglines stored in the database and set only by Organization Admins (migration 0039); the AQS certificate design approved and active for ZZ Test Org B on staging. Earlier entries' text is unchanged. |
 | D34 (P7), D42 | D45 | Independent review decisions of 24 December 2026: Organization Admins also see suspended members, to lift a suspension (P7 showed active members only); reading lessons need content before publication; invitation wording follows D42. Earlier entries' text is unchanged. |
+| D43 (C1), D41 (hero layout) | D46 | Owner decision of 25 December 2026: the platform is redesigned from Figma page 12, replacing C1's "implemented interface is the baseline"; button colours, the dots network and the cleared-statement rule stand. Earlier entries' text is unchanged. |
 
 ### Owner confirmations — 22 October 2026
 

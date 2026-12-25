@@ -539,3 +539,54 @@
     grid-template-rows: none;
   }
 }
+
+/* ---- In the workspace frame (signed in; redesign, 25 December 2026) ----
+   The same page beside the menu: the ink header becomes a panel as wide as the content. */
+.inFrame .container {
+  max-width: none;
+  padding-inline: 0;
+}
+
+.inFrame .hero {
+  border-radius: var(--radius);
+}
+
+.inFrame .hero .container {
+  padding-inline: var(--space-32);
+}
+
+.inFrame .lower {
+  padding-top: var(--space-16);
+  background: none;
+  border-top: 0;
+}
+
+.inFrame .heroInner {
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-32);
+  min-height: 0;
+  padding-block: var(--space-32);
+}
+
+.inFrame .heroTitle {
+  margin-top: var(--space-8);
+  font-size: 32px;
+  line-height: 38px;
+}
+
+@media (max-width: 1199px) {
+  .inFrame .heroInner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .inFrame .hero .container {
+    padding-inline: var(--space-16);
+  }
+
+  .inFrame .heroTitle {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}

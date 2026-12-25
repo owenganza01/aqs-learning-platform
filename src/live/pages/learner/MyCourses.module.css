@@ -1,0 +1,89 @@
+/* My courses (redesign, 25 December 2026): one table, with the filter and the sort on one line above it. */
+.view {
+  position: relative;
+}
+
+.sort {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sort > * {
+  width: 272px;
+}
+
+.table {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.table th {
+  border-top: 0;
+}
+
+.table tbody tr:first-child {
+  border-top: 0;
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (min-width: 1100px) {
+  .sort {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+  }
+
+  /* The label stays for assistive technology; the options say "Due date (soonest first)" themselves. */
+  .sort label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 1099px) {
+  .sort {
+    justify-content: flex-start;
+    margin-bottom: var(--space-16);
+  }
+}
+
+/* ---- Courses whose organization is suspended ---- */
+.unavailable {
+  display: grid;
+  gap: var(--space-16);
+  margin-top: var(--space-32);
+}
+
+.list {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.courseTitle {
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
+.meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}

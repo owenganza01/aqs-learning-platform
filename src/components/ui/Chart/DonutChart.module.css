@@ -81,7 +81,7 @@
 
 .total {
   color: var(--color-text);
-  font-size: 24px;
+  font-size: var(--text-h3);
   line-height: 28px;
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;

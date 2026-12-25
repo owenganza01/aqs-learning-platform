@@ -20,7 +20,7 @@ import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { CertificateTemplateEditor } from './CertificateTemplateEditor'
-import base from '../../../pages/InstructorCoursePage.module.css'
+import base from '../shared/Course.module.css'
 import styles from './Certificates.module.css'
 
 /*
