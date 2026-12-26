@@ -291,10 +291,11 @@ First visit, ms until the page settles, three loads just before and three just a
     and an outsider were refused, as was a module of another course. Signed in as an Organization Admin: a module and a reading lesson were added, written, saved with Ctrl+S and moved to
     another module, and the database agreed. A published course, People, Certificates, a certificate design, Learners and Organization details opened without errors at 1,440 and 390 px,
     with nothing off the side; the phone row menu stayed open. That account was still refused the AQS admin pages and another organization's pages. No email, invitation or enrollment was created.
-  - *AQS admin pages on staging (26 December 2026, 22:54 to 23:00 UTC), signed in as a Platform Admin, looking only.* The overview, organizations (list, new, and one with its four tabs),
+  - *AQS admin pages on staging (26 December 2026, 22:54 to 22:57 UTC), signed in as a Platform Admin, looking only.* The overview, organizations (list, new, and one with its four tabs),
     workspace requests (new and approved), courses, video reviews (published, rejected, withdrawn), reports, support lookup and video storage opened without errors at 1,440 px; the main ones
     also at 390 px, with nothing off the side. Admins' names stay hidden from AQS there. The invite and question forms opened and were closed unsent. No request, video, organization,
-    invitation or email changed.
+    invitation or email changed. The logs show no page errors. They do show the limit on joining by email domain (20 tries an hour for each person) reached by the checker: the app tries on
+    every full page load, not once per sign-in as the function's comment says. The app ignores the refusal.
   - *Not tried on staging:* sending invitations, changing roles, saving a certificate design, assigning, suspending, and deciding on a request or video. No video is waiting for review
     there, so that decision panel was seen only in its "Nothing to decide" state.
   - *Small defects found there:* after a lesson is moved, the bar still says "Lesson saved."; a screen reader hears "1 quizzes" on the Learners page's Quiz results tab.
