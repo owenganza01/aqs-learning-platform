@@ -231,6 +231,7 @@ First visit, ms until the page settles, three loads just before and three just a
   signature equals the local copy at 0039, it holds no accounts, organizations or courses, email sign-up is on and Google sign-in is off. Nothing changed.
 - **Production updated (26 December 2026, owner approved Part A):** migrations 0040 to 0049, two functions and #193 (`92dc9e1`) are live; structure and checksums equal
   staging's. Sign-ups are off and `production` is protected. Empty and not open. Evidence and open items: `docs/production-results-2026-12-26.md`.
+- **Sign-in and email guide written (26 December 2026), not carried out:** `docs/runbooks/production-sign-in-setup.md`, for the owner. Labels read from the staging dashboard; nothing changed.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means

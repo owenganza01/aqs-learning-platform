@@ -138,7 +138,7 @@ from staging on `public.profiles` (record of 22 December). The 22 December count
 |---|---|---|---|
 | 1 | Legal and privacy approval of the published texts | Owner, legal adviser | Open |
 | 2 | **New accounts on the public site.** It is public and email sign-up is on; nobody has used it yet. The rule is no real personal data before go-live. Recommendation: turn off "Allow new users to sign up" in Supabase Auth now, and on again briefly when the two admin accounts are created | Owner | Off since 26 December |
-| 3 | Email: Gmail set-up for sign-in emails; the secrets `GMAIL_SMTP_APP_PASSWORD`, `EMAIL_SEND_SECRET`, `CERT_GENERATE_SECRET`, `AQS_REQUEST_HASH_SALT`; then the three jobs switched on | Owner enters the values, Claude checks | The three jobs are off (26 December). Whether the values are entered was not checked |
+| 3 | Steps for rows 3 to 5: `docs/runbooks/production-sign-in-setup.md`. Email: Gmail set-up for sign-in emails; the secrets `GMAIL_SMTP_APP_PASSWORD`, `EMAIL_SEND_SECRET`, `CERT_GENERATE_SECRET`, `AQS_REQUEST_HASH_SALT`; then the three jobs switched on | Owner enters the values, Claude checks | The three jobs are off (26 December). Whether the values are entered was not checked |
 | 4 | Google sign-in for production. Without it, instructors and organization admins cannot accept invitations | Owner | Off on 26 December |
 | 5 | Two Platform Admins (`docs/runbooks/production-setup.md`, section 7) | Owner | None on 26 December |
 | 6 | Plan and backups: the free plan has no automatic backups and pauses after about a week without use. A paid plan costs money | Owner decides | Open |
