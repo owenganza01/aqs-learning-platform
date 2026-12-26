@@ -147,6 +147,6 @@ changes settled within 1 s, no known serious defects, no placeholder names, real
 
 ## 8. Next actions
 1. Remaining staging checks with a learner and an instructor signed in (section 6).
-3. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
-4. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
+2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
+3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
