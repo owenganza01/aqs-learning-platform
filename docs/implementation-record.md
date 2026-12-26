@@ -235,7 +235,9 @@ First visit, ms until the page settles, three loads just before and three just a
   A sign-in email reached an inbox; AQS's own emails are untested. The request form stays closed until launch. Guide: `docs/runbooks/production-sign-in-setup.md`.
 - **Tester guide rehearsed, tasks 1 to 5 (26 December 2026, staging, test data):** a new account "ZZ Tester 1" was created, confirmed, invited to Larkfield Foods as a
   Learner (email accepted after about three minutes) and joined; it then enrolled itself in the cybersecurity course, finished module 1 (6 of 24 lessons), came
-  back through a new tab to lesson 7 and saw its progress. No API or database errors. Tasks 6 and 7 are not rehearsed yet. Found, and fixed on `fix/rehearsal-findings`:
+  back through a new tab to lesson 7 and saw its progress. No API or database errors. **Task 6 works too:** made an Instructor, the same account created "Tester 1: Tidy desks" (one reading, a two-question
+  quiz) and proposed it at 13:32 UTC; it waits for approval. Fixed there: a new question began with the text "New question" and no answers, and an unsaved question did
+  not say so. Task 7 is not rehearsed yet. Found, and fixed on `fix/rehearsal-findings`:
   nothing linked to the certificate check, so task 5 could not be done; "Next lesson" was the bright button although only "Mark as done" records a lesson, so a
   learner could read a whole course at 0%; Home asked learners to start an archived course; the home page asked signed-in people to sign in; a search without
   results was a dead end; the message after confirming an address began with what failed; an empty course tab said "No courses match". New tests:
