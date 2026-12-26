@@ -85,6 +85,15 @@ test('a new learner goes from the course page to the certificate', async ({ page
   await expect(page.getByRole('button', { name: 'Download certificate' })).toBeVisible()
 })
 
+// Found on staging, 26 December 2026: someone who answered everything learned of the limit only from the result.
+test('the pass mark and the attempts left are shown before the first answer', async ({ page }) => {
+  await setup(page, state({ attempts: [50] }), QUIZ)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('Pass mark 70% · 2 attempts left')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText('Pass mark')).toHaveCount(0)
+})
+
 test('unanswered questions are pointed out before an attempt is used', async ({ page }) => {
   const s = state()
   const mock = await setup(page, s, QUIZ)

@@ -53,7 +53,7 @@ export default function LiveCatalog() {
   const body: ReactNode = (
     <>
       {session ? (
-        <PageHeader title="Find courses" description="Courses you can take, from your organizations and open to everyone." />
+        <PageHeader title="Find courses" description="Courses from your organizations, and courses open to everyone." />
       ) : (
       <header className={styles.header}>
         <h1 className={styles.title}>Courses</h1>
@@ -108,7 +108,7 @@ export default function LiveCatalog() {
                 <EmptyState illustration="no-results" title="No matching courses" description={category || level ? 'No course fits this search and these filters. Try another subject or level.' : `No course title contains "${term}". Try another word.`} />
               ) : (
                 <>
-                  <ul className={styles.grid} {...(session ? { 'aria-label': 'Courses open to you' } : { 'aria-labelledby': 'catalog-courses-heading' })}>
+                  <ul className={styles.grid} {...(session ? { 'aria-label': 'Courses' } : { 'aria-labelledby': 'catalog-courses-heading' })}>
                     {courses.map((course) => (
                       <li key={course.id}>
                         <CourseCard course={course} headingLevel={session ? 'h2' : 'h3'} />

@@ -258,6 +258,11 @@ function QuizFlow({
               Question {current + 1} of {quiz.questions.length}
             </p>
           </div>
+          {current === 0 ? (
+            <p className={styles.terms}>
+              Pass mark {quiz.passMark}% · {countOf(status.attemptsLeft, 'attempt')} left
+            </p>
+          ) : null}
 
           <fieldset className={styles.fieldset}>
             <legend className={cx('text-h3', styles.prompt)}>{question.prompt}</legend>
