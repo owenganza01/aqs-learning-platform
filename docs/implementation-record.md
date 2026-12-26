@@ -291,8 +291,12 @@ First visit, ms until the page settles, three loads just before and three just a
     and an outsider were refused, as was a module of another course. Signed in as an Organization Admin: a module and a reading lesson were added, written, saved with Ctrl+S and moved to
     another module, and the database agreed. A published course, People, Certificates, a certificate design, Learners and Organization details opened without errors at 1,440 and 390 px,
     with nothing off the side; the phone row menu stayed open. That account was still refused the AQS admin pages and another organization's pages. No email, invitation or enrollment was created.
-  - *Not seen on staging yet:* the AQS admin pages (organization, workspace requests, video reviews), which need a Platform Admin's sign-in; and these actions, not tried there: sending
-    invitations, changing roles, saving a certificate design, assigning, and deciding on a request or video.
+  - *AQS admin pages on staging (26 December 2026, 22:54 to 23:00 UTC), signed in as a Platform Admin, looking only.* The overview, organizations (list, new, and one with its four tabs),
+    workspace requests (new and approved), courses, video reviews (published, rejected, withdrawn), reports, support lookup and video storage opened without errors at 1,440 px; the main ones
+    also at 390 px, with nothing off the side. Admins' names stay hidden from AQS there. The invite and question forms opened and were closed unsent. No request, video, organization,
+    invitation or email changed.
+  - *Not tried on staging:* sending invitations, changing roles, saving a certificate design, assigning, suspending, and deciding on a request or video. No video is waiting for review
+    there, so that decision panel was seen only in its "Nothing to decide" state.
   - *Small defects found there:* after a lesson is moved, the bar still says "Lesson saved."; a screen reader hears "1 quizzes" on the Learners page's Quiz results tab.
   - *Left on staging:* "ZZ Second module" and "ZZ Reading to move" in the draft course "ZZ Quiz form check".
   - *Way back:* the web app from `86b5493`; then `supabase/rollbacks/0051_move_lesson.rollback.sql` and its history row.
@@ -306,7 +310,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-First: check the AQS admin pages on staging as a Platform Admin and fix the two small defects above, then redesign the pages still marked "To redesign" in `docs/redesign/pages.md`.
+First: fix the two small defects above, then redesign the pages still marked "To redesign" in `docs/redesign/pages.md`.
 
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
 1. Owner: protect the `production` branch, two tutorial videos, a support address, the three backup schemas on staging.
