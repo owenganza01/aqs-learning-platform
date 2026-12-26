@@ -160,6 +160,8 @@ First visit, ms until the page settles, three loads just before and three just a
   with the owner's approval for those two only; build live by 01:55 UTC. Checked there as ZZ Test Learner: course cards and home with
   real data; the quiz's first question and the completion sentence with simulated answers from the server, because this account has
   finished the course. Nothing saved; no database errors.
+- **Temporary, to undo:** ZZ Test Learner has the instructor role in ZZ Test Org A since 26 December 2026, 01:57 UTC, given by the
+  Org A admin through the Members page for the instructor check. Remove it when that check ends.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
