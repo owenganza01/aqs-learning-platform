@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { ButtonLink, Icon } from '../components/ui'
+import { useAuth } from '../lib/auth-context'
 import { cx } from '../lib/cx'
 import { countOf } from '../lib/plural'
 import { publicHeaderNav } from '../lib/public-navigation'
@@ -126,6 +127,7 @@ export function LandingPage() {
   }, [location.key, location.hash, location.state, navigationType])
 
   const heroHeadingId = useId()
+  const signedIn = Boolean(useAuth().session)
   const privacyStatements = cleared(PRIVACY_STATEMENTS)
   const showPrivacyBlock = privacyStatements.length === PRIVACY_STATEMENTS.length
 
@@ -148,7 +150,15 @@ export function LandingPage() {
             </ButtonLink>
           </div>
           <p className={styles.invited}>
-            Invited by your organization? <Link to="/sign-in">Sign in</Link> with the email address the invitation was sent to.
+            {signedIn ? (
+              <>
+                You're signed in. <Link to="/home">Go to my workspace</Link>
+              </>
+            ) : (
+              <>
+                Invited by your organization? <Link to="/sign-in">Sign in</Link> with the email address the invitation was sent to.
+              </>
+            )}
           </p>
           <ProductPreview />
         </div>

@@ -52,17 +52,23 @@ export default function LiveLearnerDashboard() {
   )
 }
 
+/** Still to finish: not completed, and not archived before the learner finished it. */
+function isOpen(c: EnrolledCourse): boolean {
+  return c.status !== 'completed' && c.status !== 'closed'
+}
+
 /** One line under the greeting: what is left, in words. */
 function toFinish(enrolled: EnrolledCourse[]): string | undefined {
   if (enrolled.length === 0) return undefined
-  const open = enrolled.filter((c) => c.status !== 'completed').length
+  const open = enrolled.filter(isOpen).length
+  if (open === 0 && enrolled.some((c) => c.status === 'closed')) return 'You have no courses to finish.'
   return open === 0 ? 'You have finished all your courses.' : `You have ${countOf(open, 'course')} to finish.`
 }
 
 /** Overdue and soonest due first, then what is under way, then what has not been started, then finished courses. */
 function byUrgency(a: EnrolledCourse, b: EnrolledCourse): number {
-  const rank = { 'in-progress': 0, 'not-started': 1, completed: 2 } as const
-  const finished = (c: EnrolledCourse) => (c.status === 'completed' ? 1 : 0)
+  const rank = { 'in-progress': 0, 'not-started': 1, completed: 2, closed: 3 } as const
+  const finished = (c: EnrolledCourse) => (isOpen(c) ? 0 : 1)
   const due = (c: EnrolledCourse) => (c.enrollment.dueAt ? Date.parse(c.enrollment.dueAt) : Infinity)
   const dueOrder = due(a) === due(b) ? 0 : due(a) - due(b)
   return finished(a) - finished(b) || dueOrder || rank[a.status] - rank[b.status] || a.course.title.localeCompare(b.course.title)
@@ -73,7 +79,7 @@ const HOME_ROWS = 5
 /** Home of a learner (redesign, 25 December 2026; Figma page 12, screen C): the next lesson, then the courses. */
 function DashboardBody({ enrolled, others }: { enrolled: EnrolledCourse[]; others: CourseSummary[] }) {
   const ordered = enrolled.slice().sort(byUrgency)
-  const next = ordered.find((c) => c.status !== 'completed' && c.progress.next) ?? null
+  const next = ordered.find((c) => isOpen(c) && c.progress.next) ?? null
   const rest = ordered.filter((c) => c !== next)
 
   return (

@@ -228,9 +228,8 @@ for (const width of [1440, 390]) {
     await press(page, page.getByRole('button', { name: 'Add question' }))
     await expect(page.getByRole('button', { name: 'Add question' })).toBeFocused()
     await type(page, page.getByLabel('Question 1 text'), 'What comes first?')
-    await press(page, page.getByRole('button', { name: 'Add option' }))
+    // A new question already has two answers to fill in.
     await type(page, page.getByRole('textbox', { name: 'Option A for Question 1' }), 'Pull the pin')
-    await press(page, page.getByRole('button', { name: 'Add option' }))
     await type(page, page.getByRole('textbox', { name: 'Option B for Question 1' }), 'Squeeze')
     await tabTo(page, page.getByRole('radio', { name: 'Correct answer: option A for Question 1' }))
     await page.keyboard.press('Space')

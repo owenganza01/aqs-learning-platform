@@ -63,16 +63,28 @@
   border-left: 1px solid var(--color-border);
 }
 
-@media (max-width: 1023px) {
-  /* Phone and tablet cards: the access actions get their own line, under a rule. */
+/* Up to ordinary laptop widths there is no room for both groups side by side: one line each. */
+@media (max-width: 1439px) {
   .actions {
     flex-direction: column;
     align-items: flex-start;
+    gap: 0;
+  }
+
+  .accessActions {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  /* Phone and tablet cards: the access actions get their own line, under a rule. */
+  .actions {
+    gap: var(--space-8);
   }
 
   .accessActions {
     padding: var(--space-8) 0 0;
-    border-left: 0;
     border-top: 1px solid var(--color-border);
     align-self: stretch;
   }
@@ -86,13 +98,29 @@
 }
 
 @media (min-width: 1024px) {
-  .actions,
-  .actions .badges,
-  .accessActions {
-    flex-wrap: nowrap;
+  /* The name column keeps a readable width; without one, "anywhere" lets the table squeeze it to a few letters. */
+  .nameStack {
+    min-width: 12rem;
   }
 
   .actions :is(button, a) {
     white-space: nowrap;
+  }
+}
+
+@media (min-width: 1280px) {
+  .nameStack {
+    min-width: 13rem;
+  }
+
+  .actions .badges,
+  .accessActions {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (min-width: 1440px) {
+  .actions {
+    flex-wrap: nowrap;
   }
 }

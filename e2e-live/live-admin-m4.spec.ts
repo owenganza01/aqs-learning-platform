@@ -42,7 +42,8 @@ test('I3: the Learners page marks and counts overdue assignments, and shows no e
   await page.goto('/o/abc/teach/learners')
   const table = page.getByRole('table', { name: 'Enrolled learners' })
   await expect(table.getByRole('row', { name: /Late Learner/ }).getByText('Overdue')).toBeVisible()
-  await expect(table.getByRole('row', { name: /On Time/ }).getByText('In progress')).toBeVisible()
+  // Not one lesson done and no quiz tried: not started, whoever assigned it (tester guide rehearsal, 26 December 2026).
+  await expect(table.getByRole('row', { name: /On Time/ }).getByText('Not started')).toBeVisible()
   await expect(table.getByRole('row', { name: /Done Early/ }).getByText(/Completed/)).toBeVisible()
   await expect(page.getByText('3 learners · 1 overdue')).toBeVisible()
   await expect(page.getByText(/@/)).toHaveCount(0)

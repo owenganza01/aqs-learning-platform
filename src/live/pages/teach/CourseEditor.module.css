@@ -178,8 +178,15 @@
 }
 
 .courseSelect {
-  max-width: 420px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-16);
   margin-bottom: var(--space-24);
+}
+
+.courseSelect > :first-child {
+  flex: 0 1 420px;
 }
 
 .learnerGrid {

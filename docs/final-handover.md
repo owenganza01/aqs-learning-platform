@@ -17,8 +17,8 @@ database. *Record*: written in an earlier project document and not checked again
 
 | Baseline | Value |
 |---|---|
-| `integration` | `372994b`, pull request #189 |
-| `feature/first-release` (deploys staging) | `f8c0d0a`, pull request #190, build `index-wYPPy3l3.js` |
+| `integration` | `901fd65`, pull request #191 |
+| `feature/first-release` (deploys staging) | `03780e7`, pull request #192, build `index-CxSGlXm4.js` |
 | Staging database | migrations to 0049 |
 | `production` | `d70ccff`, 22 December; site file dated 22 December 10:19 UTC (checked 26 December) |
 
@@ -98,16 +98,15 @@ First visit to a page, middle of three loads, one computer and connection:
 5. The stored summary of all 14 courses still starts with the old time. The course pages, cards and home page no longer show it.
 6. Some test names remain on staging: web addresses start with "zz-test-", one test workspace request and two draft courses of the second
    developer are still named "ZZ". Visitors do not see them.
-7. Course search looks in titles, descriptions and lesson titles (since #189). "scam" finds nothing because no course uses the word. **On
-  staging** the words must still stand side by side as typed ("cyber awareness" finds nothing), and on a phone a visitor's results start behind
-  the on-screen keyboard. Both are fixed on `fix/search-refinements` (repository evidence only, not released).
-8. **On staging,** a signed-in person who opens the course list or a course page directly can see the visitors' version for a moment while
-  their sign-in is renewed. Fixed on the same branch, not released.
+7. Course search finds words in titles, descriptions and lesson titles, in any order (#189, #191). "scam" still finds nothing, because no
+  course uses the word.
+8. Cosmetic: signed in on a window about 1,024 px wide, the "1 course match" count is squeezed onto three lines beside the filters.
+9. Assigning a course sends the learner no email; they see it when they next sign in. Whether it should is an owner decision.
 
 **Limits of the evidence**
 - No person outside the project has tested it. The target of 8 in 10 testers finishing each main task unaided is **unmeasured**.
 - No full screen-reader pass. Automated checks and one keyboard-only course build are not a substitute.
-- Joining an open course was checked in the database for all accounts, not by pressing Enroll with a real account since the redesign.
+- Joining an open course was checked in the database for all accounts, and once by pressing Enroll (ZZ Tester 1, 26 December).
 - As an instructor only: uploading files and video, withdrawing a proposal, sending a correction and cloning were not repeated.
 - Certificates were issued and downloaded; nobody opened the latest PDF to look at it in this check.
 - One admin alone can open a published course to the public (D48), although publishing needs two people.
@@ -116,9 +115,7 @@ First visit to a page, middle of three loads, one computer and connection:
 
 ## 6. What only the owner can do
 
-1. **Protect `production`.** Today every push to it goes live at once, unchecked. GitHub, Settings > Rules > Rulesets > Release branches: add
-   `production` to the target branches, turn on "Require status checks to pass" and add `Lint, build and unit tests`,
-   `Database tests (simulated PostgreSQL, not Supabase)` and `Browser tests (design previews and live mode with a mocked API)`.
+1. **Protect `production`:** done on 26 December. The "Release branches" rule covers it and requires the three checks.
 2. **Two tutorial videos.** The clips in use were accepted as temporary on 21 December; neither shows AQS. One is needed for learners and one for
    Organization Admins.
 3. **Testers.** Five to eight people who did not build it. The tasks, preparation and pass mark are in `docs/tester-guide.md`.
@@ -129,22 +126,20 @@ First visit to a page, middle of three loads, one computer and connection:
 
 ## 7. Production readiness: not ready
 
-Production exists since 22 December, on free plans. According to the record of that day it is empty: no courses and no organizations.
-Its database and settings were not inspected for this report.
+Production exists since 22 December, on free plans.
+Updated on 26 December to the version on staging (`docs/production-results-2026-12-26.md`). It holds two admin accounts and nothing else, and sign-ups are off.
 
 | # | Blocker | Who |
 |---|---|---|
-| 1 | Section 6, items 1 to 4 | Owner |
+| 1 | Section 6, items 2 to 4 | Owner |
 | 2 | Legal and privacy approval before any real personal data | Owner and legal adviser |
-| 3 | Email and sign-in set-up listed as unfinished on 22 December (`docs/production-results-2026-12-22.md`): confirm each step | Owner |
+| 3 | One of AQS's own emails from production (a sign-in email arrived on 26 December), and the request form's value at launch. The rest of the sign-in and email set-up was done on 26 December | Owner with Claude |
 | 4 | Backups: the free plan has no automatic daily backups and pauses after about a week without use. No restore has been rehearsed | Owner decides the plan; it costs money |
 | 5 | Independent security review by a person outside the project (Q-7) | Owner |
-| 6 | Database 10 migrations behind (0040 to 0049), web app of 22 December, two server functions changed since (`organisation-request`, `email-send`) | Claude, with approval |
+| 6 | Every role's journey on production, with invented data; only signed-out checks were possible so far | Claude with the owner, after 3 and 7 |
 | 7 | The 14 courses, their times and who may see them in production | Owner decides; then Claude |
 
-**Release order, once approved:** back up; apply 0040 to 0049 in order, checking each; deploy the two functions; merge to `production`; check
-as a visitor, a learner, an instructor and both kinds of admin. Rollbacks exist for each of the ten migrations. The first step back for
-the web app is to redeploy the previous build. Procedure: `docs/runbooks/production-migrations.md`.
+**Opening it** is Part B of `docs/production-release-package.md` and needs its own written approval. Part A, the update, is done.
 
 ## 8. Picking the work up
 

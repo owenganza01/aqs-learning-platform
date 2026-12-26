@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
-import { Badge, Banner, Button, Card, CardHeader, Select, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
+import { useLocation, useNavigate } from 'react-router'
+import { Badge, Banner, Button, ButtonLink, Card, CardHeader, Select, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
 import { query, rpc } from '../../api'
 import { collectPages } from '../../paging'
 import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
@@ -258,6 +258,7 @@ export function PublicationPanel({
   isStaff,
   canApprove,
   canPreview,
+  canAssign,
   checklist,
   onFix,
   teachBase,
@@ -270,6 +271,7 @@ export function PublicationPanel({
   canApprove: boolean
   /** May open the lessons, not only the outline (L11 P3). */
   canPreview: boolean
+  canAssign: boolean
   checklist: Resource<ChecklistItem[] | null>
   onFix: (target: FixTarget) => void
   teachBase: string
@@ -374,6 +376,14 @@ export function PublicationPanel({
           </div>
         ) : null}
         {pending && canApprove && proposer ? <Banner tone="info">You proposed this course, so another approver must decide.</Banner> : null}
+
+        {course.status === 'published' && canAssign ? (
+          <div>
+            <ButtonLink variant="primary" to={`${teachBase}/courses/${course.id}?tab=details#assign`}>
+              Assign learners
+            </ButtonLink>
+          </div>
+        ) : null}
 
         {course.status !== 'draft' && (isStaff || canApprove) ? (
           <form
@@ -530,10 +540,20 @@ export function AssignPanel({ course }: { course: AuthoringCourse }) {
   const [person, setPerson] = useState('')
   const [due, setDue] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  // From "Assign learners" (#assign): bring this form into view, ready to choose a person. Once only.
+  const { hash } = useLocation()
+  const arrived = useRef(false)
+  const ready = data.state === 'ready'
+  useEffect(() => {
+    if (!ready || arrived.current || hash !== '#assign') return
+    arrived.current = true
+    document.getElementById('assign-person')?.focus({ preventScroll: true })
+    document.getElementById('assign')?.scrollIntoView({ block: 'center' })
+  }, [ready, hash])
   const assign = useAction(() => rpc('assign_course', { p_course: course.id, p_user: person, p_due_at: due ? new Date(`${due}T23:59:00`).toISOString() : null }))
 
   return (
-    <Card as="section" padding="md" aria-label="Assign to members">
+    <Card as="section" padding="md" id="assign" aria-label="Assign to members">
       <CardHeader title="Assign to members" subtitle="Members you assign see the course in My courses." headingLevel="h2" size="md" />
       <ActionFeedback error={assign.error} success={message} />
       <Loaded resource={data} label="Loading members" loading="table">

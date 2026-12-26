@@ -207,7 +207,7 @@ First visit, ms until the page settles, three loads just before and three just a
   `index-wYPPy3l3.js` live by 04:41 UTC. Signed out at 1280 and 390 px: the same results as above, no page errors, axe findings or sideways
   scroll. Signed in: "phishing" finds the one course. No database errors. Seen there, not fixed: the course list ignores the time the sign-in
   state takes to load, so a signed-in person first sees the visitors' version.
-- **Search refinements (26 December 2026, branch `fix/search-refinements`, not released):** the owner asked for three fixes before testers start.
+- **Search refinements (26 December 2026):** the owner asked for three fixes before testers start.
   1. *Word order:* each word is looked for on its own and all must be found, so every earlier match is still found. Punctuation around a word
      is ignored; at most eight words are used. No migration or permission change.
   2. *Results out of sight:* the search box and results sit below the tutorial cards for visitors. The tutorials stay first (client request,
@@ -219,6 +219,33 @@ First visit, ms until the page settles, three loads just before and three just a
   not run because of it), 126 optional skipped; full preview suite 501; lint, types, build and build check pass. Run locally, signed out,
   against staging's courses at 1280, 820, 390 and 320 px: "cyber awareness" 1, "awareness, cyber" 1, "health safety" 2, "scam" 0; no errors,
   axe findings or sideways scroll. Not checked: a real phone with its keyboard, and CI.
+- The search refinements are on staging: PRs #191 and #192, 16 of 16 checks each, review bypassed with the owner's approval for those two only;
+  build `index-CxSGlXm4.js` live by 10:05 UTC. Signed out at 1280, 820, 390 and 320 px: the results listed above, first result at 304 px of
+  844 on a phone, no page errors, axe findings or sideways scroll. The visitors' version never appeared on the course list or a course page
+  when an expired sign-in was replayed against the live build (simulated answers, nothing reached the database). Signed in as Owen Ganza:
+  "awareness cyber" finds the one course. No database errors. Production unchanged. Still not checked: a real phone with its keyboard open.
+- **Production release package (26 December 2026, nothing run):** `docs/production-release-package.md` holds the order, checks and way back for bringing production
+  from 0039 and `d70ccff` to 0049 and `03780e7`; opening to real people is a separate part. Rehearsed on a local PostgreSQL 17: 41 files, then ten,
+  undone and applied again, with identical structure. Its counts at 0039 equal those recorded for production on 22 December; its signature at 0049
+  equals staging's (`scripts/release/database-signature.sql`, read only). Then, with the owner's approval, production was read (26 December, about 10:13 UTC): its
+  signature equals the local copy at 0039, it holds no accounts, organizations or courses, email sign-up is on and Google sign-in is off. Nothing changed.
+- **Production updated (26 December 2026, owner approved Part A):** migrations 0040 to 0049, two functions and #193 (`92dc9e1`) are live; structure and checksums equal
+  staging's. Sign-ups are off and `production` is protected. Empty and not open. Evidence and open items: `docs/production-results-2026-12-26.md`.
+- **Production sign-in and email set up (26 December 2026, owner with Claude):** Google sign-in, two Platform Admins, Gmail sending, and the email and certificate jobs.
+  A sign-in email reached an inbox; AQS's own emails are untested. The request form stays closed until launch. Guide: `docs/runbooks/production-sign-in-setup.md`.
+- **Tester guide rehearsed, tasks 1 to 5 (26 December 2026, staging, test data):** a new account "ZZ Tester 1" was created, confirmed, invited to Larkfield Foods as a
+  Learner (email accepted after about three minutes) and joined; it then enrolled itself in the cybersecurity course, finished module 1 (6 of 24 lessons), came
+  back through a new tab to lesson 7 and saw its progress. No API or database errors. **Task 6 works too:** made an Instructor, the same account created "Tester 1: Tidy desks" (one reading, a two-question
+  quiz) and proposed it at 13:32 UTC; it waits for approval. Fixed there: a new question began with the text "New question" and no answers, and an unsaved question did
+  not say so.
+  **Task 7 works, but a tester would probably have failed it:** as kevin john (Organization Admin) the course was approved, assigned to ZZ Test Learner (due 1 January
+  2027) and looked up. Fixed there: Learners offered no way to assign and told the admin that "an Organization Admin assigns the course"; the form was the last card of
+  the Details tab; a learner who had not begun was shown as "In progress"; on an ordinary laptop (1,280 px) the Members list broke names and addresses every few
+  letters. Assigning sends no email (no change made; a product decision). Cleaned up: the course is archived and ZZ Tester 1 is a Learner only. No errors in the logs. Found, and fixed on `fix/rehearsal-findings`:
+  nothing linked to the certificate check, so task 5 could not be done; "Next lesson" was the bright button although only "Mark as done" records a lesson, so a
+  learner could read a whole course at 0%; Home asked learners to start an archived course; the home page asked signed-in people to sign in; a search without
+  results was a dead end; the message after confirming an address began with what failed; an empty course tab said "No courses match". New tests:
+  `e2e-live/live-rehearsal-findings.spec.ts`. The guide is corrected. Full live browser suite on this computer, repeated after the task 6 and 7 fixes: 690 passed, 126 skipped, and only the known Windows-only one failed (`live-phase-a`, needs CI). Not on staging yet. Left as it is: "scam" finds nothing, and the old times in lesson 1 (course text).
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means

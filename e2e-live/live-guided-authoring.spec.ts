@@ -73,6 +73,11 @@ async function setup(page: Page, s: Db, path = URL) {
         s.questions.find((q) => q.id === p_question)!.options.push({ id, label: p_label, correct: p_is_correct })
         return failing ? refuse : { json: id }
       },
+      update_quiz_question: ({ body }) => {
+        const b = body as { p_question: string; p_prompt: string }
+        s.questions.find((q) => q.id === b.p_question)!.prompt = b.p_prompt
+        return { json: null }
+      },
       update_quiz_option: ({ body }) => {
         const { p_option, p_label, p_is_correct } = body as { p_option: string; p_label: string; p_is_correct: boolean }
         Object.assign(find(p_option)!.options.find((o) => o.id === p_option)!, { label: p_label, correct: p_is_correct })
@@ -192,3 +197,37 @@ for (const loseAnswer of [false, true]) {
     await expect.poll(() => labels(s)).toEqual(['Left', 'Up', 'Downstairs'])
   })
 }
+
+/* Found while rehearsing the tester guide, task 6 (26 December 2026). */
+test('a new question starts empty with two answers to fill in, and says what is missing and what is not saved', async ({ page }) => {
+  const s = db({ modules: quizModule(), questions: [{ id: 'qq1', prompt: 'New question', explanation: '', options: [] }] })
+  await setup(page, s, `${URL}/quizzes/l3`)
+  const text = page.getByLabel('Question 1 text')
+  const save = page.getByRole('button', { name: 'Save question 1' })
+  const card = page.getByRole('listitem').filter({ has: text })
+  await expect(text).toHaveValue('')
+  await expect(card).toContainText('Write the question.')
+  await expect(card).not.toContainText('Not saved yet')
+  await text.fill('Which way out?')
+  await expect(card).toContainText('Not saved yet')
+  await expect(card).toContainText('Write every answer option, or remove the empty ones.')
+  await expect(save).toBeDisabled()
+  await page.getByRole('textbox', { name: 'Option A for Question 1' }).fill('The nearest exit')
+  await page.getByRole('textbox', { name: 'Option B for Question 1' }).fill('The lift')
+  await expect(card).toContainText('Mark exactly one correct answer.')
+  await page.getByRole('radio', { name: 'Correct answer: option A for Question 1' }).check()
+  await save.click()
+  await expect(page.getByText('Question 1 saved.')).toBeVisible()
+  await expect(card).not.toContainText('Not saved yet')
+  expect(s.questions[0].prompt).toBe('Which way out?')
+  expect(labels(s)).toEqual(['The nearest exit', 'The lift'])
+})
+
+test('leaving a new question untouched is not an unsaved change', async ({ page }) => {
+  const s = db({ modules: quizModule(), questions: [{ id: 'qq1', prompt: 'New question', explanation: '', options: [] }] })
+  await setup(page, s, `${URL}/quizzes/l3`)
+  await expect(page.getByLabel('Question 1 text')).toHaveValue('')
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Safety basics' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Safety basics' })).toBeVisible()
+})

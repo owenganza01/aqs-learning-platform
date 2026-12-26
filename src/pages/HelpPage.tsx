@@ -3,6 +3,7 @@ import { PublicLayout } from '../components/layout/PublicLayout'
 import { Card, CardHeader } from '../components/ui'
 import { CONTACT_CONTENT, LEGAL_PAGES_AVAILABLE } from '../content/public-site'
 import { publicHeaderNav } from '../lib/public-navigation'
+import { LIVE_MODE } from '../live/mode'
 
 export default function HelpPage() {
   return (
@@ -29,6 +30,15 @@ export default function HelpPage() {
               If your team invited you to an organization workspace, click the invitation link received via email. For organizations seeking a dedicated training environment, you can <Link to="/request-workspace" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>request a workspace</Link>.
             </p>
           </Card>
+
+          {LIVE_MODE ? (
+            <Card padding="md">
+              <CardHeader title="Certificates" size="sm" />
+              <p style={{ color: 'var(--color-text)', margin: '0 0 var(--space-12)' }}>
+                Your certificates are in your <Link to="/certificates" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>learning area</Link>. If someone shows you an AQS certificate, you can <Link to="/verify-certificate" style={{ color: 'var(--color-blue)', fontWeight: 600 }}>check a certificate</Link> using the ID printed on it.
+              </p>
+            </Card>
+          ) : null}
 
           <Card padding="md">
             <CardHeader title="Account and sign-in support" size="sm" />

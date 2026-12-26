@@ -35,6 +35,9 @@ import { countOf } from '../../../lib/plural'
  */
 
 const LETTERS = 'ABCDEFGHIJ'
+/** The database needs some text for a question; authors see an empty field until they write theirs. */
+const UNWRITTEN = 'New question'
+const emptyOption = (): OptionDraft => ({ id: null, label: '', isCorrect: false })
 
 type Loaded = { course: AuthoringCourse; quiz: BuilderQuiz | null }
 
@@ -189,7 +192,7 @@ function Builder({
           <ActionFeedback error={settings.error} success={message} />
           {editable ? (
             <div>
-              <Button type="submit" variant="secondary" loading={settings.busy}>
+              <Button type="submit" variant={quiz ? 'secondary' : 'primary'} loading={settings.busy}>
                 {quiz ? 'Save settings' : 'Create quiz'}
               </Button>
             </div>
@@ -235,7 +238,7 @@ function Builder({
             </ol>
             {editable ? (
               <div className={styles.addRow}>
-                <Button variant="neutral" loading={list.busy} onClick={() => list.run(() => quizAuthoring.addQuestion(quiz.id, 'New question', 'single'))}>
+                <Button variant="neutral" loading={list.busy} onClick={() => list.run(() => quizAuthoring.addQuestion(quiz.id, UNWRITTEN, 'single'))}>
                   Add question
                 </Button>
               </div>
@@ -266,11 +269,12 @@ function QuestionEditor({
   onDelete: () => void
   onSaved: () => void
 }) {
+  const unwritten = editable && question.prompt === UNWRITTEN && question.options.length === 0
   const { draft, dirty, edit, markSaved } = useDraft<{ prompt: string; type: BuilderQuestion['type']; explanation: string; options: OptionDraft[] }>({
-    prompt: question.prompt,
+    prompt: unwritten ? '' : question.prompt,
     type: question.type,
     explanation: question.explanation,
-    options: question.options.map((o) => ({ id: o.id, label: o.label, isCorrect: o.isCorrect })),
+    options: unwritten ? [emptyOption(), emptyOption()] : question.options.map((o) => ({ id: o.id, label: o.label, isCorrect: o.isCorrect })),
   })
   const { prompt, type, options, explanation } = draft
   useUnsavedChanges(editable && dirty)
@@ -293,14 +297,17 @@ function QuestionEditor({
   const locked = !editable || save.busy || savedFrom === question
   const label = `Question ${index + 1}`
   const correctCount = options.filter((o) => o.isCorrect).length
-  const problem =
-    options.length < 2
+  const problem = !prompt.trim()
+    ? 'Write the question.'
+    : options.length < 2
       ? 'Add at least two options.'
-      : type === 'single' && correctCount !== 1
-        ? 'Mark exactly one correct answer.'
-        : type === 'multiple' && correctCount < 1
-          ? 'Mark at least one correct answer.'
-          : null
+      : options.some((o) => !o.label.trim())
+        ? 'Write every answer option, or remove the empty ones.'
+        : type === 'single' && correctCount !== 1
+          ? 'Mark exactly one correct answer.'
+          : type === 'multiple' && correctCount < 1
+            ? 'Mark at least one correct answer.'
+            : null
 
   return (
     <li className={styles.question}>
@@ -375,14 +382,9 @@ function QuestionEditor({
           </div>
         ))}
         {editable && options.length < 10 ? (
-          <Button variant="text" size="sm" iconStart="plus" disabled={locked} onClick={() => setOptions((list) => [...list, { id: null, label: '', isCorrect: false }])}>
+          <Button variant="text" size="sm" iconStart="plus" disabled={locked} onClick={() => setOptions((list) => [...list, emptyOption()])}>
             Add option
           </Button>
-        ) : null}
-        {problem ? (
-          <p className={styles.error} role="status">
-            {problem}
-          </p>
         ) : null}
       </fieldset>
 
@@ -395,6 +397,11 @@ function QuestionEditor({
         maxLength={5000}
         onChange={(e) => change({ explanation: e.target.value })}
       />
+      {problem ? (
+        <p className={styles.error} role="status">
+          {problem}
+        </p>
+      ) : null}
       <ActionFeedback error={save.error} success={saved ? `${label} saved.` : null} />
       {editable ? (
         <div>
@@ -414,6 +421,7 @@ function QuestionEditor({
           >
             Save {label.toLowerCase()}
           </Button>
+          {dirty && !save.busy ? <p className={styles.hint}>Not saved yet.</p> : null}
         </div>
       ) : null}
     </li>

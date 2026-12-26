@@ -92,6 +92,9 @@ export default function LiveMyCertificates() {
           )
         }}
       </Loaded>
+      <p className={styles.muted} style={{ marginTop: 'var(--space-24)' }}>
+        Been shown a certificate? <Link to="/verify-certificate">Check a certificate</Link>
+      </p>
     </LiveShell>
   )
 }

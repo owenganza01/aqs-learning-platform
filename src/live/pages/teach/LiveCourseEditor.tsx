@@ -310,7 +310,7 @@ function Editor({
             countLabel: 'left to do',
             content: (
               <div className={styles.panelGrid}>
-                <PublicationPanel course={course} userId={userId} isStaff={isStaff} canApprove={canApprove} canPreview={isStaff || canArchive} checklist={checklist} onFix={goToFix} teachBase={teachBase} onChanged={onChanged} onDecided={onDecided} />
+                <PublicationPanel course={course} userId={userId} isStaff={isStaff} canApprove={canApprove} canPreview={isStaff || canArchive} canAssign={!platform && isOrgAdmin} checklist={checklist} onFix={goToFix} teachBase={teachBase} onChanged={onChanged} onDecided={onDecided} />
                 {course.status === 'published' && (isStaff || canDecideCorrections) ? (
                   <CorrectionsPanel
                     key={selected?.id ?? 'course'}
