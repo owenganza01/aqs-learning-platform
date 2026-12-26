@@ -39,6 +39,7 @@
   align-items: end;
   gap: var(--space-16);
   margin-bottom: var(--space-24);
+  scroll-margin-top: calc(72px + var(--space-16)); /* below the sticky header */
 }
 
 .count {
@@ -100,8 +101,8 @@
     line-height: 40px;
   }
 
-  .grid,
-  .filters {
+  /* Subject and level stay side by side, so the first result starts higher. */
+  .grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

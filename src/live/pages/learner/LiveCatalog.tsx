@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PublicLayout } from '../../../components/layout/PublicLayout'
 import { EmptyState, Pagination, Select, Skeleton, TextField } from '../../../components/ui'
@@ -20,7 +20,7 @@ import { PlatformTutorials, TutorialsComingNotice } from '../../../pages/catalog
  * Course catalog at /catalog. Signed-out visitors see the public courses (F1, L8) in the public
  * layout; signed-in people also see their organizations' courses (row rules decide) in the
  * learner shell. Layout from the catalog design draft (CatalogPage.tsx).
- * I7: title search (case-insensitive, on the courses already allowed by the row rules).
+ * I7: search by topic or title (case-insensitive, on the courses already allowed by the row rules).
  * CM3-2 (G30): the database pages the list (12 per page, `count: 'exact'`) and runs the search,
  * so only one page is fetched; a new search or filter starts again at page 1. Subject and level (0046) are
  * offered once courses have them, and only the subjects this person can see.
@@ -49,6 +49,15 @@ export default function LiveCatalog() {
   const subjects = useResource(() => listCatalogCategories(), `subjects:${person}`, { keepAs: 'catalog-subjects' })
   const catalog = useResource(() => listCatalogPage(page, { search: term, category, level }), `catalog:${person}:${filter}:${page}`, { keepAs: 'catalog' })
   const filtered = Boolean(term || category || level)
+  // On a phone the keyboard covers the lower part of the screen, and for visitors the tutorials come first. When a
+  // search starts and its results would begin in the lower half, bring the search box to the top, results below it.
+  const filtersRef = useRef<HTMLDivElement>(null)
+  const resultsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!term || !resultsRef.current) return
+    const visible = window.visualViewport?.height ?? window.innerHeight
+    if (resultsRef.current.getBoundingClientRect().top > visible / 2) filtersRef.current?.scrollIntoView({ block: 'start' })
+  }, [term])
 
   const body: ReactNode = (
     <>
@@ -72,7 +81,7 @@ export default function LiveCatalog() {
         </h2>
       )}
       {filtered || catalog.state === 'loading' || (catalog.state === 'ready' && catalog.data.total > 0) ? (
-        <div className={styles.filters}>
+        <div className={styles.filters} ref={filtersRef}>
           <div className={styles.search}>
             <TextField label="Search courses" type="search" placeholder="Search by topic or title" value={search} onChange={(event) => setSearch(event.target.value)} />
           </div>
@@ -92,6 +101,7 @@ export default function LiveCatalog() {
         </div>
       ) : null}
       {/* CM3-8: course-card-shaped skeletons while a page of the catalog loads. */}
+      <div ref={resultsRef}>
       {catalog.state === 'loading' ? (
         <CatalogSkeleton />
       ) : (
@@ -136,6 +146,7 @@ export default function LiveCatalog() {
         }}
       </Loaded>
       )}
+      </div>
       {/* Someone who is signed in came for a course; the tutorials follow the list. */}
       {TUTORIAL_VIDEOS && session ? (
         <div className={styles.tutorialsAfter}>

@@ -197,12 +197,28 @@ First visit, ms until the page settles, three loads just before and three just a
 - Those two fixes are on staging: PRs #186 and #187, 16 of 16 checks each, review bypassed with the owner's approval for those two only;
   build `index-D7Lbo-xu.js` live by 03:45 UTC. Signed out at 1440, 820 and 390 px: both pages show the new text and times, 14 courses are
   listed (12 on the first page), no page errors, sideways scroll or axe findings; no database errors from the pages.
-- **Course search (26 December 2026, `fix/course-search`, local only):** it looked at titles only. It now also looks in the short line, the summary
+- **Course search (26 December 2026):** it looked at titles only. It now also looks in the short line, the summary
   and the lesson titles. Descriptions alone were not enough: "phishing" and "email" appear only in lesson titles (and outcomes). No migration or
   permission change: the request names only columns a visitor may already read. Three tests fail on the old code. Unit 188; live course-list
   files 241 passed, 1 known Windows failure, 126 optional skipped. The build was also run signed out against staging's data: phishing 1, email 2, fraud 1,
   recruitment 1, complaint 1, scam 0; about as fast as the plain list; about 50 ms in the database for a signed-in learner.
   Limits: words are matched as typed, side by side ("scam emails" finds nothing); learning outcomes are not searched; results are A to Z.
+- Course search is on staging: PRs #189 and #190, 16 of 16 checks each, review bypassed with the owner's approval for those two only; build
+  `index-wYPPy3l3.js` live by 04:41 UTC. Signed out at 1280 and 390 px: the same results as above, no page errors, axe findings or sideways
+  scroll. Signed in: "phishing" finds the one course. No database errors. Seen there, not fixed: the course list ignores the time the sign-in
+  state takes to load, so a signed-in person first sees the visitors' version.
+- **Search refinements (26 December 2026, branch `fix/search-refinements`, not released):** the owner asked for three fixes before testers start.
+  1. *Word order:* each word is looked for on its own and all must be found, so every earlier match is still found. Punctuation around a word
+     is ignored; at most eight words are used. No migration or permission change.
+  2. *Results out of sight:* the search box and results sit below the tutorial cards for visitors. The tutorials stay first (client request,
+     11 November); when a search starts and its results would begin in the lower half of the screen, the search box moves to the top. On
+     phones Subject and Level now share a row. At 390 px the first result starts at 304 px of 844; before, 676 px, behind the keyboard.
+  3. *Visitors' version shown to a signed-in person:* it appeared while an expired sign-in was being renewed, on the course list and also on
+     course pages. Both now show the loading placeholder until it is known who is there, and nothing is asked for as a visitor first.
+  Evidence (repository, mocked API): the new tests fail on the old code. Unit 191; full live suite 676 passed, 1 known Windows failure (1 more
+  not run because of it), 126 optional skipped; full preview suite 501; lint, types, build and build check pass. Run locally, signed out,
+  against staging's courses at 1280, 820, 390 and 320 px: "cyber awareness" 1, "awareness, cyber" 1, "health safety" 2, "scam" 0; no errors,
+  axe findings or sideways scroll. Not checked: a real phone with its keyboard, and CI.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
