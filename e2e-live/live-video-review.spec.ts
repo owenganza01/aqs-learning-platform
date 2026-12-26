@@ -276,7 +276,8 @@ const verify = (outcome: string, channelMatch: boolean | null, youtubeId = 'AbCd
 
 async function confirmAll(region: ReturnType<Page['getByRole']>) {
   for (const box of await region.getByRole('checkbox').all()) await box.check()
-  for (const note of await region.getByLabel('Note').all()) await note.fill('ZZ checked in YouTube Studio')
+  // The note belonging to a confirmation appears once it is ticked.
+  for (const note of await region.getByLabel(/^Note: /).all()) await note.fill('ZZ checked in YouTube Studio')
 }
 
 test('queue: public-course submissions by status, with a link to each', async ({ page }) => {
@@ -315,10 +316,16 @@ test('gate 1: start the review, then request changes with a reason the instructo
   await expect(page.getByText('ZZ recorded in the studio')).toBeVisible()
   await page.getByRole('button', { name: 'Start the review' }).click()
   const gate = page.getByRole('region', { name: 'Step 1: content review' })
-  await expect(gate.getByRole('button', { name: 'Request changes' })).toBeDisabled()
-  await expect(gate.getByRole('button', { name: 'Approve for publication processing' })).toBeDisabled()
-  await gate.getByLabel('Reason').fill('ZZ Please re-record the second half.')
-  await gate.getByRole('button', { name: 'Request changes' }).click()
+  // Approving needs both confirmations; asking for changes needs a reason. Each says so instead of a dead button.
+  await gate.getByRole('radio', { name: /^Approve/ }).check()
+  await gate.getByRole('button', { name: 'Approve the video' }).click()
+  await expect(gate.getByText('Confirm both before you approve.')).toBeVisible()
+  await gate.getByRole('radio', { name: /^Ask for changes/ }).check()
+  await gate.getByRole('button', { name: 'Send to the instructor' }).click()
+  await expect(gate.getByText('Write a reason for the instructor.')).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'decide_content_review')).toEqual([])
+  await gate.getByRole('textbox', { name: 'Reason' }).fill('ZZ Please re-record the second half.')
+  await gate.getByRole('button', { name: 'Send to the instructor' }).click()
   await expect.poll(() => mock.calls.find((c) => c.name === 'decide_content_review')?.body).toEqual({ p_submission: SUB, p_decision: 'changes_requested', p_reason: 'ZZ Please re-record the second half.' })
 })
 
@@ -338,27 +345,28 @@ test('gate 2: a failed check and a channel mismatch block Attach; a found check 
     },
   })
   await page.goto(`/admin/video-reviews/${SUB}`)
-  const gate = page.getByRole('region', { name: 'Step 2: check on YouTube' })
-  await gate.getByLabel('YouTube link or video ID').fill('https://youtu.be/AbCdEfGhI_1')
+  const gate = page.getByRole('region', { name: 'Steps 2 and 3: YouTube' })
+  await gate.getByLabel('YouTube link').fill('https://youtu.be/AbCdEfGhI_1')
   await confirmAll(gate)
-  const attach = gate.getByRole('button', { name: 'Attach to the lesson' })
-  const check = gate.getByRole('button', { name: 'Run the technical check' })
+  const attach = gate.getByRole('button', { name: 'Add to the lesson' })
+  const check = gate.getByRole('button', { name: 'Check the link' })
 
   await check.click()
-  await expect(gate.getByText(/Not found: YouTube did not find this video/)).toBeVisible()
-  await expect(gate.getByText('Automatic check: confirm it yourself in YouTube Studio')).toBeVisible()
+  await expect(gate.getByText('YouTube did not find this video.')).toBeVisible()
+  await expect(gate.getByText(/This check can’t tell Unlisted from Public, so confirm it yourself below\./)).toBeVisible()
+  await expect(gate.getByText('Still needed: a passed check.')).toBeVisible()
   await expect(attach).toBeDisabled()
 
   await check.click()
-  await expect(gate.getByText(/a DIFFERENT channel/)).toBeVisible()
-  await expect(gate.getByText(/so this video can’t be attached yet/)).toBeVisible()
+  await expect(gate.getByText('Found on YouTube, on a different channel.')).toBeVisible()
+  await expect(gate.getByText('This video can’t be added to the lesson yet.')).toBeVisible()
   await expect(attach).toBeDisabled()
 
   await check.click()
-  await expect(gate.getByText(/matches the AQS channel address/)).toBeVisible()
+  await expect(gate.getByText('Found on YouTube, on the AQS channel.')).toBeVisible()
   await expect(attach).toBeEnabled()
   await attach.click()
-  await expect(gate.getByText('The video is attached to the lesson.')).toBeVisible()
+  await expect(gate.getByText('The video is in the lesson.')).toBeVisible()
   const sent = mock.calls.find((c) => c.name === 'attach_verified_youtube')?.body as { p_youtube_id: string; p_confirmations: Record<string, unknown> }
   expect(sent.p_youtube_id).toBe('AbCdEfGhI_1')
   expect(sent.p_confirmations.schema).toBe('aqs.video_publication.v1')
@@ -382,19 +390,21 @@ test('master re-attach: needs the master download link, a reason and the extra c
     },
   )
   await page.goto(`/admin/video-reviews/${SUB}`)
+  // A published video says so first; replacing it is a step the reviewer chooses.
+  await page.getByRole('region', { name: 'In the lesson' }).getByRole('button', { name: 'Replace the YouTube video' }).click()
   const gate = page.getByRole('region', { name: 'Replace the YouTube video' })
-  await gate.getByLabel('YouTube link or video ID').fill('NewNewNew_2')
+  await gate.getByLabel('YouTube link').fill('NewNewNew_2')
   await confirmAll(gate)
-  await gate.getByRole('button', { name: 'Run the technical check' }).click()
-  await expect(gate.getByText(/matches the AQS channel address/)).toBeVisible()
-  const button = gate.getByRole('button', { name: 'Replace video' })
+  await gate.getByRole('button', { name: 'Check the link' }).click()
+  await expect(gate.getByText('Found on YouTube, on the AQS channel.')).toBeVisible()
+  const button = gate.getByRole('button', { name: 'Replace the video' })
   await expect(button).toBeDisabled()
-  await gate.getByLabel('Reason for the re-attach').fill('ZZ The first upload was removed by mistake.')
+  await gate.getByLabel('Why it is replaced').fill('ZZ The first upload was removed by mistake.')
   await expect(button).toBeDisabled() // still needs the master download
   await gate.getByRole('button', { name: 'Get the download link' }).click()
   await expect(gate.getByRole('link', { name: 'Save the video file' })).toHaveAttribute('href', 'https://storage.test/signed/master.mp4')
   await button.click()
-  await expect(gate.getByText(/new YouTube video is attached/)).toBeVisible()
+  await expect(gate.getByText('The new YouTube video is in the published lesson.')).toBeVisible()
   const sent = mock.calls.find((c) => c.name === 'reattach_master_youtube')?.body as Record<string, unknown>
   expect(sent).toMatchObject({ p_lesson: LESSON, p_youtube_id: 'NewNewNew_2', p_reason: 'ZZ The first upload was removed by mistake.' })
   expect((sent.p_confirmations as Record<string, unknown>).uploaded_from_master).toEqual({ confirmed: true, note: 'ZZ checked in YouTube Studio' })
@@ -554,7 +564,7 @@ for (const width of [1440, 390]) {
     test('publication verification has no axe violations', async ({ page }) => {
       await asPlatformAdmin(page, { video_submission_detail: () => ({ json: detail('approved_for_publication') }) })
       await page.goto(`/admin/video-reviews/${SUB}`)
-      await expect(page.getByRole('region', { name: 'Step 2: check on YouTube' })).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Steps 2 and 3: YouTube' })).toBeVisible()
       await scan(page, 'publication-verification')
     })
 
@@ -579,7 +589,7 @@ test('gate 2 layout: the confirmations are a plain group, and each checkbox sits
   await page.setViewportSize({ width: 390, height: 844 })
   await asPlatformAdmin(page, { video_submission_detail: () => ({ json: detail('approved_for_publication') }) })
   await page.goto(`/admin/video-reviews/${SUB}`)
-  const group = page.getByRole('group', { name: 'Confirmations (each needs a note)' })
+  const group = page.getByRole('group', { name: 'Confirm in YouTube Studio' })
   await expect(group).toBeVisible()
   expect(await group.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('0px')
   const boxes = group.getByRole('checkbox')

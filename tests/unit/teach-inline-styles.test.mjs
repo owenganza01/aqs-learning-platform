@@ -5,7 +5,7 @@ import { test } from 'node:test'
 // Handoff 2, Phase B, B.8: the Teaching Studio files listed in the handoff use their CSS modules,
 // not inline style attributes (11 on 8541c21, all already token values).
 const FILES = [
-  'LiveTeachLearners.tsx',
+  'learners/LiveTeachLearners.tsx',
   'LiveCourseEditor.tsx',
   'CoursePageArea.tsx',
   'AccessArea.tsx',

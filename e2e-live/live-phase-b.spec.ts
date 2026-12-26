@@ -261,20 +261,20 @@ for (const [button, item, title, confirmLabel, rpcName, tab] of [
 
 /* ------------------------------------------------------------------ B.6 learners */
 
-test('B.6 Learners: search by name, an Overdue only filter and paging, over the rows already loaded', async ({ page }) => {
+test('B.6 Learners: search by name, only those overdue, and paging, over the rows already loaded', async ({ page }) => {
   const mock = await studio(page)
   await page.goto('/o/abc/teach/learners')
   await ready(page, 'Learners')
-  const table = page.getByRole('table', { name: 'Enrolled learners' })
-  await expect(table.getByRole('row')).toHaveCount(11) // header + 10 per page
+  const table = page.getByRole('table', { name: 'Learner progress' })
+  await expect(table.getByRole('row')).toHaveCount(21) // header + 20 per page, as on People (was 10 until 26 December 2026)
   const requestsAfterLoad = mock.calls.length
-  await page.getByRole('navigation', { name: 'Enrolled learners pages' }).getByRole('button', { name: /Next/ }).click()
-  await expect(table.getByText('ZZ Learner 11')).toBeVisible()
-  await page.getByLabel('Search learners by name').fill('zola')
+  await page.getByRole('navigation', { name: 'Learner progress pages' }).getByRole('button', { name: /Next/ }).click()
+  await expect(table.getByText('ZZ Learner 21')).toBeVisible()
+  await page.getByLabel('Search by name').fill('zola')
   await expect(table.getByRole('row')).toHaveCount(2)
   await expect(table.getByText('ZZ Zola Learner')).toBeVisible()
-  await page.getByLabel('Search learners by name').fill('')
-  await page.getByLabel('Overdue only').check()
+  await page.getByLabel('Search by name').fill('')
+  await page.getByLabel('Show', { exact: true }).selectOption('overdue')
   const overdue = LEARNERS.filter((r, n) => n % 4 === 1 && r.status !== 'completed').length
   await expect(table.getByRole('row')).toHaveCount(overdue + 1)
   await expect(table.getByText('Overdue')).toHaveCount(overdue)

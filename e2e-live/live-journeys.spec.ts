@@ -274,7 +274,7 @@ for (const width of WIDTHS) {
       await noSidewaysScroll(page)
     })
 
-    test('organization admin: invitations → invite a learner → members', async ({ page }) => {
+    test('organization admin: people → invite a learner → members', async ({ page }) => {
       await signIn(page)
       const mock = await mockSupabase(page, {
         tables: {
@@ -293,15 +293,16 @@ for (const width of WIDTHS) {
         },
       })
       await page.goto(`/o/${ORG.slug}/manage`)
-      await workspaceMenu(page, 'Invitations and domains') // 4-6 restored the design label
+      await workspaceMenu(page, 'People')
       await noSidewaysScroll(page)
-      await page.getByLabel('Email address').fill('new.person@example.test')
+      await tap(page, page.getByRole('main').getByRole('button', { name: 'Invite people' }))
+      await page.getByLabel('Email addresses').fill('new.person@example.test')
       await tap(page, page.getByRole('button', { name: 'Send invitation' }))
       await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
       expect(mock.calls.some((c) => c.kind === 'functions' && c.name === 'invitations')).toBe(true)
       await noSidewaysScroll(page)
 
-      await workspaceMenu(page, 'Members')
+      await tap(page, page.getByRole('tab', { name: /^Members/ }))
       await expect(page.getByRole('table').getByText(USER.name)).toBeVisible()
       await noSidewaysScroll(page)
     })
@@ -383,13 +384,14 @@ for (const width of WIDTHS) {
       await noSidewaysScroll(page)
 
       await tap(page, page.getByRole('button', { name: 'Start review' }))
+      await tap(page, page.getByRole('radio', { name: 'Approve' }))
       const approve = page.getByRole('form', { name: 'Approve' })
       await approve.getByLabel('What you checked').fill('Website and phone call checked.')
       await tap(page, approve.getByRole('button', { name: 'Approve and activate' }))
       const dialog = page.getByRole('dialog')
       await tap(page, dialog.getByRole('button', { name: 'Approve and activate' }))
       await expect(page).toHaveURL(`/admin/organizations/${NEW_ORG_ID}`)
-      await expect(page.getByText(/Workspace activated from the request/)).toBeVisible()
+      await expect(page.getByText(/The workspace is active\./)).toBeVisible()
       expect(mock.calls.filter((c) => c.name === 'approve_organization_request')).toHaveLength(1)
       await noSidewaysScroll(page)
     })

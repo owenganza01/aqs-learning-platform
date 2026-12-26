@@ -53,13 +53,13 @@ const CASES = [
     who: 'organization admin on a teaching page',
     path: `/o/${ORG.slug}/teach`,
     admin: false,
-    items: ['Overview', 'Courses', 'Learners', 'Certificates', 'Members', 'Invitations and domains', 'Organization details'],
+    items: ['Overview', 'Courses', 'Learners', 'Certificates', 'People', 'Organization details'],
   },
   {
     who: 'organization admin',
     path: `/o/${ORG.slug}/manage`,
     admin: false,
-    items: ['Overview', 'Courses', 'Learners', 'Certificates', 'Members', 'Invitations and domains', 'Organization details'],
+    items: ['Overview', 'Courses', 'Learners', 'Certificates', 'People', 'Organization details'],
   },
   {
     who: 'platform admin',

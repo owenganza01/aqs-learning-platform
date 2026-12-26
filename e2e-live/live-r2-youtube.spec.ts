@@ -173,22 +173,22 @@ test('gate 2 for R2: a failed transfer can be retried; a finished one offers its
     },
   })
   await page.goto(`/admin/video-reviews/${SUB}`)
-  const gate = page.getByRole('region', { name: 'Step 2: check on YouTube' })
+  const gate = page.getByRole('region', { name: 'Steps 2 and 3: YouTube' })
   await expect(gate.getByText(/The transfer to YouTube stopped: The video is private, not unlisted/)).toBeVisible()
-  await expect(gate.getByText('Download the approved file')).toHaveCount(0) // no manual upload steps for R2
-  // Staging finding D-2 (15 Dec 2026): the subtitle says the upload is automatic for R2, never "by hand"
-  await expect(gate.getByText('AQS uploads the approved video to the AQS YouTube channel automatically; then confirm it and attach.')).toBeVisible()
-  await expect(gate.getByText(/by hand/)).toHaveCount(0)
+  // Staging finding D-2 (15 Dec 2026): AQS sends an R2 video by itself, so no steps for uploading by hand.
+  await expect(gate.getByText('Put it on YouTube')).toHaveCount(0)
+  await expect(gate.getByRole('button', { name: 'Get the download link' })).toHaveCount(0)
   await gate.getByRole('button', { name: 'Try the YouTube transfer again' }).click()
   expect(mock.calls.find((c) => c.name === 'retry_youtube_upload')?.body).toEqual({ p_submission: SUB })
-  await expect(gate.getByText(/The worker confirmed video AbCdEfGhI_1/)).toBeVisible()
-  await gate.getByRole('button', { name: 'Use this video below' }).click()
-  await expect(gate.getByLabel('YouTube link or video ID')).toHaveValue('AbCdEfGhI_1')
+  await expect(gate.getByText(/^On the AQS channel as Unlisted, and processed\./)).toBeVisible()
+  // The transfer knows the video, so nobody has to paste its link.
+  await expect(gate.getByLabel('YouTube link')).toHaveValue('AbCdEfGhI_1')
+  await expect(gate.getByRole('button', { name: 'Check the link' })).toBeEnabled()
   // Staging finding D-3 (15 Dec 2026): once on YouTube the R2 copy is gone, so no dead preview button
   await page.reload()
-  const facts = page.getByRole('region', { name: 'Submission' })
-  await expect(facts.getByText('The stored copy was deleted after the transfer to YouTube (video AbCdEfGhI_1). Watch it there.')).toBeVisible()
-  await expect(facts.getByRole('button', { name: 'Open the preview' })).toHaveCount(0)
+  const video = page.getByRole('region', { name: 'Video', exact: true })
+  await expect(video.getByText('The stored copy was deleted after the transfer to YouTube (video AbCdEfGhI_1). Watch it there.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Open the preview' })).toHaveCount(0)
 })
 
 test('YouTube page: channel status, connect goes to Google, the outcome is explained, the storage check lists each result', async ({ page }) => {

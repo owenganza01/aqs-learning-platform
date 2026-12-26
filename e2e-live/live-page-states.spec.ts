@@ -60,7 +60,7 @@ test.describe('6-1 loading shapes', () => {
     release()
     // 6-2: once loaded with no rows, the empty state says what to do next
     await expect(page.getByRole('heading', { name: 'No invitations yet' })).toBeVisible()
-    await expect(page.getByText('Send the first one with the form above. Each invitation link works for seven days.')).toBeVisible()
+    await expect(page.getByText('Send one with the invite button at the top. Each link works for seven days, and only for the address it was sent to.')).toBeVisible()
   })
 })
 

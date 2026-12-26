@@ -111,13 +111,13 @@ async function openMembers(page: Page) {
 
 test('suspend a member asks first', async ({ page }) => {
   const mock = await openMembers(page)
-  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Suspend ZZ Other Person' }), /Suspend ZZ Other Person/, 'Suspend member', 'set_membership_status')
+  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Actions for ZZ Other Person' }), /Suspend ZZ Other Person/, 'Suspend member', 'set_membership_status', 'Suspend…')
   expect(body).toEqual({ p_org: ORG.id, p_user: OTHER.user_id, p_status: 'suspended' })
 })
 
 test('remove a member asks first', async ({ page }) => {
   const mock = await openMembers(page)
-  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Remove ZZ Other Person' }), /Remove ZZ Other Person from ZZ Training Co/, 'Remove member', 'set_membership_status')
+  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Actions for ZZ Other Person' }), /Remove ZZ Other Person from ZZ Training Co/, 'Remove member', 'set_membership_status', 'Remove from the organization…')
   expect(body).toEqual({ p_org: ORG.id, p_user: OTHER.user_id, p_status: 'removed' })
 })
 
@@ -135,13 +135,13 @@ async function openOrganization(page: Page) {
     },
   })
   await page.goto(`/admin/organizations/${ORG.id}`)
-  await expect(page.getByRole('button', { name: 'Suspend organization' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'More actions for ZZ Training Co' })).toBeVisible()
   return mock
 }
 
 test('suspend an organization asks first', async ({ page }) => {
   const mock = await openOrganization(page)
-  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Suspend organization' }).first(), /Suspend ZZ Training Co/, 'Suspend organization', 'set_organization_status')
+  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'More actions for ZZ Training Co' }), /Suspend ZZ Training Co/, 'Suspend organization', 'set_organization_status', 'Suspend organization…')
   expect(body).toEqual({ p_org: ORG.id, p_status: 'suspended' })
 })
 
