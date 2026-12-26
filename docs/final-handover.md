@@ -17,8 +17,8 @@ database. *Record*: written in an earlier project document and not checked again
 
 | Baseline | Value |
 |---|---|
-| `integration` | `d060185`, pull request #186 |
-| `feature/first-release` (deploys staging) | `0ba1a9f`, pull request #187, build `index-D7Lbo-xu.js` |
+| `integration` | `372994b`, pull request #189 |
+| `feature/first-release` (deploys staging) | `f8c0d0a`, pull request #190, build `index-wYPPy3l3.js` |
 | Staging database | migrations to 0049 |
 | `production` | `d70ccff`, 22 December; site file dated 22 December 10:19 UTC (checked 26 December) |
 
@@ -43,7 +43,7 @@ Staging's four scheduled jobs (email, certificates, video upload, retention) ran
 
 ## 3. Tests
 
-| Suite (CI run 51890119662, the code on `integration`) | Result |
+| Suite (CI run 51890119662, pull request #186; #189 passed the same 16 checks with new search tests) | Result |
 |---|---|
 | Database rules | 2,413 passed, 51 files |
 | Migration rollbacks | 31 passed |
@@ -98,8 +98,9 @@ First visit to a page, middle of three loads, one computer and connection:
 5. The stored summary of all 14 courses still starts with the old time. The course pages, cards and home page no longer show it.
 6. Some test names remain on staging: web addresses start with "zz-test-", one test workspace request and two draft courses of the second
    developer are still named "ZZ". Visitors do not see them.
-7. Course search on staging looks at titles only, so "phishing" and "email" find nothing. Fixed on `fix/course-search`, not released: it also looks in
-   descriptions and lesson titles. "Scam" still finds nothing, because no course uses the word.
+7. Course search looks in titles, descriptions and lesson titles (since #189). It matches words as typed, side by side, so "cyber awareness" finds
+   nothing; "scam" finds nothing because no course uses the word. On a phone, a visitor's results sit below the tutorial cards, off screen.
+8. A signed-in person who opens the course list directly sees the visitors' version for a moment while the page loads.
 
 **Limits of the evidence**
 - No person outside the project has tested it. The target of 8 in 10 testers finishing each main task unaided is **unmeasured**.
