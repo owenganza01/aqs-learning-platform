@@ -227,3 +227,31 @@ export const COURSE = {
     },
   ],
 }
+
+interface SearchableCourse {
+  title: string
+  tagline?: string | null
+  summary?: string | null
+  course_modules?: Array<{ lessons: Array<{ title: string }> }>
+}
+
+/**
+ * The course search as the database answers it: the words may be in a course's title, short line or summary (`or`),
+ * or in a lesson title (the `found` part, which counts only when `or` asks for it).
+ */
+export function searchedCourses<T extends SearchableCourse>(url: URL, all: T[]): T[] {
+  const or = url.searchParams.get('or')
+  if (!or) return all
+  const quoted = /title\.ilike\."%((?:[^"\\]|\\.)*)%"/.exec(or)?.[1] ?? ''
+  const plain = (text: string) => text.replace(/\\(.)/g, '$1')
+  const has = (text: string | null | undefined, term: string) => (text ?? '').toLowerCase().includes(term.toLowerCase())
+  const term = plain(plain(quoted)) // once for the quotes, once for LIKE
+  const inLessons = plain((url.searchParams.get('found.lessons.title') ?? '').replace(/^ilike\.%|%$/g, ''))
+  return all.filter(
+    (c) =>
+      has(c.title, term) ||
+      (or.includes('tagline.ilike.') && has(c.tagline, term)) ||
+      (or.includes('summary.ilike.') && has(c.summary, term)) ||
+      (or.includes('found.not.is.null') && inLessons !== '' && (c.course_modules ?? []).some((m) => m.lessons.some((l) => has(l.title, inLessons)))),
+  )
+}

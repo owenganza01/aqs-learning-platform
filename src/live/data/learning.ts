@@ -1,4 +1,5 @@
 import { AppError, callFunction, client, query, rpc, toAppError } from '../api'
+import { anyOfContains, likePattern } from './search-filter'
 
 /*
  * Learner data: catalog, course outline, enrolment, lessons, files and progress. Every query
@@ -167,10 +168,11 @@ export async function featuredCourses(limit = 6): Promise<CourseSummary[]> {
 
 export const CATALOG_PAGE_SIZE = 12
 
-/** Escape LIKE wildcards so a search for "100%" or "a_b" matches those characters literally. */
-export function likePattern(term: string): string {
-  return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-}
+/**
+ * The part of a search that looks in lesson titles, which everyone who can see a course can read in its outline.
+ * It names its columns because a visitor may read only some of them (an empty embed is refused).
+ */
+const FOUND_IN_LESSONS = 'found:course_modules(id,lessons!inner(id))'
 
 export interface CatalogFilter {
   search: string
@@ -180,16 +182,18 @@ export interface CatalogFilter {
 
 /**
  * One page of the catalog (CM3-2, G30): the database pages and counts (`count: 'exact'`), and the
- * title search runs there too, so only one page of courses is fetched. Row rules still decide
- * which courses the person may see (F1, L8).
+ * search runs there too, so only one page of courses is fetched. It looks in the title, the short line, the
+ * summary and the lesson titles. Row rules still decide which courses the person may see (F1, L8).
  */
 export async function listCatalogPage(page: number, { search, category, level }: CatalogFilter, pageSize = CATALOG_PAGE_SIZE): Promise<{ courses: CourseSummary[]; total: number }> {
   const from = Math.max(0, (page - 1) * pageSize)
   const term = search.trim()
   let result
   try {
-    let q = client().from('courses').select(`${COURSE_COLUMNS}, ${OUTLINE}`, { count: 'exact' }).eq('status', 'published')
-    if (term) q = q.ilike('title', likePattern(term))
+    let q = client().from('courses').select(`${COURSE_COLUMNS}, ${OUTLINE}${term ? `, ${FOUND_IN_LESSONS}` : ''}`, { count: 'exact' }).eq('status', 'published')
+    if (term) {
+      q = q.ilike('found.lessons.title', likePattern(term)).or(`${anyOfContains(['title', 'tagline', 'summary'], term)},found.not.is.null`)
+    }
     if (category) q = q.eq('category', category)
     if (level) q = q.eq('level', level)
     result = await q.order('title').order('id').range(from, from + pageSize - 1)
