@@ -1,0 +1,307 @@
+import { useState, type ReactNode } from 'react'
+import { Banner, Button, Icon, TextArea, TextField } from '../../../components/ui'
+import { countOf } from '../../../lib/plural'
+import { FocusOnOpen } from '../../components/FocusOnOpen'
+import { LessonText } from '../../components/LessonText'
+import { SaveArea } from '../../components/SaveBar/SaveBar'
+import { useSaveable } from '../../components/SaveBar/save-context'
+import { ActionFeedback } from '../../components/States'
+import { readingMinutes } from '../../course-presentation'
+import { authoring, type AuthoringCourse, type AuthoringLesson, type AuthoringModule } from '../../data/authoring'
+import type { CaptionStatus } from '../../data/video'
+import { LESSON_TYPE_LABEL } from '../../learner-model'
+import { useDraft } from '../../useDraft'
+import { useAction, type Resource } from '../../useResource'
+import { FileList } from './FileList'
+import { LESSON_ICON } from './course-words'
+import { describeItem, type ChecklistItem } from './publication-checklist'
+import { QuizEditor } from './QuizEditor'
+import { VideoSteps } from './VideoSteps'
+import styles from './Workspace.module.css'
+
+/*
+ * One lesson (Figma page 12, J1 to J3): what is written in the middle, what belongs to it at the side. Lesson
+ * text is plain text: blank lines make paragraphs, and web addresses become links; "Preview" shows it as
+ * learners see it. Every lesson is required (L6). Uploads are possible only while the course is an editable
+ * draft (0010). People who may not edit read the lesson as it is, without switched-off fields.
+ */
+
+export type LessonPlace = {
+  module: AuthoringModule
+  moduleNumber: number
+  /** Counted through the whole course, from 1. */
+  number: number
+  total: number
+  previous: AuthoringLesson | null
+  next: AuthoringLesson | null
+}
+
+export function LessonView({
+  course,
+  lesson,
+  place,
+  captions,
+  editable,
+  readable,
+  confirmsCaptions,
+  items,
+  justAdded,
+  onOpened,
+  onOpen,
+  onOutline,
+  onChanged,
+}: {
+  course: AuthoringCourse
+  lesson: AuthoringLesson
+  place: LessonPlace
+  captions: Resource<CaptionStatus[]>
+  editable: boolean
+  /** May read the lessons, not only the outline (L11 P3). */
+  readable: boolean
+  confirmsCaptions: boolean
+  /** What this lesson still needs before the course can be proposed. */
+  items: ChecklistItem[]
+  /** Opened because it was just added, so its text or quiz takes the focus. */
+  justAdded: boolean
+  onOpened: () => void
+  onOpen: (lessonId: string) => void
+  /** Phones: back to the outline. */
+  onOutline: () => void
+  onChanged: () => void
+}) {
+  const kind = LESSON_TYPE_LABEL[lesson.type]
+  const video = lesson.type === 'video' ? <VideoSteps course={course} lesson={lesson} captions={captions} editable={editable} confirms={confirmsCaptions} onChanged={onChanged} /> : null
+  return (
+    <section aria-label="Lesson editor" className={styles.lesson}>
+      {justAdded ? <FocusOnOpen target={`${lesson.type === 'reading' ? 'body' : lesson.type}-${lesson.id}`} onDone={onOpened} /> : null}
+      <div className={styles.center}>
+        <SaveArea className={styles.canvas} onSaved={onChanged}>
+          <div className={styles.place}>
+            <button type="button" className={styles.backToOutline} onClick={onOutline}>
+              <Icon name="arrowLeft" size={18} /> Outline
+            </button>
+            <h2 id="lesson-place" tabIndex={-1} className={styles.placeText}>
+              <Icon name={LESSON_ICON[lesson.type]} size={16} />
+              <span>
+                {kind} in {place.moduleNumber}. {place.module.title}
+              </span>
+            </h2>
+            <span className={styles.steps}>
+              <span className={styles.quiet}>
+                {place.number} of {place.total}
+              </span>
+              <button type="button" className={styles.iconButton} disabled={!place.previous} onClick={() => place.previous && onOpen(place.previous.id)}>
+                <Icon name="arrowLeft" size={18} label="Previous lesson" />
+              </button>
+              <button type="button" className={styles.iconButton} disabled={!place.next} onClick={() => place.next && onOpen(place.next.id)}>
+                <Icon name="arrowRight" size={18} label="Next lesson" />
+              </button>
+            </span>
+          </div>
+          {!readable ? (
+            <>
+              <p className={styles.readTitle}>{lesson.title}</p>
+              <Banner tone="info">Only the organization’s own admins and course staff can open this lesson.</Banner>
+            </>
+          ) : editable ? (
+            <LessonForm lesson={lesson}>{video}</LessonForm>
+          ) : (
+            <ReadLesson lesson={lesson} published={course.status === 'published'}>
+              {video}
+            </ReadLesson>
+          )}
+          {readable && lesson.type === 'quiz' ? <QuizEditor courseId={course.id} lessonId={lesson.id} editable={editable} onChanged={onChanged} /> : null}
+        </SaveArea>
+      </div>
+      {readable ? <LessonAside course={course} lesson={lesson} editable={editable} items={items} onChanged={onChanged} /> : null}
+    </section>
+  )
+}
+
+/** `children`: the video, between the title and its description. */
+function LessonForm({ lesson, children }: { lesson: AuthoringLesson; children: ReactNode }) {
+  const { draft, base, dirty, edit, markSaved, discard } = useDraft({ title: lesson.title, body: lesson.body })
+  const [preview, setPreview] = useState(false)
+  const hasText = lesson.type !== 'quiz'
+  const { save } = useSaveable({
+    label: 'Save lesson',
+    done: 'Lesson saved.',
+    dirty,
+    problem: draft.title.trim() ? null : 'Give the lesson a title.',
+    discard,
+    reveal: () => {
+      // Only the title can be missing; after a failed save the cursor stays in the text.
+      if (!draft.title.trim()) document.getElementById(`title-${lesson.id}`)?.focus()
+    },
+    save: async () => {
+      if (draft.title !== base.title) {
+        await authoring.renameLesson(lesson.id, draft.title.trim())
+        markSaved({ title: draft.title })
+      }
+      if (hasText && draft.body !== base.body) {
+        await authoring.setBody(lesson.id, draft.body)
+        markSaved({ body: draft.body })
+      }
+    },
+  })
+  const words = draft.body.trim() ? draft.body.trim().split(/\s+/).length : 0
+  const textLabel = lesson.type === 'video' ? 'Description' : 'Lesson text'
+
+  return (
+    <>
+      <TextField
+        id={`title-${lesson.id}`}
+        label="Lesson title"
+        value={draft.title}
+        maxLength={200}
+        onChange={(e) => edit({ title: e.target.value })}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+          e.preventDefault()
+          save()
+        }}
+      />
+      {children}
+      {hasText ? (
+        <div className={styles.textField}>
+          <div className={styles.switch} role="group" aria-label="Write or preview">
+            <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
+              Write
+            </button>
+            <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
+              Preview
+            </button>
+          </div>
+          <div hidden={preview}>
+            <TextArea
+              id={`body-${lesson.id}`}
+              className={lesson.type === 'video' ? styles.shortText : styles.longText}
+              label={textLabel}
+              hint={`${words > 0 && lesson.type === 'reading' ? `${countOf(words, 'word')}, about ${countOf(readingMinutes(words), 'minute')} to read. ` : ''}Leave a blank line between paragraphs. Start lines with - or 1. for a list.`}
+              rows={lesson.type === 'video' ? 4 : 14}
+              value={draft.body}
+              maxLength={200000}
+              onChange={(e) => edit({ body: e.target.value })}
+            />
+          </div>
+          {preview ? (
+            <div>
+              <p className={styles.fieldTitle}>{textLabel}, as learners see it</p>
+              <div className={styles.paper}>{draft.body.trim() ? <LessonText body={draft.body} className={styles.prose} /> : <p className={styles.quiet}>Nothing written yet.</p>}</div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function ReadLesson({ lesson, published, children }: { lesson: AuthoringLesson; published: boolean; children: ReactNode }) {
+  return (
+    <>
+      <p className={styles.readTitle}>{lesson.title}</p>
+      {published ? <Banner tone="info">This course is published. Fix typos, formatting or broken links with a correction, in Review and publish.</Banner> : null}
+      {children}
+      {lesson.type === 'quiz' ? null : lesson.body.trim() ? (
+        <div className={styles.paper}>
+          <LessonText body={lesson.body} className={styles.prose} />
+        </div>
+      ) : (
+        <p className={styles.quiet}>No text.</p>
+      )}
+    </>
+  )
+}
+
+function LessonAside({ course, lesson, editable, items, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; editable: boolean; items: ChecklistItem[]; onChanged: () => void }) {
+  const isPublic = course.visibility === 'public'
+  const [message, setMessage] = useState<string | null>(null)
+  const sample = useAction(async (work: () => Promise<unknown>, done: string) => {
+    setMessage(null)
+    await work()
+    setMessage(done)
+    onChanged()
+  })
+  const done = [
+    ...(lesson.type !== 'quiz' && lesson.body.trim() ? [lesson.type === 'video' ? 'Has a description' : 'Has text'] : []),
+    ...(lesson.type === 'video' && lesson.videoPath ? ['Video attached'] : []),
+    ...(lesson.type === 'quiz' && items.length === 0 ? ['Nothing is missing'] : []),
+    ...(lesson.resources.length > 0 ? [`${countOf(lesson.resources.length, 'file')} for learners`] : []),
+  ]
+  return (
+    <section aria-label="About this lesson" className={styles.aside}>
+      {editable && (done.length > 0 || items.length > 0) ? (
+        <section aria-labelledby="lesson-state">
+          <h3 id="lesson-state" className={styles.asideTitle}>
+            {lesson.type === 'quiz' ? 'This quiz' : 'This lesson'}
+          </h3>
+          <ul className={styles.checks}>
+            {done.map((text) => (
+              <li key={text}>
+                <Icon name="check" size={16} label="Done" />
+                <span>{text}</span>
+              </li>
+            ))}
+            {items.map((item, index) => (
+              <li key={`${item.code}-${index}`} className={styles.needs}>
+                <Icon name="alert" size={16} label="Still to do" />
+                <span>{describeItem(item, isPublic).text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      {lesson.type === 'quiz' ? (
+        <section aria-labelledby="quiz-learners">
+          <h3 id="quiz-learners" className={styles.asideTitle}>
+            How learners see it
+          </h3>
+          <p className={styles.quiet}>One question at a time. They can go back before they submit.</p>
+        </section>
+      ) : (
+        <section aria-labelledby={`materials-${lesson.id}`}>
+          <h3 id={`materials-${lesson.id}`} tabIndex={-1} className={styles.asideTitle}>
+            Files
+          </h3>
+          <FileList
+            files={lesson.resources}
+            editable={editable}
+            readable
+            addLabel="Add files"
+            kept="The lesson and its other files are kept."
+            upload={(file, downloadable, onProgress) => authoring.addResource(lesson.id, file, downloadable, onProgress)}
+            onChanged={onChanged}
+          />
+        </section>
+      )}
+      {lesson.type === 'reading' && isPublic ? (
+        <section aria-labelledby="free-sample">
+          <h3 id="free-sample" className={styles.asideTitle}>
+            Free sample
+          </h3>
+          <p className={styles.quiet}>
+            {lesson.isPreview
+              ? 'Approved. Anyone can read this lesson on the course page.'
+              : lesson.previewRequested
+                ? 'Requested. The approver decides when the course is published.'
+                : editable
+                  ? 'Let visitors read this lesson before they enroll. An approver decides.'
+                  : 'This lesson is not a free sample.'}
+          </p>
+          <ActionFeedback error={sample.error} success={message} />
+          {editable ? (
+            lesson.previewRequested || lesson.isPreview ? (
+              <Button variant="secondary" size="sm" loading={sample.busy} onClick={() => void sample.run(() => authoring.removePreview(lesson.id), 'No longer a free sample.')}>
+                {lesson.isPreview ? 'Stop the free sample' : 'Withdraw the request'}
+              </Button>
+            ) : (
+              <Button variant="secondary" size="sm" loading={sample.busy} onClick={() => void sample.run(() => authoring.requestPreview(lesson.id), 'Free sample requested.')}>
+                Request a free sample
+              </Button>
+            )
+          ) : null}
+        </section>
+      ) : null}
+    </section>
+  )
+}

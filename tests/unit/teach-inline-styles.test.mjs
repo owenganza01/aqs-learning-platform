@@ -6,12 +6,19 @@ import { test } from 'node:test'
 // not inline style attributes (11 on 8541c21, all already token values).
 const FILES = [
   'LiveTeachLearners.tsx',
-  'CoursePanels.tsx',
-  'CaptionConfirmationPanel.tsx',
+  'LiveCourseEditor.tsx',
+  'CoursePageArea.tsx',
+  'AccessArea.tsx',
+  'ReviewArea.tsx',
+  'LessonView.tsx',
+  'LessonCaptions.tsx',
+  'VideoSteps.tsx',
+  'FileList.tsx',
+  'QuizEditor.tsx',
   'CorrectionsPanel.tsx',
   'LiveInstructorDashboard.tsx',
   'LiveQuizBuilder.tsx',
-  'OutlinePanel.tsx',
+  'Outline.tsx',
 ]
 
 for (const file of FILES) {

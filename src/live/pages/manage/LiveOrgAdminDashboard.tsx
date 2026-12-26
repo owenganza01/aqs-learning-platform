@@ -51,7 +51,7 @@ function attention(base: string, courses: CourseRow[], pending: Invitation[], ro
       tone: 'notice',
       title: 'A course is waiting for approval',
       detail: `${course.title} · proposed ${formatDate(course.publicationRequestedAt)}`,
-      action: { label: 'Review course', to: `${base}/teach/courses/${course.id}?tab=publish`, about: course.title },
+      action: { label: 'Review course', to: `${base}/teach/courses/${course.id}?tab=review`, about: course.title },
     })
   }
   const expiring = pending.filter((i) => Date.parse(i.expiresAt) - now < TWO_DAYS)

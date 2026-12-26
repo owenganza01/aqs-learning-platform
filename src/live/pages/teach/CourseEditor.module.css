@@ -6,95 +6,11 @@
   gap: var(--space-16);
 }
 
-.panelGrid {
-  display: grid;
-  gap: var(--space-24);
-  margin-top: var(--space-24);
-}
-
-/* CM3-8: panels may shrink below their content's natural width (the native file input of the
-   Thumbnail block made the column 3 px wider than a 390 px screen). */
-.panelGrid > * {
-  min-width: 0;
-}
-
-.fileInput {
-  max-width: 100%;
-  min-width: 0;
-}
-
-@media (min-width: 1024px) {
-  .panelGrid {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-  }
-}
-
 .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
-}
-
-.rowSpread {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-}
-
-.lessonRow {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-4);
-}
-
-.lessonRow > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-
-/* Module header: the title and lesson count keep the full width of the approved outline
-   column (I1, 260-320 px); the reorder, rename and delete controls sit on their own line. */
-.moduleRow {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.moduleRow > :first-child {
-  flex: 1 1 100%;
-  min-width: 0;
-}
-
-.iconButton {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  min-height: 32px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
-  color: var(--color-text-subtle);
-  cursor: pointer;
-}
-
-.iconButton:hover:not(:disabled) {
-  background: var(--color-surface-muted);
-}
-
-.iconButton:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.iconButton:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
 }
 
 .muted {
@@ -109,55 +25,6 @@
   padding: var(--space-12);
   border: 1px dashed var(--color-border-strong);
   border-radius: var(--radius-sm);
-}
-
-.correction {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-12) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.diff {
-  display: grid;
-  gap: var(--space-4);
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
-}
-
-.diff del {
-  color: var(--color-danger);
-}
-
-.diff ins {
-  color: var(--color-success);
-  text-decoration: none;
-}
-
-.thumbnail {
-  width: 160px;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-muted);
-}
-
-.moduleRow > :first-child > :last-child {
-  white-space: nowrap;
-}
-
-/* ---- Handoff 2, B.8: rules that were inline style attributes (same values, no visual change) ---- */
-.spacedTop {
-  margin-top: var(--space-24);
-}
-
-.plainList {
-  padding: 0;
-  list-style: none;
-}
-
-.staticModule {
-  cursor: default;
 }
 
 .captionVideo {
@@ -198,44 +65,9 @@
   padding: var(--space-24);
 }
 
-/* B.4: the archive area, set apart from routine publication actions. */
-.dangerZone {
-  border-color: var(--color-danger);
-}
-
-/* B.3: the Content tab stacks the builder and the captions panel. */
-.tabBody {
-  display: grid;
-  gap: var(--space-24);
-  margin-top: var(--space-24);
-}
-
 .formActions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-12);
-}
-
-/* B.1: the dashboard's course cards (instructor dashboard frame). */
-.courseCards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: var(--space-16);
-  margin: var(--space-24) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.courseCard {
-  display: grid;
-  gap: var(--space-12);
-  height: 100%;
-}
-
-.courseCardTop {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
   gap: var(--space-12);
 }
 
@@ -302,63 +134,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Text buttons line up with the text and the rules, not with their own padding. */
-.checklist > li > :last-child:not(:first-child),
-.reminder > :last-child {
+.checklist > li > :last-child:not(:first-child) {
   margin-inline: calc(-1 * var(--space-12));
-}
-
-.reminder {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 var(--space-16);
-}
-
-.readyLine {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  color: var(--color-success);
-}
-
-.facts {
-  display: grid;
-  gap: var(--space-8);
-  margin: 0;
-}
-
-.facts > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-16);
-}
-
-.facts dt {
-  flex: 0 0 150px;
-  color: var(--color-text-muted);
-}
-
-.facts dd {
-  flex: 1 1 180px;
-  margin: 0;
-}
-
-/* Takes the focus after a proposal so its result is read out; it is not a control, so it shows no ring. */
-.result:focus {
-  outline: none;
-}
-
-.twoFields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--space-16);
-}
-
-@media (max-width: 767px) {
-  .twoFields {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }

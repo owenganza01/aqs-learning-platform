@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { Badge, Banner, Button, Card, CardHeader, TextArea } from '../../../components/ui'
+import { Badge, Banner, Button, TextArea } from '../../../components/ui'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
 import type { AuthoringCourse, AuthoringLesson } from '../../data/authoring'
 import { confirmLessonCaptions, reviewMediaUrl, type CaptionStatus } from '../../data/video'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, type Resource } from '../../useResource'
 import styles from './CourseEditor.module.css'
 
 /*
- * Organization Admin caption confirmation (CM2-3, D39 #7), in the course approval area of an
- * organisation-only draft. Not designed in Figma: a proposal for the owner's review.
+ * Organization Admin caption confirmation (CM2-3, D39 #7): the third step of a stored video (VideoSteps.tsx).
  *
  * The admin watches each stored video with its caption track shown and confirms the captions
  * with a note on what was checked. Both files are opened through media-url, which audits the
@@ -17,40 +17,10 @@ import styles from './CourseEditor.module.css'
  * caption quality, and screens say "confirmed by", never "verified".
  */
 
-export function CaptionConfirmationPanel({ course, tracks, onConfirmed }: { course: AuthoringCourse; tracks: Resource<CaptionStatus[]>; onConfirmed: () => void }) {
-  const lessons = course.modules.flatMap((m) => m.lessons).filter((l) => l.type === 'video' && l.videoPath)
-  if (lessons.length === 0) return null
-  const waiting = course.publicationRequestedAt !== null
-
-  return (
-    <Card as="section" padding="md" aria-label="Caption confirmation">
-      <CardHeader title="Caption confirmation" subtitle="Organization-only videos need confirmed timed captions before publication" headingLevel="h2" size="md" />
-      <p className={styles.muted}>
-        Watch each video with its captions shown, then check timing, accuracy and completeness. Your confirmation records your judgement and is
-        audited; the system does not check caption quality. You cannot request publication of a course whose captions you confirmed yourself.
-      </p>
-      {waiting ? <Banner tone="info">This course is waiting for approval. Captions can be confirmed only while it is an editable draft.</Banner> : null}
-      {tracks.state === 'loading' ? <LoadingBlock label="Loading captions" rows={2} /> : null}
-      {tracks.state === 'error' ? <ErrorBanner error={tracks.error} onRetry={tracks.reload} /> : null}
-      {tracks.state === 'ready' && tracks.reloadError ? <ErrorBanner error={tracks.reloadError} onRetry={tracks.reload} /> : null}
-      {tracks.state === 'ready' ? (
-        <div className={styles.stack}>
-          {lessons.map((lesson) => (
-            <LessonCaptions
-              key={`${lesson.id}:${lesson.videoPath}`}
-              lesson={lesson}
-              track={tracks.data.find((t) => t.lessonId === lesson.id) ?? null}
-              disabled={waiting}
-              onConfirmed={onConfirmed}
-            />
-          ))}
-        </div>
-      ) : null}
-    </Card>
-  )
-}
-
-function LessonCaptions({ lesson, track, disabled, onConfirmed }: { lesson: AuthoringLesson; track: CaptionStatus | null; disabled: boolean; onConfirmed: () => void }) {
+export function LessonCaptions({ course, lesson, tracks, onConfirmed }: { course: AuthoringCourse; lesson: AuthoringLesson; tracks: Resource<CaptionStatus[]>; onConfirmed: () => void }) {
+  // Captions are confirmed while the course is an editable draft, never while it waits for a decision.
+  const disabled = course.publicationRequestedAt !== null
+  const track = tracks.state === 'ready' ? (tracks.data.find((t) => t.lessonId === lesson.id) ?? null) : null
   const [media, setMedia] = useState<{ video: string; captions: string } | null>(null)
   const [note, setNote] = useState('')
   const [saved, setSaved] = useState<string | null>(null)
@@ -62,28 +32,33 @@ function LessonCaptions({ lesson, track, disabled, onConfirmed }: { lesson: Auth
   const confirm = useAction(async () => {
     setSaved(null)
     await confirmLessonCaptions(lesson.id, note)
+    setNote('')
     setSaved('Captions confirmed.')
     onConfirmed()
   })
-  const headingId = `captions-${lesson.id}`
 
+  useUnsavedChanges(note.trim() !== '')
+
+  if (tracks.state === 'loading') return <LoadingBlock label="Loading captions" rows={2} />
+  if (tracks.state === 'error') return <ErrorBanner error={tracks.error} onRetry={tracks.reload} />
   return (
-    <section aria-labelledby={headingId} className={styles.stack}>
-      <h3 id={headingId} className={styles.rowSpread}>
-        <span>{lesson.title}</span>
-        {!track ? (
-          <Badge tone="warning">No caption file</Badge>
-        ) : track.confirmed ? (
+    <div role="group" aria-label="Caption confirmation" className={styles.stack}>
+      {tracks.reloadError ? <ErrorBanner error={tracks.reloadError} onRetry={tracks.reload} /> : null}
+      {track?.confirmed ? (
+        <p>
           <Badge tone="success">{track.confirmedByMe ? 'Confirmed by you' : 'Confirmed by an Organization Admin'}</Badge>
-        ) : (
-          <Badge tone="info">Awaiting confirmation</Badge>
-        )}
-      </h3>
+        </p>
+      ) : null}
       {!track ? <p className={styles.muted}>Course staff must upload the caption file first.</p> : null}
       {track?.confirmed && track.note ? <p className={styles.muted}>What was checked: {track.note}</p> : null}
       <ActionFeedback error={open.error ?? confirm.error} success={saved} />
       {track && !track.confirmed ? (
         <>
+          <p className={styles.muted}>
+            Watch the video with its captions shown, then check timing, accuracy and completeness. Your confirmation records your judgement and is
+            audited; the system does not check caption quality. You can’t propose a course whose captions you confirmed yourself.
+          </p>
+          {disabled ? <Banner tone="info">This course is waiting for approval. Captions can be confirmed only while it is an editable draft.</Banner> : null}
           {media ? (
             <video controls crossOrigin="anonymous" preload="metadata" className={styles.captionVideo} aria-label={`Video: ${lesson.title}`}>
               <source src={media.video} />
@@ -114,6 +89,6 @@ function LessonCaptions({ lesson, track, disabled, onConfirmed }: { lesson: Auth
           </div>
         </>
       ) : null}
-    </section>
+    </div>
   )
 }

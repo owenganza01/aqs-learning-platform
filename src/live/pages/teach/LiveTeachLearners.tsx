@@ -78,7 +78,7 @@ export default function LiveTeachLearners() {
                   options={published.map((c) => ({ value: c.id, label: c.status === 'archived' ? `${c.title} (archived)` : c.title }))}
                 />
                 {canAssign ? (
-                  <ButtonLink variant="primary" to={`/o/${org.slug}/teach/courses/${selected}?tab=details#assign`}>
+                  <ButtonLink variant="primary" to={`/o/${org.slug}/teach/courses/${selected}?tab=access#assign`}>
                     Assign learners
                   </ButtonLink>
                 ) : null}

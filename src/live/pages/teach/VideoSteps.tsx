@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Badge, Banner, Button, ProgressBar, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Badge, Banner, Button, Icon, ProgressBar, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
 import base from '../shared/Course.module.css'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
@@ -22,32 +22,75 @@ import type { UploadState } from '../../components/upload-status'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource, type Resource } from '../../useResource'
 import { isLanguageTag, REQUIREMENT_KEYS, REQUIREMENT_LABELS, type RequirementKey } from '../../video-captions'
+import { LessonCaptions } from './LessonCaptions'
 import styles from './CourseEditor.module.css'
+import workspace from './Workspace.module.css'
 import { SUBMISSION_STATUS, transferText } from './video-status'
 
 /*
- * The video section of the lesson editor (CM2-3, D39). Not designed in Figma: a proposal built
- * from the approved builder's components, for the owner's review.
- *   - Public courses: the instructor submits a file for AQS review; AQS publishes it on its
- *     YouTube channel after two gates. The instructor's YouTube ID field is gone (D39 #2).
- *   - Organisation-only courses: today's stored-video upload, plus the required timed caption
- *     track, confirmed by an Organization Admin.
- * The database decides every step; this screen only explains the state and offers what the
- * database would accept.
+ * The video of a lesson as three numbered steps (Figma page 12, J3; CM2-3, D39). Each says whether it is done,
+ * what to do now, or what it waits for.
+ *   - Public courses: the instructor submits a file; AQS reviews it and publishes it on its YouTube channel.
+ *   - Organization-only courses: a stored video, its timed caption file, and the confirmation of an
+ *     Organization Admin, given here.
+ * The database decides every step; this screen only explains the state and offers what it would accept.
  */
 
-export function VideoSection({ course, lesson, captions, editable, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; captions: Resource<CaptionStatus[]>; editable: boolean; onChanged: () => void }) {
+export function VideoSteps({
+  course,
+  lesson,
+  captions,
+  editable,
+  confirms,
+  onChanged,
+}: {
+  course: AuthoringCourse
+  lesson: AuthoringLesson
+  captions: Resource<CaptionStatus[]>
+  editable: boolean
+  /** This person may confirm the captions (D39 #7). */
+  confirms: boolean
+  onChanged: () => void
+}) {
   return (
-    <section className={base.materials} aria-labelledby={`video-${lesson.id}`}>
-      <h3 id={`video-${lesson.id}`} tabIndex={-1} className={base.sectionTitle}>
+    <section aria-labelledby={`video-${lesson.id}`} className={styles.stack}>
+      <h3 id={`video-${lesson.id}`} tabIndex={-1} className={workspace.fieldTitle}>
         Video
       </h3>
       {course.visibility === 'public' ? (
         <PublicVideo course={course} lesson={lesson} editable={editable} onChanged={onChanged} />
       ) : (
-        <OrganizationVideo lesson={lesson} tracks={captions} editable={editable} onChanged={onChanged} />
+        <OrganizationVideo course={course} lesson={lesson} tracks={captions} editable={editable} confirms={confirms} onChanged={onChanged} />
       )}
     </section>
+  )
+}
+
+type StepState = 'done' | 'now' | 'waiting'
+const STEP_TEXT: Record<StepState, string> = { done: 'Done', now: 'To do now', waiting: 'Waiting' }
+
+/** "en" as "English"; a tag the browser does not know stays as it is. */
+function languageName(tag: string): string {
+  try {
+    return new Intl.DisplayNames('en', { type: 'language' }).of(tag) ?? tag
+  } catch {
+    return tag
+  }
+}
+
+function Step({ number, title, state, note = STEP_TEXT[state], children }: { number: number; title: string; state: StepState; note?: string; children?: ReactNode }) {
+  return (
+    <li className={workspace.step} data-state={state}>
+      <span className={workspace.stepMark} aria-hidden="true">
+        {state === 'done' ? <Icon name="check" size={16} /> : number}
+      </span>
+      <div className={workspace.stepBody}>
+        <h4 className={workspace.stepTitle}>
+          {title} <span className={workspace.stepNote}>{note}</span>
+        </h4>
+        {children}
+      </div>
+    </li>
   )
 }
 
@@ -72,23 +115,12 @@ function PublicVideo({ course, lesson, editable, onChanged }: { course: Authorin
   const latest = mine[0] ?? null
   const open = mine.find((s) => OPEN_STATUSES.includes(s.status)) ?? null
   const master = mine.find((s) => s.isMaster) ?? null
+  const reviewing = latest?.status === 'submitted' || latest?.status === 'in_review'
+  const passed = latest?.status === 'approved_for_publication' || latest?.status === 'published'
+  const sent = reviewing || passed || (!latest && Boolean(lesson.youtubeId))
 
-  return (
-    <div className={styles.stack}>
-      {dialog}
-      <p className={styles.muted}>
-        {lesson.youtubeId ? (
-          <>
-            {/* Phase 3 (W31): no raw video id; a link instead. */}
-            Published on the AQS YouTube channel.{' '}
-            <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(lesson.youtubeId)}`} target="_blank" rel="noopener noreferrer">
-              Watch on YouTube
-            </a>
-          </>
-        ) : (
-          'Public courses use the AQS YouTube channel: submit your video file, AQS reviews it and publishes it as Unlisted.'
-        )}
-      </p>
+  const file = (
+    <>
       {lesson.videoPath ? (
         <Banner tone="warning">
           This public lesson still has a directly uploaded video, which public courses no longer use. Remove it and submit the video for AQS review.
@@ -149,6 +181,29 @@ function PublicVideo({ course, lesson, editable, onChanged }: { course: Authorin
           </Button>
         </div>
       ) : null}
+    </>
+  )
+
+  return (
+    <div className={styles.stack}>
+      {dialog}
+      <p className={styles.muted}>Videos of public courses are shown from the AQS YouTube channel, as Unlisted.</p>
+      <ol className={workspace.stepList}>
+        <Step number={1} title="Send the video" state={sent ? 'done' : editable ? 'now' : 'waiting'}>
+          {file}
+        </Step>
+        <Step number={2} title="AQS checks it" state={passed || (!latest && lesson.youtubeId) ? 'done' : reviewing ? 'now' : 'waiting'} note={reviewing ? 'AQS is doing this' : undefined} />
+        <Step number={3} title="It is on YouTube" state={lesson.youtubeId ? 'done' : latest?.status === 'approved_for_publication' ? 'now' : 'waiting'} note={!lesson.youtubeId && latest?.status === 'approved_for_publication' ? 'AQS is doing this' : undefined}>
+          {lesson.youtubeId ? (
+            <p>
+              {/* Phase 3 (W31): no raw video id; a link instead. */}
+              <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(lesson.youtubeId)}`} target="_blank" rel="noopener noreferrer">
+                Watch on YouTube
+              </a>
+            </p>
+          ) : null}
+        </Step>
+      </ol>
     </div>
   )
 }
@@ -346,7 +401,7 @@ function SubmissionForm({
 
 // ---- Organisation-only courses: stored video and its timed caption track ------------------------
 
-function OrganizationVideo({ lesson, tracks, editable, onChanged }: { lesson: AuthoringLesson; tracks: Resource<CaptionStatus[]>; editable: boolean; onChanged: () => void }) {
+function OrganizationVideo({ course, lesson, tracks, editable, confirms, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; tracks: Resource<CaptionStatus[]>; editable: boolean; confirms: boolean; onChanged: () => void }) {
   const [language, setLanguage] = useState('')
   const [saved, setSaved] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
@@ -373,96 +428,128 @@ function OrganizationVideo({ lesson, tracks, editable, onChanged }: { lesson: Au
   const captionTrack = tracks.state === 'ready' ? (tracks.data.find((t) => t.lessonId === lesson.id) ?? null) : null
   const captionState = !lesson.videoPath ? null : !captionTrack ? 'missing' : captionTrack.confirmed ? 'confirmed' : 'uploaded'
 
+  const hasVideo = Boolean(lesson.videoPath)
+  const [replacing, setReplacing] = useState(false)
+  // The caption form closes once its file is in; keyboard focus then goes to the result, not nowhere.
+  const captionStatus = `caption-upload-${lesson.id}`
+  const formShown = !captionTrack || replacing
+  useEffect(() => {
+    if (captionUpload.phase === 'done' && !formShown && (document.activeElement === document.body || document.activeElement === null)) document.getElementById(captionStatus)?.focus()
+  }, [captionUpload.phase, formShown, captionStatus])
   return (
     <div className={styles.stack}>
       {dialog}
-      <p className={styles.muted}>{lesson.videoPath ? 'An uploaded video is attached.' : 'No video yet.'}</p>
       <ActionFeedback error={run.error} success={saved} />
-      {editable ? (
-        <label className={base.dropzone}>
-          Upload a video file
-          <span className={base.dropzoneHint}>MP4 or WebM, up to 500 MB.</span>
-          <input
-            type="file"
-            accept="video/mp4,video/webm"
-            className="visually-hidden"
-            onChange={(event) => {
-              const file = event.target.files?.[0]
-              event.target.value = ''
-              if (file) void track(setVideoUpload, file.name, () => authoring.uploadVideo(lesson.id, file, Boolean(lesson.videoPath)), captionTrack ? 'Video uploaded. Its captions must be confirmed again.' : 'Video uploaded. Now add its caption file.')
-            }}
-            aria-describedby={`video-upload-${lesson.id}`}
-          />
-        </label>
-      ) : null}
-      {editable ? (
-        <UploadStatus state={videoUpload} id={`video-upload-${lesson.id}`} />
-      ) : null}
-      {captionState ? (
-        <div className={base.file} role="group" aria-label="Caption status">
-          <span>
-            Captions:{' '}
-            {captionState === 'missing' ? (
-              <Badge tone="warning">Missing</Badge>
-            ) : captionState === 'uploaded' ? (
-              <Badge tone="info">Uploaded, awaiting confirmation</Badge>
-            ) : (
-              <Badge tone="success">Confirmed</Badge>
-            )}
-            {captionTrack ? ` · language ${captionTrack.language}` : ''}
-          </span>
-          <span className={base.fileMeta}>
-            {captionState === 'missing'
-              ? 'Required: organization-only videos need a timed caption track before publication.'
-              : captionState === 'uploaded'
-                ? 'An Organization Admin must watch the video with these captions and confirm them.'
-                : 'Confirmed by an Organization Admin. A new video or caption file needs a new confirmation.'}
-          </span>
-        </div>
-      ) : null}
-      {editable && lesson.videoPath ? (
-        <div className={styles.addForm}>
-          <TextField
-            id={`caption-lang-${lesson.id}`}
-            label="Caption language"
-            hint="The spoken language of the video, for example en, fr or rw."
-            value={language}
-            error={language && !isLanguageTag(language) ? 'Use a language tag such as en, fr or rw.' : undefined}
-            onChange={(e) => setLanguage(e.target.value)}
-          />
-          <label className={base.dropzone} aria-disabled={!isLanguageTag(language)}>
-            {captionTrack ? 'Replace the caption file' : 'Upload the caption file'}
-            <span className={base.dropzoneHint}>.vtt or .srt, up to 2 MB. SRT is converted to WebVTT before upload.</span>
-            <input
-              type="file"
-              accept=".vtt,.srt,text/vtt"
-              className="visually-hidden"
-              disabled={!isLanguageTag(language)}
-              onChange={(event) => {
-                const file = event.target.files?.[0]
-                event.target.value = ''
-                if (file) void track(setCaptionUpload, file.name, () => uploadLessonCaptions(lesson.id, language, file), 'Captions uploaded. An Organization Admin must confirm them.')
-              }}
-              aria-describedby={`caption-upload-${lesson.id}`}
-            />
-          </label>
-          <UploadStatus state={captionUpload} id={`caption-upload-${lesson.id}`} />
-        </div>
-      ) : null}
-      {editable && lesson.videoPath ? (
-        <div>
-          <Button needsConnection
-            variant="text"
-            size="sm"
-            onClick={async () => {
-              if (await confirm(highImpact({ title: `Remove the video from “${lesson.title}”?`, happens: 'Learners will have no video for this lesson.', kept: 'The lesson and its text are kept. Captions must be confirmed again after a new upload.', canUndo: false, undo: "This can't be undone, but you can upload a video again.", confirmLabel: 'Remove video' })))
-                void run.run(() => authoring.clearVideo(lesson.id), 'Video removed.')
-            }}
-          >
-            Remove video
-          </Button>
-        </div>
-      ) : null}
+      <ol className={workspace.stepList}>
+        <Step number={1} title="Video file" state={hasVideo ? 'done' : editable ? 'now' : 'waiting'}>
+          {hasVideo ? null : <p className={styles.muted}>No video yet.</p>}
+          <div className={hasVideo ? workspace.fileRow : undefined}>
+            {hasVideo ? <span className={workspace.fileRowText}>A video is attached.</span> : null}
+            {editable ? (
+              <label className={hasVideo ? workspace.fileButton : base.dropzone}>
+                {hasVideo ? 'Replace the video' : 'Upload a video file'}
+                {hasVideo ? null : <span className={base.dropzoneHint}>MP4 or WebM, up to 500 MB.</span>}
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm"
+                  className="visually-hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) void track(setVideoUpload, file.name, () => authoring.uploadVideo(lesson.id, file, hasVideo), captionTrack ? 'Video uploaded. Its captions must be confirmed again.' : 'Video uploaded. Now add its caption file.')
+                  }}
+                  aria-describedby={`video-upload-${lesson.id}`}
+                />
+              </label>
+            ) : null}
+            {editable && hasVideo ? (
+              <Button
+                needsConnection
+                variant="text"
+                size="sm"
+                onClick={async () => {
+                  if (await confirm(highImpact({ title: `Remove the video from “${lesson.title}”?`, happens: 'Learners will have no video for this lesson.', kept: 'The lesson and its text are kept. Captions must be confirmed again after a new upload.', canUndo: false, undo: "This can't be undone, but you can upload a video again.", confirmLabel: 'Remove video' })))
+                    void run.run(() => authoring.clearVideo(lesson.id), 'Video removed.')
+                }}
+              >
+                Remove video
+              </Button>
+            ) : null}
+          </div>
+          {editable ? <UploadStatus state={videoUpload} id={`video-upload-${lesson.id}`} /> : null}
+        </Step>
+
+        <Step number={2} title="Captions" state={captionTrack ? 'done' : hasVideo && editable ? 'now' : 'waiting'}>
+          {captionState ? (
+            <div role="group" aria-label="Caption status">
+              <p className={styles.muted}>
+                {captionTrack ? (
+                  <>
+                    <Badge tone="success">Uploaded</Badge> {languageName(captionTrack.language)}.
+                  </>
+                ) : (
+                  <>
+                    <Badge tone="warning">Missing</Badge> Organization-only videos need a timed caption file before publication.
+                  </>
+                )}
+              </p>
+            </div>
+          ) : (
+            <p className={styles.muted}>Add the video first.</p>
+          )}
+          {editable && hasVideo && captionTrack && !replacing ? (
+            <div>
+              <Button variant="secondary" size="sm" onClick={() => setReplacing(true)}>
+                Replace the captions
+              </Button>
+            </div>
+          ) : null}
+          {editable && hasVideo && formShown ? (
+            <>
+              <TextField
+                id={`caption-lang-${lesson.id}`}
+                label="Caption language"
+                hint="The spoken language of the video, for example en, fr or rw."
+                value={language}
+                error={language && !isLanguageTag(language) ? 'Use a language tag such as en, fr or rw.' : undefined}
+                onChange={(e) => setLanguage(e.target.value)}
+              />
+              <label className={base.dropzone} aria-disabled={!isLanguageTag(language)}>
+                {captionTrack ? 'Replace the caption file' : 'Upload the caption file'}
+                <span className={base.dropzoneHint}>.vtt or .srt, up to 2 MB. SRT is converted to WebVTT before upload.</span>
+                <input
+                  type="file"
+                  accept=".vtt,.srt,text/vtt"
+                  className="visually-hidden"
+                  disabled={!isLanguageTag(language)}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ''
+                    if (file) void track(setCaptionUpload, file.name, () => uploadLessonCaptions(lesson.id, language, file).then(() => setReplacing(false)), 'Captions uploaded. An Organization Admin must confirm them.')
+                  }}
+                  aria-describedby={captionStatus}
+                />
+              </label>
+            </>
+          ) : null}
+          {editable && hasVideo ? <UploadStatus state={captionUpload} id={captionStatus} /> : null}
+        </Step>
+
+        <Step
+          number={3}
+          title="Checked by an Organization Admin"
+          state={captionState === 'confirmed' ? 'done' : captionState === 'uploaded' ? 'now' : 'waiting'}
+          note={captionState === 'uploaded' && !confirms ? 'Waiting for an admin' : undefined}
+        >
+          {confirms && hasVideo ? (
+            <LessonCaptions key={lesson.videoPath} course={course} lesson={lesson} tracks={tracks} onConfirmed={onChanged} />
+          ) : (
+            <p className={styles.muted}>
+              {captionState === 'confirmed' ? 'A new video or caption file needs a new confirmation.' : 'An admin watches the video with its captions and confirms them before the course is published.'}
+            </p>
+          )}
+        </Step>
+      </ol>
     </div>
   )
 }

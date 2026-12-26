@@ -442,7 +442,10 @@ export const authoring = {
   deleteLesson: (lessonId: string) => rpc('delete_lesson', { p_lesson: lessonId }),
   reorderLessons: (moduleId: string, ids: string[]) => rpc('reorder_lessons', { p_module: moduleId, p_lessons: ids }),
   /** 0051: to the end of another module of the same course. */
-  moveLesson: (lessonId: string, moduleId: string) => rpc('move_lesson', { p_lesson: lessonId, p_module: moduleId }),
+  async moveLesson(lessonId: string, moduleId: string) {
+    const result = await rpcIfPresent('move_lesson', { p_lesson: lessonId, p_module: moduleId })
+    if (result.missing) throw new AppError('invalid', "Moving a lesson to another module isn't available here yet. Nothing was changed.")
+  },
   setBody: (lessonId: string, body: string) => rpc('set_lesson_body', { p_lesson: lessonId, p_body: body }),
 
   /**

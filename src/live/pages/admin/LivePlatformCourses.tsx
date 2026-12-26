@@ -81,7 +81,7 @@ export default function LivePlatformCourses() {
                 tone: 'notice',
                 title: p.title,
                 detail: "Organization course awaiting approval · usually decided by the organization's own admins",
-                action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=publish`, about: p.title },
+                action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=review`, about: p.title },
               }))}
             />
             <div className={pending.length > 0 ? styles.afterAttention : undefined}>

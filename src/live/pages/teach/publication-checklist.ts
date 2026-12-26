@@ -1,5 +1,5 @@
 /*
- * "Ready to publish" (WP-4): what a draft still needs. The rules live in the database only
+ * "Left to do" (WP-4): what a draft still needs. The rules live in the database only
  * (0042 and 0043, public.course_publication_checklist); this file turns each unmet one into plain words and
  * says where to fix it. The list advises: proposing is always possible, and the database decides.
  */
@@ -21,11 +21,13 @@ export interface ChecklistItem {
 export type FixTarget =
   | { to: 'first-lesson' }
   | { to: 'module'; moduleId: string }
-  | { to: 'lesson'; lessonId: string; part: 'body' | 'video' | 'materials' }
-  | { to: 'quiz'; lessonId: string }
-  | { to: 'details'; field: 'cover' | 'visibility' | 'documents' | 'summary' }
+  | { to: 'lesson'; lessonId: string; part: 'body' | 'video' | 'materials' | 'quiz' }
+  | { to: 'page'; field: 'cover' | 'documents' | 'summary' }
+  | { to: 'access' }
 
 export interface DescribedItem {
+  /** The lesson, module or part of the course the item is about. */
+  subject: string
   text: string
   /** The button's words, and what a screen reader adds to them. */
   action: string
@@ -35,79 +37,85 @@ export interface DescribedItem {
 
 export function describeItem(item: ChecklistItem, isPublic: boolean): DescribedItem {
   const title = item.lessonTitle ?? ''
-  const lesson = (text: string, part: 'body' | 'video' | 'materials'): DescribedItem =>
-    item.lessonId ? { text, action: 'Go to lesson', about: title, target: { to: 'lesson', lessonId: item.lessonId, part } } : { text, action: '', about: '', target: null }
-  const quiz = (text: string): DescribedItem =>
-    item.lessonId ? { text, action: 'Open quiz builder', about: `for ${title}`, target: { to: 'quiz', lessonId: item.lessonId } } : { text, action: '', about: '', target: null }
-  const details = (text: string, field: 'cover' | 'visibility' | 'documents', about: string): DescribedItem => ({ text, action: 'Go to details', about, target: { to: 'details', field } })
+  const lesson = (text: string, part: 'body' | 'video' | 'materials' | 'quiz'): DescribedItem =>
+    item.lessonId
+      ? { subject: title, text, action: part === 'quiz' ? 'Open quiz' : 'Open lesson', about: title, target: { to: 'lesson', lessonId: item.lessonId, part } }
+      : { subject: title, text, action: '', about: '', target: null }
+  const page = (subject: string, text: string, field: 'cover' | 'documents'): DescribedItem => ({ subject, text, action: 'Open course page', about: `for the ${subject.toLowerCase()}`, target: { to: 'page', field } })
 
   switch (item.code) {
     case 'no_lessons':
-      return { text: 'The course has no lessons yet.', action: 'Add a lesson', about: '', target: { to: 'first-lesson' } }
+      return { subject: 'Lessons', text: 'The course has no lessons yet.', action: 'Add a lesson', about: '', target: { to: 'first-lesson' } }
     case 'module_empty':
       return {
-        text: `The module “${item.detail}” has no lessons. Add one, or delete the module.`,
-        action: 'Go to module',
-        about: item.detail ?? '',
+        subject: item.detail ?? 'Module',
+        text: 'This module has no lessons. Add one, or delete the module.',
+        action: 'Add a lesson',
+        about: `to ${item.detail ?? 'the module'}`,
         target: item.moduleId ? { to: 'module', moduleId: item.moduleId } : null,
       }
     case 'reading_empty':
-      return lesson(`The reading lesson “${title}” has no content. Add text, or a file that learners can download.`, 'body')
+      return lesson('This reading has no content. Add text, or a file that learners can download.', 'body')
     case 'quiz_empty':
-      return quiz(`The quiz “${title}” has no questions.`)
+      return lesson('This quiz has no questions.', 'quiz')
     case 'question_options':
-      return quiz(`In “${title}”, the question “${item.detail}” needs at least two answers.`)
+      return lesson(`The question “${item.detail}” needs at least two answers.`, 'quiz')
     case 'question_correct':
-      return quiz(`In “${title}”, check the correct answers of “${item.detail}”: exactly one for a single-choice question, at least one for multiple choice.`)
+      return lesson(`Check the correct answers of “${item.detail}”: exactly one for a single-choice question, at least one for multiple choice.`, 'quiz')
     case 'video_missing':
-      return lesson(
-        isPublic
-          ? `The video of “${title}” isn’t ready. Submit it for AQS review, or wait for the review to finish.`
-          : `The video lesson “${title}” has no video.`,
-        'video',
-      )
+      return lesson(isPublic ? 'The video isn’t ready. Submit it for AQS review, or wait for the review to finish.' : 'This lesson has no video.', 'video')
     case 'video_needs_review':
-      return lesson(`The video of “${title}” must go through AQS review, because the course is public. Submit it there.`, 'video')
+      return lesson('The video must go through AQS review, because the course is public. Submit it here.', 'video')
     case 'video_not_approved':
-      return lesson(`The video of “${title}” hasn’t passed AQS review and publication yet.`, 'video')
+      return lesson('The video hasn’t passed AQS review and publication yet.', 'video')
     case 'youtube_not_public':
-      return lesson(`“${title}” shows a YouTube video, which only public courses can do.`, 'video')
+      return lesson('This lesson shows a YouTube video, which only public courses can do.', 'video')
     case 'video_file_missing':
-      return lesson(`The video file of “${title}” is missing. Upload it again.`, 'video')
+      return lesson('The video file is missing. Upload it again.', 'video')
     case 'captions_missing':
-      return lesson(`The video of “${title}” needs a caption file.`, 'video')
+      return lesson('The video needs a caption file.', 'video')
     case 'captions_unconfirmed':
-      return lesson(`An Organization Admin must confirm the captions of “${title}”.`, 'video')
+      return lesson('An Organization Admin must confirm the captions.', 'video')
     case 'captions_self':
-      return lesson(`You confirmed the captions of “${title}”, so another Organization Admin must confirm them before you propose the course.`, 'video')
+      return lesson('You confirmed these captions, so another Organization Admin must confirm them before you propose the course.', 'video')
     case 'file_missing':
       return item.lessonId
-        ? lesson(`The file “${item.detail}” in “${title}” is missing. Remove it, or upload it again.`, 'materials')
-        : details(`The course document “${item.detail}” is missing. Remove it, or upload it again.`, 'documents', 'for the course documents')
+        ? lesson(`The file “${item.detail}” is missing. Remove it, or upload it again.`, 'materials')
+        : page('Course documents', `The file “${item.detail}” is missing. Remove it, or upload it again.`, 'documents')
     case 'preview_not_public':
-      return details(`“${title}” has a public preview, but the course isn’t public.`, 'visibility', 'to change who can find the course')
+      return { subject: title, text: 'This lesson is a free sample, but the course isn’t open to everyone.', action: 'Open access', about: 'to change who can find the course', target: { to: 'access' } }
     case 'cover_visibility':
-      return details('“Who can find it” changed after the cover image was added. Add the image again, or remove it.', 'cover', 'for the cover image')
+      return page('Cover image', 'Who can find the course changed after this image was added. Add it again, or remove it.', 'cover')
     case 'cover_file_missing':
-      return details('The cover image file is missing. Add the image again, or remove it.', 'cover', 'for the cover image')
+      return page('Cover image', 'The image file is missing. Add it again, or remove it.', 'cover')
     default:
       // A rule added to the database before this page knows it: its own words, never silence.
-      return { text: `${refusalText(item.message)}.`, action: '', about: '', target: null }
+      return { subject: title || 'This course', text: `${refusalText(item.message)}.`, action: '', about: '', target: null }
   }
 }
 
 const VIDEO_WAITING = new Set(['video_needs_review', 'video_not_approved'])
 const CAPTIONS_WAITING = new Set(['captions_unconfirmed', 'captions_self'])
-/** Settled in Course details, so the lesson itself needs nothing. */
+const VIDEO_ABSENT = new Set(['video_missing', 'video_file_missing'])
+const ANSWERS = new Set(['question_options', 'question_correct'])
+/** Settled in "Access and people", so the lesson itself needs nothing. */
 const NOT_THE_LESSON = new Set(['preview_not_public'])
+
+/** The unmet items that are fixed in this lesson. */
+export const lessonItems = (items: ChecklistItem[], lessonId: string) => items.filter((i) => i.lessonId === lessonId && !NOT_THE_LESSON.has(i.code))
 
 /** The outline's words for a lesson with unmet items, or null when it has none. */
 export function lessonStatus(items: ChecklistItem[], lessonId: string, isPublic: boolean): string | null {
-  const codes = items.filter((i) => i.lessonId === lessonId && !NOT_THE_LESSON.has(i.code)).map((i) => i.code)
+  const codes = lessonItems(items, lessonId).map((i) => i.code)
   if (codes.length === 0) return null
   if (codes.every((c) => VIDEO_WAITING.has(c) || (isPublic && c === 'video_missing'))) return 'Video not ready'
   // You confirmed them, but the person who proposes the course can't be the one who did (D39).
   if (codes.every((c) => c === 'captions_self')) return 'Captions need another admin'
   if (codes.every((c) => CAPTIONS_WAITING.has(c))) return 'Captions not confirmed'
+  if (codes.every((c) => c === 'reading_empty')) return 'Needs text'
+  if (codes.every((c) => c === 'quiz_empty')) return 'Needs questions'
+  if (codes.every((c) => ANSWERS.has(c))) return 'Needs answers'
+  if (codes.every((c) => VIDEO_ABSENT.has(c))) return 'Needs a video'
+  if (codes.every((c) => c === 'captions_missing')) return 'Needs captions'
   return 'Needs content'
 }

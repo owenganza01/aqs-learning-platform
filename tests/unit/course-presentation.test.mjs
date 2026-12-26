@@ -57,6 +57,12 @@ test('lesson text: bullet lines become a list and a short title line a heading; 
   assert.equal(isHeadingLine('ZZ a full sentence ends here.', true), false)
   assert.equal(isHeadingLine('Apply it', false), false)
   assert.deepEqual(splitBlock('Category: X\nLevel: Beginner'), [{ kind: 'text', text: 'Category: X\nLevel: Beginner' }])
+  // What authors type: "- " lists and numbered steps. The first line of a list is never a heading.
+  assert.deepEqual(splitBlock('- One\n- Two'), [{ kind: 'list', items: ['One', 'Two'] }])
+  assert.deepEqual(splitBlock('What to do\n1. Stop\n2. Call\n3. Report'), [{ kind: 'heading', text: 'What to do' }, { kind: 'steps', start: 1, items: ['Stop', 'Call', 'Report'] }])
+  assert.deepEqual(splitBlock('4. Wait\n5. Return'), [{ kind: 'steps', start: 4, items: ['Wait', 'Return'] }])
+  assert.deepEqual(splitBlock('1. Stop\nThen think.'), [{ kind: 'text', text: '1. Stop\nThen think.' }])
+  assert.deepEqual(splitBlock('-5 degrees\n*note'), [{ kind: 'heading', text: '-5 degrees' }, { kind: 'text', text: '*note' }])
 })
 
 test('course structure reads "4 modules · 24 lessons"', async () => {

@@ -1,0 +1,1552 @@
+/*
+ * The course workspace (Figma page 12, screens J1 to J12). Full width: the title, the four areas, then either
+ * three columns (outline, editor, side) or a main column of panels with a side column.
+ * Widths: above 1200 px three columns; 768 to 1199 px the side column goes under the editor; below 768 px the
+ * outline and the lesson are two views.
+ */
+
+/* ---- Frame ---- */
+.workspace {
+  --edge: var(--space-24);
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--header-height));
+  background: var(--color-canvas);
+}
+
+.workspace > :last-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.apart {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-32) var(--space-24);
+}
+
+.top {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--edge) var(--space-8);
+  background: var(--color-white);
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.areas.areas {
+  padding: 0 var(--edge);
+  background: var(--color-white);
+}
+
+/* On a phone the four areas stand in two rows, so none hides behind a sideways swipe. */
+@media (max-width: 599px) {
+  .areas.areas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--space-16);
+  }
+
+  .areas > button {
+    justify-content: flex-start;
+  }
+
+  .areas > button:not([aria-selected='true']) {
+    border-bottom-color: var(--color-border);
+  }
+}
+
+.area.area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 0;
+}
+
+/* ---- Shared pieces ---- */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+}
+
+.stackTight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.needs {
+  margin: 0;
+  color: var(--color-warning);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-8);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-medium);
+}
+
+.fieldTitle {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.fieldTitle:focus,
+.asideTitle:focus,
+.panelTitle:focus,
+.placeText:focus,
+.choices:focus,
+.result:focus {
+  outline: none;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.check > input {
+  flex: none;
+  margin-top: 2px;
+}
+
+.iconButton {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+
+.iconButton:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.iconButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.iconButton:focus-visible,
+.moduleToggle:focus-visible,
+.lessonButton:focus-visible,
+.addLesson:focus-visible,
+.addModule:focus-visible,
+.questionToggle:focus-visible,
+.backToOutline:focus-visible,
+.switch button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* ---- Content: three columns ---- */
+.content {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 320px minmax(0, 1fr);
+}
+
+.outline {
+  position: sticky;
+  top: var(--header-height);
+  align-self: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-8);
+  height: calc(100vh - var(--header-height));
+  padding: var(--space-16) var(--space-12) var(--space-32);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-white);
+}
+
+.lesson {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  min-width: 0;
+}
+
+.center {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.canvas {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 20px;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: var(--space-24) var(--space-40) var(--space-40);
+}
+
+.aside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-24);
+  padding: var(--space-24);
+  border-left: 1px solid var(--color-border);
+  background: var(--color-white);
+}
+
+.aside > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--space-8);
+}
+
+.aside > section > * {
+  max-width: 100%;
+}
+
+.aside > section > div {
+  width: 100%;
+}
+
+.asideTitle {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.empty {
+  padding: var(--space-40) var(--space-24);
+}
+
+.firstSteps {
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+/* ---- Outline ---- */
+.outlineTop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: 0 var(--space-8);
+}
+
+.outlineTitle {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-semibold);
+}
+
+.outlineEmpty {
+  padding: 0 var(--space-8);
+}
+
+.locked {
+  margin: 0 var(--space-8);
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.modules,
+.lessons {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module {
+  position: relative;
+}
+
+.moduleRow,
+.lessonRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding-right: var(--space-4);
+  border-radius: var(--radius-sm);
+}
+
+.moduleToggle,
+.lessonButton {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-width: 0;
+  min-height: 40px;
+  padding: 10px var(--space-8);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.moduleToggle {
+  font-weight: var(--weight-semibold);
+}
+
+.lessonButton {
+  padding-left: 28px;
+}
+
+.moduleToggle > svg,
+.lessonButton > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.moduleName,
+.lessonName {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The row is a grid of lines; hidden words must not add one. */
+.lessonName > :global(.visually-hidden) {
+  position: absolute;
+}
+
+.state {
+  color: var(--color-warning);
+  font-size: var(--text-hint);
+  line-height: 18px;
+  font-weight: var(--weight-medium);
+}
+
+.sample {
+  color: var(--color-text-subtle);
+  font-size: var(--text-hint);
+  line-height: 18px;
+  font-weight: var(--weight-regular);
+}
+
+.moduleRow:hover,
+.lessonRow:hover {
+  background: var(--color-surface-muted);
+}
+
+.lessonRow[data-current] {
+  background: var(--color-blue-50);
+}
+
+.lessonRow[data-current] .lessonButton {
+  color: var(--color-blue);
+  font-weight: var(--weight-medium);
+}
+
+.moduleRow[draggable='true'],
+.lessonRow[draggable='true'] {
+  cursor: grab;
+}
+
+[data-dragged] {
+  opacity: 0.45;
+}
+
+/* Where a dragged item would land. */
+[data-drop]::after {
+  content: '';
+  position: absolute;
+  right: var(--space-4);
+  left: var(--space-8);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-blue);
+}
+
+[data-drop='before']::after {
+  top: -1px;
+}
+
+[data-drop='after']::after {
+  bottom: -1px;
+}
+
+.addLesson,
+.addModule {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-8) var(--space-8) var(--space-8) 28px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-blue);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.addModule {
+  justify-content: center;
+  padding: var(--space-8);
+  border: 1px dashed var(--color-border-strong);
+}
+
+.addLesson:hover,
+.addModule:hover {
+  background: var(--color-surface-muted);
+}
+
+/* ---- Choices as cards: kind of lesson, module to move to, who can take the course ---- */
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-12) var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  cursor: pointer;
+}
+
+.choice > input {
+  flex: none;
+  margin: 2px 0 0;
+}
+
+.choice > svg {
+  flex: none;
+  color: var(--color-text-subtle);
+}
+
+.choice > span {
+  display: grid;
+  gap: 2px;
+}
+
+.choice strong {
+  font-weight: var(--weight-semibold);
+}
+
+.choice:hover {
+  border-color: var(--color-border-strong);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--color-blue);
+  background: var(--color-blue-50);
+}
+
+.choice:has(input:focus-visible) {
+  box-shadow: var(--focus-ring);
+}
+
+.choice > input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.choices:disabled .choice {
+  cursor: default;
+}
+
+.choices:disabled .choice:not(:has(input:checked)) {
+  color: var(--color-text-subtle);
+}
+
+/* ---- Lesson ---- */
+.place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.placeText {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-regular);
+}
+
+.placeText > svg {
+  flex: none;
+}
+
+.steps {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.backToOutline {
+  display: none;
+}
+
+.textField {
+  position: relative;
+}
+
+/* The switch sits on the line of the field's label. */
+.switch {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  z-index: 1;
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--color-border);
+}
+
+.switch button {
+  min-height: 28px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-subtle);
+  font: inherit;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.switch button[aria-pressed='true'] {
+  background: var(--color-white);
+  color: var(--color-text);
+}
+
+.longText.longText,
+.shortText.shortText {
+  /* Grows with the text where the browser can, so the page scrolls and not a small box. */
+  field-sizing: content;
+  min-height: 320px;
+  padding: var(--space-16);
+  line-height: 1.65;
+}
+
+.shortText.shortText {
+  min-height: 112px;
+}
+
+.paper {
+  min-height: 112px;
+  margin-top: var(--space-8);
+  padding: var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
+.prose {
+  display: grid;
+  gap: var(--space-16);
+  max-width: 68ch;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.prose h3 {
+  margin: var(--space-8) 0 0;
+  font-size: var(--text-card-sm);
+}
+
+.prose p,
+.prose ul,
+.prose ol {
+  margin: 0;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: var(--space-24);
+  list-style: disc;
+}
+
+.prose ol {
+  list-style: decimal;
+}
+
+.readTitle {
+  margin: 0;
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.checks,
+.files,
+.people,
+.tasks,
+.questions,
+.readAnswers,
+.outcomes,
+.stages,
+.stepList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checks {
+  display: grid;
+  gap: var(--space-8);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.checks > li {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.checks > li > svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* ---- Files and people ---- */
+.files {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+.file {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
+.file > svg {
+  flex: none;
+  margin-top: 7px;
+  color: var(--color-text-subtle);
+}
+
+.fileText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-4) 0;
+}
+
+.fileName {
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.people {
+  display: grid;
+  gap: var(--space-12);
+}
+
+.people > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.initials {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  font-size: var(--text-hint);
+  font-weight: var(--weight-semibold);
+}
+
+.inlineForm {
+  display: grid;
+  gap: var(--space-12);
+  max-width: 420px;
+}
+
+/* ---- Quiz ---- */
+.quiz {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+}
+
+.rules,
+.question {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
+  padding: var(--space-12) var(--space-16);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.rules > p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.questions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+}
+
+.question[data-open] {
+  border-color: var(--color-blue);
+}
+
+.questionTop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-right: var(--space-12);
+}
+
+.questionHeading {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.questionToggle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  width: 100%;
+  padding: var(--space-12) var(--space-8) var(--space-12) var(--space-16);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: 20px;
+  font-weight: var(--weight-semibold);
+  text-align: left;
+  cursor: pointer;
+}
+
+.questionToggle > svg {
+  flex: none;
+}
+
+.questionText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.questionLine {
+  margin-top: calc(-1 * var(--space-8));
+  padding: 0 var(--space-16) var(--space-12);
+  overflow-wrap: anywhere;
+}
+
+.questionBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+  padding: 0 var(--space-16) var(--space-16);
+}
+
+.questionBody[hidden] {
+  display: none;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.answer {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 52px 32px;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.answerMark {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.answerText,
+.input {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-body-sm);
+}
+
+.answerText:focus-visible,
+.input:focus-visible {
+  outline: none;
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 1px var(--color-blue);
+}
+
+.answerText:disabled,
+.input:disabled {
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+}
+
+.input[aria-invalid] {
+  border-color: var(--color-warning);
+}
+
+.answerState {
+  color: var(--color-success);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.readAnswers {
+  display: grid;
+  gap: var(--space-8);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.readAnswers > li {
+  display: flex;
+  gap: var(--space-8);
+  padding-left: 24px;
+  overflow-wrap: anywhere;
+}
+
+.readAnswers > li[data-correct] {
+  padding-left: 0;
+  color: var(--color-success);
+  font-weight: var(--weight-medium);
+}
+
+.readAnswers svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* ---- Numbered steps (video) and stages (review) ---- */
+.stepList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-24);
+  padding: var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-16);
+}
+
+.fileRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-12) var(--space-8) var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.fileRowText {
+  flex: 1 1 140px;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+/* A file field that looks like the small secondary button. */
+.fileButton {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.fileButton:hover {
+  background: var(--color-surface-muted);
+}
+
+.fileButton:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.stepMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-surface-muted);
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+[data-state='now'] > .stepMark {
+  background: var(--color-blue);
+  color: var(--color-white);
+}
+
+[data-state='done'] > .stepMark {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.stepBody {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.stepBody > p,
+.stepBody p {
+  margin: 0;
+}
+
+.stepTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-8);
+  min-height: 28px;
+  margin: 0;
+  padding-top: 3px;
+  font-size: var(--text-body-sm);
+  line-height: 22px;
+  font-weight: var(--weight-semibold);
+}
+
+.stepNote {
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+}
+
+.stages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-16);
+  padding: var(--space-16) var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+.stages > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+/* ---- Course page, access, review: panels with a side column ---- */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 832px) minmax(0, 340px);
+  justify-content: center;
+  gap: 0 var(--space-24);
+  padding: var(--space-24) var(--edge) var(--space-64);
+}
+
+.main,
+.contents {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-16);
+}
+
+/* A save area adds its bar after the main column; both stay in the first column. */
+.main {
+  grid-column: 1;
+}
+
+.cardBar.cardBar {
+  grid-column: 1;
+}
+
+.cardBar.cardBar[data-visible] {
+  bottom: var(--space-16);
+  margin-top: var(--space-16);
+  padding: var(--space-12) var(--space-16) var(--space-12) var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+
+.side {
+  display: grid;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-24);
+}
+
+.side > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+.panel,
+.sideCard.sideCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-16);
+  padding: var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+.sideCard.sideCard {
+  gap: var(--space-12);
+  padding: 20px;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--text-card-sm);
+  line-height: var(--leading-card-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.panelText {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.panel > .panelTitle + .panelText,
+.panel > div > .panelTitle + .panelText {
+  margin-top: calc(-1 * var(--space-12));
+}
+
+.panel > div > .panelTitle + .panelText {
+  margin-top: var(--space-4);
+}
+
+.three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+
+.outcomes {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.outcomes > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.outcomes > li > :last-child:not(:first-child) {
+  margin-top: 4px;
+}
+
+.outcomeField {
+  display: grid;
+  flex: 1;
+  gap: var(--space-4);
+}
+
+.cardPreview {
+  max-width: 340px;
+}
+
+.tasks {
+  display: grid;
+  border-top: 1px solid var(--color-border);
+}
+
+.tasks > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-12) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tasks > li > svg {
+  flex: none;
+  margin-top: 7px;
+  color: var(--color-text-subtle);
+}
+
+.tasks[data-kind='todo'] > li > svg {
+  color: var(--color-warning);
+}
+
+.tasks > li > button {
+  flex: none;
+  align-self: center;
+}
+
+.glance {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.glance dt {
+  color: var(--color-text-subtle);
+}
+
+.glance dd {
+  margin: 0 0 var(--space-8);
+  font-weight: var(--weight-medium);
+}
+
+.facts {
+  display: grid;
+  margin: 0;
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: var(--space-4) var(--space-16);
+  padding: var(--space-12) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.facts dt {
+  color: var(--color-text-subtle);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+.rule {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+/* A place for messages that has none yet stays out of the spacing, but is ready to announce one. */
+.workspace [data-empty='true'],
+.result:has(> [data-empty='true']) {
+  position: absolute;
+}
+
+/* ---- Corrections ---- */
+.corrections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.corrections > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+  padding: var(--space-16) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.correctionTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+}
+
+.correctionTop strong {
+  font-weight: var(--weight-semibold);
+}
+
+.change > summary {
+  width: fit-content;
+  color: var(--color-blue);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.diff {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff > * {
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-sm);
+}
+
+.diff > del {
+  background: var(--color-danger-bg);
+}
+
+.diff > ins {
+  background: var(--color-success-bg);
+  text-decoration: none;
+}
+
+/* The breadcrumb is in the top bar on wide screens and here on others (PageTrail.tsx). */
+.titleRow > nav {
+  flex: 1 0 100%;
+}
+
+/* ---- Tablet (J9): the side column goes under the editor ---- */
+@media (max-width: 1199px) {
+  .content {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+
+  .lesson {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .canvas {
+    padding: var(--space-24) var(--space-24) var(--space-32);
+  }
+
+  .aside {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-24);
+  }
+
+  .side {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* ---- Phone (J10, J11): the outline, then the lesson ---- */
+@media (max-width: 767px) {
+  .workspace {
+    --edge: var(--space-16);
+  }
+
+  .content {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .outline {
+    position: static;
+    height: auto;
+    overflow: visible;
+    border-right: 0;
+  }
+
+  .content[data-view='lesson'] > .outline,
+  .content[data-view='outline'] > .lesson {
+    display: none;
+  }
+
+  .canvas {
+    padding: var(--space-16) var(--space-16) var(--space-32);
+  }
+
+  .moduleToggle,
+  .lessonButton,
+  .addLesson,
+  .addModule {
+    min-height: 48px;
+    padding-block: var(--space-12);
+  }
+
+  .backToOutline {
+    display: inline-flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-blue);
+    font: inherit;
+    font-size: var(--text-caption);
+    font-weight: var(--weight-medium);
+    cursor: pointer;
+  }
+
+  .placeText {
+    flex: 1 0 100%;
+    order: 1;
+  }
+
+  .steps > .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .three,
+  .two,
+  .stages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columns {
+    padding: var(--space-16) var(--space-16) var(--space-40);
+  }
+
+  .panel {
+    padding: var(--space-16);
+  }
+
+  .tasks > li {
+    flex-wrap: wrap;
+  }
+
+  /* The words take the whole line, and the button goes under them. */
+  .tasks .fileText {
+    flex-basis: calc(100% - 30px);
+  }
+
+  .tasks > li > button {
+    margin-left: 30px;
+  }
+
+  .stages {
+    padding: var(--space-16);
+  }
+
+  .stepList {
+    padding: var(--space-16);
+  }
+
+  /* One line with the way back and the preview, then the title. */
+  .top {
+    padding: var(--space-4) var(--edge) var(--space-4);
+  }
+
+  .titleRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-8);
+  }
+
+  .titleRow > a {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-blue);
+  }
+
+  .titleRow > .title {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    font-size: var(--text-card-md);
+    line-height: var(--leading-card-md);
+  }
+
+  .title > :last-child {
+    flex: none;
+  }
+
+  /* The title below says where this is. */
+  .titleRow li[aria-current='page'],
+  .titleRow li::after {
+    display: none;
+  }
+
+  .titleRow > nav {
+    align-self: center;
+    margin: 0;
+  }
+
+  .aside {
+    padding: var(--space-24) var(--edge);
+  }
+
+  .content[data-view='outline']:has(> .empty) > .outline {
+    display: none;
+  }
+
+  .facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .answer {
+    grid-template-columns: 20px minmax(0, 1fr) 32px;
+  }
+
+  .answerState {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .answerState:empty {
+    display: none;
+  }
+
+  /* 16 px stops phones from zooming in when a field is touched. */
+  .answerText,
+  .input {
+    font-size: 16px;
+  }
+}
