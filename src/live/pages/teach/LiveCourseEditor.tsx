@@ -19,7 +19,7 @@ import { useResource } from '../../useResource'
 import { CorrectionsPanel } from './CorrectionsPanel'
 import { CaptionConfirmationPanel } from './CaptionConfirmationPanel'
 import { CourseFactsPanel } from './CourseFactsPanel'
-import { ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel, type Decision } from './CoursePanels'
+import { AccessPanel, ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel, type Decision } from './CoursePanels'
 import { CourseDocumentsPanel } from './CourseDocumentsPanel'
 import styles from './CourseEditor.module.css'
 import { LessonPanel } from './LessonPanel'
@@ -295,6 +295,7 @@ function Editor({
               <div className={styles.panelGrid}>
                 <DetailsPanel course={course} editable={editable} onChanged={onChanged} />
                 <CourseFactsPanel course={course} canEdit={editable || (course.status === 'published' && canArchive)} isOwnerAdmin={canArchive} onChanged={onChanged} />
+                {course.status === 'published' && !platform && canArchive ? <AccessPanel course={course} onChanged={reloadCourse} /> : null}
                 {isStaff ? <CourseDocumentsPanel course={course} editable={editable} /> : null}
                 {!platform ? <StaffPanel course={course} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
                 {course.status === 'published' && !platform && isOrgAdmin ? <AssignPanel course={course} /> : null}

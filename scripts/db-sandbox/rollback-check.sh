@@ -77,4 +77,5 @@ check 0045 "$R/0045_profile_name_required.rollback.sql"         || status=1
 check 0046 "$R/0046_course_facts.rollback.sql"                 || status=1
 check 0047 "$R/0047_decline_reason.rollback.sql"               || status=1
 check 0048 "$R/0048_rename_organization.rollback.sql"          || status=1
+check 0049 "$R/0049_published_course_access.rollback.sql"      || status=1
 exit $status
