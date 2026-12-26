@@ -160,6 +160,15 @@ First visit, ms until the page settles, three loads just before and three just a
   with the owner's approval for those two only; build live by 01:55 UTC. Checked there as ZZ Test Learner: course cards and home with
   real data; the quiz's first question and the completion sentence with simulated answers from the server, because this account has
   finished the course. Nothing saved; no database errors.
+- **Instructor without admin rights, on staging (ZZ Test Learner in ZZ Test Org A, 26 December 2026, 02:02-02:07 UTC):** 20 addresses at
+  1280 and 390 px, no page errors and no sideways scrolling. Organization admin, Platform Admin and Org B pages refused; other
+  people's drafts not found. In the database, rolled back: no other course, draft text, member, invitation, enrolment or attempt can be
+  read; adding to or proposing another's draft, listing members, renaming the organization and granting a role are all refused (42501).
+  Built "ZZ Test instructor course" through the real pages (reading, one-question quiz, details, facts) and proposed it. Saved as
+  entered; locked afterwards on the page and in the database; the instructor can't approve it. No unexpected database errors and no
+  failed requests. All eight teaching pages repeated at 390 px with the course present.
+  Not covered: a published course's learner list for this role, files and video as this role, withdrawing the proposal.
+- **Temporary, to undo:** "ZZ Test instructor course" is waiting for approval in ZZ Test Org A; approve then archive it, or decline it.
 - **Temporary, to undo:** ZZ Test Learner has the instructor role in ZZ Test Org A since 26 December 2026, 01:57 UTC, given by the
   Org A admin through the Members page for the instructor check. Remove it when that check ends.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
@@ -171,7 +180,8 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Remaining on staging: an account that teaches but is not an Organization Admin.
+1. Close the instructor check on staging as the Org A admin: approve the ZZ course, check the instructor's learner list, archive it,
+   remove the temporary role.
 2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
 3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
