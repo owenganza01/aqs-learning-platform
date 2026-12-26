@@ -197,6 +197,12 @@ First visit, ms until the page settles, three loads just before and three just a
 - Those two fixes are on staging: PRs #186 and #187, 16 of 16 checks each, review bypassed with the owner's approval for those two only;
   build `index-D7Lbo-xu.js` live by 03:45 UTC. Signed out at 1440, 820 and 390 px: both pages show the new text and times, 14 courses are
   listed (12 on the first page), no page errors, sideways scroll or axe findings; no database errors from the pages.
+- **Course search (26 December 2026, `fix/course-search`, local only):** it looked at titles only. It now also looks in the short line, the summary
+  and the lesson titles. Descriptions alone were not enough: "phishing" and "email" appear only in lesson titles (and outcomes). No migration or
+  permission change: the request names only columns a visitor may already read. Three tests fail on the old code. Unit 188; live course-list
+  files 241 passed, 1 known Windows failure, 126 optional skipped. The build was also run signed out against staging's data: phishing 1, email 2, fraud 1,
+  recruitment 1, complaint 1, scam 0; about as fast as the plain list; about 50 ms in the database for a signed-in learner.
+  Limits: words are matched as typed, side by side ("scam emails" finds nothing); learning outcomes are not searched; results are A to Z.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means

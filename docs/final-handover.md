@@ -98,7 +98,8 @@ First visit to a page, middle of three loads, one computer and connection:
 5. The stored summary of all 14 courses still starts with the old time. The course pages, cards and home page no longer show it.
 6. Some test names remain on staging: web addresses start with "zz-test-", one test workspace request and two draft courses of the second
    developer are still named "ZZ". Visitors do not see them.
-7. Course search looks at titles only. On staging, "scam", "phishing" and "email" find nothing, although Cybersecurity Awareness covers them.
+7. Course search on staging looks at titles only, so "phishing" and "email" find nothing. Fixed on `fix/course-search`, not released: it also looks in
+   descriptions and lesson titles. "Scam" still finds nothing, because no course uses the word.
 
 **Limits of the evidence**
 - No person outside the project has tested it. The target of 8 in 10 testers finishing each main task unaided is **unmeasured**.

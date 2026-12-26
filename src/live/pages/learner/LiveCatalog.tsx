@@ -74,7 +74,7 @@ export default function LiveCatalog() {
       {filtered || catalog.state === 'loading' || (catalog.state === 'ready' && catalog.data.total > 0) ? (
         <div className={styles.filters}>
           <div className={styles.search}>
-            <TextField label="Search courses" type="search" placeholder="Search by course title" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <TextField label="Search courses" type="search" placeholder="Search by topic or title" value={search} onChange={(event) => setSearch(event.target.value)} />
           </div>
           {subjects.data && subjects.data.length > 0 ? (
             <>
@@ -105,7 +105,7 @@ export default function LiveCatalog() {
           return (
             <>
               {courses.length === 0 ? (
-                <EmptyState illustration="no-results" title="No matching courses" description={category || level ? 'No course fits this search and these filters. Try another subject or level.' : `No course title contains "${term}". Try another word.`} />
+                <EmptyState illustration="no-results" title="No matching courses" description={category || level ? 'No course fits this search and these filters. Try another subject or level.' : `No course matches "${term}". Try another word.`} />
               ) : (
                 <>
                   <ul className={styles.grid} {...(session ? { 'aria-label': 'Courses' } : { 'aria-labelledby': 'catalog-courses-heading' })}>
