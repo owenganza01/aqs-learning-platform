@@ -1,6 +1,6 @@
 # Staging update pack 6 (platform redesign, decision D46: migrations 0046 to 0048 and the new frontend)
 
-**Status:** prepared 26 December 2026 by Claude. **Not run.** Each step needs the owner's named approval.
+**Status:** prepared 26 December 2026 by Claude. **Run 25 December 2026, 23:27 to 23:37 UTC, with the owner's approval** (steps 0 to 3; results in `docs/implementation-record.md`, section 6).
 **Target:** `aqs-staging` (ref `txpaszokduxewyojrnmq`) and the Render site `aqs-learning-staging`. Never production.
 **Prerequisites:** staging history ends at 0045 (`20261225120000`, confirmed 26 December); the pull request into `integration`
 is merged with all checks green.
