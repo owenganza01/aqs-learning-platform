@@ -10,6 +10,11 @@ import { membershipFor, type Me } from '../session-context'
 const LEARNER = /^\/(learn|my-courses|catalog|profile|certificates(\/[^/]+)?|courses\/[^/]+)$/
 const PREVIEW = /^\/(admin|o\/[^/]+\/teach)\/courses\/[^/]+\/preview(\/|$)/
 
+/** The course workspace and the certificate designer use the whole width; the menu folds away behind its button. */
+const WIDE = /^\/((admin|o\/[^/]+\/teach)\/courses|o\/[^/]+\/manage\/certificates)\/[^/]+\/?$/
+
+export const isWide = (pathname: string) => WIDE.test(pathname)
+
 export function shellFor(me: Me, pathname: string): ShellDefinition | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   if (me.status !== 'active' || PREVIEW.test(path)) return null

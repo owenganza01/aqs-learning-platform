@@ -37,22 +37,25 @@ test('an unknown rule shows the database words without a decision reference', ()
 
 test('a missing file goes to the lesson, or to the course documents when it has no lesson', () => {
   assert.deepEqual(describeItem(item('file_missing'), false).target, { to: 'lesson', lessonId: 'l1', part: 'materials' })
-  assert.deepEqual(describeItem(item('file_missing', { lessonId: null }), false).target, { to: 'details', field: 'documents' })
+  assert.deepEqual(describeItem(item('file_missing', { lessonId: null }), false).target, { to: 'page', field: 'documents' })
 })
 
 test('an empty reading leads to its text', () => {
   const described = describeItem(item('reading_empty'), false)
-  assert.equal(described.text, 'The reading lesson “Fire exits” has no content. Add text, or a file that learners can download.')
+  assert.equal(described.subject, 'Fire exits')
+  assert.equal(described.text, 'This reading has no content. Add text, or a file that learners can download.')
   assert.deepEqual(described.target, { to: 'lesson', lessonId: 'l1', part: 'body' })
 })
 
 test('the outline label says what kind of thing is missing', () => {
   const status = (codes, isPublic = false) => lessonStatus(codes.map((c) => item(c)), 'l1', isPublic)
   assert.equal(status([]), null)
-  assert.equal(status(['quiz_empty']), 'Needs content')
-  assert.equal(status(['reading_empty']), 'Needs content')
-  assert.equal(status(['video_missing']), 'Needs content')
+  assert.equal(status(['quiz_empty']), 'Needs questions')
+  assert.equal(status(['reading_empty']), 'Needs text')
+  assert.equal(status(['video_missing']), 'Needs a video')
   assert.equal(status(['video_missing'], true), 'Video not ready')
+  assert.equal(status(['question_correct', 'question_options']), 'Needs answers')
+  assert.equal(status(['captions_missing']), 'Needs captions')
   assert.equal(status(['captions_self']), 'Captions need another admin')
   assert.equal(status(['captions_unconfirmed', 'file_missing']), 'Needs content')
   assert.equal(status(['preview_not_public']), null)

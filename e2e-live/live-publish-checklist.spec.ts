@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mockSupabase, sessionTables, signIn, USER, type Handler } from './mock-supabase.js'
 
 /*
- * WP-4 (second part): the Publish tab lists what a draft still needs, with a way to each place; the
+ * WP-4 (second part): "Review and publish" lists what a draft still needs, with a way to each place; the
  * outline marks the lessons concerned; the approver sees what they are about to publish. The rules are
  * the database's (0042, 0043); here a small stand-in answers for it.
  */
@@ -43,7 +43,7 @@ function rules(s: Db): Item[] {
   ]
 }
 
-async function setup(page: Page, s: Db, path = `${URL}?tab=publish`) {
+async function setup(page: Page, s: Db, path = `${URL}?tab=review`) {
   await signIn(page)
   const rpc: Record<string, Handler> = {
     course_people: () => ({ json: [] }),
@@ -101,14 +101,18 @@ async function setup(page: Page, s: Db, path = `${URL}?tab=publish`) {
   return mock
 }
 
-const ready = (page: Page) => page.getByRole('region', { name: 'Ready to publish' })
+/** The panel with the list; its heading says how much is left. */
+const ready = (page: Page) => page.getByRole('region', { name: /left to do$|^Ready to propose$|^Propose the course$/ })
+const propose = (page: Page) => page.getByRole('button', { name: 'Propose for approval' })
+const review = (page: Page) => page.getByRole('tab', { name: /^Review and publish/ })
 const left = (page: Page) => page.getByRole('list', { name: 'Left to do' }).getByRole('listitem')
 
 test('a complete draft says nothing is missing, and the tab has no number', async ({ page }) => {
   await setup(page, db())
-  await expect(ready(page)).toContainText('Nothing is missing. You can propose this course.')
-  await expect(page.getByRole('tab', { name: 'Publish', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Add a summary' })).toHaveCount(0)
+  await expect(ready(page)).toContainText('Ready to propose')
+  await expect(ready(page)).toContainText('Nothing is missing.')
+  await expect(page.getByRole('tab', { name: 'Review and publish', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Worth doing' })).toHaveCount(0)
 })
 
 test('every unmet rule is listed in plain words, counted on the tab, and proposing stays possible', async ({ page }) => {
@@ -117,11 +121,11 @@ test('every unmet rule is listed in plain words, counted on the tab, and proposi
     item('a_rule_from_the_future', { message: 'every lesson needs a sign (D39)' }),
   ] }))
   await expect(left(page)).toHaveCount(2)
-  await expect(ready(page)).toContainText('2 things left to do before this course can be proposed.')
-  await expect(left(page).nth(0)).toContainText('An Organization Admin must confirm the captions of “Fire exits”.')
-  await expect(left(page).nth(1)).toHaveText('Every lesson needs a sign.')
-  await expect(page.getByRole('tab', { name: 'Publish 2 left to do' })).toBeVisible()
-  await page.getByRole('button', { name: 'Propose for publication' }).click()
+  await expect(ready(page)).toContainText('2 things left to do')
+  await expect(left(page).nth(0)).toHaveText(/^Fire exits.*An Organization Admin must confirm the captions\.Open lesson/)
+  await expect(left(page).nth(1)).toContainText('Every lesson needs a sign.')
+  await expect(page.getByRole('tab', { name: 'Review and publish 2 left' })).toBeVisible()
+  await propose(page).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(left(page)).toHaveCount(2)
 })
@@ -143,55 +147,59 @@ test('each item leads to its place, with the focus there, and the list clears on
     ],
   })
   await setup(page, s)
-  const back = () => page.getByRole('tab', { name: /^Publish/ }).click()
+  const back = () => review(page).click()
   await expect(left(page)).toHaveCount(7)
 
-  await page.getByRole('button', { name: 'Go to lesson Fire exits' }).click()
+  await page.getByRole('button', { name: 'Open lesson Fire exits' }).click()
   await expect(page.locator('#materials-l1')).toBeFocused()
   await expect(page).toHaveURL(/tab=content&lesson=l1|lesson=l1&tab=content/)
   await back()
-  await page.getByRole('button', { name: 'Go to lesson Watch' }).click()
+  await page.getByRole('button', { name: 'Open lesson Watch' }).click()
   await expect(page.locator('#video-l2')).toBeFocused()
   await back()
-  await page.getByRole('button', { name: 'Go to details for the cover image' }).click()
+  await page.getByRole('button', { name: 'Open course page for the cover image' }).click()
   await expect(page.locator('#cover-image-heading')).toBeFocused()
   await back()
-  await page.getByRole('button', { name: 'Go to details for the course documents' }).click()
+  await page.getByRole('button', { name: 'Open course page for the course documents' }).click()
   await expect(page.locator(`#course-documents-${ID}`)).toBeFocused()
   await back()
-  await page.getByRole('button', { name: 'Go to details to change who can find the course' }).click()
-  await expect(page.locator('#course-visibility')).toBeFocused()
+  await page.getByRole('button', { name: 'Open access to change who can find the course' }).click()
+  await expect(page.locator('#course-access')).toBeFocused()
   await back()
-  await expect(page.getByRole('link', { name: 'Open quiz builder for Final check' })).toHaveAttribute('href', `${URL}/quizzes/l3`)
+  await page.getByRole('button', { name: 'Open quiz Final check' }).click()
+  await expect(page.locator('#quiz-l3')).toBeFocused()
+  await back()
 
   // Fixing the empty module here clears its item, without reloading the page.
-  await page.getByRole('button', { name: 'Go to module Week two' }).click()
-  await expect(page.getByLabel('Lesson title').first()).toBeFocused()
+  await page.getByRole('button', { name: 'Add a lesson to Week two' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a lesson to “Week two”' })
+  await expect(dialog.getByRole('radio', { name: 'Reading' })).toBeFocused()
   s.extra = []
+  await page.keyboard.press('Tab')
   await page.keyboard.type('Assembly point')
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Lesson text')).toBeFocused()
   await back()
-  await expect(left(page)).toHaveText([/The reading lesson “Assembly point” has no content\./])
+  await expect(left(page)).toHaveText([/^Assembly point.*This reading has no content\./])
 })
 
 test('an empty reading is listed and marked, leads to its text, and clears once it has some', async ({ page }) => {
   const s = db({ modules: [{ id: 'm1', title: 'Week one', lessons: [{ id: 'l1', title: 'Fire exits', type: 'reading', body: '' }] }] })
   await setup(page, s)
-  await expect(left(page)).toHaveText([/The reading lesson “Fire exits” has no content\. Add text, or a file that learners can download\./])
-  await page.getByRole('button', { name: 'Propose for publication' }).click()
+  await expect(left(page)).toHaveText([/^Fire exits.*This reading has no content\. Add text, or a file that learners can download\./])
+  await propose(page).click()
   await expect(page.getByRole('alert')).toBeVisible()
-  await page.getByRole('button', { name: 'Go to lesson Fire exits' }).click()
+  await page.getByRole('button', { name: 'Open lesson Fire exits' }).click()
   await expect(page.getByLabel('Lesson text')).toBeFocused()
   const lesson = page.getByRole('region', { name: 'Course modules' }).getByRole('button', { name: /^Fire exits/ })
-  await expect(lesson).toContainText('Needs content')
+  await expect(lesson).toContainText('Needs text')
   await page.keyboard.type('Walk, do not run.')
   await page.getByRole('button', { name: 'Save lesson' }).click()
-  await expect(lesson).not.toContainText('Needs content')
-  await page.getByRole('tab', { name: /^Publish/ }).click()
+  await expect(lesson).not.toContainText('Needs text')
+  await review(page).click()
   await expect(ready(page)).toContainText('Nothing is missing.')
-  await page.getByRole('button', { name: 'Propose for publication' }).click()
-  await expect(page.getByText('Proposed for publication.')).toBeVisible()
+  await propose(page).click()
+  await expect(page.getByText('Proposed. Another approver decides.')).toBeVisible()
 })
 
 test('the outline names the lessons that still need something', async ({ page }) => {
@@ -201,15 +209,16 @@ test('the outline names the lessons that still need something', async ({ page })
     extra: [item('captions_unconfirmed', { lesson_id: 'l2', lesson_title: 'Watch' }), item('quiz_empty', { lesson_id: 'l3', lesson_title: 'Final check' })],
   }), URL)
   const outline = page.getByRole('region', { name: 'Course modules' })
-  await expect(outline.getByRole('button', { name: /^Final check.*Needs content$/ })).toBeVisible()
+  await expect(outline.getByRole('button', { name: /^Final check.*Needs questions$/ })).toBeVisible()
   await expect(outline.getByRole('button', { name: /^Watch.*Captions not confirmed$/ })).toBeVisible()
   await expect(outline.getByRole('button', { name: /^Fire exits/ })).not.toContainText(/Needs|not/)
 })
 
 test('before the database has the checklist, the page works as it did', async ({ page }) => {
   await setup(page, db({ checklist: 'missing' }))
-  await expect(page.getByRole('button', { name: 'Propose for publication' })).toBeEnabled()
-  await expect(ready(page)).toHaveCount(0)
+  await expect(propose(page)).toBeEnabled()
+  await expect(ready(page)).toContainText('The course is checked when you propose it.')
+  await expect(ready(page)).not.toContainText('Nothing is missing')
 })
 
 test('a checklist that cannot load never says the course is ready, and can be tried again', async ({ page }) => {
@@ -217,7 +226,7 @@ test('a checklist that cannot load never says the course is ready, and can be tr
   await setup(page, s)
   await expect(ready(page)).toContainText('We couldn’t check what is left to do.')
   await expect(ready(page)).not.toContainText('Nothing is missing')
-  await expect(page.getByRole('button', { name: 'Propose for publication' })).toBeEnabled()
+  await expect(propose(page)).toBeEnabled()
   s.checklist = 'works'
   await ready(page).getByRole('button', { name: 'Check again' }).click()
   await expect(ready(page)).toContainText('Nothing is missing.')
@@ -226,15 +235,16 @@ test('a checklist that cannot load never says the course is ready, and can be tr
 test('a missing summary is a reminder, not a condition', async ({ page }) => {
   await setup(page, db({ course: { summary: '' } }))
   await expect(ready(page)).toContainText('Nothing is missing.')
-  await ready(page).getByRole('button', { name: 'Add a summary' }).click()
+  await page.getByRole('region', { name: 'Worth doing' }).getByRole('button', { name: 'Open course page to add a summary' }).click()
   await expect(page.locator('#course-summary')).toBeFocused()
 })
 
 test('a platform course nobody could join is not called ready', async ({ page }) => {
-  await setup(page, db({ platformAdmin: true, course: { owner_type: 'platform', org_id: null, visibility: 'public' } }), `/admin/courses/${ID}?tab=publish`)
-  await expect(ready(page)).toContainText('One thing left to do: change how learners join')
+  await setup(page, db({ platformAdmin: true, course: { owner_type: 'platform', org_id: null, visibility: 'public' } }), `/admin/courses/${ID}?tab=review`)
+  await expect(ready(page)).toContainText('1 thing left to do')
+  await expect(left(page)).toContainText(['nobody could take this one. Let everyone join.'])
   await expect(ready(page)).not.toContainText('Nothing is missing')
-  await expect(page.getByRole('button', { name: 'Propose for publication' })).toBeDisabled()
+  await expect(propose(page)).toBeDisabled()
 })
 
 const PROPOSED = { publication_requested_at: '2026-12-24T10:00:00Z', publication_requested_by: 'someone-else' }
@@ -243,11 +253,10 @@ const MIXED: Db['modules'] = [{ id: 'm1', title: 'Week one', lessons: [
 
 test('the organization’s approver sees what they are approving and can preview it', async ({ page }) => {
   const mock = await setup(page, db({ modules: MIXED, course: PROPOSED, roles: ['org_admin'], staff: false }))
-  const summary = page.getByRole('region', { name: 'What you are approving' })
-  await expect(summary).toContainText('3 (2 readings, 1 quiz)')
-  await expect(summary).toContainText('Organization members only')
-  await expect(summary).toContainText('Assigned by an Organization Admin')
-  await expect(summary.getByRole('link', { name: 'Preview as learner' })).toHaveAttribute('href', `${URL}/preview`)
+  const summary = page.getByRole('region', { name: 'Check the course before you decide' })
+  await expect(summary).toContainText('1 module, 3 lessons (2 readings, 1 quiz)')
+  await expect(summary).toContainText('Members only, assigned by an admin')
+  await expect(summary.getByRole('link', { name: 'Open as a learner' })).toHaveAttribute('href', `${URL}/preview`)
   await expect(page.getByRole('button', { name: 'Approve and publish' })).toBeEnabled()
   // The checklist is for the people who edit the course; the database would refuse the approver.
   await expect(ready(page)).toHaveCount(0)
@@ -255,9 +264,9 @@ test('the organization’s approver sees what they are approving and can preview
 })
 
 test('a Platform Admin gets the summary of an organization course, without a preview the database would refuse', async ({ page }) => {
-  await setup(page, db({ modules: MIXED, course: PROPOSED, roles: ['learner'], staff: false, platformAdmin: true }), `/admin/courses/${ID}?tab=publish`)
-  const summary = page.getByRole('region', { name: 'What you are approving' })
-  await expect(summary).toContainText('3 (2 readings, 1 quiz)')
+  await setup(page, db({ modules: MIXED, course: PROPOSED, roles: ['learner'], staff: false, platformAdmin: true }), `/admin/courses/${ID}?tab=review`)
+  const summary = page.getByRole('region', { name: 'Check the course before you decide' })
+  await expect(summary).toContainText('1 module, 3 lessons (2 readings, 1 quiz)')
   await expect(summary).toContainText('Only the organization’s own admins and course staff can open the lessons.')
   await expect(summary.getByRole('link')).toHaveCount(0)
 })
@@ -279,10 +288,11 @@ for (const width of [1440, 390]) {
     await expect(left(page)).toHaveText([/The course has no lessons yet\./])
     await tabTo(page, page.getByRole('button', { name: 'Add a lesson' }))
     await page.keyboard.press('Enter')
-    await expect(page.getByLabel('New module title')).toBeFocused()
+    await expect(page.getByLabel('Module title')).toBeFocused()
     await page.keyboard.type('Week one')
     await page.keyboard.press('Enter')
-    await expect(page.getByLabel('Lesson title')).toBeFocused()
+    await expect(page.getByRole('dialog').getByRole('radio', { name: 'Reading' })).toBeFocused()
+    await page.keyboard.press('Tab')
     await page.keyboard.type('Fire exits')
     await page.keyboard.press('Enter')
     await expect(page.getByLabel('Lesson text')).toBeFocused()
@@ -294,10 +304,10 @@ for (const width of [1440, 390]) {
     await page.keyboard.press('End')
     await page.keyboard.press('Enter')
     await expect(ready(page)).toContainText('Nothing is missing.')
-    await tabTo(page, page.getByRole('button', { name: 'Propose for publication' }))
+    await tabTo(page, propose(page))
     await page.keyboard.press('Enter')
-    await expect(page.getByText('Proposed for publication.')).toBeVisible()
-    await expect(page.getByText(/^Waiting for approval/)).toBeVisible()
+    await expect(page.getByText('Proposed. Another approver decides.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Waiting for a decision' })).toBeVisible()
   })
 
   test(`the checklist and the approver summary have no axe violations at ${width} px`, async ({ page }) => {
@@ -314,11 +324,11 @@ for (const width of [1440, 390]) {
     await expect(left(page)).toHaveCount(3)
     await check('checklist')
     await page.getByRole('tab', { name: 'Content' }).click()
-    await expect(page.getByText('Needs content')).toBeVisible()
+    await expect(page.getByText('Needs content').or(page.getByText('Needs answers')).first()).toBeAttached()
     await check('outline')
     Object.assign(s, { course: PROPOSED, extra: [], roles: ['org_admin'], staff: false })
-    await page.goto(`${URL}?tab=publish`)
-    await expect(page.getByRole('region', { name: 'What you are approving' })).toBeVisible()
+    await page.goto(`${URL}?tab=review`)
+    await expect(page.getByRole('region', { name: 'Check the course before you decide' })).toBeVisible()
     await check('approver')
   })
 }

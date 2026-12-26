@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation, useParams } from 'react-router'
 import { useAuth } from '../lib/auth-context'
 import { AppError } from './api'
 import { ErrorBanner, LoadingBlock } from './components/States'
+import { useInFrame } from './frame/frame-context'
 import { OrgContext } from './org-context'
 import { LiveAccessDenied, LiveInactiveAccount, LiveOrganizationUnavailable } from './pages/LiveNotices'
 import { usePageCode } from './page-code'
@@ -14,6 +15,8 @@ import { activeMemberships, homePath, useSession, type OrgRole } from './session
  */
 
 function FullPage({ children }: { children: ReactNode }) {
+  // Inside the workspace frame the page already has its <main>.
+  if (useInFrame()) return children
   return (
     <main id="main-content" style={{ maxWidth: 720, margin: '48px auto', padding: '0 16px' }}>
       {children}

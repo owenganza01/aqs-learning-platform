@@ -53,7 +53,12 @@ async function editor(page: Page, rpc: Record<string, Handler> = {}, storage: Re
   return mock
 }
 
-const materials = (page: Page) => page.getByRole('region', { name: 'Upload materials' })
+const materials = (page: Page) => page.getByRole('region', { name: 'Files', exact: true })
+const status = (page: Page) => materials(page).locator('[role="status"][aria-live]')
+async function fileAction(page: Page, file: string, action: string) {
+  await materials(page).getByRole('button', { name: `Actions for ${file}` }).click()
+  await page.getByRole('menuitem', { name: action }).click()
+}
 const queue = (page: Page) => materials(page).getByRole('list', { name: 'Files to upload' })
 const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fake') })
 
@@ -69,7 +74,7 @@ test('several files are chosen at once, checked one by one, and any can be remov
   await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-run.exe' })).toContainText("Wrong file type: This type of file can't be added.")
   await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-empty.pdf' })).toContainText('Empty file: This file is empty. Choose another file.')
   await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-one.pdf' })).toContainText('PDF · 13 B')
-  await expect(materials(page).getByRole('status')).toHaveText("2 files ready to upload. 2 files can't be added; see the list.")
+  await expect(status(page)).toHaveText("2 files ready to upload. 2 files can't be added; see the list.")
   // Nothing is stored before the person asks for it.
   expect(mock.calls.filter((c) => c.name === 'begin_lesson_resource_upload' || c.kind === 'storage')).toEqual([])
 
@@ -77,7 +82,7 @@ test('several files are chosen at once, checked one by one, and any can be remov
   await materials(page).getByRole('button', { name: 'Remove zz-run.exe from the list' }).click()
   await materials(page).getByRole('button', { name: 'Remove zz-empty.pdf from the list' }).click()
   await materials(page).getByRole('button', { name: 'Upload 1 file' }).click()
-  await expect(materials(page).getByRole('status')).toHaveText('1 file uploaded.')
+  await expect(status(page)).toHaveText('1 file uploaded.')
   await expect(queue(page)).toHaveCount(0)
 
   const begins = mock.calls.filter((c) => c.name === 'begin_lesson_resource_upload')
@@ -101,7 +106,7 @@ test('D04: a file whose contents do not match its type is refused before anythin
     pdf('zz-real.pdf'),
   ])
   await materials(page).getByRole('button', { name: 'Upload 2 files' }).click()
-  await expect(materials(page).getByRole('status')).toContainText('1 file uploaded. 1 file could not be uploaded.')
+  await expect(status(page)).toContainText('1 file uploaded. 1 file could not be uploaded.')
   await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-renamed.pdf' })).toContainText("This file's contents don't match its type.")
   const begins = mock.calls.filter((c) => c.name === 'begin_lesson_resource_upload').map((c) => (c.body as { p_file_name: string }).p_file_name)
   expect(begins).toEqual(['zz-real.pdf'])
@@ -110,7 +115,7 @@ test('D04: a file whose contents do not match its type is refused before anythin
   expect(stored[0]).toContain(pathFor('zz-real.pdf'))
 })
 
-test('files can be dropped on the zone, and "Choose files" opens a multiple-file picker from the keyboard', async ({ page }) => {
+test('files can be dropped on the zone, and "Add files" opens a multiple-file picker from the keyboard', async ({ page }) => {
   await editor(page)
   const data = await page.evaluateHandle(() => {
     const transfer = new DataTransfer()
@@ -125,7 +130,7 @@ test('files can be dropped on the zone, and "Choose files" opens a multiple-file
   await expect(queue(page)).toContainText('zz-dropped.pdf')
   await expect(queue(page)).toContainText('CSV')
 
-  const choose = materials(page).getByRole('button', { name: 'Choose files' })
+  const choose = materials(page).getByRole('button', { name: 'Add files' })
   await choose.focus()
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')])
   expect(chooser.isMultiple()).toBe(true)
@@ -155,11 +160,11 @@ test('each file shows its progress; one failure is cancelled and retried while t
   await materials(page).locator('input[type=file]').setInputFiles([pdf('zz-a.pdf'), pdf('zz-b.pdf'), pdf('zz-c.pdf')])
   await materials(page).getByRole('button', { name: 'Upload 3 files' }).click()
   await expect(queue(page).getByRole('progressbar', { name: 'Uploading zz-a.pdf' })).toBeVisible()
-  await expect(materials(page).getByRole('status')).toHaveText('Uploading 3 files…')
+  await expect(status(page)).toHaveText('Uploading 3 files…')
   release()
 
-  await expect(materials(page).getByRole('status')).toContainText('2 files uploaded. 1 file could not be uploaded. Retry or remove it.')
-  await expect(materials(page).getByRole('status')).toContainText('zz-b.pdf: Upload failed: The upload failed (storage unavailable)')
+  await expect(status(page)).toContainText('2 files uploaded. 1 file could not be uploaded. Retry or remove it.')
+  await expect(status(page)).toContainText('zz-b.pdf: Upload failed: The upload failed (storage unavailable)')
   await expect(queue(page).getByRole('listitem')).toHaveCount(1)
   await expect(queue(page).getByRole('listitem')).toContainText('Upload failed: The upload failed (storage unavailable)')
   // The failed file's pending path was cancelled, never confirmed; the two good files were confirmed.
@@ -168,7 +173,7 @@ test('each file shows its progress; one failure is cancelled and retried while t
   expect(mock.calls.filter((c) => c.name === 'cancel_pending_upload').map((c) => c.body)).toEqual([{ p_path: pathFor('zz-b.pdf') }])
 
   await queue(page).getByRole('button', { name: 'Retry zz-b.pdf' }).click()
-  await expect(materials(page).getByRole('status')).toHaveText('1 file uploaded.')
+  await expect(status(page)).toHaveText('1 file uploaded.')
   await expect(queue(page)).toHaveCount(0)
   expect(mock.calls.filter((c) => c.name === 'finish_lesson_resource_upload')).toHaveLength(3)
 })
@@ -183,7 +188,7 @@ test('a file refused by Storage as too large says "Too large", and a confirmatio
   })
   await materials(page).locator('input[type=file]').setInputFiles([pdf('zz-big.pdf'), pdf('zz-lost.pdf')])
   await materials(page).getByRole('button', { name: 'Upload 2 files' }).click()
-  await expect(materials(page).getByRole('status')).toContainText('2 files could not be uploaded.')
+  await expect(status(page)).toContainText('2 files could not be uploaded.')
   await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-big.pdf' })).toContainText('Too large:')
   await expect(queue(page).getByRole('listitem').filter({ hasText: 'zz-lost.pdf' })).toContainText('The file did not arrive; upload it again')
   expect(mock.calls.filter((c) => c.name === 'cancel_pending_upload')).toHaveLength(2)
@@ -203,7 +208,7 @@ test('before migration 0027, the 0007 flow is used and a failed file record is r
   })
 })
 
-test('the document list shows type and size; PDFs and images preview in a new tab, every file downloads', async ({ page }) => {
+test('the file list shows type and size; PDFs and images open in a new tab, every file downloads', async ({ page }) => {
   await page.addInitScript(() => {
     const opened: string[] = []
     ;(window as unknown as { __opened: string[] }).__opened = opened
@@ -220,13 +225,16 @@ test('the document list shows type and size; PDFs and images preview in a new ta
     },
   })
   const list = materials(page).getByRole('listitem').filter({ hasText: 'zz-map.pdf' })
-  await expect(list).toContainText('PDF · 2 KB')
-  await expect(materials(page).getByRole('listitem').filter({ hasText: 'zz-data.zip' })).toContainText('ZIP · 4 KB')
-  await expect(materials(page).getByRole('button', { name: 'Preview zz-data.zip' })).toHaveCount(0)
-  await materials(page).getByRole('button', { name: 'Preview zz-map.pdf' }).click()
+  await expect(list).toContainText('PDF, 2 KB')
+  await expect(materials(page).getByRole('listitem').filter({ hasText: 'zz-data.zip' })).toContainText('ZIP, 4 KB')
+  await expect(materials(page).getByRole('listitem').filter({ hasText: 'zz-data.zip' })).toContainText('Learners can’t download it')
+  await materials(page).getByRole('button', { name: 'Actions for zz-data.zip' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Open' })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: 'Download', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await fileAction(page, 'zz-map.pdf', 'Open')
   await expect.poll(() => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual(['https://files.example.test/signed/zz-map.pdf'])
   expect(asked).toEqual([{ kind: 'resource', id: 'r1', download: false }])
-  await expect(materials(page).getByRole('button', { name: 'Download zz-data.zip' })).toBeVisible()
 })
 
 test('a media-url deployed before A10 refuses the preview flag; the file then opens as a download', async ({ page }) => {
@@ -247,27 +255,27 @@ test('a media-url deployed before A10 refuses the preview flag; the file then op
       },
     },
   })
-  await materials(page).getByRole('button', { name: 'Preview zz-map.pdf' }).click()
+  await fileAction(page, 'zz-map.pdf', 'Open')
   await expect.poll(() => page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).toEqual(['https://files.example.test/signed/download'])
   expect(asked).toEqual([{ kind: 'resource', id: 'r1', download: false }, { kind: 'resource', id: 'r1' }])
 })
 
 test('9.4: the cover image is optional; without one the artwork shows and the course can be proposed', async ({ page }) => {
   const mock = await editor(page, { request_course_publication: () => ({ json: null }) })
-  await page.getByRole('tab', { name: 'Details' }).click()
-  const cover = page.getByRole('region', { name: 'Cover image (optional)' })
-  await expect(cover).toContainText('No cover image. Learners see this artwork in AQS colours instead.')
+  await page.getByRole('tab', { name: 'Course page' }).click()
+  const cover = page.getByRole('region', { name: 'Cover image', exact: true })
+  await expect(cover).toContainText('Optional. Without one, the course shows this AQS artwork.')
   await expect(cover.getByRole('button', { name: 'Add a cover image' })).toBeVisible()
-  await expect(cover.getByRole('button', { name: 'Remove cover image' })).toHaveCount(0)
+  await expect(cover.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
   await expect(page.getByText(/add the thumbnail again/i)).toHaveCount(0)
   // The keyboard path opens the image picker.
   await cover.getByRole('button', { name: 'Add a cover image' }).focus()
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')])
   expect(chooser.isMultiple()).toBe(false)
 
-  await page.getByRole('tab', { name: 'Publish' }).click()
-  await page.getByRole('button', { name: 'Propose for publication' }).click()
-  await expect(page.getByText('Proposed for publication.')).toBeVisible()
+  await page.getByRole('tab', { name: 'Review and publish' }).click()
+  await page.getByRole('button', { name: 'Propose for approval' }).click()
+  await expect(page.getByText('Proposed. Another approver decides.')).toBeVisible()
   expect(mock.calls.filter((c) => /thumbnail/.test(c.name))).toEqual([])
 })
 
@@ -283,17 +291,19 @@ test('9.4: an existing cover image keeps working, and one that no longer fits th
     rpc: { course_people: () => ({ json: [] }) },
   })
   await page.goto(`/o/abc/teach/courses/${COURSE_ID}?tab=details`)
-  const cover = page.getByRole('region', { name: 'Cover image (optional)' })
-  await expect(cover.locator('img')).toHaveAttribute('src', `${API}/storage/v1/object/public/course-thumbnails/${COURSE_ID}/thumbnail-00000000-0000-4000-8000-000000000001.png`)
-  await expect(cover).toContainText('"Who can find it" changed after this image was added.')
-  await expect(cover.getByRole('button', { name: 'Replace cover image' })).toBeVisible()
-  await expect(cover.getByRole('button', { name: 'Remove cover image' })).toBeVisible()
+  const cover = page.getByRole('region', { name: 'Cover image', exact: true })
+  // The card above shows the image as learners see it.
+  await expect(page.getByRole('complementary', { name: 'Course card and cover image' }).locator('img')).toHaveAttribute('src', `${API}/storage/v1/object/public/course-thumbnails/${COURSE_ID}/thumbnail-00000000-0000-4000-8000-000000000001.png`)
+  await expect(cover).toContainText('Who can take this course changed after the image was added.')
+  await expect(cover.getByRole('button', { name: 'Replace the image' })).toBeVisible()
+  await expect(cover.getByRole('button', { name: /^Remove/ })).toBeVisible()
 })
 
 for (const width of [1440, 390]) {
   test(`the upload list with ready, refused and failed files has no axe violations at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await editor(page, {}, { 'course-files': () => ({ status: 500, json: { statusCode: '500', error: 'Internal', message: 'storage unavailable' } }) }, { resources: RESOURCES })
+    if (width === 390) await page.getByRole('button', { name: /^Reading/ }).click() // a phone starts on the outline
     await materials(page).locator('input[type=file]').setInputFiles([pdf('zz-fails.pdf')])
     await materials(page).getByRole('button', { name: 'Upload 1 file' }).click()
     await expect(queue(page)).toContainText('Upload failed')

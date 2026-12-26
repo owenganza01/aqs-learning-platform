@@ -93,21 +93,18 @@ test("the owning organization's Organization Admin sees Archive on a published o
       },
     },
   })
-  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}?tab=publish`) // Phase B: Archive is on the Publish tab
+  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}?tab=review`)
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
-  await expect(page.getByText('Published', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 }).getByText('Published', { exact: true })).toBeVisible()
 
-  await expect(page.getByLabel('Reason for archiving')).toBeVisible()
-  const archive = page.getByRole('button', { name: 'Archive course' })
-  await expect(archive).toBeVisible()
+  await page.getByRole('button', { name: 'Archive course' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Archive “Safety basics”?' })
+  await expect(dialog).toContainText('This can’t be undone.')
+  const archive = dialog.getByRole('button', { name: 'Archive course' })
   await expect(archive).toBeDisabled() // the rule needs a reason
-
-  await page.getByLabel('Reason for archiving').fill('Superseded by the 2027 revision.')
-  await expect(archive).toBeEnabled()
+  await dialog.getByLabel('Reason for archiving').fill('Superseded by the 2027 revision.')
   await archive.click()
-  // Phase B (B.4): archiving asks first; confirm in the dialog
-  await page.getByRole('dialog').getByRole('button', { name: 'Archive course' }).click()
-  await expect(page.getByText('Course archived.')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
   expect(mock.calls.some((c) => c.kind === 'rpc' && c.name === 'archive_course')).toBe(true)
 })
 
@@ -115,7 +112,7 @@ test('a Platform Admin who also holds the organization role sees Archive on the 
   await signIn(page)
   const course = publishedCourse({ id: ORG_COURSE, ownerType: 'organization', orgId: ORG.id, staff: [USER.id] })
   await mockSupabase(page, { tables: editorTables(course, ['org_admin'], true), rpc: assignRpc })
-  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}?tab=publish`) // Phase B: Archive is on the Publish tab
+  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}?tab=review`)
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Archive course' })).toBeVisible()
 })
@@ -125,12 +122,12 @@ test('a Platform Admin without the organization role is not offered Archive on a
   const course = publishedCourse({ id: ORG_COURSE, ownerType: 'organization', orgId: ORG.id, staff: [USER.id] })
   await mockSupabase(page, { tables: editorTables(course, ['instructor'], true), rpc: peopleRpc })
   // Organization route: the Platform Admin is course staff there, but not its Organization Admin.
-  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}?tab=publish`) // Phase B: Archive is on the Publish tab
+  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}?tab=review`)
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
-  await expect(page.getByText('Published', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 }).getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Archive course' })).toHaveCount(0)
   // Platform route: no organization is in scope at all, so the role cannot be held here.
-  await page.goto(`/admin/courses/${ORG_COURSE}?tab=publish`) // Phase B: Archive is on the Publish tab
+  await page.goto(`/admin/courses/${ORG_COURSE}?tab=review`)
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Archive course' })).toHaveCount(0)
 })
@@ -139,9 +136,9 @@ test('an Organization Admin is not offered Archive on a published platform cours
   await signIn(page)
   const course = publishedCourse({ id: PLATFORM_COURSE, ownerType: 'platform', orgId: null, staff: [] })
   await mockSupabase(page, { tables: editorTables(course, ['org_admin']), rpc: peopleRpc })
-  await page.goto(`/o/abc/teach/courses/${PLATFORM_COURSE}?tab=publish`) // Phase B: Archive is on the Publish tab
+  await page.goto(`/o/abc/teach/courses/${PLATFORM_COURSE}?tab=review`)
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
-  await expect(page.getByText('Published', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 }).getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Archive course' })).toHaveCount(0)
 })
 
@@ -149,9 +146,9 @@ test("an Organization Admin is not offered Archive on an organization course tha
   await signIn(page)
   const course = publishedCourse({ id: ORG_COURSE, ownerType: 'organization', orgId: OTHER_ORG_ID, staff: [USER.id] })
   await mockSupabase(page, { tables: editorTables(course, ['org_admin']), rpc: peopleRpc })
-  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}?tab=publish`) // Phase B: Archive is on the Publish tab
+  await page.goto(`/o/abc/teach/courses/${ORG_COURSE}?tab=review`)
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
-  await expect(page.getByText('Published', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1 }).getByText('Published', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Archive course' })).toHaveCount(0)
 })
 // Phase 3 staging check (22 Dec 2026): the tab title uses the heading's words, not its status badge.

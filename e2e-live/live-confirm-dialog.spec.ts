@@ -28,9 +28,14 @@ async function setup(page: Page, opts: { admin?: boolean; rpc?: Record<string, H
 }
 
 /** Cancel sends nothing; Escape cancels and returns focus; confirming sends the call once. */
-async function exercise(page: Page, mock: Mock, open: () => ReturnType<Page['getByRole']>, title: RegExp, confirmLabel: string, rpcName: string) {
+async function exercise(page: Page, mock: Mock, open: () => ReturnType<Page['getByRole']>, title: RegExp, confirmLabel: string, rpcName: string, menuItem?: string) {
   const trigger = open()
-  await trigger.click()
+  // An action in a menu: the menu's button is the control focus comes back to.
+  const start = async () => {
+    await trigger.click()
+    if (menuItem) await page.getByRole('menuitem', { name: menuItem }).click()
+  }
+  await start()
   const dialog = page.getByRole('dialog', { name: title })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
@@ -41,13 +46,13 @@ async function exercise(page: Page, mock: Mock, open: () => ReturnType<Page['get
   }
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
-  await trigger.click()
+  await start()
   await expect(dialog).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
   expect(mock.calls.filter((c) => c.name === rpcName)).toHaveLength(0)
-  await trigger.click()
+  await start()
   await dialog.getByRole('button', { name: confirmLabel }).click()
   await expect.poll(() => mock.calls.filter((c) => c.name === rpcName).length).toBe(1)
   return mock.calls.find((c) => c.name === rpcName)?.body
@@ -81,13 +86,13 @@ async function openEditor(page: Page) {
 
 test('delete a lesson asks first', async ({ page }) => {
   const mock = await openEditor(page)
-  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Delete lesson' }), /Delete the lesson “Fire exits”/, 'Delete lesson', 'delete_lesson')
+  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Actions for Fire exits' }), /Delete the lesson “Fire exits”/, 'Delete lesson', 'delete_lesson', 'Delete lesson…')
   expect(body).toEqual({ p_lesson: 'l1' })
 })
 
 test('delete a module asks first', async ({ page }) => {
   const mock = await openEditor(page)
-  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Delete Week one' }), /Delete the module “Week one”/, 'Delete module', 'delete_course_module')
+  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Actions for the module Week one' }), /Delete the module “Week one”/, 'Delete module', 'delete_course_module', 'Delete module…')
   expect(body).toEqual({ p_module: 'm1' })
 })
 
@@ -106,13 +111,13 @@ async function openMembers(page: Page) {
 
 test('suspend a member asks first', async ({ page }) => {
   const mock = await openMembers(page)
-  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Suspend ZZ Other Person' }), /Suspend ZZ Other Person/, 'Suspend member', 'set_membership_status')
+  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Actions for ZZ Other Person' }), /Suspend ZZ Other Person/, 'Suspend member', 'set_membership_status', 'Suspend…')
   expect(body).toEqual({ p_org: ORG.id, p_user: OTHER.user_id, p_status: 'suspended' })
 })
 
 test('remove a member asks first', async ({ page }) => {
   const mock = await openMembers(page)
-  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Remove ZZ Other Person' }), /Remove ZZ Other Person from ZZ Training Co/, 'Remove member', 'set_membership_status')
+  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Actions for ZZ Other Person' }), /Remove ZZ Other Person from ZZ Training Co/, 'Remove member', 'set_membership_status', 'Remove from the organization…')
   expect(body).toEqual({ p_org: ORG.id, p_user: OTHER.user_id, p_status: 'removed' })
 })
 
@@ -130,13 +135,13 @@ async function openOrganization(page: Page) {
     },
   })
   await page.goto(`/admin/organizations/${ORG.id}`)
-  await expect(page.getByRole('button', { name: 'Suspend organization' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'More actions for ZZ Training Co' })).toBeVisible()
   return mock
 }
 
 test('suspend an organization asks first', async ({ page }) => {
   const mock = await openOrganization(page)
-  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'Suspend organization' }).first(), /Suspend ZZ Training Co/, 'Suspend organization', 'set_organization_status')
+  const body = await exercise(page, mock, () => page.getByRole('button', { name: 'More actions for ZZ Training Co' }), /Suspend ZZ Training Co/, 'Suspend organization', 'set_organization_status', 'Suspend organization…')
   expect(body).toEqual({ p_org: ORG.id, p_status: 'suspended' })
 })
 
@@ -144,7 +149,8 @@ for (const width of [1440, 390]) {
   test(`the confirm dialog has no axe violations at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await openEditor(page)
-    await page.getByRole('button', { name: 'Delete lesson' }).click()
+    await page.getByRole('button', { name: 'Actions for Fire exits' }).click()
+    await page.getByRole('menuitem', { name: 'Delete lesson…' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.screenshot({ path: `test-results/cm3-1-screens/confirm-dialog-${width}.png` })
     await settleAnimations(page)

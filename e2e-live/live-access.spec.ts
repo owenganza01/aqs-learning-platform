@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { invite } from './admin-steps.js'
 import { API, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
 
 const ORG = { id: '00000000-0000-4000-8000-0000000000b1', name: 'ABC Corporation', slug: 'abc', status: 'active' }
@@ -103,9 +104,8 @@ test('an Organization Admin invites a learner; without email the one-time link i
       },
     },
   })
-  await page.goto('/o/abc/manage/invitations')
-  await page.getByLabel('Email address').fill('New.Person@example.test')
-  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await page.goto('/o/abc/manage/members')
+  await invite(page, 'New.Person@example.test')
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
   expect(mock.calls.some((c) => c.kind === 'functions' && c.name === 'invitations')).toBe(true)
 })
@@ -164,13 +164,15 @@ test('the wrong account can be changed for another, by either way of signing in'
   await expect(page.getByRole('link', { name: 'Use an email and password' })).toBeVisible()
 })
 
-test('the invitation form says how each role signs in', async ({ page }) => {
+test('inviting says how each role signs in', async ({ page }) => {
   await signIn(page)
   await mockSupabase(page, {
     tables: { ...sessionTables([{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: [{ role: 'org_admin' }], organizations: ORG }]), invitations: () => ({ json: [] }) },
   })
-  await page.goto('/o/abc/manage/invitations')
-  await expect(page.getByText('Learners sign in with this address, using Google or an email and password.')).toBeVisible()
-  await page.getByLabel('Role').selectOption('instructor')
-  await expect(page.getByText('Instructors sign in with the Google account for this address.')).toBeVisible()
+  await page.goto('/o/abc/manage/members?invite=instructor')
+  const roles = page.getByRole('dialog', { name: 'Invite people' }).getByRole('group', { name: 'Role' })
+  await expect(roles.getByText('Signs in with Google, or an email and password.')).toBeVisible()
+  await expect(roles.getByText(/Signs in with Google\.$/)).toBeVisible()
+  // The overview's "Invite an instructor" opens the same dialog with that role chosen.
+  await expect(roles.getByRole('radio', { name: /^Instructor/ })).toBeChecked()
 })

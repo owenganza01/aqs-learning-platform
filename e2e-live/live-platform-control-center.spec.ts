@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { chooseAction } from './admin-steps.js'
 import { COURSE, mockSupabase, sessionTables, signIn, USER, type Mock } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
@@ -93,6 +94,8 @@ const PAGES = [
   { path: '/admin', heading: 'Platform overview' },
   { path: '/admin/organizations', heading: 'Organizations' },
   { path: `/admin/organizations/${ORG.id}`, heading: /ZZ Training Co/ },
+  { path: `/admin/organizations/${ORG.id}?tab=people`, heading: /ZZ Training Co/ },
+  { path: `/admin/organizations/${ORG.id}?tab=details`, heading: /ZZ Training Co/ },
   { path: '/admin/requests', heading: 'Workspace requests' },
   { path: `/admin/requests/${REQ_ID}`, heading: /ZZ Test Training Co/ },
   { path: '/admin/users', heading: 'Support lookup' },
@@ -110,9 +113,14 @@ async function confirmsThroughPattern(
   page: Page,
   mock: Mock,
   trigger: ReturnType<Page['getByRole']>,
-  o: { title: string; confirmLabel: string; rpc: string; canUndo: boolean; tone: 'danger' | 'primary' },
+  o: { title: string; confirmLabel: string; rpc: string; canUndo: boolean; tone: 'danger' | 'primary'; menuItem?: string },
 ) {
-  await trigger.click()
+  // An action in a menu: the menu's button is the control focus comes back to.
+  const start = async () => {
+    await trigger.click()
+    if (o.menuItem) await page.getByRole('menuitem', { name: o.menuItem }).click()
+  }
+  await start()
   const dialog = page.getByRole('dialog', { name: o.title })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
@@ -121,12 +129,12 @@ async function confirmsThroughPattern(
   await expect(dialog.locator('[data-undo]')).toHaveAttribute('data-undo', o.canUndo ? 'yes' : 'no')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
-  await trigger.click()
+  await start()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
   expect(mock.calls.filter((c) => c.name === o.rpc)).toHaveLength(0)
-  await trigger.click()
+  await start()
   await confirmButton.click()
   await expect.poll(() => mock.calls.filter((c) => c.name === o.rpc).length).toBe(1)
   return mock.calls.find((c) => c.name === o.rpc)?.body
@@ -160,21 +168,21 @@ test('suspend uses the pattern: what members see, what is kept, how to undo', as
   const mock = await setup(page, 'active')
   await page.goto(`/admin/organizations/${ORG.id}`)
   await ready(page, /ZZ Training Co/)
-  await page.getByRole('button', { name: 'Suspend organization' }).click()
+  await chooseAction(page, 'More actions for ZZ Training Co', 'Suspend organization…')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('neutral notice')
   await expect(dialog).toContainText('kept')
   await page.keyboard.press('Escape')
-  await confirmsThroughPattern(page, mock, page.getByRole('button', { name: 'Suspend organization' }), {
-    title: 'Suspend ZZ Training Co?', confirmLabel: 'Suspend organization', rpc: 'set_organization_status', canUndo: true, tone: 'danger',
+  await confirmsThroughPattern(page, mock, page.getByRole('button', { name: 'More actions for ZZ Training Co' }), {
+    menuItem: 'Suspend organization…', title: 'Suspend ZZ Training Co?', confirmLabel: 'Suspend organization', rpc: 'set_organization_status', canUndo: true, tone: 'danger',
   })
 })
 
 test('revoke on the organization page asks like the Organization Workspace revoke', async ({ page }) => {
   const mock = await setup(page, 'active')
-  await page.goto(`/admin/organizations/${ORG.id}`)
+  await page.goto(`/admin/organizations/${ORG.id}?tab=people`)
   await ready(page, /ZZ Training Co/)
-  const body = await confirmsThroughPattern(page, mock, page.getByRole('button', { name: 'Revoke admin.one@zz-test.example' }), {
+  const body = await confirmsThroughPattern(page, mock, page.getByRole('button', { name: 'Revoke the invitation for admin.one@zz-test.example' }), {
     title: 'Revoke the invitation for admin.one@zz-test.example?', confirmLabel: 'Revoke invitation', rpc: 'revoke_invitation', canUndo: false, tone: 'danger',
   })
   expect(body).toEqual({ p_invitation: 'i1' })
@@ -184,9 +192,9 @@ test('approve and decline use the pattern; Cancel sends nothing', async ({ page 
   const mock = await setup(page)
   await page.goto(`/admin/requests/${REQ_ID}`)
   await ready(page, /ZZ Test Training Co/)
-  await page.getByRole('form', { name: 'Approve' }).getByLabel('What you checked').fill('Website checked.')
+  await page.getByRole('radio', { name: 'Decline' }).check()
   await page.getByRole('form', { name: 'Decline' }).getByLabel('Reason sent to the applicant').fill('We could not confirm the organization.')
-  await page.getByRole('form', { name: 'Decline' }).getByLabel('Internal note (seen only by AQS)').fill('Could not confirm the organization.')
+  await page.getByRole('form', { name: 'Decline' }).getByLabel('Internal note').fill('Could not confirm the organization.')
   await confirmsThroughPattern(page, mock, page.getByRole('form', { name: 'Decline' }).getByRole('button', { name: 'Decline request' }), {
     title: 'Decline the request from ZZ Test Training Co?', confirmLabel: 'Decline request', rpc: 'decline_organization_request', canUndo: false, tone: 'danger',
   })
@@ -198,6 +206,7 @@ test('approve asks through the pattern and says it activates the workspace and i
   const mock = await setup(page)
   await page.goto(`/admin/requests/${REQ_ID}`)
   await ready(page, /ZZ Test Training Co/)
+  await page.getByRole('radio', { name: 'Approve' }).check()
   const approve = page.getByRole('form', { name: 'Approve' })
   await approve.getByLabel('What you checked').fill('Website checked.')
   const trigger = approve.getByRole('button', { name: 'Approve and activate' })
@@ -300,11 +309,12 @@ for (const width of [768, 390]) {
   })
 }
 
-for (const width of [1440, 768, 390]) {
-  test(`every Platform page is named in its header, with the Platform-wide tag, at ${width} px`, async ({ page }) => {
+for (const [width, half] of [1440, 768, 390].flatMap((w) => [[w, 1], [w, 2]])) {
+  // In two halves, so that ten pages don't share one test's time limit.
+  test(`every Platform page is named in its header, with the Platform-wide tag, at ${width} px (${half} of 2)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await setup(page)
-    for (const { path, heading } of PAGES) {
+    for (const { path, heading } of half === 1 ? PAGES.slice(0, 5) : PAGES.slice(5)) {
       await page.goto(path)
       await ready(page, heading)
       // The menu's workspace block says it on a wide screen (redesign, 25 December 2026); the top bar does below 1024 px.
@@ -320,10 +330,9 @@ for (const status of ['draft', 'active', 'suspended'] as const) {
     await page.goto(`/admin/organizations/${ORG.id}`)
     await ready(page, /ZZ Training Co/)
     expect(await page.locator('#main-content [class*="_primary_"]').count()).toBeLessThanOrEqual(1)
-    if (status === 'active') {
-      const status = page.getByRole('region', { name: 'Status' })
-      await expect(status.getByRole('button')).toHaveText(['Suspend organization'])
-    }
+    // Suspending is behind "More actions", never a button beside the everyday one.
+    await expect(page.getByRole('button', { name: /^Suspend/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'More actions for ZZ Training Co' })).toHaveCount(status === 'active' ? 1 : 0)
   })
 }
 
@@ -348,8 +357,9 @@ for (const width of [1440, 768, 390]) {
 
     test('each confirmation dialog has no axe violations', async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
-      const open = async (label: string) => {
+      const open = async (label: string, menuItem?: string) => {
         await page.getByRole('button', { name: label }).first().click()
+        if (menuItem) await page.getByRole('menuitem', { name: menuItem }).click()
         await expect(page.getByRole('dialog')).toBeVisible()
         await expectAccessible(page)
         await page.keyboard.press('Escape')
@@ -358,8 +368,10 @@ for (const width of [1440, 768, 390]) {
       await setup(page, 'active')
       await page.goto(`/admin/organizations/${ORG.id}`)
       await ready(page, /ZZ Training Co/)
-      await open('Suspend organization')
-      await open('Revoke admin.one@zz-test.example')
+      await open('More actions for ZZ Training Co', 'Suspend organization…')
+      await page.getByRole('tab', { name: /^People/ }).click()
+      await open('Revoke the invitation for admin.one@zz-test.example')
+      await open('Invite an admin')
       await page.unrouteAll({ behavior: 'ignoreErrors' })
       await setup(page, 'suspended')
       await page.goto(`/admin/organizations/${ORG.id}`)
@@ -372,10 +384,12 @@ for (const width of [1440, 768, 390]) {
       await open('Activate organization')
       await page.goto(`/admin/requests/${REQ_ID}`)
       await ready(page, /ZZ Test Training Co/)
+      await page.getByRole('radio', { name: 'Approve' }).check()
       await page.getByRole('form', { name: 'Approve' }).getByLabel('What you checked').fill('Website checked.')
-      await page.getByRole('form', { name: 'Decline' }).getByLabel('Reason sent to the applicant').fill('Not confirmed.')
-      await page.getByRole('form', { name: 'Decline' }).getByLabel('Internal note (seen only by AQS)').fill('Not confirmed.')
       await open('Approve and activate')
+      await page.getByRole('radio', { name: 'Decline' }).check()
+      await page.getByRole('form', { name: 'Decline' }).getByLabel('Reason sent to the applicant').fill('Not confirmed.')
+      await page.getByRole('form', { name: 'Decline' }).getByLabel('Internal note').fill('Not confirmed.')
       await page.getByRole('form', { name: 'Decline' }).getByRole('button', { name: 'Decline request' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
       await expectAccessible(page)

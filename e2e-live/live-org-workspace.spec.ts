@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { chooseAction, invite } from './admin-steps.js'
 import { COURSE, mockSupabase, sessionTables, signIn, USER, type Mock } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
@@ -19,8 +20,9 @@ const PENDING = { id: 'i1', org_id: ORG.id, email: 'new.person@example.test', ro
 const LINK = 'http://localhost/invite#t=zz-test-link'
 const PAGES = [
   { path: '/o/abc/manage', heading: 'ZZ Training Co overview' },
-  { path: '/o/abc/manage/members', heading: 'Members' },
-  { path: '/o/abc/manage/invitations', heading: 'Invitations and domains' }, // Phase 3 (W37)
+  { path: '/o/abc/manage/members', heading: 'People' },
+  { path: '/o/abc/manage/members?tab=invitations', heading: 'People' },
+  { path: '/o/abc/manage/members?tab=domains', heading: 'People' },
   { path: '/o/abc/manage/settings', heading: 'Organization details' },
 ]
 
@@ -59,8 +61,8 @@ async function ready(page: Page, heading: string) {
 }
 
 /** Cancel and Escape send nothing; the dialog has the pattern's parts; confirming sends one call. */
-async function confirmsThroughPattern(page: Page, mock: Mock, trigger: ReturnType<Page['getByRole']>, title: string, confirmLabel: string, rpcName: string, undoable: boolean) {
-  await trigger.click()
+async function confirmsThroughPattern(page: Page, mock: Mock, open: () => Promise<void>, trigger: ReturnType<Page['getByRole']>, title: string, confirmLabel: string, rpcName: string, undoable: boolean) {
+  await open()
   const dialog = page.getByRole('dialog', { name: title })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
@@ -71,12 +73,12 @@ async function confirmsThroughPattern(page: Page, mock: Mock, trigger: ReturnTyp
   await expect(dialog.locator('[data-undo]')).toHaveAttribute('data-undo', undoable ? 'yes' : 'no')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toBeHidden()
-  await trigger.click()
+  await open()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(trigger).toBeFocused()
   expect(mock.calls.filter((c) => c.name === rpcName)).toHaveLength(0)
-  await trigger.click()
+  await open()
   await confirmButton.click()
   await expect.poll(() => mock.calls.filter((c) => c.name === rpcName).length).toBe(1)
 }
@@ -84,11 +86,12 @@ async function confirmsThroughPattern(page: Page, mock: Mock, trigger: ReturnTyp
 test('revoking an invitation asks first, naming the address; Cancel and Escape send nothing', async ({ page }) => {
   const mock = await setup(page)
   await page.goto('/o/abc/manage/invitations')
-  await ready(page, 'Invitations')
+  await ready(page, 'People')
   await confirmsThroughPattern(
     page,
     mock,
-    page.getByRole('button', { name: 'Revoke new.person@example.test' }),
+    () => page.getByRole('button', { name: 'Revoke the invitation for new.person@example.test' }).click(),
+    page.getByRole('button', { name: 'Revoke the invitation for new.person@example.test' }),
     'Revoke the invitation for new.person@example.test?',
     'Revoke invitation',
     'revoke_invitation',
@@ -99,13 +102,14 @@ test('revoking an invitation asks first, naming the address; Cancel and Escape s
 test('suspend and remove ask through the same pattern, and say how to undo', async ({ page }) => {
   const mock = await setup(page)
   await page.goto('/o/abc/manage/members')
-  await ready(page, 'Members')
-  await confirmsThroughPattern(page, mock, page.getByRole('button', { name: 'Suspend ZZ Other Person' }), 'Suspend ZZ Other Person?', 'Suspend member', 'set_membership_status', true)
+  await ready(page, 'People')
+  await confirmsThroughPattern(page, mock, () => chooseAction(page, 'Actions for ZZ Other Person', 'Suspend…'), page.getByRole('button', { name: 'Actions for ZZ Other Person' }), 'Suspend ZZ Other Person?', 'Suspend member', 'set_membership_status', true)
   mock.calls.length = 0
   await confirmsThroughPattern(
     page,
     mock,
-    page.getByRole('button', { name: 'Remove ZZ Other Person' }),
+    () => chooseAction(page, 'Actions for ZZ Other Person', 'Remove from the organization…'),
+    page.getByRole('button', { name: 'Actions for ZZ Other Person' }),
     'Remove ZZ Other Person from ZZ Training Co?',
     'Remove member',
     'set_membership_status',
@@ -114,29 +118,46 @@ test('suspend and remove ask through the same pattern, and say how to undo', asy
 })
 
 for (const width of [1440, 390]) {
-  test(`suspend and remove sit apart from the role changes at ${width} px`, async ({ page }) => {
+  // CHANGED (26 December 2026): a row had up to five buttons. They are one menu now, in the order of their consequences.
+  test(`a member's actions are one menu that fits the screen at ${width} px, removal last and marked`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await setup(page)
     await page.goto('/o/abc/manage/members')
-    await ready(page, 'Members')
-    const group = page.getByRole('group', { name: 'Access for ZZ Other Person' })
-    await expect(group.getByRole('button')).toHaveText([/^Suspend/, /^Remove/])
-    const role = page.getByRole('button', { name: 'Make Instructor ZZ Other Person' })
-    await expect(group.getByRole('button', { name: /Make|Remove Learner/ })).toHaveCount(0)
-    const [r, g] = [await role.boundingBox(), await group.boundingBox()]
-    // Beside the role buttons with a rule between them on wide screens; on their own line in the phone card
-    if (width >= 1024) expect(g!.x).toBeGreaterThan(r!.x + r!.width)
-    else expect(g!.y).toBeGreaterThanOrEqual(r!.y + r!.height)
+    await ready(page, 'People')
+    await page.getByRole('button', { name: 'Actions for ZZ Other Person' }).click()
+    const menu = page.getByRole('menu', { name: 'Actions for ZZ Other Person' })
+    const items = menu.getByRole('menuitem')
+    await expect(items).toHaveText(['Change role…', 'Suspend…', 'Remove from the organization…'])
+    await expect(items.last()).toHaveClass(/_danger_/)
+    await expect(items.first()).toBeFocused()
+    const box = (await menu.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width)
   })
 }
+
+test('a one-time link stays on screen after revoking another invitation and after looking at another tab', async ({ page }) => {
+  await setup(page)
+  await page.goto('/o/abc/manage/members')
+  await ready(page, 'People')
+  await invite(page, 'sam@example.test')
+  const link = page.getByLabel('Invitation link', { exact: true })
+  await expect(link).toHaveValue(LINK)
+  await page.getByRole('button', { name: 'Revoke the invitation for new.person@example.test' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Revoke invitation' }).click()
+  await expect(page.getByText('The invitation for new.person@example.test was revoked.')).toBeVisible()
+  await expect(link).toHaveValue(LINK)
+  await page.getByRole('tab', { name: /^Members/ }).click()
+  await page.getByRole('tab', { name: /^Invitations/ }).click()
+  await expect(link).toHaveValue(LINK)
+})
 
 test('at 390 px, an invitation with no email sent shows the link and Copy link on screen, with the expiry date', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await setup(page)
   await page.goto('/o/abc/manage/invitations')
-  await ready(page, 'Invitations')
-  await page.getByLabel('Email address').fill('sam@example.test')
-  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await ready(page, 'People')
+  await invite(page, 'sam@example.test')
   const result = page.locator('[data-invitation-link]')
   await expect(result.getByRole('heading', { name: 'Copy the invitation link for sam@example.test' })).toBeVisible()
   const copy = page.getByRole('button', { name: 'Copy link' })
@@ -144,9 +165,8 @@ test('at 390 px, an invitation with no email sent shows the link and Copy link o
   await expect(copy).toBeInViewport({ ratio: 1 })
   await expect(page.getByLabel('Invitation link', { exact: true })).toHaveValue(LINK)
   await expect(page.getByLabel('Invitation link', { exact: true })).toBeInViewport({ ratio: 1 })
-  await expect(result).toContainText(/works until \d{1,2} \w+ \d{4}/)
-  // The link is the clear next step: Copy link is the page's one primary button
-  await expect(copy).toHaveClass(/_primary_/)
+  await expect(result).toContainText(/work until \d{1,2} \w+ \d{4}/)
+  // The link is the clear next step: focus is on it; the page keeps its one primary button.
   await expect(page.locator('#main-content [class*="_primary_"]')).toHaveCount(1)
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
 })
@@ -215,14 +235,14 @@ for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 900 })
       await setup(page)
       await page.goto('/o/abc/manage/invitations')
-      await ready(page, 'Invitations')
-      await page.getByRole('button', { name: 'Revoke new.person@example.test' }).click()
+      await ready(page, 'People')
+      await page.getByRole('button', { name: 'Revoke the invitation for new.person@example.test' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
       await expectAccessible(page)
       await page.keyboard.press('Escape')
       await page.goto('/o/abc/manage/members')
-      await ready(page, 'Members')
-      await page.getByRole('button', { name: 'Remove ZZ Other Person' }).click()
+      await ready(page, 'People')
+      await chooseAction(page, 'Actions for ZZ Other Person', 'Remove from the organization…')
       await expect(page.getByRole('dialog')).toBeVisible()
       await expectAccessible(page)
     })
@@ -231,9 +251,8 @@ for (const width of [1440, 768, 390]) {
       await page.setViewportSize({ width, height: 900 })
       await setup(page)
       await page.goto('/o/abc/manage/invitations')
-      await ready(page, 'Invitations')
-      await page.getByLabel('Email address').fill('sam@example.test')
-      await page.getByRole('button', { name: 'Send invitation' }).click()
+      await ready(page, 'People')
+      await invite(page, 'sam@example.test')
       await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
       await expectAccessible(page)
     })

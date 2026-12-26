@@ -5,8 +5,10 @@ import styles from './Tabs.module.css'
 export type TabItem = {
   id: string
   label: string
-  /** Optional number after the label, e.g. course counts. */
-  count?: number
+  /** Optional number after the label, e.g. course counts, or a short phrase such as "2 left". */
+  count?: number | string
+  /** `warning`: the count asks for attention. */
+  countTone?: 'warning'
   /** What the number counts, for screen readers, e.g. "things left to do". */
   countLabel?: string
   content: ReactNode
@@ -22,6 +24,9 @@ type TabsProps = {
   /** … and a callback when the user picks another tab. */
   onChange?: (id: string) => void
   defaultValue?: string
+  /** For a page that lays out the row and the panel itself (the course workspace). */
+  listClassName?: string
+  panelClassName?: string
 }
 
 /**
@@ -29,7 +34,7 @@ type TabsProps = {
  * tabs, Home/End jump to the first/last, and only the selected tab is in the
  * Tab-key order.
  */
-export function Tabs({ label, items, variant = 'underline', value, onChange, defaultValue }: TabsProps) {
+export function Tabs({ label, items, variant = 'underline', value, onChange, defaultValue, listClassName, panelClassName }: TabsProps) {
   const baseId = useId()
   const [internalValue, setInternalValue] = useState(defaultValue ?? items[0]?.id)
   const selectedId = value ?? internalValue
@@ -55,6 +60,14 @@ export function Tabs({ label, items, variant = 'underline', value, onChange, def
     }
   }, [variant, items.length])
 
+  // The selected tab is always in view, also when the page opens on it.
+  useEffect(() => {
+    const list = listRef.current
+    const tab = tabRefs.current[items.findIndex((item) => item.id === selectedId)]
+    if (!list || !tab || list.scrollWidth <= list.clientWidth) return
+    list.scrollLeft = tab.offsetLeft - list.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2
+  }, [selectedId, items])
+
   const select = (id: string) => {
     if (value === undefined) setInternalValue(id)
     onChange?.(id)
@@ -78,7 +91,7 @@ export function Tabs({ label, items, variant = 'underline', value, onChange, def
 
   return (
     <div>
-      <div ref={listRef} role="tablist" aria-label={label} className={cx(styles.tablist, styles[variant])}>
+      <div ref={listRef} role="tablist" aria-label={label} className={cx(styles.tablist, styles[variant], listClassName)}>
         {items.map((item, index) => {
           const isSelected = item.id === selected?.id
           return (
@@ -99,7 +112,7 @@ export function Tabs({ label, items, variant = 'underline', value, onChange, def
             >
               {item.label}
               {item.count !== undefined ? (
-                <span className={styles.count}>
+                <span className={styles.count} data-tone={item.countTone}>
                   {item.count}
                   {item.countLabel ? <span className="visually-hidden"> {item.countLabel}</span> : null}
                 </span>
@@ -114,7 +127,7 @@ export function Tabs({ label, items, variant = 'underline', value, onChange, def
           id={`${baseId}-panel-${selected.id}`}
           aria-labelledby={`${baseId}-tab-${selected.id}`}
           tabIndex={0}
-          className={styles.panel}
+          className={cx(styles.panel, panelClassName)}
         >
           {selected.content}
         </div>

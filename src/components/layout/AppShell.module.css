@@ -759,3 +759,68 @@
     white-space: nowrap;
   }
 }
+
+/* ---- The course workspace (Figma page 12, J1): the menu is a drawer on large screens too, and the page
+ * brings its own margins. Below 1024 px the rules above already make it a drawer. ---- */
+@media (min-width: 1024px) {
+  .shell[data-wide] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shell[data-wide] .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: var(--sidebar-width);
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+    visibility: hidden;
+    box-shadow: var(--shadow-3);
+  }
+
+  .shell[data-wide][data-drawer='open'] .sidebar {
+    transform: none;
+    visibility: visible;
+  }
+
+  .shell[data-wide][data-drawer='open'] .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgb(15 23 42 / 0.45);
+  }
+
+  .shell[data-wide] .closeButton,
+  .shell[data-wide] .menuButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .shell[data-wide] .closeButton {
+    color: var(--shell-fg-strong);
+  }
+
+  .shell[data-wide] .menuButton {
+    margin-left: calc(-1 * var(--space-12));
+    color: var(--color-navy);
+  }
+
+  .shell[data-wide] .header {
+    gap: var(--space-8);
+    padding: 0 var(--space-24);
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.shell[data-wide] .content {
+  max-width: none;
+  padding: 0;
+}

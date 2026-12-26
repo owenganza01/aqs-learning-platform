@@ -3,7 +3,7 @@ import { mockSupabase, sessionTables, signIn, USER } from './mock-supabase.js'
 
 /*
  * WP-4 acceptance: with the keyboard alone, at desktop and phone width, an empty draft becomes a course
- * with a reading, a video and a quiz, and reaches "Waiting for approval". Nothing here clicks or moves
+ * with a reading, a video and a quiz, and reaches "Awaiting approval". Nothing here clicks or moves
  * the focus from the test: every control is reached with Tab and the arrow keys. A small stand-in
  * answers for the database (0042); confirming the captions is another person's step, so it is set here.
  */
@@ -129,7 +129,7 @@ async function setup(page: Page) {
     },
     storage: { 'course-video': () => ({ json: { Id: 'obj1', Key: 'course-video/pending' } }) },
   })
-  await page.goto(`/o/abc/teach/courses/${ID}?tab=publish`)
+  await page.goto(`/o/abc/teach/courses/${ID}?tab=review`)
   return { s, mock }
 }
 
@@ -141,6 +141,15 @@ async function tabTo(page: Page, target: Locator) {
     await page.keyboard.press('Tab')
   }
   throw new Error(`not reachable with Tab: ${String(target)}`)
+}
+
+/** Shift+Tab back to a control. */
+async function tabBack(page: Page, target: Locator) {
+  for (let i = 0; i < 60; i += 1) {
+    if (await target.evaluate((el) => el === document.activeElement)) return
+    await page.keyboard.press('Shift+Tab')
+  }
+  throw new Error(`not reachable with Shift+Tab: ${String(target)}`)
 }
 
 async function press(page: Page, target: Locator) {
@@ -158,7 +167,10 @@ async function type(page: Page, target: Locator, text: string) {
 /** Reach a file field with Tab, check that its box shows the focus, and open the file picker. */
 async function choose(page: Page, target: Locator, file: { name: string; mimeType: string; buffer: Buffer }) {
   await tabTo(page, target)
-  expect(await target.evaluate((el) => getComputedStyle(el.closest('label')!).boxShadow), 'the focused box has a visible outline').not.toBe('none')
+  expect(await target.evaluate((el) => {
+    const box = getComputedStyle(el.closest('label')!)
+    return box.boxShadow !== 'none' || box.outlineStyle !== 'none'
+  }), 'the focused box has a visible outline').toBe(true)
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')])
   await chooser.setFiles(file)
 }
@@ -177,73 +189,83 @@ for (const width of [1440, 390]) {
     const editor = page.getByRole('region', { name: 'Lesson editor' })
     const outline = page.getByRole('region', { name: 'Course modules' })
 
+    const save = page.getByRole('group', { name: 'Save changes' })
+    const dialog = page.getByRole('dialog')
+    const phone = width < 768
+
     // Proposing too early is refused in a full sentence, without the reference code the database adds.
-    await press(page, page.getByRole('button', { name: 'Propose for publication' }))
+    await press(page, page.getByRole('button', { name: 'Propose for approval' }))
     await expect(page.getByRole('alert')).toHaveText('A course needs at least one lesson')
 
-    // A reading.
+    // A reading. Each step puts the focus in the next one.
     await press(page, page.getByRole('button', { name: 'Add a lesson' }))
-    await expect(page.getByLabel('New module title')).toBeFocused()
+    await expect(page.getByLabel('Module title')).toBeFocused()
     await page.keyboard.type('Week one')
     await page.keyboard.press('Enter')
-    await expect(page.getByLabel('Lesson title')).toBeFocused()
-    await page.keyboard.type('Fire exits')
-    await page.keyboard.press('Enter')
-    await expect(page.getByLabel('Lesson text')).toBeFocused()
-    await page.keyboard.type('Walk, do not run.')
-    await press(page, editor.getByRole('button', { name: 'Save lesson' }))
-    await expect(editor.getByText('Lesson saved.')).toBeVisible()
-    // Saving switches the button off while it works; the keyboard keeps its place.
-    await expect(editor.getByRole('button', { name: 'Save lesson' })).toBeFocused()
-
-    // A video with its captions.
-    const add = async (title: string, kind: 'video' | 'quiz') => {
-      await press(page, outline.getByRole('button', { name: 'Add lesson to Week one' }))
-      await type(page, outline.getByLabel('Lesson title'), title)
-      await tabTo(page, outline.getByLabel('Lesson type'))
-      await page.keyboard.type(kind.slice(0, 1))
-      await expect(outline.getByLabel('Lesson type')).toHaveValue(kind)
-      await press(page, outline.getByRole('button', { name: 'Add lesson', exact: true }))
+    const lessonDialog = async (title: string, downs: number) => {
+      await expect(dialog.getByRole('radio', { name: 'Reading' })).toBeFocused()
+      for (let i = 0; i < downs; i += 1) await page.keyboard.press('ArrowDown')
+      await page.keyboard.press('Tab')
+      await expect(dialog.getByLabel('Lesson title')).toBeFocused()
+      await page.keyboard.type(title)
+      await page.keyboard.press('Enter')
+      await expect(dialog).toHaveCount(0)
       await expect(editor.getByLabel('Lesson title')).toHaveValue(title)
     }
-    await add('Using an extinguisher', 'video')
+    await lessonDialog('Fire exits', 0)
+    await expect(editor.getByLabel('Lesson text')).toBeFocused()
+    await page.keyboard.type('Walk, do not run.')
+    await press(page, save.getByRole('button', { name: 'Save lesson' }))
+    // The buttons leave with the last change; the focus goes to the message that says so.
+    await expect(save.getByRole('status')).toHaveText('Lesson saved.')
+    await expect(save.getByRole('status')).toBeFocused()
+
+    // A video with its captions. On a phone the outline is one step back from the lesson.
+    const add = async (title: string, downs: number) => {
+      if (phone) await press(page, editor.getByRole('button', { name: 'Outline' }))
+      await press(page, outline.getByRole('button', { name: 'Add lesson to Week one' }))
+      await lessonDialog(title, downs)
+    }
+    await add('Using an extinguisher', 1)
     await choose(page, editor.getByLabel(/^Upload a video file/), { name: 'clip.mp4', mimeType: 'video/mp4', buffer: Buffer.from('zz') })
-    await expect(editor.getByText('An uploaded video is attached.')).toBeVisible()
+    await expect(editor.getByText('A video is attached.')).toBeVisible()
     await type(page, editor.getByLabel('Caption language'), 'en')
     await choose(page, editor.getByLabel(/^Upload the caption file/), { name: 'clip.vtt', mimeType: 'text/vtt', buffer: Buffer.from('WEBVTT\n\n00:00.000 --> 00:02.000\nPull the pin.\n') })
-    await expect(outline.getByRole('button', { name: /^Using an extinguisher.*Captions not confirmed$/ })).toBeVisible()
+    await expect(editor.getByRole('status').filter({ hasText: 'Captions uploaded. An Organization Admin must confirm them.' })).toBeFocused()
+    await expect(page.getByRole('region', { name: 'About this lesson' })).toContainText('An Organization Admin must confirm the captions.')
 
     // Proposing now is refused in words a person can act on.
     await openTab(page, /^Content/, 'End')
-    await press(page, page.getByRole('button', { name: 'Propose for publication' }))
+    await press(page, page.getByRole('button', { name: 'Propose for approval' }))
     await expect(page.getByRole('alert')).toHaveText('The captions of the lesson "Using an extinguisher" must be confirmed by an Organization Admin after the latest upload')
     s.captions = 'confirmed' // an Organization Admin's own step
-    await openTab(page, /^Publish/, 'Home')
+    await openTab(page, /^Review and publish/, 'Home')
 
-    // A quiz.
-    await add('Final check', 'quiz')
-    await press(page, editor.getByRole('link', { name: 'Open quiz builder for Final check' }))
-    await press(page, page.getByRole('button', { name: 'Create quiz' }))
-    await expect(page.getByRole('button', { name: 'Save settings' }), 'the button that was pressed keeps the focus').toBeFocused()
-    await press(page, page.getByRole('button', { name: 'Add question' }))
-    await expect(page.getByRole('button', { name: 'Add question' })).toBeFocused()
-    await type(page, page.getByLabel('Question 1 text'), 'What comes first?')
+    // A quiz, in its lesson.
+    await add('Final check', 2)
+    await expect(editor.getByRole('heading', { name: 'Questions' })).toBeFocused()
+    await press(page, editor.getByRole('button', { name: 'Add a question' }))
+    await expect(editor.getByLabel('Question', { exact: true })).toBeFocused()
+    await page.keyboard.type('What comes first?')
     // A new question already has two answers to fill in.
-    await type(page, page.getByRole('textbox', { name: 'Option A for Question 1' }), 'Pull the pin')
-    await type(page, page.getByRole('textbox', { name: 'Option B for Question 1' }), 'Squeeze')
-    await tabTo(page, page.getByRole('radio', { name: 'Correct answer: option A for Question 1' }))
+    await tabTo(page, editor.getByRole('radio', { name: 'Answer A is correct' }))
     await page.keyboard.press('Space')
-    await press(page, page.getByRole('button', { name: 'Save question 1' }))
-    await expect(page.getByText('Question 1 saved.')).toBeVisible()
+    await type(page, editor.getByLabel('Answer A', { exact: true }), 'Pull the pin')
+    await page.keyboard.press('Enter')
+    await expect(editor.getByLabel('Answer B', { exact: true })).toBeFocused()
+    await page.keyboard.type('Squeeze')
+    await page.keyboard.press('Control+s')
+    await expect(save.getByRole('status')).toHaveText('Question 1 saved.')
     expect(s.quiz?.questions.map((q) => [q.prompt, ...q.options.map((o) => `${o.label}:${o.correct}`)])).toEqual([['What comes first?', 'Pull the pin:true', 'Squeeze:false']])
 
-    // Back to the course, and propose it.
-    await press(page, page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Safety basics' }))
-    await openTab(page, /^Content/, 'End')
-    await expect(page.getByRole('region', { name: 'Ready to publish' })).toContainText('Nothing is missing.')
-    await press(page, page.getByRole('button', { name: 'Propose for publication' }))
-    await expect(page.getByText(/^Waiting for approval/)).toBeVisible()
-    expect(await page.evaluate(() => document.activeElement?.textContent), 'focus moves to the result').toContain('Proposed for publication.')
+    // Propose it.
+    await tabBack(page, page.getByRole('tab', { name: /^Content/ }))
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await expect(page.getByText('Nothing is missing.')).toBeVisible()
+    await press(page, page.getByRole('button', { name: 'Propose for approval' }))
+    await expect(page.getByRole('heading', { name: 'Waiting for a decision' })).toBeVisible()
+    expect(await page.evaluate(() => document.activeElement?.textContent), 'focus moves to the result').toContain('Proposed. Another approver decides.')
     expect(lessonsOf(s).map((l) => l.type)).toEqual(['reading', 'video', 'quiz'])
     expect(mock.calls.filter((c) => c.name === 'request_course_publication')).toHaveLength(3)
   })

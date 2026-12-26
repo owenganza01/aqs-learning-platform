@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { SelfCheck } from './SelfCheck/SelfCheck'
 import { splitBlock } from './lesson-text-model'
 import { selfCheckFrom } from './self-check-model'
@@ -15,15 +15,19 @@ import { selfCheckFrom } from './self-check-model'
 const URL_PATTERN = /(https?:\/\/[^\s<>"')]+)/g
 
 function withLinks(text: string): ReactNode[] {
-  return text.split(URL_PATTERN).map((part, index) =>
-    index % 2 === 1 ? (
-      <a key={index} href={part} target="_blank" rel="noopener noreferrer">
-        {part}
-      </a>
-    ) : (
-      part
-    ),
-  )
+  return text.split(URL_PATTERN).map((part, index) => {
+    if (index % 2 === 0) return part
+    // The full stop of the sentence is not part of the address.
+    const address = part.replace(/[.,;:!?]+$/, '')
+    return (
+      <Fragment key={index}>
+        <a href={address} target="_blank" rel="noopener noreferrer">
+          {address}
+        </a>
+        {part.slice(address.length)}
+      </Fragment>
+    )
+  })
 }
 
 export function LessonText({ body, className }: { body: string; className?: string }) {
@@ -44,6 +48,14 @@ export function LessonText({ body, className }: { body: string; className?: stri
                   <li key={itemIndex}>{withLinks(item)}</li>
                 ))}
               </ul>
+            )
+          if (part.kind === 'steps')
+            return (
+              <ol key={key} start={part.start}>
+                {part.items.map((item, itemIndex) => (
+                  <li key={itemIndex}>{withLinks(item)}</li>
+                ))}
+              </ol>
             )
           return (
             <p key={key} style={{ whiteSpace: 'pre-line' }}>

@@ -1,11 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
+import { invite } from './admin-steps.js'
 import { mockSupabase, sessionTables, signIn, USER, type Mock } from './mock-supabase.js'
 
 // Review finding 5 (23 November 2026): Org Admin invitations go through the email outbox. Against a MOCKED
 // Supabase API (wiring and states only; the database rules are checked in pgTAP 100_review_fixes):
 // - a queued invitation says the email is on its way and shows no link (the sender replaces the token);
 // - the list shows each pending invitation's email progress, from invitation_email_status;
-// - when the status is unavailable (0024 not applied yet), the list still loads and shows "—";
+// - when the status is unavailable (0024 not applied yet), the list still loads and shows "Waiting";
 // - with email not set up, the link is still offered once (unchanged).
 // Synthetic data only.
 
@@ -38,9 +39,9 @@ test('the invitations list shows each email\'s progress', async ({ page }) => {
   const mock = await setup(page)
   await page.goto('/o/abc/manage/invitations')
   const table = page.getByRole('table', { name: 'Invitations' })
-  await expect(table.getByRole('columnheader', { name: 'Email status', exact: true })).toBeVisible()
-  await expect(table.getByRole('row', { name: /new\.person@example\.test/ })).toContainText('Delivered')
-  await expect(table.getByRole('row', { name: /bad\.address@example\.test/ })).toContainText('Bounced')
+  await expect(table.getByRole('columnheader', { name: 'Status', exact: true })).toBeVisible()
+  await expect(table.getByRole('row', { name: /new\.person@example\.test/ })).toContainText('Email delivered')
+  await expect(table.getByRole('row', { name: /bad\.address@example\.test/ })).toContainText('Email bounced')
   const asked = mock.calls.find((c) => c.name === 'invitation_email_status')
   expect((asked?.body as { p_invitations: string[] }).p_invitations.sort()).toEqual(['i1', 'i2'])
 })
@@ -48,8 +49,7 @@ test('the invitations list shows each email\'s progress', async ({ page }) => {
 test('a queued invitation says the email is on its way and shows no link', async ({ page }) => {
   await setup(page)
   await page.goto('/o/abc/manage/invitations')
-  await page.getByLabel('Email address').fill('sam@example.test')
-  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await invite(page, 'sam@example.test')
   // The sender runs every five minutes, so the page must not promise less.
   await expect(page.getByText(/The email is on its way \(usually within a few minutes\)/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Copy link' })).toHaveCount(0)
@@ -61,14 +61,14 @@ test('when email progress is unavailable, the list still loads', async ({ page }
   await page.goto('/o/abc/manage/invitations')
   const row = page.getByRole('table', { name: 'Invitations' }).getByRole('row', { name: /new\.person@example\.test/ })
   await expect(row).toBeVisible()
-  await expect(row).not.toContainText('Delivered')
+  await expect(row).toContainText('Waiting')
+  await expect(row).not.toContainText('delivered')
 })
 
 test('with email not set up, the link is offered once, as before', async ({ page }) => {
   await setup(page, { invite: { invitationId: 'inv4', emailSent: false, emailQueued: false, link: LINK } })
   await page.goto('/o/abc/manage/invitations')
-  await page.getByLabel('Email address').fill('sam@example.test')
-  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await invite(page, 'sam@example.test')
   await expect(page.getByLabel('Invitation link', { exact: true })).toHaveValue(LINK)
 })
 
@@ -78,10 +78,9 @@ test('revoking after sending shows the revocation, not the earlier sent notice',
   await setup(page)
   await page.route('**/rest/v1/rpc/revoke_invitation*', (r) => r.fulfill({ json: null }))
   await page.goto('/o/abc/manage/invitations')
-  await page.getByLabel('Email address').fill('sam@example.test')
-  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await invite(page, 'sam@example.test')
   await expect(page.getByText(/The email is on its way/)).toBeVisible()
-  await page.getByRole('button', { name: 'Revoke new.person@example.test' }).click()
+  await page.getByRole('button', { name: 'Revoke the invitation for new.person@example.test' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Revoke invitation' }).click()
   await expect(page.getByText('The invitation for new.person@example.test was revoked.')).toBeVisible()
   await expect(page.getByText(/The email is on its way/)).toHaveCount(0)

@@ -50,23 +50,26 @@ test('an instructor edits a draft and proposes it; the course then locks', async
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
   await expect(page.getByText('Draft', { exact: true })).toBeVisible()
 
-  await page.getByLabel('New module title').fill('Week two')
   await page.getByRole('button', { name: 'Add module' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a module' })
+  await dialog.getByLabel('Module title').fill('Week two')
+  await dialog.getByRole('button', { name: 'Add module' }).click()
   await expect.poll(() => mock.calls.some((c) => c.name === 'add_course_module')).toBe(true)
 
   await page.getByLabel('Lesson text').fill('Know your exits and assembly points.')
   await page.getByRole('button', { name: 'Save lesson' }).click()
   await expect(page.getByText('Lesson saved.')).toBeVisible()
 
-  // Phase B (B.3): publication is on the Publish tab, the lesson editor on Content
-  await page.getByRole('tab', { name: 'Publish' }).click()
-  await page.getByRole('button', { name: 'Propose for publication' }).click()
-  await expect(page.getByText('Awaiting approval', { exact: true })).toBeVisible()
+  await page.getByRole('tab', { name: 'Review and publish' }).click()
+  await page.getByRole('button', { name: 'Propose for approval' }).click()
+  await expect(page.getByRole('heading', { level: 1 }).getByText('Awaiting approval', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Withdraw the request' })).toBeVisible()
   // P22: the proposer is never offered approval.
   await expect(page.getByRole('button', { name: 'Approve and publish' })).toHaveCount(0)
   await page.getByRole('tab', { name: 'Content' }).click()
-  await expect(page.getByLabel('Lesson text')).toBeDisabled()
+  const lesson = page.getByRole('region', { name: 'Lesson editor' })
+  await expect(lesson).toContainText('Know your exits.')
+  await expect(lesson.getByRole('textbox')).toHaveCount(0)
 })
 
 test('before migration 0014 the editor still knows the proposer (transition fallback)', async ({ page }) => {
@@ -81,8 +84,8 @@ test('before migration 0014 the editor still knows the proposer (transition fall
       course_people: () => ({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function public.course_people' } }),
     },
   })
-  await page.goto(`/o/abc/teach/courses/${COURSE_ID}?tab=publish`) // Phase B: publication is on the Publish tab
-  await expect(page.getByText('Awaiting approval', { exact: true })).toBeVisible()
+  await page.goto(`/o/abc/teach/courses/${COURSE_ID}?tab=review`)
+  await expect(page.getByRole('heading', { level: 1 }).getByText('Awaiting approval', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Withdraw the request' })).toBeVisible()
 })
 
@@ -102,7 +105,7 @@ test('an empty or oversized material file is refused with a clear message before
   })
   await page.goto(`/o/abc/teach/courses/${COURSE_ID}`)
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
-  await page.getByRole('region', { name: 'Upload materials' }).locator('input[type=file]').setInputFiles({ name: 'empty.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) })
+  await page.getByRole('region', { name: 'Files', exact: true }).locator('input[type=file]').setInputFiles({ name: 'empty.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(0) })
   await expect(page.getByText('This file is empty. Choose another file.')).toBeVisible()
   expect(mock.calls.some((c) => c.name === 'add_lesson_resource')).toBe(false)
   expect(mock.calls.some((c) => c.name === 'begin_lesson_resource_upload')).toBe(false) // A10 (0027)
@@ -130,8 +133,9 @@ test('an Organization Admin can assign a published course to learners only', asy
       course_learners: () => ({ json: [{ user_id: 'l2' }] }),
     },
   })
-  await page.goto(`/o/abc/teach/courses/${COURSE_ID}?tab=details`)
-  const panel = page.getByRole('region', { name: 'Assign to members' })
+  await page.goto(`/o/abc/teach/courses/${COURSE_ID}?tab=details#assign`) // the address of older links
+  await expect(page.getByRole('tab', { name: 'Access and people' })).toHaveAttribute('aria-selected', 'true')
+  const panel = page.getByRole('region', { name: 'Learners', exact: true })
   await expect(panel).toBeVisible()
   const options = panel.getByRole('combobox').first().locator('option')
   await expect(options).toHaveText([/Choose a member/, 'Lee Learner (lee@example.test)'])

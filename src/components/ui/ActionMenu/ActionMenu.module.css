@@ -1,0 +1,94 @@
+.root {
+  display: inline-flex;
+  flex: none;
+}
+
+.button {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-subtle);
+  cursor: pointer;
+}
+
+.button:hover,
+.button[aria-expanded='true'] {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
+
+.button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* A finger needs a larger target than a mouse pointer. */
+@media (pointer: coarse) {
+  .button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  z-index: 60;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 2 * var(--space-8)));
+  max-height: calc(100vh - 2 * var(--space-8));
+  margin: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-2);
+}
+
+.item {
+  display: grid;
+  width: 100%;
+  min-height: 40px;
+  align-content: center;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover,
+.item:focus {
+  background: var(--color-surface-muted);
+}
+
+.item:focus {
+  outline: none;
+}
+
+.item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring-color);
+}
+
+.item[aria-disabled] {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.reason {
+  font-size: var(--text-hint);
+}
+
+.danger {
+  color: var(--color-danger);
+}

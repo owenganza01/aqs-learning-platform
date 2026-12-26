@@ -206,6 +206,7 @@ select set_eq(
             ('public.rename_lesson(uuid, text)'),
             ('public.delete_lesson(uuid)'),
             ('public.reorder_lessons(uuid, uuid[])'),
+            ('public.move_lesson(uuid, uuid)'),  -- 0051
             ('public.set_lesson_body(uuid, text)'),
             ('public.add_lesson_resource(uuid, text, text, bigint, boolean)'),
             ('public.update_lesson_resource(uuid, text, boolean)'),
@@ -370,6 +371,7 @@ select set_eq(
             ('public.rename_lesson(uuid, text)'),
             ('public.delete_lesson(uuid)'),
             ('public.reorder_lessons(uuid, uuid[])'),
+            ('public.move_lesson(uuid, uuid)'),  -- 0051
             ('public.set_lesson_body(uuid, text)'),
             ('public.add_lesson_resource(uuid, text, text, bigint, boolean)'),
             ('public.update_lesson_resource(uuid, text, boolean)'),

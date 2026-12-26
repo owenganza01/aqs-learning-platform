@@ -76,6 +76,9 @@ async function asOrgAdmin(page: Page): Promise<Mock> {
   })
 }
 
+/** A white 17 × 22 picture: the shape of US Letter, upright. */
+const PORTRAIT_PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABEAAAAWCAIAAACpCuAVAAAAGElEQVR4nGP4TzpgGNUzqmdUz6geCvQAAMPPXdvbC9vjAAAAAElFTkSuQmCC', 'base64')
+
 test('learner: the Certificates page lists own certificates; issued ones download through certificate-url', async ({ page }) => {
   const mock = await asLearner(page)
   await page.goto('/certificates')
@@ -149,16 +152,17 @@ test('completion page: Download certificate when the course issued one', async (
   expect(mock.calls.find((c) => c.name === 'certificate-url')?.body).toEqual({ kind: 'certificate', id: CERT_ID })
 })
 
-test('org admin: templates, field placement (keyboard and inputs), preview, save and activate', async ({ page }) => {
+test('org admin: a design is placed (keyboard and exact numbers), tried, saved and put to use', async ({ page }) => {
   const mock = await asOrgAdmin(page)
   await page.goto(`/o/${ORG.slug}/manage/certificates`)
   await expect(page.getByRole('heading', { level: 1, name: 'Certificates' })).toBeVisible()
-  await expect(page.getByText('ZZ Classic')).toBeVisible()
-  // Issued certificates of members.
-  const issued = page.getByRole('table', { name: 'Certificates issued' })
-  await expect(issued.getByText('ZZ Lea One')).toBeVisible()
+  // Issued certificates of members come first.
+  await expect(page.getByRole('table', { name: 'Certificates issued' }).getByText('ZZ Lea One')).toBeVisible()
+  await expect(page.getByText('No design is in use, so learners who finish a course now get no certificate.')).toBeVisible()
+  await page.getByRole('button', { name: 'Choose a design' }).click()
 
-  await page.getByRole('button', { name: 'Edit ZZ Classic' }).click()
+  await page.getByRole('list', { name: 'Certificate designs' }).getByRole('link', { name: 'Edit ZZ Classic' }).click()
+  await expect(page).toHaveURL(new RegExp(`/manage/certificates/${TEMPLATE.id}$`))
   const box = page.getByRole('button', { name: /^Participant name: 50% across, 45% down/ })
   await expect(box).toBeVisible()
   await box.focus()
@@ -166,54 +170,81 @@ test('org admin: templates, field placement (keyboard and inputs), preview, save
   await page.keyboard.press('Shift+ArrowDown')
   await expect(page.getByRole('button', { name: /^Participant name: 50.5% across, 50% down/ })).toBeVisible()
   await page.getByRole('spinbutton', { name: 'Text size (pt)' }).fill('28')
-  await page.getByRole('checkbox', { name: 'Add a signatory line' }).check()
+  await page.getByText('Exact position and width').click()
+  await expect(page.getByRole('spinbutton', { name: 'Across (%)' })).toHaveValue('50.5')
+  await page.getByRole('button', { name: 'Add a signatory line' }).click()
   await page.getByRole('textbox', { name: 'Signatory line' }).fill('ZZ Sam Example, Head of Training')
-  await page.getByRole('button', { name: 'Preview with sample data' }).click()
-  await expect(page.locator('iframe[title="Certificate preview with sample data"]')).toBeVisible()
-  const previewCall = mock.calls.find((c) => c.name === 'certificate-url')?.body as { kind: string; placements: { participant_name: { x: number; size: number }; signatory: { text: string } } }
-  expect(previewCall.kind).toBe('preview')
+  await page.getByRole('tab', { name: 'Finished example' }).click()
+  await expect(page.locator('iframe[title="Finished certificate with sample details"]')).toBeVisible()
+  const previewCall = mock.calls.filter((c) => c.name === 'certificate-url' && (c.body as { kind: string }).kind === 'preview').at(-1)?.body as { placements: { participant_name: { x: number; size: number }; signatory: { text: string } } }
   expect(previewCall.placements.participant_name).toMatchObject({ x: 0.505, size: 28 })
   expect(previewCall.placements.signatory.text).toBe('ZZ Sam Example, Head of Training')
-  await page.getByRole('button', { name: 'Save template' }).click()
-  await expect(page.getByText('Template saved.')).toBeVisible()
+  await page.getByRole('button', { name: 'Save design' }).click()
+  await expect(page.getByText('Design saved.')).toBeVisible()
   const saved = mock.calls.find((c) => c.name === 'update_certificate_template')?.body as { p_template: string; p_placements: { participant_name: { y: number } } }
   expect(saved.p_template).toBe(TEMPLATE.id)
   expect(saved.p_placements.participant_name.y).toBe(0.5)
 
-  await page.getByRole('button', { name: 'Activate' }).click()
-  await expect(page.getByText('ZZ Classic is now active.')).toBeVisible()
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Certificates' }).click()
+  const designs = page.getByRole('list', { name: 'Certificate designs' })
+  await designs.getByRole('button', { name: 'Use this design ZZ Classic' }).click()
+  await expect(designs.getByText('In use', { exact: true })).toBeVisible()
+  await expect(page.getByText('No design is in use', { exact: false })).toHaveCount(0)
   expect(mock.calls.find((c) => c.name === 'activate_certificate_template')?.body).toEqual({ p_template: TEMPLATE.id })
+  // Taking it out of use says what follows and asks first.
+  await designs.getByRole('button', { name: 'Stop using it ZZ Classic' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
+  expect(mock.calls.filter((c) => c.name === 'deactivate_certificate_template')).toEqual([])
 })
 
-test('org admin: uploading a template stores the file in the organization folder, then records it', async ({ page }) => {
+test('org admin: issued certificates are found by learner, ID or course', async ({ page }) => {
+  await asOrgAdmin(page)
+  await page.goto(`/o/${ORG.slug}/manage/certificates?tab=issued`)
+  const table = page.getByRole('table', { name: 'Certificates issued' })
+  const search = page.getByLabel('Search by learner or certificate ID')
+  await search.fill('lea one')
+  await expect(table.getByText('ZZ Lea One')).toBeVisible()
+  await search.fill('nobody like this')
+  await expect(page.getByText('No certificates match')).toBeVisible()
+})
+
+test('org admin: adding a design stores the file in the organization folder, records it, and opens it for placing', async ({ page }) => {
   const mock = await asOrgAdmin(page)
   await page.goto(`/o/${ORG.slug}/manage/certificates`)
-  const upload = page.getByRole('region', { name: 'Upload a template' })
-  await upload.getByLabel('Template file').setInputFiles({ name: 'design.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') })
-  await expect(upload.getByText('Choose a PDF, PNG or JPEG file.')).toBeVisible()
-  await expect(upload.getByRole('button', { name: 'Upload template' })).toBeDisabled()
-  await upload.getByRole('textbox', { name: /Template name/ }).fill('ZZ New design')
-  await upload.getByLabel('Template file').setInputFiles({ name: 'design.png', mimeType: 'image/png', buffer: Buffer.from('89504e47', 'hex') })
-  await upload.getByRole('button', { name: 'Upload template' }).click()
-  await expect(page.getByText('Template uploaded. Place the fields, then activate it.')).toBeVisible()
+  await page.getByRole('button', { name: 'Add a design' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Add a certificate design' })
+  await expect(dialog.getByRole('button', { name: 'Add design' })).toBeDisabled()
+  await dialog.getByLabel('Design file').setInputFiles({ name: 'design.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') })
+  await expect(dialog.getByText('Choose a PDF, PNG or JPEG file.')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Add design' })).toBeDisabled()
+  await dialog.getByLabel('Name').fill('ZZ New design')
+  await dialog.getByLabel('Design file').setInputFiles({ name: 'design.png', mimeType: 'image/png', buffer: PORTRAIT_PNG })
+  // The page size follows the picture's own shape.
+  await expect(dialog.getByLabel('Page size')).toHaveValue('letter-portrait')
+  await dialog.getByRole('button', { name: 'Add design' }).click()
+  await expect.poll(() => mock.calls.filter((c) => c.name === 'create_certificate_template').length).toBe(1)
   const stored = mock.calls.find((c) => c.kind === 'storage' && c.name === 'certificate-templates')
   expect(stored?.url).toMatch(new RegExp(`/certificate-templates/${ORG.id}/[0-9a-f-]{36}\\.png$`))
   const created = mock.calls.find((c) => c.name === 'create_certificate_template')?.body as Record<string, unknown>
-  expect(created).toMatchObject({ p_org: ORG.id, p_name: 'ZZ New design', p_kind: 'png', p_page_width: 842, p_page_height: 595 })
+  expect(created).toMatchObject({ p_org: ORG.id, p_name: 'ZZ New design', p_kind: 'png', p_page_width: 612, p_page_height: 792 })
   expect(String(created.p_file_path)).toBe(new URL(stored!.url).pathname.split('/certificate-templates/')[1])
+  await expect(page).toHaveURL(/\/manage\/certificates\/[^/]+$/)
+  await expect(page.getByText(/Your design is added\./)).toBeVisible()
 })
 
-test('org admin: leaving with a chosen template that is not uploaded asks first', async ({ page }) => {
+test('org admin: leaving a design with changes that are not saved asks first', async ({ page }) => {
   await asOrgAdmin(page)
-  await page.goto(`/o/${ORG.slug}/manage/certificates`)
-  await page.getByLabel('Template file').setInputFiles({ name: 'design.png', mimeType: 'image/png', buffer: Buffer.from('89504e47', 'hex') })
-  await page.getByRole('link', { name: 'Members' }).first().click()
+  await page.goto(`/o/${ORG.slug}/manage/certificates/${TEMPLATE.id}`)
+  const name = page.getByLabel('Name of this design')
+  await name.fill('ZZ Renamed')
+  const back = page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Certificates' })
+  await back.click()
   const question = page.getByRole('dialog', { name: 'Leave without saving?' })
   await question.getByRole('button', { name: 'Keep editing' }).click()
-  await expect(page.getByText('Selected: design.png')).toBeVisible()
-  await page.getByRole('link', { name: 'Members' }).first().click()
+  await expect(name).toHaveValue('ZZ Renamed')
+  await back.click()
   await question.getByRole('button', { name: 'Leave without saving' }).click()
-  await expect(page).toHaveURL(/\/manage\/members$/)
+  await expect(page).toHaveURL(/\/manage\/certificates\?tab=designs$/)
 })
 
 test('public: a certificate ID can be checked; the answer is minimal', async ({ page }) => {
@@ -253,7 +284,9 @@ test('public: 0038 (OD-12) a deactivated holder\'s certificate is still valid, w
 
 for (const [name, open] of [
   ['learner certificates', async (page: Page) => { await asLearner(page); await page.goto('/certificates'); await expect(page.getByRole('list', { name: 'Your certificates' })).toBeVisible() }],
-  ['org admin certificates with the editor', async (page: Page) => { await asOrgAdmin(page); await page.goto(`/o/${ORG.slug}/manage/certificates`); await page.getByRole('button', { name: 'Edit ZZ Classic' }).click(); await expect(page.getByRole('group', { name: /Certificate page/ })).toBeVisible() }],
+  ['org admin certificate designs', async (page: Page) => { await asOrgAdmin(page); await page.goto(`/o/${ORG.slug}/manage/certificates?tab=designs`); await expect(page.getByRole('link', { name: 'Edit ZZ Classic' })).toBeVisible() }],
+  ['org admin adding a design', async (page: Page) => { await asOrgAdmin(page); await page.goto(`/o/${ORG.slug}/manage/certificates`); await page.getByRole('button', { name: 'Add a design' }).click(); await expect(page.getByRole('dialog')).toBeVisible() }],
+  ['org admin certificate designer', async (page: Page) => { await asOrgAdmin(page); await page.goto(`/o/${ORG.slug}/manage/certificates/${TEMPLATE.id}`); await expect(page.getByRole('group', { name: /Certificate page/ })).toBeVisible() }],
   ['public certificate check', async (page: Page) => { await mockSupabase(page, {}); await page.goto('/verify-certificate'); await expect(page.getByRole('heading', { name: 'Check a certificate' })).toBeVisible() }],
 ] as const) {
   test(`accessibility: ${name} has no WCAG 2.2 AA violations`, async ({ page }) => {
@@ -265,10 +298,13 @@ for (const [name, open] of [
 }
 
 // PR #67 audit (7 December 2026): the template form stayed wider than a phone screen.
-test('org admin certificates: no horizontal scrolling at 390 px', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await asOrgAdmin(page)
-  await page.goto(`/o/${ORG.slug}/manage/certificates`)
-  await expect(page.getByRole('heading', { level: 1, name: 'Certificates' })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
-})
+for (const path of ['', '?tab=designs', `/${TEMPLATE.id}`]) {
+  test(`org admin certificates${path && path.startsWith('?') ? ' (designs)' : path ? ' (one design)' : ''}: no horizontal scrolling at 390 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await asOrgAdmin(page)
+    await page.goto(`/o/${ORG.slug}/manage/certificates${path}`)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}
