@@ -1,5 +1,5 @@
 import { AppError, callFunction, client, query, rpc, toAppError } from '../api'
-import { anyOfContains, likePattern } from './search-filter'
+import { anyOfContains, likePattern, searchWords } from './search-filter'
 
 /*
  * Learner data: catalog, course outline, enrolment, lessons, files and progress. Every query
@@ -170,9 +170,10 @@ export const CATALOG_PAGE_SIZE = 12
 
 /**
  * The part of a search that looks in lesson titles, which everyone who can see a course can read in its outline.
- * It names its columns because a visitor may read only some of them (an empty embed is refused).
+ * It names its columns because a visitor may read only some of them (an empty embed is refused). Each word needs its
+ * own, so that two words may be found in two different lessons.
  */
-const FOUND_IN_LESSONS = 'found:course_modules(id,lessons!inner(id))'
+const foundInLessons = (name: string) => `${name}:course_modules(id,lessons!inner(id))`
 
 export interface CatalogFilter {
   search: string
@@ -183,16 +184,18 @@ export interface CatalogFilter {
 /**
  * One page of the catalog (CM3-2, G30): the database pages and counts (`count: 'exact'`), and the
  * search runs there too, so only one page of courses is fetched. It looks in the title, the short line, the
- * summary and the lesson titles. Row rules still decide which courses the person may see (F1, L8).
+ * summary and the lesson titles, and every word must be in one of them. Row rules still decide which courses
+ * the person may see (F1, L8).
  */
 export async function listCatalogPage(page: number, { search, category, level }: CatalogFilter, pageSize = CATALOG_PAGE_SIZE): Promise<{ courses: CourseSummary[]; total: number }> {
   const from = Math.max(0, (page - 1) * pageSize)
-  const term = search.trim()
+  const words = searchWords(search).map((word, i) => ({ word, found: `found${i}` }))
   let result
   try {
-    let q = client().from('courses').select(`${COURSE_COLUMNS}, ${OUTLINE}${term ? `, ${FOUND_IN_LESSONS}` : ''}`, { count: 'exact' }).eq('status', 'published')
-    if (term) {
-      q = q.ilike('found.lessons.title', likePattern(term)).or(`${anyOfContains(['title', 'tagline', 'summary'], term)},found.not.is.null`)
+    let q = client().from('courses').select(`${COURSE_COLUMNS}, ${[OUTLINE, ...words.map(({ found }) => foundInLessons(found))].join(', ')}`, { count: 'exact' }).eq('status', 'published')
+    // Several or() conditions on one request must all hold.
+    for (const { word, found } of words) {
+      q = q.ilike(`${found}.lessons.title`, likePattern(word)).or(`${anyOfContains(['title', 'tagline', 'summary'], word)},${found}.not.is.null`)
     }
     if (category) q = q.eq('category', category)
     if (level) q = q.eq('level', level)

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { COURSE, mockSupabase, searchedCourses, sessionTables, signIn, type Handler } from './mock-supabase.js'
+import { API, COURSE, USER, mockSupabase, searchedCourses, sessionTables, signIn, type Handler } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
 // CM3-2 (G30): the catalog is paged by the database (.range() with count: 'exact', 12 per page)
@@ -78,7 +78,15 @@ test('search also finds words in descriptions and lesson titles', async ({ page 
     await expect(cards.getByRole('heading', { name: title })).toBeVisible()
   }
   // Only columns a signed-out visitor may read: an empty or wider embed is refused by the database.
-  expect(courseRequests(mock).at(-1)?.get('select')).toContain('found:course_modules(id,lessons!inner(id))')
+  expect(courseRequests(mock).at(-1)?.get('select')).toContain('found0:course_modules(id,lessons!inner(id))')
+  // Words may come in any order and from different places, but every one of them must be there.
+  for (const words of ['cyber awareness', 'awareness, cyber', 'devices phishing']) {
+    await page.getByLabel('Search courses').fill(words)
+    await expect(cards, words).toHaveCount(1)
+    await expect(cards.getByRole('heading', { name: cyber.title })).toBeVisible()
+  }
+  await page.getByLabel('Search courses').fill('phishing recruitment')
+  await expect(page.getByText('No course matches "phishing recruitment". Try another word.')).toBeVisible()
   await page.getByLabel('Search courses').fill('scam')
   await expect(page.getByText('No course matches "scam". Try another word.')).toBeVisible()
   // Without a search the extra part is not asked for.
@@ -87,6 +95,71 @@ test('search also finds words in descriptions and lesson titles', async ({ page 
   expect(courseRequests(mock).at(-1)?.get('select')).not.toContain('found:')
   expect(courseRequests(mock).at(-1)?.has('or')).toBe(false)
 })
+
+// A phone's keyboard covers about the lower 40% of the screen, so results must start above it.
+for (const visitor of [true, false]) {
+  test(`on a phone, a ${visitor ? 'visitor' : 'signed-in person'} sees the results without scrolling`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    if (!visitor) await signIn(page)
+    await mockSupabase(page, { tables: { ...sessionTables(), courses }, rpc: { my_enrolled_course_titles: () => ({ json: [] }) } })
+    await page.goto('/catalog')
+    const box = page.getByLabel('Search courses')
+    await expect(page.getByText('Showing 1–12 of 30 courses')).toBeAttached()
+    await box.click()
+    await box.pressSequentially('safety')
+    const result = page.getByRole('heading', { name: 'ZZ Course 05 100% safety' })
+    await expect(page.getByRole('status').filter({ hasText: '1 course match' })).toBeInViewport()
+    await expect(result).toBeVisible()
+    const list = page.getByRole('list').filter({ has: result })
+    await expect.poll(async () => (await list.boundingBox())?.y ?? 999).toBeLessThan(844 * 0.45)
+    // The words stay in sight, below the sticky header, and the person can go on typing.
+    expect((await box.boundingBox())?.y).toBeGreaterThan(72)
+    await expect(box).toBeFocused()
+    // Someone who scrolls away is not pulled back.
+    await page.evaluate(() => window.scrollTo(0, 0))
+    await page.waitForTimeout(400)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
+}
+
+for (const path of ['/catalog', `/courses/${COURSE.id}`]) {
+  test(`someone signed in never sees the visitors' version of ${path.split('/')[1]}`, async ({ page }) => {
+    await signIn(page)
+    // Record every page title and header that is ever on screen, however briefly.
+    await page.addInitScript(() => {
+      const seen = new Set<string>()
+      ;(window as unknown as { seen: Set<string> }).seen = seen
+      new MutationObserver(() => {
+        if (document.querySelector('a[href="/request-workspace"]')) seen.add('visitor page')
+        if (document.querySelector('header nav[aria-label="Main"], header a[href="/verify-certificate"]')) seen.add('visitor header')
+        for (const h1 of document.querySelectorAll('h1')) seen.add(`h1: ${h1.textContent}`)
+      }).observe(document, { childList: true, subtree: true })
+    })
+    const askedAs: Array<string | undefined> = []
+    await mockSupabase(page, {
+      tables: { ...sessionTables(), courses: ({ url, headers }) => (askedAs.push(headers?.['authorization']), { json: searchedCourses(url, [COURSE]) }), course_instructor_names: () => ({ json: [] }), enrollments: () => ({ json: [] }), lesson_progress: () => ({ json: [] }), lesson_contents: () => ({ json: [] }), lesson_resources: () => ({ json: [] }) },
+      rpc: { my_enrolled_course_titles: () => ({ json: [] }) },
+    })
+    // The usual cause: the sign-in is an hour old, so it is renewed first, which takes a moment.
+    await page.addInitScript(() => {
+      const kept = JSON.parse(localStorage.getItem('sb-127-auth-token') ?? '{}')
+      localStorage.setItem('sb-127-auth-token', JSON.stringify({ ...kept, expires_at: 1 }))
+    })
+    await page.route(`${API}/auth/v1/token**`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      const user = { id: USER.id, email: USER.email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-10-01T00:00:00Z' }
+      const json = { access_token: 'renewed', refresh_token: 'renewed', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user }
+      await route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, json })
+    })
+    await page.goto(path)
+    const title = path === '/catalog' ? 'Find courses' : COURSE.title
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Workspace' })).toBeVisible()
+    expect(await page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen])).toEqual([`h1: ${title}`])
+    // Nothing was asked for as a visitor first, only to be thrown away.
+    expect([...new Set(askedAs)]).toEqual(['Bearer renewed'])
+  })
+}
 
 for (const width of [1440, 390]) {
   test(`the paged catalog has no axe violations at ${width} px`, async ({ page }) => {

@@ -1,5 +1,6 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { Route, Routes, useLocation } from 'react-router'
+import { useAuth } from '../lib/auth-context'
 import { AuthErrorRedirect } from './AuthErrorRedirect'
 import { LandingPage } from '../pages/LandingPage'
 import { NotFound } from '../pages/NotFound'
@@ -7,7 +8,8 @@ import { LoadingBlock } from './components/States'
 import { HomeRedirect, RequireOrgRole, RequirePlatformAdmin, RequireSignedIn } from './guards'
 import { useInFrame } from './frame/frame-context'
 import { WorkspaceFrame } from './frame/WorkspaceFrame'
-import { page, pageKey } from './page-code'
+import { page, pageKey, preloadPage } from './page-code'
+import { useSession } from './session-context'
 import { SessionProvider } from './SessionProvider'
 import { ConnectionProvider } from './components/Connection'
 import { LiveAccessDenied, LiveSignInRequired } from './pages/LiveNotices'
@@ -75,28 +77,36 @@ const HelpPage = lazy(() => import('../pages/HelpPage'))
 const AboutPage = lazy(() => import('../pages/AboutPage'))
 const ContactPage = lazy(() => import('../pages/ContactPage'))
 
-function Page({ children }: { children: ReactNode }) {
+/**
+ * `whenKnown`: the page is for visitors and for signed-in people, and looks different for each. It waits until it is
+ * known who is here (a sign-in may first have to be renewed), so nobody sees the other version for a moment and the
+ * page is built, and its data asked for, once.
+ */
+function Page({ children, whenKnown = false }: { children: ReactNode; whenKnown?: boolean }) {
   // Phase 3 (audit E13): a page whose code fails to load shows a reload message, not a blank screen.
   // Keyed by page: the router changes pages in a transition, which would otherwise keep the old page on screen, with
   // no sign that the click worked, until the next page's code arrives. A new key shows the placeholder at once.
-  const key = pageKey(useLocation().pathname)
+  const { pathname } = useLocation()
+  const key = pageKey(pathname)
   const inFrame = useInFrame()
+  const auth = useAuth()
+  const { me } = useSession()
+  const waiting = whenKnown && (auth.loading || (auth.session !== null && me.state === 'loading'))
+  // The page's code need not wait for that.
+  useEffect(() => {
+    if (waiting) void preloadPage(pathname)
+  }, [waiting, pathname])
   const loading = <LoadingBlock label="Loading page" rows={3} />
+  const placeholder = inFrame ? (
+    loading
+  ) : (
+    <main id="main-content" style={{ maxWidth: 960, margin: '0 auto', padding: 'var(--space-48) var(--space-16)' }}>
+      {loading}
+    </main>
+  )
   return (
     <PageErrorBoundary key={key} inFrame={inFrame}>
-      <Suspense
-        fallback={
-          inFrame ? (
-            loading
-          ) : (
-            <main id="main-content" style={{ maxWidth: 960, margin: '0 auto', padding: 'var(--space-48) var(--space-16)' }}>
-              {loading}
-            </main>
-          )
-        }
-      >
-        {children}
-      </Suspense>
+      <Suspense fallback={placeholder}>{waiting ? placeholder : children}</Suspense>
     </PageErrorBoundary>
   )
 }
@@ -129,8 +139,8 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
         {ContactPage ? <Route path="/contact" element={<Page><ContactPage /></Page>} /> : null}
 
         <Route element={<WorkspaceFrame />}>
-          <Route path="/catalog" element={<Page><LiveCatalog /></Page>} />
-          <Route path="/courses/:courseId" element={<Page><LiveCourseDetail /></Page>} />
+          <Route path="/catalog" element={<Page whenKnown><LiveCatalog /></Page>} />
+          <Route path="/courses/:courseId" element={<Page whenKnown><LiveCourseDetail /></Page>} />
           <Route element={<RequireSignedIn />}>
             <Route path="/home" element={<HomeRedirect />} />
             <Route path="/learn" element={<Page><LiveLearnerDashboard /></Page>} />
