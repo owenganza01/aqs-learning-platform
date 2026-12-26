@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test'
-import { COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
+import { expect, test, type Page } from '@playwright/test'
+import { COURSE, mockSupabase, sessionTables, signIn, USER } from './mock-supabase.js'
 
 /* Found while rehearsing the tester guide on staging (26 December 2026). */
 
@@ -92,3 +92,77 @@ test('a search that finds nothing offers a way back to all courses', async ({ pa
   await expect(page.getByLabel('Search courses')).toHaveValue('')
   await expect(page.getByLabel('Search courses')).toBeFocused()
 })
+
+/* Task 7: an Organization Admin assigns a course and asks whether the learner has started. */
+const ORG = { id: '00000000-0000-4000-8000-0000000000b1', name: 'Larkfield Foods', slug: 'larkfield', status: 'active' }
+const TAUGHT = {
+  id: '00000000-0000-4000-8000-0000000000d1', org_id: ORG.id, owner_type: 'organization', title: 'Tidy desks', slug: 'tidy-desks', summary: '',
+  thumbnail_path: null, status: 'published', visibility: 'organization', enrollment_policy: 'assigned', publication_requested_at: null,
+  updated_at: '2026-12-26T00:00:00Z', published_at: '2026-12-26T00:00:00Z', course_staff: [{ user_id: 'u9' }],
+  course_modules: [{ id: 'm1', title: 'Week one', position: 0, lessons: [
+    { id: 'l1', title: 'Why tidy up', type: 'reading', position: 0, is_preview: false, preview_requested_at: null, lesson_contents: [{ body: 'Text.', video_path: null, youtube_id: null }], lesson_resources: [], quizzes: [] },
+  ] }],
+}
+const LONG = 'a.very.long.address+with-a-tag@training.example.test'
+const member = (id: string, name: string, roles: string[], email: string) => ({ user_id: id, full_name: name, email, roles, member_since: '2026-12-01T00:00:00Z' })
+
+async function asOrg(page: Page, roles: string[], learners: unknown[] = []) {
+  await signIn(page)
+  return mockSupabase(page, {
+    tables: {
+      ...sessionTables([{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: roles.map((role) => ({ role })), organizations: ORG }]),
+      courses: () => ({ json: [{ ...TAUGHT, course_staff: [{ user_id: roles.includes('instructor') ? USER.id : 'u9' }] }] }),
+      enrollments: () => ({ json: [] }),
+    },
+    rpc: {
+      course_people: () => ({ json: [] }),
+      course_learners: () => ({ json: learners }),
+      quiz_results: () => ({ json: [] }),
+      organization_suspended_members: () => ({ json: [] }),
+      organization_members: () => ({ json: [member('u2', 'Test Learner', ['learner'], LONG), member('u3', 'Test Teacher', ['instructor', 'learner'], 'teacher@example.test')] }),
+    },
+  })
+}
+
+test('an Organization Admin gets from Learners, and from a published course, to the form that assigns it', async ({ page }) => {
+  await asOrg(page, ['org_admin'])
+  await page.goto('/o/larkfield/teach/learners')
+  await expect(page.getByText('No one is enrolled yet')).toBeVisible()
+  await page.getByRole('link', { name: 'Assign learners' }).click()
+  const form = page.getByRole('region', { name: 'Assign to members' })
+  await expect(form.getByLabel('Member')).toBeFocused()
+  await expect(form).toBeInViewport({ ratio: 0.9 })
+  await page.getByRole('tab', { name: /^Publish/ }).click()
+  await page.getByRole('region', { name: 'Publication' }).getByRole('link', { name: 'Assign learners' }).click()
+  await expect(form.getByLabel('Member')).toBeFocused()
+  await expect(form).toBeInViewport({ ratio: 0.9 })
+})
+
+test('an instructor, who cannot assign, is not offered it', async ({ page }) => {
+  await asOrg(page, ['instructor'])
+  await page.goto('/o/larkfield/teach/learners')
+  await expect(page.getByText('No one is enrolled yet')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Assign learners' })).toHaveCount(0)
+})
+
+test('the learner list says who has not started', async ({ page }) => {
+  const learner = (id: string, name: string, done: number) => ({ user_id: id, display_name: name, source: 'assigned', status: 'active', enrolled_at: '2026-12-26T00:00:00Z', due_at: '2099-01-01T00:00:00Z', completed_at: null, lessons_completed: done, lessons_total: 2 })
+  await asOrg(page, ['org_admin'], [learner('u2', 'Test Learner', 0), learner('u3', 'Test Teacher', 1)])
+  await page.goto('/o/larkfield/teach/learners')
+  await expect(page.getByRole('row', { name: /Test Learner/ })).toContainText('Not started')
+  await expect(page.getByRole('row', { name: /Test Teacher/ })).toContainText('In progress')
+})
+
+for (const width of [1024, 1280, 1440]) {
+  test(`at ${width} px the members list shows names on one line and long addresses on two at most`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await asOrg(page, ['org_admin'])
+    await page.goto('/o/larkfield/manage/members')
+    const table = page.getByRole('table')
+    const height = async (text: string) => (await table.getByText(text, { exact: true }).first().boundingBox())!.height
+    await expect(table.getByText('Test Learner', { exact: true }).first()).toBeVisible()
+    expect(await height('Test Learner')).toBeLessThan(30)
+    expect(await height(LONG)).toBeLessThan(50)
+    expect(await table.evaluate((t) => t.scrollWidth <= t.parentElement!.clientWidth + 1), 'no sideways scrolling').toBe(true)
+  })
+}

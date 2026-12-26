@@ -55,6 +55,7 @@ Thank you for helping. This takes about an hour. **We are testing the website, n
 - Task 5: note where the tester looks for the certificate check first.
 - Task 6: each quiz question has its own Save button. Note anyone who forgets one; the page warns before they leave.
 - Task 6: "Create quiz" comes before "Add question". Note anyone who stops there.
+- Task 7: note where the tester looks for a way to assign the course. Assigning sends no email, so the learner only sees it after signing in.
 
 Don't explain, point or name buttons. If the tester is stuck for three minutes, ask what they expected to find. Stop the task if they want to.
 If you can, ask one tester to finish the whole course. Note the time and whether they can find their certificate, which can take 15 minutes to arrive.
