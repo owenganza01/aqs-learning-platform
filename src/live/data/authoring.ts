@@ -29,7 +29,6 @@ export interface OrgCourse {
   status: CourseStatus
   visibility: 'public' | 'organization'
   publicationRequestedAt: string | null
-  publicationRequestedBy: string | null
   publishedAt: string | null
   staffIds: string[]
   lessonCount: number
@@ -88,7 +87,10 @@ async function coursePeople(ids: string[]): Promise<Map<string, CoursePeopleRow>
   return new Map(((data ?? []) as CoursePeopleRow[]).map((r) => [r.course_id, r]))
 }
 
-/** Courses of an organization (or platform courses when orgId is null) the caller may see. */
+/**
+ * Courses of an organization (or platform courses when orgId is null) the caller may see. Who proposed a
+ * course is not asked for here: no list shows it, and it cost every list an extra trip to the server.
+ */
 export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]> {
   const rows = await query<OrgCourseRow[]>((db) => {
     const q = db
@@ -97,7 +99,6 @@ export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]>
       .order('updated_at', { ascending: false })
     return orgId ? q.eq('org_id', orgId) : q.is('org_id', null)
   })
-  const people = await coursePeople(rows.filter((r) => r.publication_requested_at).map((r) => r.id))
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
@@ -105,7 +106,6 @@ export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]>
     status: r.status,
     visibility: r.visibility,
     publicationRequestedAt: r.publication_requested_at,
-    publicationRequestedBy: people.get(r.id)?.publication_requested_by ?? null,
     publishedAt: r.published_at,
     staffIds: (r.course_staff ?? []).map((s) => s.user_id),
     lessonCount: (r.course_modules ?? []).reduce((n, m) => n + (m.lessons?.length ?? 0), 0),

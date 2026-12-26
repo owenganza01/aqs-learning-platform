@@ -322,3 +322,16 @@ for (const width of [1440, 390]) {
     await check('approver')
   })
 }
+
+// Found on staging, 26 December 2026: at 1024 px the longest status pushed the module buttons 4 px out of the card.
+test('a long lesson status keeps the outline inside its card', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await setup(page, db({ modules: MIXED, extra: [item('captions_self', { lesson_id: 'l3', lesson_title: 'Final check' })] }))
+  await page.getByRole('tab', { name: 'Content' }).click()
+  await expect(page.getByText('Captions need another admin')).toBeVisible()
+  const spill = await page.getByRole('region', { name: 'Course modules' }).evaluate((card) => {
+    const edge = card.getBoundingClientRect().right
+    return Math.max(...[...card.querySelectorAll('*')].map((e) => e.getBoundingClientRect().right - edge))
+  })
+  expect(spill).toBeLessThanOrEqual(0)
+})

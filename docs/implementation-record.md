@@ -43,8 +43,8 @@ The live browser suite (`e2e-live`, 54 files) and the database suite are the reg
 |---|---|---|---|
 | A1 | 58 files, about 10,300 lines, serve only the design preview; 33 real pages borrow styles from preview pages | import graph of `src` | Real pages own their styles; six unused files removed; preview pages kept (section 3) |
 | A2 | About 100 hand-set font sizes and more than 10 screen-width rules outside the tokens | stylesheets used by the real app | Font sizes moved to tokens in rem; a few single-use screen widths remain |
-| A3 | Pages took 0.3 to 2.1 s to settle on staging before the redesign: code, then profile, then data | timed on staging | Fewer request rounds on seven pages (for example Learners 5 to 3); not timed again on staging |
-| A4 | Category, level and duration are text inside `courses.summary` | staging, 14 courses | Fields built (0046); not applied to staging |
+| A3 | Pages took 0.3 to 2.1 s to settle on staging before the redesign: code, then profile, then data | timed on staging | Fewer request rounds on seven pages (for example Learners 5 to 3); timed again on staging: five pages faster, the others about the same or slower (section 6) |
+| A4 | Category, level and duration are text inside `courses.summary` | staging, 14 courses | Fields built (0046) and on staging |
 | A5 | Stated durations of 2 h 45 min to 4 h 45 min against 2,186 to 6,530 words per course | staging | Times proposed in `content-and-names-package.md`; owner decision |
 | A6 | 52 of 56 knowledge checks say "choose an option" and have none; 105 of 276 questions are unfinished sentences; answers are on the same page | staging | New knowledge-check page built; rewriting the stems needs a subject reader |
 | A7 | Course text uses British spelling, the interface American | staging | Word list ready in the package; owner decision |
@@ -54,7 +54,7 @@ The live browser suite (`e2e-live`, 54 files) and the database suite are the reg
 
 ## 5. Known defects carried over
 Fixed by PR #167 (staging, 25 December): 1 file contents not checked, 2 blank display name, 3 internal codes in messages.
-Built, not on staging: 5 the proposer never saw why a course was declined (0047).
+Fixed on staging: 5 the proposer never saw why a course was declined (0047).
 Open: 8 an Organization Admin can reactivate a removed member with the old roles through the database (owner decision).
 
 ## 6. Progress
@@ -80,6 +80,40 @@ Open: 8 an Organization Admin can reactivate a removed member with the old roles
   must confirm them. The rollbacks of 0048 to 0045 run in order.
 - Figma page 12 matches the built screens, except G, which shows the normal menu where the lesson page uses the focus layout.
 
+**Staging release, 25 December 2026 (UTC):**
+- PR #176 into `integration` and #177 into `feature/first-release`, 16 of 16 checks each, review bypassed with the owner's approval
+  for those two only. New build live 23:37 UTC. CI passed the full browser and database suites on the merged code.
+- 0046, 0047 and 0048 applied to `aqs-staging` before the frontend. All seven functions match the merged code; the 14 published
+  courses have subject, level, time and outcomes; titles, summaries, short lines and lesson text unchanged (checksums); each of the
+  8 accounts and a visitor see the same courses, modules, lessons and lesson texts as before. 0046's rollback restores the previous
+  functions exactly (fingerprints compared before applying).
+- Public pages, signed out, at 1440, 820 and 390 px: 13 pages and the not-found page, no page errors, sideways scroll or accessibility violations.
+- 20 pages as a Platform Admin who is also an Organization Admin: no errors; Test Org B refused.
+- Real saves: an organization renamed and renamed back, both audited; the reason for a declined course shown in the builder.
+- Not checked on staging: learner-only and instructor-only accounts, a knowledge check, archiving a draft, saving course facts.
+
+**Speed on staging, same account and script, two rounds before and two after (first visit, ms until the page settles):**
+
+| Page | Before | After |
+|---|---|---|
+| Learners | 3,058 / 2,097 | 1,752 / 1,316 |
+| Platform courses | 1,658 / 1,074 | 463 / 365 |
+| Learner home | 1,451 / 933 | 1,044 / 874 |
+| Find courses | 1,039 / 611 | 488 / 533 |
+| Members | 979 / 442 | 326 / 341 |
+| Organization overview | 1,348 / 1,227 | 1,692 / 940 |
+| Organization courses | not measured / 1,059 | 1,225 / 1,459 |
+| Platform overview (now shows more) | 644 / 1,000 | 1,280 / 670 |
+| Organizations | 348 / 515 | 597 / 629 |
+| Reports | 339 / 404 | 331 / 457 |
+
+Each trip to the database takes about 0.3 s from the test computer, so pages that make three or four trips in a row miss the 1 s
+target. Main content on public pages (home, courses, sign-in; desktop and phone; 4 loads each) mostly appears in 0.7 to 2.2 s, but
+single loads took up to 5.7 s, and the home page on desktop is no faster than before (0.7 to 2.2 s after, 0.7 to 1.6 s before).
+Follow-ups on `redesign/follow-ups` (local; 495 affected live tests pass; each new test fails on the old code): course lists no longer
+ask who proposed each course, which removes one trip; the page no longer jumps 48 px while loading; the course outline stays inside
+its card at 1024 px.
+
 ## 7. Complete means
 All agreed work integrated; critical functions regression-tested; key journeys pass for each role; performance,
 accessibility, security and responsive behaviour checked; staging evidence for every claim; defects and risks disclosed;
@@ -87,8 +121,8 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Owner approval for the staging release: `docs/staging-update-pack-6.md`.
-2. Checks and page timings on staging, with sign-ins by the owner; then update sections 4 and 6 with staging evidence.
+1. Release `redesign/follow-ups` to staging (needs approval).
+2. Remaining staging checks with a learner and an instructor signed in (section 6).
 3. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
 4. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
