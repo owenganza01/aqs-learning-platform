@@ -34,7 +34,7 @@ Thank you for helping. This takes about an hour. **We are testing the website, n
 
 **The day before, for each tester**
 1. Create an account with email and password: the name "ZZ Tester 1" and an address that reaches your own inbox (`yourname+aqs-tester1@...`). Open
-   the confirmation link, then sign out. If it opens in another browser, the page asks you to sign in: the address is confirmed all the same.
+   the confirmation link, then sign out. In another browser it asks you to sign in; the address is confirmed all the same.
    Don't create them all at once, because sign-up emails are limited per hour.
 2. As the Organization Admin of Larkfield Foods, invite that address as a **Learner**. The email takes up to five minutes, and the invitation works for seven days.
 3. Fill in the card: address, password, the ID of a certificate issued to ZZ Test Learner (never one with a real name), and the learner for task 7 (another test account in Larkfield
@@ -48,14 +48,11 @@ Thank you for helping. This takes about an hour. **We are testing the website, n
 | 6 | In Larkfield Foods, open Members and make the tester an Instructor. Ask the tester to reload the page |
 | 7 | Approve the tester's course with your admin account. Then sign in with it on the tester's screen, stay beside them, and sign out afterwards |
 
-**Watch for these.** The rehearsal of 26 December 2026 showed them as the likeliest stumbles:
-- Task 2: searching "scam" finds nothing, because no course uses the word. "Email" and "phishing" work.
-- Task 3: a lesson counts only after "Mark as done". Note anyone who goes on without pressing it.
-- Task 3: the home page shows an example learner. Note anyone who takes it for their own progress.
-- Task 5: note where the tester looks for the certificate check first.
-- Task 6: each quiz question has its own Save button. Note anyone who forgets one; the page warns before they leave.
-- Task 6: "Create quiz" comes before "Add question". Note anyone who stops there.
-- Task 7: note where the tester looks for a way to assign the course. Assigning sends no email, so the learner only sees it after signing in.
+**Likely stumbles, from the rehearsal on 26 December 2026.** Write down anyone who:
+- 2: searches for "scam" and stops. No course uses the word; "email" and "phishing" work.
+- 3: goes on without pressing "Mark as done", or takes the example on the home page for their own progress.
+- 5 and 7: can't find the certificate check, or where to assign the course. Assigning sends no email.
+- 6: stops at "Create quiz", or forgets that each question has its own Save button.
 
 Don't explain, point or name buttons. If the tester is stuck for three minutes, ask what they expected to find. Stop the task if they want to.
 If you can, ask one tester to finish the whole course. Note the time and whether they can find their certificate, which can take 15 minutes to arrive.
