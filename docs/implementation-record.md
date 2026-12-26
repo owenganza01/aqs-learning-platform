@@ -208,5 +208,5 @@ changes settled within 1 s, no known serious defects, no placeholder names, real
 ## 8. Next actions
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
 1. Owner: protect the `production` branch, two tutorial videos, a support address, the three backup schemas on staging.
-2. Owner: testing by people who did not build it; then fix what they find.
+2. Owner: testing by people who did not build it (`docs/tester-guide.md`); then fix what they find.
 3. Owner decisions: the known defects and the production blockers in the handover, sections 5 and 7.

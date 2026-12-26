@@ -98,6 +98,7 @@ First visit to a page, middle of three loads, one computer and connection:
 5. The stored summary of all 14 courses still starts with the old time. The course pages, cards and home page no longer show it.
 6. Some test names remain on staging: web addresses start with "zz-test-", one test workspace request and two draft courses of the second
    developer are still named "ZZ". Visitors do not see them.
+7. Course search looks at titles only. On staging, "scam", "phishing" and "email" find nothing, although Cybersecurity Awareness covers them.
 
 **Limits of the evidence**
 - No person outside the project has tested it. The target of 8 in 10 testers finishing each main task unaided is **unmeasured**.
@@ -116,8 +117,7 @@ First visit to a page, middle of three loads, one computer and connection:
    `Database tests (simulated PostgreSQL, not Supabase)` and `Browser tests (design previews and live mode with a mocked API)`.
 2. **Two tutorial videos.** The clips in use were accepted as temporary on 21 December; neither shows AQS. One is needed for learners and one for
    Organization Admins.
-3. **Testers.** Five to eight people who did not build it, each trying: join by invitation, take a course, create a course, assign it, find
-   a certificate.
+3. **Testers.** Five to eight people who did not build it. The tasks, preparation and pass mark are in `docs/tester-guide.md`.
 4. **Support address.** The Help page shows a personal Gmail address, and email is sent from one.
 5. **Staging backups.** Three old backup copies remain; one holds personal data. The app cannot reach them. Say when to delete them.
 6. **The second developer's open pull requests.** #174 has no content to merge. #175 records the password rule but uses the number D46, which
