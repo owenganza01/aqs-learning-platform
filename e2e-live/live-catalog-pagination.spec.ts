@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { COURSE, mockSupabase, sessionTables, signIn, type Handler } from './mock-supabase.js'
+import { COURSE, mockSupabase, searchedCourses, sessionTables, signIn, type Handler } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
 // CM3-2 (G30): the catalog is paged by the database (.range() with count: 'exact', 12 per page)
@@ -12,14 +12,11 @@ const ALL = Array.from({ length: 30 }, (_, i) => ({
   title: `ZZ Course ${String(i + 1).padStart(2, '0')}${i === 4 ? ' 100% safety' : ''}`,
 }))
 
-/** A PostgREST stand-in for GET /courses: offset/limit paging, count in Content-Range, ilike title. */
+/** A PostgREST stand-in for GET /courses: offset/limit paging, count in Content-Range, the search. */
 const courses: Handler = ({ url, headers }) => {
   const offset = Number(url.searchParams.get('offset') ?? 0)
   const limit = Number(url.searchParams.get('limit') ?? ALL.length)
-  const ilike = url.searchParams.get('title')?.replace(/^ilike\./, '') ?? null
-  const rows = ilike
-    ? ALL.filter((c) => c.title.toLowerCase().includes(ilike.replace(/^%|%$/g, '').replace(/\\(.)/g, '$1').toLowerCase()))
-    : ALL
+  const rows = searchedCourses(url, ALL)
   const page = rows.slice(offset, offset + limit)
   const counted = (headers?.['prefer'] ?? '').includes('count=exact')
   return { json: page, headers: { 'Content-Range': `${offset}-${offset + page.length - 1}/${counted ? rows.length : '*'}` } }
@@ -60,10 +57,35 @@ test('search runs in the database, starts again at page 1 and treats % literally
   await expect(page.getByRole('status').filter({ hasText: 'match' })).toHaveText('1 course match')
   await expect(page.getByRole('heading', { name: 'ZZ Course 05 100% safety' })).toBeVisible()
   const last = courseRequests(mock).at(-1)
-  expect(last?.get('title')).toBe('ilike.%100\\%%')
+  expect(last?.get('or')).toContain('title.ilike."%100\\\\%%"')
   expect(last?.get('offset')).toBe('0')
   await page.getByLabel('Search courses').fill('nothing like this')
   await expect(page.getByText('No matching courses')).toBeVisible()
+})
+
+test('search also finds words in descriptions and lesson titles', async ({ page }) => {
+  const lesson = { ...COURSE.course_modules[0].lessons[0], id: 'l-found', title: 'Phishing and deceptive messages' }
+  const cyber = { ...COURSE, id: '00000000-0000-4000-8000-0000000000c1', title: 'Cybersecurity Awareness', tagline: 'Recognise threats and report incidents.', summary: 'Protect accounts and devices.', course_modules: [{ ...COURSE.course_modules[0], lessons: [lesson] }] }
+  const hr = { ...COURSE, id: '00000000-0000-4000-8000-0000000000c2', title: 'People Essentials', tagline: 'Fair recruitment and onboarding.', summary: 'The employee lifecycle.', course_modules: [] }
+  await signIn(page)
+  const mock = await mockSupabase(page, { tables: { ...sessionTables(), courses: ({ url }) => ({ json: searchedCourses(url, [cyber, hr]) }) }, rpc: { my_enrolled_course_titles: () => ({ json: [] }) } })
+  await page.goto('/catalog')
+  const cards = page.getByRole('list', { name: 'Courses', exact: true }).getByRole('listitem')
+  await expect(cards).toHaveCount(2)
+  for (const [word, title] of [['phishing', cyber.title], ['recruitment', hr.title], ['devices', cyber.title]]) {
+    await page.getByLabel('Search courses').fill(word)
+    await expect(cards, word).toHaveCount(1)
+    await expect(cards.getByRole('heading', { name: title })).toBeVisible()
+  }
+  // Only columns a signed-out visitor may read: an empty or wider embed is refused by the database.
+  expect(courseRequests(mock).at(-1)?.get('select')).toContain('found:course_modules(id,lessons!inner(id))')
+  await page.getByLabel('Search courses').fill('scam')
+  await expect(page.getByText('No course matches "scam". Try another word.')).toBeVisible()
+  // Without a search the extra part is not asked for.
+  await page.getByLabel('Search courses').fill('')
+  await expect(cards).toHaveCount(2)
+  expect(courseRequests(mock).at(-1)?.get('select')).not.toContain('found:')
+  expect(courseRequests(mock).at(-1)?.has('or')).toBe(false)
 })
 
 for (const width of [1440, 390]) {
