@@ -171,12 +171,20 @@ First visit, ms until the page settles, three loads just before and three just a
   "Overdue only" work; dashboard and list figures are right; the published course is locked, with cloning and corrections offered but not
   assigning or archiving, which the database also refuses. Learners page repeated at 390 px. No failed requests, no page errors.
   Not covered: files and video as this role, withdrawing the proposal, sending a correction or cloning.
-- Found there and fixed locally on `fix/correction-pointer` (not pushed): a published lesson said corrections were "below"; they are on
+- Found there and fixed: a published lesson said corrections were "below"; they are on
   the Publish tab. New test fails on the old wording; the other 64 tests in the two related files pass.
 - **Test set-up undone (02:18 UTC):** "ZZ Test instructor course" is archived and ZZ Test Learner is a learner only in both ZZ
   organizations; both changes are in the audit log. The former instructor can no longer read the course or its lessons. Owen Ganza's
   enrolment in the archived course stays (read-only). The course-staff row also stays, so giving that account the instructor role again
   would give this course back; the role is what grants access.
+- The correction wording is on staging: PRs #182 and #183, 16 of 16 checks each, review bypassed with the owner's approval for those two
+  only; build live by 02:40 UTC. Checked there with an archived course presented as published in one browser tab, nothing saved.
+- **Content on staging (D47), 02:22-02:23 UTC, through the real pages:** three organizations renamed and four old drafts archived, all
+  audited. Every account that can see an organization reads the new names. Not done: course times and five drafts of the former Org B,
+  which need its own admin; the 14 public courses, which the database refuses (`docs/content-and-names-package.md`, 5).
+- Found while doing it, fixed locally on `docs/staging-content-evidence` (not pushed), each with a test that fails on the old code: after a
+  rename, an admin who belongs to that organization saw the old name until a reload; archiving a draft asked once more for its publishing
+  checklist, which the database refused (nothing showed on screen).
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -186,7 +194,8 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Release `fix/correction-pointer` (needs approval). Every role has now been checked on staging with a real account.
-2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
+1. Owner decision: how to make the 14 published courses public and open. Every role has now been checked on staging with a real account.
+2. As the admin of Tembera Ridge Logistics: the 14 course times and the last five old drafts (approved, D47). Release the two local
+   fixes on `docs/staging-content-evidence` (needs approval).
 3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.

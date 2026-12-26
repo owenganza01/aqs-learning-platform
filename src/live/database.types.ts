@@ -1150,6 +1150,7 @@ export type Database = {
       set_membership_status: { Args: { p_org: string; p_user: string; p_status: Database['public']['Enums']['membership_status'] }; Returns: undefined }
       set_organization_profile: { Args: { p_org: string; p_organization_type: string; p_country: string; p_website: string; p_contact_name: string; p_contact_email: string }; Returns: undefined }
       set_organization_status: { Args: { p_org: string; p_status: Database['public']['Enums']['organization_status'] }; Returns: undefined }
+      set_published_course_access: { Args: { p_course: string; p_public: boolean }; Returns: undefined }
       set_question_explanation: { Args: { p_question: string; p_body: string }; Returns: undefined }
       set_quiz_settings: { Args: { p_lesson: string; p_pass_mark: number; p_max_attempts: number; p_retake_after_pass: boolean; p_reveal_policy: Database['public']['Enums']['quiz_reveal_policy'] }; Returns: string }
       start_content_review: { Args: { p_submission: string }; Returns: undefined }

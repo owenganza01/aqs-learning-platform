@@ -142,6 +142,29 @@ test("organization page: a Platform Admin corrects the organization's name", asy
   expect(mock.calls.filter((c) => c.name === 'rename_organization').map((c) => c.body)).toEqual([{ p_org: ORG.id, p_name: 'Harbour Training Ltd' }])
 })
 
+test('organization page: an admin who belongs to it sees the new name in the workspace menu without reloading', async ({ page }) => {
+  let name = ORG.name
+  const org = () => ({ ...ORG, name, created_at: '2026-10-01T00:00:00Z', activated_at: '2026-10-02T00:00:00Z', suspended_at: null })
+  await platform(page, {
+    tables: {
+      organizations: () => ({ json: [org()] }),
+      organization_memberships: () => ({
+        json: [{ id: 'm1', user_id: USER.id, org_id: ORG.id, status: 'active', created_at: '2026-10-02T00:00:00Z', membership_roles: [{ role: 'org_admin' }], organizations: org() }],
+      }),
+    },
+    rpc: { rename_organization: ({ body }) => { name = (body as { p_name: string }).p_name; return { json: null } } },
+  })
+  await page.goto(`/admin/organizations/${ORG.id}`)
+  const card = page.getByRole('region', { name: 'Name', exact: true })
+  await card.getByRole('button', { name: 'Change name' }).click()
+  await card.getByLabel('Organization name').fill('Harbour Training Ltd')
+  await card.getByRole('button', { name: 'Save name' }).click()
+  await expect(page.getByText('The name is now Harbour Training Ltd.')).toBeVisible()
+  await page.getByRole('button', { name: /Switch workspace/ }).click()
+  await expect(page.getByRole('menuitem', { name: /Harbour Training Ltd/ }).or(page.getByRole('link', { name: /Harbour Training Ltd/ })).first()).toBeVisible()
+  await expect(page.getByText('ZZ Training Co')).toHaveCount(0)
+})
+
 test('organization page: cancelled profile edits are gone when the form opens again', async ({ page }) => {
   await platform(page)
   await page.goto(`/admin/organizations/${ORG.id}`)
