@@ -5,6 +5,7 @@ import { ButtonLink, Icon } from '../components/ui'
 import { cx } from '../lib/cx'
 import { countOf } from '../lib/plural'
 import { publicHeaderNav } from '../lib/public-navigation'
+import { courseFacts } from '../live/course-presentation'
 import { featuredCourses, publicThumbnailUrl, type CourseSummary } from '../live/data/learning'
 import { LIVE_MODE } from '../live/mode'
 import {
@@ -78,6 +79,13 @@ const PRIVACY_STATEMENTS: Array<{ claim: PublicClaimId; title: string; text: str
 ]
 
 const cleared = <T extends { claim?: PublicClaimId }>(items: T[]) => items.filter((item) => !item.claim || claimCleared(item.claim))
+
+/** The course's own line, or its summary without the labels once typed at its start (0046). */
+const courseLine = (course: CourseSummary) => course.tagline || courseFacts(course).about
+const courseMeta = (course: CourseSummary) => {
+  const { level, duration } = courseFacts(course)
+  return [level, duration, countOf(course.lessonCount, 'lesson')].filter(Boolean).join(' · ')
+}
 
 export function LandingPage() {
   const location = useLocation()
@@ -193,13 +201,13 @@ export function LandingPage() {
                         {publicThumbnailUrl(course.thumbnailPath) ? (
                           <img src={publicThumbnailUrl(course.thumbnailPath) ?? undefined} alt="" className={styles.thumbnailImage} />
                         ) : (
-                          <CourseArtwork title={course.title} summary={course.summary} />
+                          <CourseArtwork title={course.title} summary={course.summary} category={course.category} />
                         )}
                       </div>
                       <div className={styles.courseBody}>
                         <h4 className={styles.courseTitle}>{course.title}</h4>
-                        {course.summary ? <p className={styles.courseDescription}>{course.summary}</p> : null}
-                        <p className={styles.courseMeta}>{countOf(course.lessonCount, 'lesson')}</p>
+                        {courseLine(course) ? <p className={styles.courseDescription}>{courseLine(course)}</p> : null}
+                        <p className={styles.courseMeta}>{courseMeta(course)}</p>
                         <ButtonLink to={`/courses/${course.id}`} variant="secondary" size="sm">
                           View course<span className="visually-hidden"> {course.title}</span>
                         </ButtonLink>
