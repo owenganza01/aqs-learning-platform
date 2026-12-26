@@ -139,6 +139,20 @@ First visit, ms until the page settles, three loads just before and three just a
 - Movement while loading is 0 on all three pages (was 0.067 on desktop and 0.114 on phones for courses and sign-in).
 - Course outline at 1024 px stays inside its card with the long status. No database errors since 00:00 UTC.
 
+**Learner-only account on staging, 26 December 2026 (ZZ Test Learner, real data):**
+- 12 learner pages at 1280 and 390 px: no page errors, failed requests or sideways scroll. Teaching (Org B), members (Org A) and
+  platform administration refused.
+- All four module knowledge checks of one course: 16 suggested answers closed at first, each opens on request; nothing is saved.
+- One lesson marked as done: saved, kept after a reload, shown as Completed in the outline, and "Continue" moves to lesson 2. This
+  stays on the test account.
+- Final quiz: submitting with blanks and leaving with answers both ask first; the answer is kept on "Stay". No attempt used.
+- Not done: finishing a course as a learner-only account (needs the owner's yes; it cannot be undone and may send an email).
+- No database errors.
+- Found and fixed locally on `redesign/learner-wording` (110 learner tests pass; the new checks fail on the old code): the home page
+  offered "More courses open to you" and cards said "Assigned by your organization" for courses the person had not been given and
+  cannot start; the pass mark and attempt limit were not shown before the first answer.
+- Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
+
 ## 7. Complete means
 All agreed work integrated; critical functions regression-tested; key journeys pass for each role; performance,
 accessibility, security and responsive behaviour checked; staging evidence for every claim; defects and risks disclosed;
@@ -146,7 +160,8 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Remaining staging checks with a learner and an instructor signed in (section 6).
+1. Release `redesign/learner-wording` (needs approval). Remaining on staging: an instructor-only account, and finishing a course as a
+   learner-only account.
 2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
 3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
