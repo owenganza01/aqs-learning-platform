@@ -1,7 +1,7 @@
 # Content and names package (decision D46)
 
-Prepared 26 December 2026 from staging, read only. **Nothing here has been applied.** It changes staging data, so it needs the
-owner's approval. Approved course content is otherwise untouched, and there are no new courses.
+Prepared 26 December 2026 from staging, read only. The owner approved sections 1, 4, 5 and 6 for
+staging on 26 December 2026 (D47); each section says what has been applied. Approved course content is otherwise untouched, and there are no new courses.
 
 ## 1. Time to complete
 The 14 courses state 2 h 45 min to 4 h 45 min but hold 2,186 to 6,530 words and no video. Proposed time = words at 238 a minute
@@ -35,6 +35,8 @@ courses can only be corrected through the correction process.
 
 An earlier rule in the code (OD-D) keeps the stated times until the author confirms them, so this waits for the owner too.
 
+**Status:** approved for staging, not applied yet; it needs that organization's admin.
+
 ## 2. Knowledge checks
 56 lessons, 276 questions. 52 lessons say "choose an option" but offer none; 105 questions are unfinished sentences ("Scope
 includes:"). The new lesson page already shows one question at a time with the answer hidden until asked for, and does not repeat
@@ -61,6 +63,8 @@ trade register check):
 Renaming uses `rename_organization` (0048). Web addresses keep "zz-test-...", which still marks the data as synthetic, and issued
 certificates keep the name printed on them. If approved, OD15 changes to: synthetic organizations keep a "zz-test-" web address.
 
+**Status:** applied to staging on 26 December 2026, 02:22-02:23 UTC, through the Platform Admin's page; three audit entries.
+
 ## 5. Who sees the courses
 All 14 published courses are for members of one organization, so other accounts see none of them. Recommendation: make them public
 **on staging**, so every test account and visitor sees the same catalog. For production this stays a separate decision.
@@ -69,6 +73,14 @@ All 14 published courses are for members of one organization, so other accounts 
 sees a course and nobody can start it: `enrol_in_course` needs public **and** open. To let people start them, set the enrollment policy
 to open as well. Assigning by an Organization Admin keeps working either way.
 
+**Status: approved, not possible as proposed.** `private.courses_guard` refuses any change to a published course's visibility or enrollment
+policy, and no function offers it. This package missed that. Ways to do it, for the owner: a small audited function that changes only
+these two settings (new migration), or cloning each course, publishing the clone as public and archiving the original.
+
 ## 6. Old demo courses
 11 drafts, none with learners, still fill the lists: 7 in Org B, 3 in Org A, 1 platform course. With 0046 they can be archived
-(not deleted). The one draft made by the second developer, "ZZ UAT Audit Course", is left alone unless that person agrees.
+(not deleted). Correction: the second developer made two of them, "ZZ UAT Audit Course" and "ZZ R2 YouTube Test Course". Both are left alone unless that
+person agrees.
+
+**Status:** 4 of the other 9 archived on 26 December 2026, 02:23 UTC (three in Org A, one platform course). The 5 in Org B need that
+organization's admin.
