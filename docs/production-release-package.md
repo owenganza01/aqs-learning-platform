@@ -1,7 +1,7 @@
 # Production release package
 
-Prepared 26 December 2026 by Claude. **Nothing here has been run.** Production was not opened, queried or changed while writing it; what is
-said about its database comes from the record of 22 December (`docs/production-results-2026-12-22.md`). Each part needs its own written approval from the owner.
+Prepared 26 December 2026 by Claude. **Nothing here has been run.** With the owner's approval, production was read on 26 December at about 10:13 UTC (read-only
+queries and the public site; nothing changed). Results are in section 4. Each part needs its own written approval from the owner.
 
 **Two separate decisions**
 - **Part A, update production:** bring its database, two server functions and web app to the version tested on staging.
@@ -11,7 +11,7 @@ said about its database comes from the record of 22 December (`docs/production-r
 lost and going back is simple. Part B waits for its own list.
 
 ## 1. What changes in Part A
-| Part | Now (22 December) | After |
+| Part | Now (read 26 December) | After |
 |---|---|---|
 | Web app, site `aqs-learning-s9bt` | `d70ccff` | `03780e7`, the commit staging runs |
 | Database `aqs-production` (`pxefqjltxpbuofflyndf`) | 41 files, up to 0039 | 51 files, up to 0049 |
@@ -54,6 +54,18 @@ Not tested: these steps on production itself, a restore from a backup, and an up
 **If check 6 finds anything other than the owner's own accounts, stop.** Then a backup comes first (`docs/runbooks/backup-restore.md`): the free plan makes none, and
 the export needs the database password, which only the owner may type.
 
+**Read on 26 December 2026, 10:13 UTC (production evidence, read only)**
+| Check | Result |
+|---|---|
+| 4 | Passes: 41 recorded, the latest is `20261221180000` |
+| 5 | Passes: the signature equals the "before" row in all seven parts |
+| 6 | Passes: 0 accounts, Platform Admins, organizations, courses, requests and files. Only four settings and log tables hold rows, 8 in all |
+| 7 | Web build `index-B0khAZcp.js` of 22 December, 10:19 UTC. All 14 functions unchanged since 22 December |
+| Scheduled jobs | Only the daily retention job is on: 4 runs, none failed. Email, certificates and YouTube are off |
+| Sign-up | **On:** anyone can create an account with an email address, which must be confirmed. Google sign-in is off |
+
+Repeat checks 4 to 7 just before the release. As it stands, no backup is needed first: there is nothing to lose.
+
 ## 5. Part A, step by step
 **Step 1. Database.** Ten files from `03780e7`, one at a time, each in one transaction together with its history row. Each run refuses to start if the version is already
 recorded or the one before it is missing. The file's checksum is compared before it is sent. On an error, that file leaves nothing behind: stop, do not go on.
@@ -74,7 +86,7 @@ recorded or the one before it is missing. The file's checksum is compared before
 After the tenth, compare the signature with section 6, and read the security advisor and the error log.
 
 **Step 2. Functions.** Deploy `organisation-request`, then `email-send`, from `03780e7`, with "Verify JWT" off as now. Compare each bundle's checksum with staging's
-(`aafde7baa97f…` and `d8de0bd57559…`). Send no real request as a test.
+(`aafde7baa97f…` and `d8de0bd57559…`). They match only if the files are uploaded in staging's folder layout (`supabase/functions/…`). Send no real request as a test.
 
 **Step 3. Web app.** Create `release/production-2` at `03780e7`, so nothing merged later slips in. Open its pull request into `production`, wait for the checks, merge.
 Render deploys by itself. Confirm in Render that the live deploy is the merge commit.
@@ -123,10 +135,10 @@ from staging on `public.profiles` (record of 22 December). The 22 December count
 | # | Needed | Who | State |
 |---|---|---|---|
 | 1 | Legal and privacy approval of the published texts | Owner, legal adviser | Open |
-| 2 | **New accounts on the public site.** It is public now, and on 22 December email sign-up was on. The rule is no real personal data before go-live. Recommendation: the owner's two admin accounts sign up first, then turn off "Allow new users to sign up" in Supabase Auth until go-live | Owner | **Decide first** |
-| 3 | Email: Gmail set-up for sign-in emails; the secrets `GMAIL_SMTP_APP_PASSWORD`, `EMAIL_SEND_SECRET`, `CERT_GENERATE_SECRET`, `AQS_REQUEST_HASH_SALT`; then the three jobs switched on | Owner enters the values, Claude checks | Listed as open on 22 December; confirm |
-| 4 | Google sign-in for production | Owner | As above |
-| 5 | Two Platform Admins (`docs/runbooks/production-setup.md`, section 7) | Owner | As above |
+| 2 | **New accounts on the public site.** It is public and email sign-up is on; nobody has used it yet. The rule is no real personal data before go-live. Recommendation: turn off "Allow new users to sign up" in Supabase Auth now, and on again briefly when the two admin accounts are created | Owner | **Decide first** |
+| 3 | Email: Gmail set-up for sign-in emails; the secrets `GMAIL_SMTP_APP_PASSWORD`, `EMAIL_SEND_SECRET`, `CERT_GENERATE_SECRET`, `AQS_REQUEST_HASH_SALT`; then the three jobs switched on | Owner enters the values, Claude checks | The three jobs are off (26 December). Whether the values are entered was not checked |
+| 4 | Google sign-in for production. Without it, instructors and organization admins cannot accept invitations | Owner | Off on 26 December |
+| 5 | Two Platform Admins (`docs/runbooks/production-setup.md`, section 7) | Owner | None on 26 December |
 | 6 | Plan and backups: the free plan has no automatic backups and pauses after about a week without use. A paid plan costs money | Owner decides | Open |
 | 7 | One rehearsed restore | Claude with the owner | Open, after 6 |
 | 8 | Outside testers reach the pass mark on staging (`docs/tester-guide.md`) | Owner | Open |

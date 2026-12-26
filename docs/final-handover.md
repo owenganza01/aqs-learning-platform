@@ -127,8 +127,8 @@ First visit to a page, middle of three loads, one computer and connection:
 
 ## 7. Production readiness: not ready
 
-Production exists since 22 December, on free plans. According to the record of that day it is empty: no courses and no organizations.
-Its database and settings were not inspected for this report.
+Production exists since 22 December, on free plans.
+Read on 26 December: it is empty (no accounts, organizations or courses), and email sign-up is on for anyone.
 
 | # | Blocker | Who |
 |---|---|---|
