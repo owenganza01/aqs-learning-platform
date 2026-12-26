@@ -182,6 +182,18 @@ test('on a phone the outline and the lesson are one step apart, and Back returns
   await expect(outline(page)).toBeVisible()
 })
 
+test('on phones the four areas and what is left to do stay inside the screen', async ({ page }) => {
+  for (const width of [390, 360, 320]) {
+    await open(page, draft(), '', width)
+    const review = tab(page, /^Review and publish/)
+    await expect(review).toContainText('left')
+    // The last thing in the tab, its "2 left", keeps the page's own margin on the right.
+    const right = await review.evaluate((el) => Math.max(...[...el.querySelectorAll('*')].map((c) => c.getBoundingClientRect().right)))
+    expect(right, `${width} px`).toBeLessThanOrEqual(width - 12)
+    for (const t of await page.getByRole('tab').all()) expect(await t.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  }
+})
+
 for (const width of [1440, 820, 390]) {
   test(`every area, dialog and open question passes axe at ${width} px and fits the screen`, async ({ page }) => {
     test.slow()

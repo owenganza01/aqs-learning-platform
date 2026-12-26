@@ -63,12 +63,15 @@
 @media (max-width: 599px) {
   .areas.areas {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* The second column fits "Review and publish" with what is left to do. */
+    grid-template-columns: minmax(0, 1fr) fit-content(58%);
     gap: 0 var(--space-16);
   }
 
   .areas > button {
     justify-content: flex-start;
+    white-space: normal;
+    text-align: left;
   }
 
   .areas > button:not([aria-selected='true']) {
