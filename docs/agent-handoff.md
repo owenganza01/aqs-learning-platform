@@ -4,7 +4,7 @@ Single source for "where are we and what is next". Update at every task boundary
 
 ## Current position (update at every task boundary)
 **26 December 2026 (Claude): platform redesign (D46) is live on staging with 0046 to 0048 (PRs #176, #177).** Read
-`docs/implementation-record.md` first. Follow-ups live too (PRs #178, #179). A learner-only account went from first lesson to certificate; its fixes are live (PRs #180, #181). An instructor without admin rights built and proposed a course. That check passed. Next: archive the ZZ course, remove the temporary role, release local `fix/correction-pointer`.
+`docs/implementation-record.md` first. Follow-ups live too (PRs #178, #179). A learner-only account went from first lesson to certificate; its fixes are live (PRs #180, #181). An instructor without admin rights built and proposed a course. That check passed and its set-up is undone. Next: owner's content decision, release local `fix/correction-pointer`, final handover.
 
 Updated 21 December 2026 (finalisation phase closed by the owner) by Claude.
 

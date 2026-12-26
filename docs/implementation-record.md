@@ -173,10 +173,10 @@ First visit, ms until the page settles, three loads just before and three just a
   Not covered: files and video as this role, withdrawing the proposal, sending a correction or cloning.
 - Found there and fixed locally on `fix/correction-pointer` (not pushed): a published lesson said corrections were "below"; they are on
   the Publish tab. New test fails on the old wording; the other 64 tests in the two related files pass.
-- **Temporary, to undo:** "ZZ Test instructor course" was approved and published by the Org A admin (02:09 UTC, organization members
-  only) and assigned to Owen Ganza, a learner there; no email was queued. The learner list is checked; archive it.
-- **Temporary, to undo:** ZZ Test Learner has the instructor role in ZZ Test Org A since 26 December 2026, 01:57 UTC, given by the
-  Org A admin through the Members page for the instructor check. Remove it when that check ends.
+- **Test set-up undone (02:18 UTC):** "ZZ Test instructor course" is archived and ZZ Test Learner is a learner only in both ZZ
+  organizations; both changes are in the audit log. The former instructor can no longer read the course or its lessons. Owen Ganza's
+  enrolment in the archived course stays (read-only). The course-staff row also stays, so giving that account the instructor role again
+  would give this course back; the role is what grants access.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -186,8 +186,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Close the instructor check on staging as the Org A admin: archive the ZZ course and
-   remove the temporary role. Then release `fix/correction-pointer` (needs approval).
+1. Release `fix/correction-pointer` (needs approval). Every role has now been checked on staging with a real account.
 2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
 3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
