@@ -17,10 +17,10 @@ database. *Record*: written in an earlier project document and not checked again
 
 | Baseline | Value |
 |---|---|
-| `integration` | `901fd65`, pull request #191 |
+| `integration` | `49fb78f`, pull request #195 |
 | `feature/first-release` (deploys staging) | `328468c`, pull request #196, build `index-CMITWgfo.js` |
 | Staging database | migrations to 0049 |
-| `production` | `d70ccff`, 22 December; site file dated 22 December 10:19 UTC (checked 26 December) |
+| `production` | `92dc9e1`, pull request #193, 26 December; build `index-CRobJaQz.js` |
 
 ## 2. What was asked for, and what exists now
 
