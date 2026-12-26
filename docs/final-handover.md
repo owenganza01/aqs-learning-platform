@@ -89,10 +89,10 @@ First visit to a page, middle of three loads, one computer and connection:
 ## 5. Known defects and limits
 
 **Defects**
-1. The database lets an Organization Admin make a removed member active again with the old roles. No page offers it. Fixed by migration 0050 on
-   `fix/pre-launch-defects` (tested locally, not released).
+1. The database lets an Organization Admin make a removed member active again with the old roles. No page offers it. Fixed by migration 0050:
+   live and checked on staging (26 December 2026), not on production.
 2. The contents of course files are checked in the browser only, so a signed-in author who avoids the page could store a mislabelled file. Workspace-request
-   documents and certificate templates are also checked on the server. Fixed in `media-url` on `fix/pre-launch-defects` (tested locally, not released).
+   documents and certificate templates are also checked on the server. Fixed in `media-url`: live and checked on staging (26 December 2026), not on production.
 3. 105 of 276 knowledge-check questions are unfinished sentences, such as "Scope includes:". Rewriting them changes approved course text and
    needs a subject reader.
 4. Course text uses British spelling and the interface American.
