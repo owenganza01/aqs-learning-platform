@@ -229,7 +229,7 @@ export function LessonPanel({
       ) : null}
 
       {!editable && course.status === 'published' ? (
-        <Banner tone="info">This course is published. Fix typos, formatting or broken links with a correction (below).</Banner>
+        <Banner tone="info">This course is published. Fix typos, formatting or broken links with a correction, on the Publish tab.</Banner>
       ) : null}
     </Card>
   )

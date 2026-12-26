@@ -156,6 +156,27 @@ First visit, ms until the page settles, three loads just before and three just a
   before a full stop on the completion page; the home page
   offered "More courses open to you" and cards said "Assigned by your organization" for courses the person had not been given and
   cannot start; the pass mark and attempt limit were not shown before the first answer.
+- Those fixes are on staging: PR #180 into `integration` and #181 into `feature/first-release`, 16 of 16 checks each, review bypassed
+  with the owner's approval for those two only; build live by 01:55 UTC. Checked there as ZZ Test Learner: course cards and home with
+  real data; the quiz's first question and the completion sentence with simulated answers from the server, because this account has
+  finished the course. Nothing saved; no database errors.
+- **Instructor without admin rights, on staging (ZZ Test Learner in ZZ Test Org A, 26 December 2026, 02:02-02:07 UTC):** 20 addresses at
+  1280 and 390 px, no page errors and no sideways scrolling. Organization admin, Platform Admin and Org B pages refused; other
+  people's drafts not found. In the database, rolled back: no other course, draft text, member, invitation, enrolment or attempt can be
+  read; adding to or proposing another's draft, listing members, renaming the organization and granting a role are all refused (42501).
+  Built "ZZ Test instructor course" through the real pages (reading, one-question quiz, details, facts) and proposed it. Saved as
+  entered; locked afterwards on the page and in the database; the instructor can't approve it. No unexpected database errors and no
+  failed requests. All eight teaching pages repeated at 390 px with the course present.
+  After approval (02:11 UTC): the Learners page shows the assigned learner by name with progress and no email address; search and
+  "Overdue only" work; dashboard and list figures are right; the published course is locked, with cloning and corrections offered but not
+  assigning or archiving, which the database also refuses. Learners page repeated at 390 px. No failed requests, no page errors.
+  Not covered: files and video as this role, withdrawing the proposal, sending a correction or cloning.
+- Found there and fixed locally on `fix/correction-pointer` (not pushed): a published lesson said corrections were "below"; they are on
+  the Publish tab. New test fails on the old wording; the other 64 tests in the two related files pass.
+- **Test set-up undone (02:18 UTC):** "ZZ Test instructor course" is archived and ZZ Test Learner is a learner only in both ZZ
+  organizations; both changes are in the audit log. The former instructor can no longer read the course or its lessons. Owen Ganza's
+  enrolment in the archived course stays (read-only). The course-staff row also stays, so giving that account the instructor role again
+  would give this course back; the role is what grants access.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -165,7 +186,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Release `redesign/learner-wording` (needs approval). Remaining on staging: an instructor-only account.
+1. Release `fix/correction-pointer` (needs approval). Every role has now been checked on staging with a real account.
 2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
 3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
