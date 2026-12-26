@@ -171,8 +171,14 @@ test('an Organization Admin archives a draft after a confirmation that says what
   await zone.getByRole('button', { name: 'Archive draft' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('can no longer be edited or published')
+  const checklists = () => mock.calls.filter((c) => c.name === 'course_publication_checklist').length
+  const before = checklists()
   await dialog.getByRole('button', { name: 'Archive draft' }).click()
   await expect.poll(() => mock.calls.find((c) => c.name === 'archive_course')?.body).toEqual({ p_course: COURSE.id, p_reason: 'Not needed' })
+  // An archived course has no publishing checklist, and the database refuses the question.
+  await expect(dialog).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
+  expect(checklists()).toBe(before)
 })
 for (const [who, roles, changes] of [
   ['an instructor', ['instructor'], {}],

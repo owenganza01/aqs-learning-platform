@@ -319,7 +319,7 @@ function Editor({
                     canPropose={isStaff || canDecideCorrections}
                   />
                 ) : null}
-                {(course.status === 'published' || (course.status === 'draft' && !course.publicationRequestedAt)) && canArchive ? <ArchivePanel course={course} onChanged={onChanged} /> : null}
+                {(course.status === 'published' || (course.status === 'draft' && !course.publicationRequestedAt)) && canArchive ? <ArchivePanel course={course} onChanged={reloadCourse} /> : null}
               </div>
             ),
           },
