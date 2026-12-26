@@ -249,8 +249,10 @@ First visit, ms until the page settles, three loads just before and three just a
 - **The rehearsal fixes are on staging** (26 December 2026, 15:08 UTC, build `index-CMITWgfo.js`): PRs #195 and #196, 16 of 16 checks each, review bypassed with the owner's
   approval for those two only. No database change; production unchanged. Seen on staging, signed out at 390 and 1,280 px: the certificate check from the footer and Help,
   "Show all courses", the confirmation message, no page errors and no automated accessibility findings on the home and Help pages. Signed in as kevin john: "Go to my workspace",
-  "Not started", readable names in Members, "No courses here". No 4xx, 5xx or database errors in the logs since the release. **Not seen on staging** (this account can't show them;
-  CI tests cover them): "Assign learners", the learner's lesson buttons, "Closed" courses, and the new quiz question form.
+  "Not started", readable names in Members, "No courses here". No 4xx, 5xx or database errors in the logs since the release. Then as Owen Ganza (15:20 to 15:25 UTC,
+  1,280 px): "Assign learners" on the Learners page and the Publish tab opens the form with "Member" focused (nobody was assigned); an archived course shows "Closed" and isn't
+  counted as unfinished; "Mark as done" is the bright button, then "Next lesson" (0% to 4%); "Create quiz" is the bright button, a new question starts blank with two answers,
+  shows "Not saved yet." and what is missing, and is still there after a reload. No 4xx, 5xx or database errors; no email sent.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
