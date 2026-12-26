@@ -90,7 +90,7 @@ export const SIGN_IN_PROBLEM_MESSAGES: Record<SignInProblem, { tone: 'info' | 'd
   // sign-in can only be finished in the original browser.
   'other-device': {
     tone: 'info',
-    text: 'We couldn’t finish signing you in on this device. If you opened a confirmation link from your email, your address is now confirmed: sign in below.',
+    text: 'If you have just confirmed your email address, it worked. This is a different browser from the one you signed up in, so please sign in below.',
   },
 }
 
