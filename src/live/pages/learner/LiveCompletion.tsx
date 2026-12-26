@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, ButtonLink, ProgressBar, SpotIllustration } from '../../../components/ui'
 import { isIssued } from '../../certificate-model'
@@ -91,10 +91,7 @@ export default function LiveCompletion() {
               ) : (
                 <p className={styles.lead}>
                   Your certificate is being prepared. We'll email it to you, and it will be in{' '}
-                  <ButtonLink variant="text" to={`/certificates/${data.data.certificate.id}`}>
-                    Certificates
-                  </ButtonLink>
-                  .
+                  <Link to={`/certificates/${data.data.certificate.id}`}>Certificates</Link>.
                 </p>
               )
             ) : null}

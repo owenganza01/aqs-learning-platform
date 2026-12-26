@@ -186,6 +186,14 @@ test('a failed refresh after submitting keeps the result on screen', async ({ pa
   await expect(page.getByRole('heading', { name: 'Passed', exact: true })).toBeVisible()
 })
 
+test('the link to a certificate being prepared reads as part of its sentence', async ({ page }) => {
+  await setup(page, state({ done: [READING.id, QUIZ_LESSON.id], certificate: 'pending' }), COMPLETE)
+  const link = page.getByText(/being prepared/).getByRole('link', { name: 'Certificates' })
+  await expect(link).toHaveAttribute('href', '/certificates/c1')
+  // Found on staging, 26 December 2026: button padding left a gap before the full stop.
+  expect(await link.evaluate((a) => parseFloat(getComputedStyle(a).paddingRight))).toBe(0)
+})
+
 test('a certificate that could not be created is not called "being prepared"', async ({ page }) => {
   await setup(page, state({ certificate: 'failed', done: [READING.id, QUIZ_LESSON.id] }), COMPLETE)
   // Nobody is messaged when a certificate fails, so the page must not say so.
