@@ -140,9 +140,8 @@ Its database and settings were not inspected for this report.
 | 6 | Database 10 migrations behind (0040 to 0049), web app of 22 December, two server functions changed since (`organisation-request`, `email-send`) | Claude, with approval |
 | 7 | The 14 courses, their times and who may see them in production | Owner decides; then Claude |
 
-**Release order, once approved:** back up; apply 0040 to 0049 in order, checking each; deploy the two functions; merge to `production`; check
-as a visitor, a learner, an instructor and both kinds of admin. Rollbacks exist for each of the ten migrations. The first step back for
-the web app is to redeploy the previous build. Procedure: `docs/runbooks/production-migrations.md`.
+**The release itself** is prepared step by step in `docs/production-release-package.md`: the update (row 6) and opening to real people are two
+separate decisions there. The upgrade and its undo were rehearsed on a local database on 26 December. Nothing has been run on production.
 
 ## 8. Picking the work up
 

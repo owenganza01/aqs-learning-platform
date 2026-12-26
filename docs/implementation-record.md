@@ -224,6 +224,10 @@ First visit, ms until the page settles, three loads just before and three just a
   844 on a phone, no page errors, axe findings or sideways scroll. The visitors' version never appeared on the course list or a course page
   when an expired sign-in was replayed against the live build (simulated answers, nothing reached the database). Signed in as Owen Ganza:
   "awareness cyber" finds the one course. No database errors. Production unchanged. Still not checked: a real phone with its keyboard open.
+- **Production release package (26 December 2026, nothing run):** `docs/production-release-package.md` holds the order, checks and way back for bringing production
+  from 0039 and `d70ccff` to 0049 and `03780e7`; opening to real people is a separate part. Rehearsed on a local PostgreSQL 17: 41 files, then ten,
+  undone and applied again, with identical structure. Its counts at 0039 equal those recorded for production on 22 December; its signature at 0049
+  equals staging's (`scripts/release/database-signature.sql`, read only). Production was not opened or queried.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
