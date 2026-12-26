@@ -89,7 +89,7 @@ function Page({ children }: { children: ReactNode }) {
           inFrame ? (
             loading
           ) : (
-            <main id="main-content" style={{ maxWidth: 960, margin: 'var(--space-48) auto', padding: '0 var(--space-16)' }}>
+            <main id="main-content" style={{ maxWidth: 960, margin: '0 auto', padding: 'var(--space-48) var(--space-16)' }}>
               {loading}
             </main>
           )

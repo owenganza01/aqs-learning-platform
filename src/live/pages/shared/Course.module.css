@@ -26,6 +26,8 @@
   margin: 0;
   padding: 0;
   display: grid;
+  /* A long title or status must not push the buttons out of the card. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-12);
 }
 
@@ -56,6 +58,8 @@
   margin: 0;
   padding: 0 0 0 var(--space-12);
   display: grid;
+  /* A long title or status must not push the buttons out of the card. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 

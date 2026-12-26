@@ -3,8 +3,8 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
-**26 December 2026 (Claude): platform redesign (D46), on local branch `redesign/foundation`, not pushed.** Read
-`docs/implementation-record.md` first. Next: owner approval for `docs/staging-update-pack-6.md` (0046 to 0048 before the frontend).
+**26 December 2026 (Claude): platform redesign (D46) is live on staging with 0046 to 0048 (PRs #176, #177).** Read
+`docs/implementation-record.md` first. Next: release `redesign/follow-ups`, then the learner and instructor checks.
 
 Updated 21 December 2026 (finalisation phase closed by the owner) by Claude.
 
