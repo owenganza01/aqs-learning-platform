@@ -11,8 +11,11 @@ import * as m from './kinds.ts'
 
 const ID = '00000000-0000-4000-8000-0000000000b1'
 
-function fakeDeps(answer) {
-  const calls = { rpc: [], signed: [] }
+const bytes = (...parts) => new Uint8Array(parts.flatMap((p) => (typeof p === 'string' ? Array.from(p, (c) => c.charCodeAt(0)) : p)))
+const PDF = { contentType: 'application/pdf', bytes: bytes('%PDF-1.7\n') }
+
+function fakeDeps(answer, start = PDF) {
+  const calls = { rpc: [], signed: [], read: [] }
   return {
     calls,
     callerRpc: async (fn, args) => {
@@ -23,6 +26,10 @@ function fakeDeps(answer) {
     signedUrl: async (bucket, path, seconds, download) => {
       calls.signed.push({ bucket, path, seconds, download })
       return `https://storage.test/sign/${bucket}/${path}?ttl=${seconds}${download ? '&download' : ''}`
+    },
+    readStart: async (bucket, path, length) => {
+      calls.read.push({ bucket, path, length })
+      return start
     },
     now: () => Date.parse('2026-11-04T10:00:00Z'),
   }
@@ -137,4 +144,63 @@ test('A10: download is still refused on other kinds, and a lesson file accepts o
   ]) {
     assert.throws(() => m.accessCall(body), (e) => e instanceof FunctionError && e.status === 400, JSON.stringify(body))
   }
+})
+
+// The server checks a course file before it hands out a link: an upload can avoid the page's own check.
+const file = (name) => ok({ bucket: 'course-files', object_path: `c/r/${name}`, download: true })
+const isMismatch = (e) => e instanceof FunctionError && e.kind === 'rule' && e.status === 409 && /doesn't match its type/.test(e.message)
+
+test('a course file that is what its name says is signed, after reading only its first bytes', async () => {
+  const good = [
+    ['notes.pdf', PDF],
+    ['NOTES.PDF', PDF],
+    ['plan.docx', { contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', bytes: bytes('PK', [3, 4]) }],
+    ['scores.csv', { contentType: 'text/csv', bytes: bytes('name,score\n') }],
+    ['read me.txt', { contentType: 'text/plain;charset=UTF-8', bytes: bytes('Hello') }],
+  ]
+  for (const [name, start] of good) {
+    const deps = fakeDeps(file(name), start)
+    await m.mediaUrl({ kind: 'resource', id: ID }, deps)
+    assert.deepEqual(deps.calls.read, [{ bucket: 'course-files', path: `c/r/${name}`, length: 8192 }], name)
+    assert.equal(deps.calls.signed.length, 1, name)
+  }
+})
+
+test('a course file that is not what its name says gets no link, shown or saved', async () => {
+  const program = bytes('MZ', [0x90, 0, 3, 0])
+  const bad = [
+    ['notes.pdf', { contentType: 'application/pdf', bytes: program }, 'a renamed program'],
+    ['notes.pdf', { contentType: 'application/pdf', bytes: bytes('<!doctype html><script>') }, 'a renamed web page'],
+    ['notes.pdf', { contentType: 'image/png', bytes: PDF.bytes }, 'stored under another type'],
+    ['setup.exe', { contentType: 'application/pdf', bytes: PDF.bytes }, 'a file name that is not allowed'],
+    ['run.bat', { contentType: 'text/plain', bytes: bytes('del *.*') }, 'a script stored as text'],
+    ['noextension', PDF, 'no file type in the name'],
+    ['notes.txt', { contentType: 'text/plain', bytes: new Uint8Array(0) }, 'an empty file'],
+  ]
+  for (const [name, start, why] of bad) {
+    for (const body of [{ kind: 'resource', id: ID }, { kind: 'resource', id: ID, download: false }]) {
+      const deps = fakeDeps(file(name), start)
+      await assert.rejects(m.mediaUrl(body, deps), isMismatch, why)
+      assert.equal(deps.calls.signed.length, 0, why)
+    }
+  }
+})
+
+test('a course file that is missing is not found, and one that cannot be read gets no link', async () => {
+  const gone = fakeDeps(file('notes.pdf'), null)
+  await assert.rejects(m.mediaUrl({ kind: 'resource', id: ID }, gone), (e) => e.status === 404)
+  assert.equal(gone.calls.signed.length, 0)
+  const down = fakeDeps(file('notes.pdf'))
+  down.readStart = async () => { throw new FunctionError('unavailable', 'x') }
+  await assert.rejects(m.mediaUrl({ kind: 'resource', id: ID }, down), (e) => e.status === 503)
+  assert.equal(down.calls.signed.length, 0)
+})
+
+test('a file is read only after access is allowed, and other kinds are not read', async () => {
+  const no = fakeDeps(refused)
+  await assert.rejects(m.mediaUrl({ kind: 'resource', id: ID }, no), (e) => e.status === 403)
+  assert.equal(no.calls.read.length, 0)
+  const video = fakeDeps(ok({ bucket: 'course-video', object_path: 'c/l/v.mp4', download: false }))
+  await m.mediaUrl({ kind: 'video', id: ID }, video)
+  assert.equal(video.calls.read.length, 0)
 })

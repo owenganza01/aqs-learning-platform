@@ -14,7 +14,7 @@ const COMPLETE = `/learn/courses/${COURSE.id}/complete`
 
 const RIGHT = ['a1', 'b1']
 function state(changes = {}) {
-  return { enrolled: true, courseStatus: 'published', done: [] as string[], retake: false, attempts: [] as number[], certificate: null as string | null, down: false, ...changes }
+  return { enrolled: true, courseStatus: 'published', done: [] as string[], retake: false, attempts: [] as number[], certificate: null as string | null, down: false, files: [] as unknown[], ...changes }
 }
 type State = ReturnType<typeof state>
 
@@ -31,7 +31,7 @@ async function setup(page: Page, s: State, path: string) {
       enrollments: () => ({ json: s.enrolled ? [enrolment()] : [] }),
       lesson_progress: () => ({ json: s.done.map((id) => ({ course_id: COURSE.id, lesson_id: id })) }),
       lesson_contents: () => ({ json: [{ lesson_id: READING.id, body: 'Know your exits.', video_path: null, youtube_id: null }] }),
-      lesson_resources: () => ({ json: [] }),
+      lesson_resources: () => ({ json: s.files }),
       quizzes: () => ({ json: [{
         id: 'q1', lesson_id: QUIZ_LESSON.id, pass_mark: 70, max_attempts: 3, retake_after_pass: s.retake, reveal_policy: 'after_final_attempt',
         quiz_questions: [
@@ -199,4 +199,24 @@ test('a certificate that could not be created is not called "being prepared"', a
   // Nobody is messaged when a certificate fails, so the page must not say so.
   await expect(page.getByText('Your certificate could not be created. Ask your organization admin for help.')).toBeVisible()
   await expect(page.getByText(/being prepared/)).toHaveCount(0)
+})
+
+test('a file the server refuses says why; any other failure asks to try again', async ({ page }) => {
+  await setup(page, state({ files: [{ id: 'r1', file_name: 'zz-map.pdf', content_type: 'application/pdf', size_bytes: 2048, downloadable: true }] }), LESSON)
+  const reason = "This file can't be opened because its content doesn't match its type. Ask the course's instructor to replace it."
+  let refuse = true
+  await page.route('**/functions/v1/media-url', (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    return refuse
+      ? route.fulfill({ status: 409, headers, json: { error: { kind: 'rule', message: reason } } })
+      : route.fulfill({ status: 503, headers, json: { error: { kind: 'unavailable', message: 'x' } } })
+  })
+  const download = page.getByRole('button', { name: 'Download zz-map.pdf' }).first()
+  await download.click()
+  await expect(page.getByText(reason)).toBeVisible()
+  refuse = false
+  await download.click()
+  await expect(page.getByText('The file could not be downloaded. Please try again.')).toBeVisible()
+  await expect(page.getByText(reason)).toHaveCount(0)
 })

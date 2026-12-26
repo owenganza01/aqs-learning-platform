@@ -1,4 +1,5 @@
 import { fromDbError, FunctionError, isUuid } from '../_shared/core.ts'
+import { contentMatches, documentContentType, SNIFF_BYTES } from '../_shared/file-types.ts'
 
 /*
  * media-url request handling, kept free of Deno and Supabase imports so the Node unit tests
@@ -14,6 +15,10 @@ import { fromDbError, FunctionError, isUuid } from '../_shared/core.ts'
  *   lesson-video-review { id: lesson }  -> public.submission_media_access 'lesson-video-review'
  * (0019, D39). Cross-organisation refusals and the Platform Admin refusal for organisation-only
  * content are enforced by those functions; this layer only maps a refusal to 403.
+ *
+ * A course file ('resource') is also checked before its URL is signed: its first bytes and stored type must
+ * match its name. The upload page checks this too, but an upload can avoid the page; nobody can open a
+ * course file without coming through here (learners cannot read private objects through Storage, 0010).
  */
 
 export const LIFETIME_SECONDS = 15 * 60
@@ -51,7 +56,20 @@ export type Deps = {
   publicUrl: (bucket: string, path: string) => string
   /** A signed URL valid for `seconds`; null when the object cannot be signed. */
   signedUrl: (bucket: string, path: string, seconds: number, download: boolean) => Promise<string | null>
+  /** The stored type and first `length` bytes of an object; null when there is no such object. */
+  readStart: (bucket: string, path: string, length: number) => Promise<{ contentType: string; bytes: Uint8Array } | null>
   now?: () => number
+}
+
+export const MISMATCH = "This file can't be opened because its content doesn't match its type. Ask the course's instructor to replace it."
+
+/** Refuses a course file that is not what its name says (a program renamed "notes.pdf", for example). */
+async function checkCourseFile(access: Access, readStart: Deps['readStart']): Promise<void> {
+  const start = await readStart(access.bucket, access.object_path, SNIFF_BYTES)
+  if (!start) throw new FunctionError('not-found', 'The file is not available.')
+  const name = access.object_path.split('/').pop() ?? ''
+  const type = documentContentType(name, start.contentType.split(';')[0])
+  if (!type || !contentMatches(type, start.bytes)) throw new FunctionError('rule', MISMATCH)
 }
 
 export async function mediaUrl(body: Record<string, unknown>, deps: Deps): Promise<{ url: string; expiresAt: string }> {
@@ -64,6 +82,7 @@ export async function mediaUrl(body: Record<string, unknown>, deps: Deps): Promi
   if (access.bucket === 'course-thumbnails') {
     return { url: deps.publicUrl(access.bucket, access.object_path), expiresAt: new Date(now + 365 * 864e5).toISOString() }
   }
+  if (body.kind === 'resource') await checkCourseFile(access, deps.readStart)
   // A10: a lesson file asked for with download: false is signed without the download header, so the
   // browser shows it (PDF, image). The same person, the same object and the same 15-minute lifetime;
   // media_access has already refused anyone who may not download it (L7(a)).
