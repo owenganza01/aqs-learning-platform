@@ -233,7 +233,7 @@ First visit, ms until the page settles, three loads just before and three just a
   staging's. Sign-ups are off and `production` is protected. Empty and not open. Evidence and open items: `docs/production-results-2026-12-26.md`.
 - **Production sign-in and email set up (26 December 2026, owner with Claude):** Google sign-in, two Platform Admins, Gmail sending, and the email and certificate jobs.
   A sign-in email reached an inbox; AQS's own emails are untested. The request form stays closed until launch. Guide: `docs/runbooks/production-sign-in-setup.md`.
-- **Tester guide rehearsed, tasks 1 to 5 (26 December 2026, staging, test data):** a new account "ZZ Tester 1" was created, confirmed, invited to Larkfield Foods as a
+- **Tester guide rehearsed, tasks 1 to 7 (26 December 2026, staging, test data):** a new account "ZZ Tester 1" was created, confirmed, invited to Larkfield Foods as a
   Learner (email accepted after about three minutes) and joined; it then enrolled itself in the cybersecurity course, finished module 1 (6 of 24 lessons), came
   back through a new tab to lesson 7 and saw its progress. No API or database errors. **Task 6 works too:** made an Instructor, the same account created "Tester 1: Tidy desks" (one reading, a two-question
   quiz) and proposed it at 13:32 UTC; it waits for approval. Fixed there: a new question began with the text "New question" and no answers, and an unsaved question did
@@ -245,7 +245,14 @@ First visit, ms until the page settles, three loads just before and three just a
   nothing linked to the certificate check, so task 5 could not be done; "Next lesson" was the bright button although only "Mark as done" records a lesson, so a
   learner could read a whole course at 0%; Home asked learners to start an archived course; the home page asked signed-in people to sign in; a search without
   results was a dead end; the message after confirming an address began with what failed; an empty course tab said "No courses match". New tests:
-  `e2e-live/live-rehearsal-findings.spec.ts`. The guide is corrected. Full live browser suite on this computer, repeated after the task 6 and 7 fixes: 690 passed, 126 skipped, and only the known Windows-only one failed (`live-phase-a`, needs CI). Not on staging yet. Left as it is: "scam" finds nothing, and the old times in lesson 1 (course text).
+  `e2e-live/live-rehearsal-findings.spec.ts`. The guide is corrected. Full live browser suite on this computer, repeated after the task 6 and 7 fixes: 690 passed, 126 skipped, and only the known Windows-only one failed (`live-phase-a`; it passes in CI). Left as it is: "scam" finds nothing, and the old times in lesson 1 (course text).
+- **The rehearsal fixes are on staging** (26 December 2026, 15:08 UTC, build `index-CMITWgfo.js`): PRs #195 and #196, 16 of 16 checks each, review bypassed with the owner's
+  approval for those two only. No database change; production unchanged. Seen on staging, signed out at 390 and 1,280 px: the certificate check from the footer and Help,
+  "Show all courses", the confirmation message, no page errors and no automated accessibility findings on the home and Help pages. Signed in as kevin john: "Go to my workspace",
+  "Not started", readable names in Members, "No courses here". No 4xx, 5xx or database errors in the logs since the release. Then as Owen Ganza (15:20 to 15:25 UTC,
+  1,280 px): "Assign learners" on the Learners page and the Publish tab opens the form with "Member" focused (nobody was assigned); an archived course shows "Closed" and isn't
+  counted as unfinished; "Mark as done" is the bright button, then "Next lesson" (0% to 4%); "Create quiz" is the bright button, a new question starts blank with two answers,
+  shows "Not saved yet." and what is missing, and is still there after a reload. No 4xx, 5xx or database errors; no email sent.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
