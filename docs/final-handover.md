@@ -18,7 +18,7 @@ database. *Record*: written in an earlier project document and not checked again
 | Baseline | Value |
 |---|---|
 | `integration` | `901fd65`, pull request #191 |
-| `feature/first-release` (deploys staging) | `03780e7`, pull request #192, build `index-CxSGlXm4.js` |
+| `feature/first-release` (deploys staging) | `328468c`, pull request #196, build `index-CMITWgfo.js` |
 | Staging database | migrations to 0049 |
 | `production` | `d70ccff`, 22 December; site file dated 22 December 10:19 UTC (checked 26 December) |
 
