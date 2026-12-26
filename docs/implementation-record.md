@@ -140,7 +140,7 @@ First visit, ms until the page settles, three loads just before and three just a
 - Course outline at 1024 px stays inside its card with the long status. No database errors since 00:00 UTC.
 
 **Learner-only account on staging, 26 December 2026 (ZZ Test Learner, real data):**
-- 12 learner pages at 1280 and 390 px: no page errors, failed requests or sideways scroll. Teaching (Org B), members (Org A) and
+- 11 learner pages at 1280 and 390 px, and the quiz at 1280 px: no page errors, failed requests or sideways scroll. Teaching (Org B), members (Org A) and
   platform administration refused.
 - All four module knowledge checks of one course: 16 suggested answers closed at first, each opens on request; nothing is saved.
 - One lesson marked as done: saved, kept after a reload, shown as Completed in the outline, and "Continue" moves to lesson 2. This
