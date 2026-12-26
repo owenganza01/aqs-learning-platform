@@ -57,12 +57,12 @@ export default function LiveCatalog() {
       ) : (
       <header className={styles.header}>
         <h1 className={styles.title}>Courses</h1>
-        <p className={styles.intro}>Browse the public courses. You only need to sign in to enroll.</p>
-        {/* Independent review, 24 December 2026: the corporate courses stay for organizations, and visitors are told so. */}
-          <p className={styles.intro}>
-            AQS&apos;s corporate courses are for members of an organization, so they aren&apos;t listed here. If your organization uses
-            AQS, <Link to="/sign-in">sign in</Link> to see yours. To train your staff, <Link to="/request-workspace">request a workspace</Link>.
-          </p>
+        <p className={styles.intro}>Browse the courses that are open to everyone. You only need to sign in to enroll.</p>
+        {/* Which courses are public can change (D48), so this says where the others are, not which ones they are. */}
+        <p className={styles.intro}>
+          If your organization uses AQS, <Link to="/sign-in">sign in</Link> to see its own courses too. To train your staff,{' '}
+          <Link to="/request-workspace">request a workspace</Link>.
+        </p>
       </header>
       )}
       {TUTORIAL_VIDEOS && !session ? <PlatformTutorials /> : null}

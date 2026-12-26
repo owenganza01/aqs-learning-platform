@@ -31,6 +31,15 @@ test('featured courses are the real published public courses, each linking to it
   await expect(page.getByText(/Hero image placeholder|Partner 1|Thumbnail placeholder|Maya Chen|Strategic leadership/)).toHaveCount(0)
 })
 
+test('a featured course shows its own line and facts, never the labels once typed into its summary', async ({ page }) => {
+  await open(page, [{ ...real[0], summary: 'Category: Old · Level: Advanced · About 4 hours 45 minutes. Know the exits.', tagline: 'Leave a building safely.', category: 'Occupational Health & Safety', level: 'Beginner', duration_minutes: 60 }, real[1]])
+  const card = page.getByRole('list', { name: 'Featured courses' }).locator('article').first()
+  await expect(card).toContainText('Leave a building safely.')
+  await expect(card).toContainText('Beginner · About 1 hour · 2 lessons')
+  await expect(card).not.toContainText('4 hours')
+  await expect(card).not.toContainText('Category:')
+})
+
 test('at most three courses are shown, with no carousel arrows', async ({ page }) => {
   const many = Array.from({ length: 5 }, (_, i) => ({ ...COURSE, id: `00000000-0000-4000-8000-0000000000d${i}`, title: `ZZ Course ${i + 1}` }))
   await open(page, many)

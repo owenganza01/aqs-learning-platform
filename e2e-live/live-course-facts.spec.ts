@@ -217,6 +217,18 @@ test('a knowledge check keeps each answer until the learner asks for it', async 
   await expect(page.getByText('Something that can cause harm.')).toHaveCount(0)
 })
 
+test('a visitor is told what is listed and where an organization\'s own courses are', async ({ page }) => {
+  await mockSupabase(page, { tables: { ...EMPTY, courses: catalogCourses } })
+  await page.goto('/catalog')
+  await expect(page.getByRole('list', { name: 'Public courses' }).getByRole('listitem')).toHaveCount(2)
+  const main = page.getByRole('main')
+  // True whether or not the corporate courses are public.
+  await expect(main).not.toContainText("aren't listed here")
+  await expect(main).toContainText('Browse the courses that are open to everyone.')
+  await expect(main.getByRole('link', { name: 'sign in' })).toHaveAttribute('href', '/sign-in')
+  await expect(main.getByRole('link', { name: 'request a workspace' })).toHaveAttribute('href', '/request-workspace')
+})
+
 // 0049 (D48): who can find a published course. The rules are in supabase/tests/database/410_published_course_access.test.sql.
 const access = (page: Page) => page.getByRole('region', { name: 'Who can take this course' })
 test('an Organization Admin opens a published course to everyone, after a confirmation that says what happens', async ({ page }) => {
