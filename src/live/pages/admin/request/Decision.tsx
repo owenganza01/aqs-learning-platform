@@ -90,6 +90,7 @@ function Choices({ request: r, busy, onApprove, onAsk, onDecline }: Props) {
     if ((await onAsk(question.trim())).ok) {
       setQuestion('')
       setTried(false)
+      setChoice(null)
     }
   }
 

@@ -442,6 +442,20 @@ test.describe('workspace requests (Platform Admin)', () => {
     await expect(page.getByTestId('domain-signal')).toHaveText('The work email and the website share a domain. This is a sign, not proof.')
   })
 
+  test('a question typed before the review starts is still there afterwards; once sent, the form closes', async ({ page }) => {
+    const state: State = { status: 'new', orgId: null }
+    await asPlatformAdmin(page, state)
+    await page.goto(`/admin/requests/${REQ_ID}`)
+    await page.getByRole('button', { name: 'Ask for more information' }).click()
+    await page.getByLabel('What you need from the applicant').fill('ZZ Which country is the head office in?')
+    await page.getByRole('button', { name: 'Start review' }).click()
+    await expect(page.getByText('Review started. You can now approve or decline the request.')).toBeVisible()
+    await expect(page.getByLabel('What you need from the applicant')).toHaveValue('ZZ Which country is the head office in?')
+    await page.getByRole('button', { name: 'Send the question' }).click()
+    await expect(page.getByRole('button', { name: 'Resume review' })).toBeVisible()
+    await expect(page.getByLabel('What you need from the applicant')).toHaveCount(0)
+  })
+
   // 0025 (C2): CHANGED ASSERTIONS. Approval activates the workspace and invites the administrators
   // (in the database, in one transaction); the screen calls approve_organization_request once and
   // nothing else (was: "one draft organisation … nothing is sent").

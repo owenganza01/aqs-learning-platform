@@ -97,7 +97,6 @@ function RequestPage() {
       <ReviewLayout
         panel={
           <Decision
-            key={r.status}
             request={r}
             busy={act.busy}
             feedback={<ActionFeedback error={act.error} success={message} />}
