@@ -31,6 +31,11 @@ export function progressOf(outline: OutlineModule[], done: ReadonlySet<string>):
   }
 }
 
+/** The first lesson still to finish other than this one (WP-5): where to go when the last lesson is done first. */
+export function unfinishedElsewhere(outline: OutlineModule[], done: ReadonlySet<string>, lessonId: string): OutlineLesson | null {
+  return orderedLessons(outline).find((lesson) => lesson.id !== lessonId && !done.has(lesson.id)) ?? null
+}
+
 export const LESSON_TYPE_LABEL: Record<OutlineLesson['type'], string> = {
   reading: 'Reading',
   video: 'Video',
@@ -44,4 +49,4 @@ export function formatBytes(bytes: number): string {
 }
 
 // One date format everywhere (WP1 task 1-5): see src/lib/format-date.ts.
-export { formatDate } from '../lib/format-date'
+export { formatCompletionDate, formatDate } from '../lib/format-date'

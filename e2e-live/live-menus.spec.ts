@@ -46,25 +46,26 @@ const CASES = [
     path: '/learn',
     admin: false,
     // A11 (0026): Certificates is built. Profile is in the header account menu (presentation snapshot, 21 November 2026).
-    items: ['Dashboard', 'My courses', 'Courses', 'Certificates'],
+    items: ['Home', 'My courses', 'Find courses', 'Certificates'],
   },
   {
-    who: 'instructor',
+    // Redesign (25 December 2026): someone who is both has one workspace, with everything they may do in it.
+    who: 'organization admin on a teaching page',
     path: `/o/${ORG.slug}/teach`,
     admin: false,
-    items: ['Dashboard', 'Courses', 'Learners'],
+    items: ['Overview', 'Courses', 'Learners', 'Certificates', 'Members', 'Invitations and domains', 'Organization details'],
   },
   {
     who: 'organization admin',
     path: `/o/${ORG.slug}/manage`,
     admin: false,
-    items: ['Dashboard', 'Members', 'Invitations and domains', 'Certificates', 'Organization details'],  // A11 (0026)
+    items: ['Overview', 'Courses', 'Learners', 'Certificates', 'Members', 'Invitations and domains', 'Organization details'],
   },
   {
     who: 'platform admin',
     path: '/admin',
     admin: true,
-    items: ['Overview', 'Organizations', 'Workspace requests', 'Support lookup', 'Courses', 'Video reviews', 'Reports'],
+    items: ['Overview', 'Organizations', 'Workspace requests', 'Courses', 'Video reviews', 'Reports', 'Support lookup'],
   },
 ]
 
@@ -75,6 +76,16 @@ for (const { who, path, admin, items } of CASES) {
     await expect(nav.locator('[aria-disabled="true"]')).toHaveCount(0)
   })
 }
+
+test('instructor: the menu lists only the teaching pages', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, { tables: { ...sessionTables([{ ...MEMBERSHIP[0], membership_roles: [{ role: 'instructor' }] }]), courses: () => ({ json: [] }) } })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`/o/${ORG.slug}/teach`)
+  const nav = page.getByRole('navigation', { name: 'Workspace' })
+  await expect(nav.getByRole('link')).toHaveText(['Dashboard', 'Courses', 'Learners'])
+  await expect(nav.locator('[aria-disabled="true"]')).toHaveCount(0)
+})
 
 test('the workspace switcher names the current workspace for screen readers', async ({ page }) => {
   await open(page, `/o/${ORG.slug}/manage`)
@@ -159,5 +170,5 @@ test('the phone top bar names Profile, with the workspace under it', async ({ pa
   await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible()
   const bar = page.locator('[data-workspace-identity="header"]')
   await expect(bar).toContainText('Profile')
-  await expect(bar).toContainText('AQS E-Learning')
+  await expect(bar).toContainText('My learning')
 })

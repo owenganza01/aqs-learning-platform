@@ -43,7 +43,7 @@ test.describe('Get Started page', () => {
     await expect(page).toHaveURL(/\/catalog$/)
   })
 
-  test('the organisation journey opens the request form', async ({ page }) => {
+  test('the organization journey opens the request form', async ({ page }) => {
     await page.goto('/get-started')
     await page.getByRole('main').getByRole('link', { name: 'Request a workspace' }).click()
     await expect(page).toHaveURL(/\/request-workspace$/)

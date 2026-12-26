@@ -5,6 +5,7 @@ import { AppError } from './api'
 import { ErrorBanner, LoadingBlock } from './components/States'
 import { OrgContext } from './org-context'
 import { LiveAccessDenied, LiveInactiveAccount, LiveOrganizationUnavailable } from './pages/LiveNotices'
+import { usePageCode } from './page-code'
 import { activeMemberships, homePath, useSession, type OrgRole } from './session-context'
 
 /*
@@ -24,6 +25,7 @@ export function RequireSignedIn() {
   const { session, loading, authAvailable } = useAuth()
   const { me } = useSession()
   const location = useLocation()
+  const codeReady = usePageCode(session ? location.pathname : null)
 
   if (!authAvailable) {
     return (
@@ -34,12 +36,17 @@ export function RequireSignedIn() {
   }
   if (loading) return <FullPage><LoadingBlock label="Checking your sign-in" /></FullPage>
   if (!session) {
+    // Signing out opens the home page, then ends the session. The new page is drawn at low priority, so
+    // on a slow device the session can end while this guard still shows the old page. The address has
+    // already moved on by then: wait for that page instead of sending the person to sign-in.
+    if (window.location.pathname !== location.pathname) return <FullPage><LoadingBlock label="Loading page" /></FullPage>
     const next = `${location.pathname}${location.search}${location.hash}`
     return <Navigate to={`/sign-in?next=${encodeURIComponent(next)}`} replace />
   }
   if (me.state === 'loading') return <FullPage><LoadingBlock label="Loading your account" /></FullPage>
   if (me.state === 'error') return <FullPage><ErrorBanner error={me.error} onRetry={me.reload} /></FullPage>
   if (!me.data || me.data.status !== 'active') return <LiveInactiveAccount />
+  if (!codeReady) return <FullPage><LoadingBlock label="Loading your account" /></FullPage>
   return <Outlet />
 }
 
@@ -73,6 +80,9 @@ export function RequireOrgRole({ roles }: { roles: OrgRole[] }) {
 /** /home: send a signed-in person to their first workspace. */
 export function HomeRedirect() {
   const { me } = useSession()
-  if (me.state !== 'ready' || !me.data) return null
-  return <Navigate to={homePath(me.data)} replace />
+  const home = me.state === 'ready' && me.data ? homePath(me.data) : null
+  const codeReady = usePageCode(home)
+  if (!home) return null
+  if (!codeReady) return <FullPage><LoadingBlock label="Loading your account" /></FullPage>
+  return <Navigate to={home} replace />
 }

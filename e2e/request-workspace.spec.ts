@@ -11,8 +11,8 @@ import { settleAnimations } from './settle-animations.js'
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 async function fillValid(page: Page) {
-  await page.getByLabel('Organisation name').fill('ZZ Test Training Co')
-  await page.getByLabel('Type of organisation').selectOption('company')
+  await page.getByLabel('Organization name').fill('ZZ Test Training Co')
+  await page.getByLabel('Type of organization').selectOption('company')
   await page.getByLabel('Country').fill('Kenya')
   await page.getByLabel('Full name').fill('Test Contact')
   await page.getByLabel('Work email').fill('contact@zz-test.example')
@@ -20,7 +20,7 @@ async function fillValid(page: Page) {
   await page.getByLabel('Number of learners').selectOption('26-100')
   await page.getByRole('radio', { name: 'No' }).check()
   // 0025 (WS-ONBOARD, A5): the new required answers.
-  await page.getByLabel('About your organisation').fill('ZZ A fictional training company.')
+  await page.getByLabel('About your organization').fill('ZZ A fictional training company.')
   await page.getByLabel('Address', { exact: true }).fill('ZZ 1 Test Street, Nairobi')
   await page.getByLabel("Representative's name").fill('Test Contact')
   await page.getByLabel("Representative's job title").fill('Director')
@@ -35,9 +35,9 @@ test.describe('Request a workspace (development preview)', () => {
     await expect(page.getByText('Development preview: requests are not sent or saved here.')).toBeVisible()
     await expect(page.getByRole('heading', { level: 1, name: 'Bring AQS E-Learning to your organization' })).toBeVisible()
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText([
-      'Your organisation',
+      'Your organization',
       'About you',
-      'Authorised representative',
+      'Authorized representative',
       'Your training',
       'Joining by company email',
       'Supporting documents',
@@ -53,20 +53,20 @@ test.describe('Request a workspace (development preview)', () => {
     const summary = page.getByRole('alert').filter({ hasText: 'Please check' })
     await expect(summary).toBeFocused()
     await expect(summary.getByRole('link')).toHaveText([
-      "Enter your organisation's name.",
-      'Choose the type of organisation.',
-      'Describe your organisation and why you want a workspace (10 to 1,000 characters).',
-      "Enter your organisation's address (5 to 300 characters).",
+      "Enter your organization's name.",
+      'Choose the type of organization.',
+      'Describe your organization and why you want a workspace (10 to 1,000 characters).',
+      "Enter your organization's address (5 to 300 characters).",
       'Enter the country.',
       'Enter your full name.',
       'Enter a valid work email address.',
       'Enter your role.',
-      'Enter the name of the person authorised to act for the organisation.',
+      'Enter the name of the person authorized to act for the organization.',
       'Enter their job title.',
       'Choose the approximate number of learners.',
       'Name at least one person to manage your workspace (it can be you).',
       'Answer yes or no.',
-      'Confirm that you accept the Terms of Use and may act for your organisation.',
+      'Confirm that you accept the Terms of Use and may act for your organization.',
     ])
     await summary.getByRole('link', { name: 'Enter a valid work email address.' }).click()
     await expect(page.getByLabel('Work email')).toBeFocused()
@@ -75,12 +75,12 @@ test.describe('Request a workspace (development preview)', () => {
 
   test('the email domain is asked for only when company-email joining is wanted, and checked', async ({ page }) => {
     await page.goto('/request-workspace')
-    await expect(page.getByLabel("Your organisation's email domain")).toHaveCount(0)
+    await expect(page.getByLabel("Your organization's email domain")).toHaveCount(0)
     await fillValid(page)
     await page.getByRole('radio', { name: 'Yes' }).check()
-    await page.getByLabel("Your organisation's email domain").fill('not a domain')
+    await page.getByLabel("Your organization's email domain").fill('not a domain')
     await page.getByRole('button', { name: 'Review request' }).click()
-    await expect(page.getByRole('alert').getByRole('link')).toHaveText(["Enter your organisation's email domain, for example example.org."])
+    await expect(page.getByRole('alert').getByRole('link')).toHaveText(["Enter your organization's email domain, for example example.org."])
   })
 
   test('a bad proposed administrator address is caught', async ({ page }) => {

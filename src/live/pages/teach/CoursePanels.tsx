@@ -1,24 +1,38 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Badge, Banner, Button, Card, CardHeader, Select, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
 import { query, rpc } from '../../api'
 import { collectPages } from '../../paging'
 import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
 import { ActionFeedback, Loaded } from '../../components/States'
+import { courseLabels } from '../../course-presentation'
 import { authoring, slugify, type AuthoringCourse } from '../../data/authoring'
 import { publicThumbnailUrl } from '../../data/learning'
-import { useAction, useResource } from '../../useResource'
+import { useUnsavedChanges } from '../../unsaved-context'
+import { useDraft } from '../../useDraft'
+import { useAction, useResource, type Resource } from '../../useResource'
 import styles from './CourseEditor.module.css'
+import { ApprovalSummary, PublicationChecklist } from './PublicationChecklist'
+import type { ChecklistItem, FixTarget } from './publication-checklist'
 
 /* Panels of the course page below the builder: details, staff, publication and lifecycle. */
 
 export function DetailsPanel({ course, editable, onChanged }: { course: AuthoringCourse; editable: boolean; onChanged: () => void }) {
   const { confirm, dialog } = useConfirm()
-  const [title, setTitle] = useState(course.title)
-  const [summary, setSummary] = useState(course.summary)
-  const [visibility, setVisibility] = useState<string>(course.visibility)
-  const [policy, setPolicy] = useState<string>(course.enrollmentPolicy)
+  const { draft, dirty, edit, markSaved } = useDraft<{ title: string; summary: string; visibility: string; policy: string }>({
+    title: course.title,
+    // 0046: once the facts have their own fields, the labels typed at the start of an older summary are left out.
+    summary: course.category ? courseLabels(course.summary).about : course.summary,
+    visibility: course.visibility,
+    policy: course.enrollmentPolicy,
+  })
+  const { title, summary, visibility, policy } = draft
+  useUnsavedChanges(editable && dirty)
   const [saved, setSaved] = useState<string | null>(null)
+  const change = (changes: Partial<typeof draft>) => {
+    setSaved(null)
+    edit(changes)
+  }
   const run = useAction(async (work: () => Promise<unknown>, message: string) => {
     await work()
     setSaved(message)
@@ -42,22 +56,22 @@ export function DetailsPanel({ course, editable, onChanged }: { course: Authorin
           event.preventDefault()
           setSaved(null)
           await run.run(
-            () => authoring.updateDetails(course.id, { title: title.trim(), summary, visibility, enrollmentPolicy: policy }),
+            async () => {
+              await authoring.updateDetails(course.id, { title: title.trim(), summary, visibility, enrollmentPolicy: policy })
+              markSaved(draft)
+            },
             'Details saved.',
           )
         }}
       >
-        <TextField id="course-title" label="Title" value={title} disabled={!editable} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
-        <TextArea id="course-summary" label="Summary" rows={4} value={summary} disabled={!editable} maxLength={2000} onChange={(e) => setSummary(e.target.value)} />
+        <TextField id="course-title" label="Title" value={title} disabled={!editable} maxLength={200} onChange={(e) => change({ title: e.target.value })} />
+        <TextArea id="course-summary" label="Summary" rows={4} value={summary} disabled={!editable} maxLength={2000} onChange={(e) => change({ summary: e.target.value })} />
         <Select
           id="course-visibility"
           label="Who can find it"
           value={visibility}
           disabled={!editable || platform}
-          onChange={(e) => {
-            setVisibility(e.target.value)
-            if (e.target.value === 'organization') setPolicy('assigned')
-          }}
+          onChange={(e) => change({ visibility: e.target.value, ...(e.target.value === 'organization' ? { policy: 'assigned' } : {}) })}
           options={[
             { value: 'organization', label: 'Organization members only' },
             { value: 'public', label: 'Public catalog' },
@@ -69,7 +83,7 @@ export function DetailsPanel({ course, editable, onChanged }: { course: Authorin
           label="How learners join"
           value={policy}
           disabled={!editable || visibility !== 'public'}
-          onChange={(e) => setPolicy(e.target.value)}
+          onChange={(e) => change({ policy: e.target.value })}
           options={[
             { value: 'assigned', label: 'Assigned by an Organization Admin' },
             { value: 'open', label: 'Anyone signed in can enroll' },
@@ -89,14 +103,14 @@ export function DetailsPanel({ course, editable, onChanged }: { course: Authorin
         (task 8-2) everywhere learners see it, and can be published without one.
       */}
       <section className={`${styles.stack} ${styles.spacedTop}`} aria-labelledby="cover-image-heading">
-        <h3 id="cover-image-heading" className="text-card-sm">
+        <h3 id="cover-image-heading" tabIndex={-1} className="text-card-sm">
           Cover image <span className={styles.muted}>(optional)</span>
         </h3>
         {thumb ? (
           <img src={thumb} alt="" className={styles.thumbnail} />
         ) : !course.thumbnailPath ? (
           <div className={styles.thumbnail}>
-            <CourseArtwork title={course.title} />
+            <CourseArtwork title={course.title} summary={course.summary} category={course.category} />
           </div>
         ) : null}
         <p className={styles.muted}>
@@ -229,6 +243,9 @@ export function StaffPanel({
   )
 }
 
+/** What an approver decided about a proposal. */
+export type Decision = 'approved' | 'declined'
+
 /**
  * Publication and lifecycle (L2, P1, P22, Q-07-3, P5): staff propose; another approver
  * approves or declines; previews are approved with it (P2); published courses can be cloned
@@ -240,15 +257,25 @@ export function PublicationPanel({
   userId,
   isStaff,
   canApprove,
+  canPreview,
+  checklist,
+  onFix,
   teachBase,
   onChanged,
+  onDecided,
 }: {
   course: AuthoringCourse
   userId: string
   isStaff: boolean
   canApprove: boolean
+  /** May open the lessons, not only the outline (L11 P3). */
+  canPreview: boolean
+  checklist: Resource<ChecklistItem[] | null>
+  onFix: (target: FixTarget) => void
   teachBase: string
   onChanged: () => void
+  /** Called once an approval or refusal is saved, before the course is read again. */
+  onDecided: (decision: Decision) => void
 }) {
   const navigate = useNavigate()
   const [reason, setReason] = useState('')
@@ -265,6 +292,11 @@ export function PublicationPanel({
   // Q-08-7 (D38 #13): nobody can assign a platform course (Q-08-4), so a platform course with
   // the "assigned" policy could be published but never joined. Ask staff to open it first.
   const unjoinable = course.ownerType === 'platform' && course.enrollmentPolicy === 'assigned'
+  // Proposing or withdrawing replaces the button that was pressed; keyboard focus goes to its result instead of nowhere.
+  const resultRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (message && document.activeElement === document.body) resultRef.current?.focus()
+  }, [message, pending])
   const previewLessons = course.modules.flatMap((m) => m.lessons).filter((l) => l.previewRequested && !l.isPreview)
 
   return (
@@ -283,8 +315,13 @@ export function PublicationPanel({
         headingLevel="h2"
         size="md"
       />
-      <ActionFeedback error={run.error} success={message} />
+      <div ref={resultRef} tabIndex={-1} className={styles.result}>
+        <ActionFeedback error={run.error} success={message} />
+      </div>
       <div className={styles.stack}>
+        {course.status === 'draft' && !pending && isStaff ? (
+          <PublicationChecklist course={course} checklist={checklist} unjoinable={unjoinable} quizPath={(lessonId) => `${teachBase}/courses/${course.id}/quizzes/${lessonId}`} onFix={onFix} />
+        ) : null}
         {course.status === 'draft' && !pending && isStaff ? (
           <div>
             {unjoinable ? (
@@ -309,6 +346,7 @@ export function PublicationPanel({
 
         {pending && canApprove && !proposer ? (
           <div className={styles.stack}>
+            <ApprovalSummary course={course} previewPath={canPreview ? `${teachBase}/courses/${course.id}/preview` : null} />
             {previewLessons.length > 0 ? (
               <div className={styles.stack}>
                 <p>Previews requested:</p>
@@ -323,13 +361,13 @@ export function PublicationPanel({
               </div>
             ) : null}
             <div className={styles.row}>
-              <Button onClick={() => run.run(() => authoring.approvePublication(course.id), 'Course published.')} loading={run.busy}>
+              <Button onClick={() => run.run(() => authoring.approvePublication(course.id).then(() => onDecided('approved')), 'Course published.')} loading={run.busy}>
                 Approve and publish
               </Button>
             </div>
             <TextField id="decline-reason" label="Reason for declining" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
             <div>
-              <Button variant="danger" disabled={!reason.trim()} onClick={() => run.run(() => authoring.declinePublication(course.id, reason.trim()), 'Request declined.')}>
+              <Button variant="danger" disabled={!reason.trim()} onClick={() => run.run(() => authoring.declinePublication(course.id, reason.trim()).then(() => onDecided('declined')), 'Request declined.')}>
                 Decline
               </Button>
             </div>
@@ -369,6 +407,8 @@ export function PublicationPanel({
  * the same authoring.archive with the typed reason.
  */
 export function ArchivePanel({ course, onChanged }: { course: AuthoringCourse; onChanged: () => void }) {
+  // 0046: a draft nobody will finish can be archived too; no learner has ever seen it.
+  const isDraft = course.status === 'draft'
   const [reason, setReason] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
@@ -378,9 +418,9 @@ export function ArchivePanel({ course, onChanged }: { course: AuthoringCourse; o
     onChanged()
   })
   return (
-    <Card as="section" padding="md" aria-label="Archive this course" className={styles.dangerZone}>
+    <Card as="section" padding="md" aria-label={isDraft ? 'Archive this draft' : 'Archive this course'} className={styles.dangerZone}>
       {dialog}
-      <CardHeader title="Archive this course" subtitle="Closes the course to new learners. Use it when a course is replaced or no longer taught." headingLevel="h2" size="md" />
+      <CardHeader title={isDraft ? 'Archive this draft' : 'Archive this course'} subtitle={isDraft ? 'Takes the draft out of your course list. Use it for a draft you will not finish.' : 'Closes the course to new learners. Use it when a course is replaced or no longer taught.'} headingLevel="h2" size="md" />
       <ActionFeedback error={run.error} success={message} />
       <div className={styles.stack}>
         <TextField id="archive-reason" label="Reason for archiving" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
@@ -394,20 +434,83 @@ export function ArchivePanel({ course, onChanged }: { course: AuthoringCourse; o
               const ok = await confirm(
                 highImpact({
                   title: `Archive “${course.title}”?`,
-                  happens: 'The course closes to new learners and can no longer be changed or assigned.',
-                  kept: 'Enrolled learners keep read-only access, and their progress and results are kept.',
+                  happens: isDraft ? 'The draft leaves your course list and can no longer be edited or published.' : 'The course closes to new learners and can no longer be changed or assigned.',
+                  kept: isDraft ? 'Its lessons and files are kept. No learner has seen it.' : 'Enrolled learners keep read-only access, and their progress and results are kept.',
                   canUndo: false,
-                  undo: "This can't be undone here. To teach it again, clone it into a new draft before archiving.",
-                  confirmLabel: 'Archive course',
+                  undo: "This can't be undone here. To use it again, clone it into a new draft.",
+                  confirmLabel: isDraft ? 'Archive draft' : 'Archive course',
                 }),
               )
               if (ok) void run.run()
             }}
           >
-            Archive course
+            {isDraft ? 'Archive draft' : 'Archive course'}
           </Button>
         </div>
       </div>
+    </Card>
+  )
+}
+
+/** 0049 (D48): an Organization Admin opens a published course to everyone, or limits it to members again. */
+export function AccessPanel({ course, onChanged }: { course: AuthoringCourse; onChanged: () => void }) {
+  const open = course.visibility === 'public' && course.enrollmentPolicy === 'open'
+  const [message, setMessage] = useState<string | null>(null)
+  const { confirm, dialog } = useConfirm()
+  const run = useAction(async (isPublic: boolean) => {
+    setMessage(null)
+    await authoring.setPublishedAccess(course.id, isPublic)
+    setMessage(isPublic ? 'Everyone can find this course now.' : 'Only members of your organization can find this course now.')
+    onChanged()
+  })
+  const label = open ? 'Limit to members' : 'Open to everyone'
+  return (
+    <Card as="section" padding="md" aria-label="Who can take this course">
+      {dialog}
+      <CardHeader
+        title="Who can take this course"
+        subtitle={
+          open
+            ? 'Anyone can find it, and anyone signed in can enroll.'
+            : course.visibility === 'public'
+              ? 'Anyone can find it, but an Organization Admin assigns it.'
+              : 'Only members of your organization can find it, and an Organization Admin assigns it.'
+        }
+        headingLevel="h2"
+        size="md"
+      />
+      <ActionFeedback error={run.error} success={message} />
+      <Button
+        variant="secondary"
+        needsConnection
+        loading={run.busy}
+        onClick={async () => {
+          const ok = await confirm(
+            open
+              ? highImpact({
+                  title: `Limit “${course.title}” to members?`,
+                  happens: 'Only members of your organization can find this course, and an Organization Admin assigns it.',
+                  kept: 'Learners you assigned it to keep it. This is refused if anyone has already joined on their own.',
+                  canUndo: true,
+                  undo: 'You can open it to everyone again.',
+                  confirmLabel: label,
+                  tone: 'default',
+                })
+              : highImpact({
+                  title: `Open “${course.title}” to everyone?`,
+                  happens: 'Anyone can find this course, and anyone signed in can enroll, including people outside your organization.',
+                  kept: 'The lessons and your learners’ progress stay as they are.',
+                  canUndo: true,
+                  undo: 'You can limit it to members again until someone joins on their own.',
+                  confirmLabel: label,
+                  tone: 'default',
+                }),
+          )
+          if (ok) void run.run(!open)
+        }}
+      >
+        {label}
+      </Button>
     </Card>
   )
 }

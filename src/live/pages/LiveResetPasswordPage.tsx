@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { AuthLayout, AuthPhotoImage } from '../../components/layout/AuthLayout'
-import { AUTH_PHOTOS } from '../../components/layout/auth-photos'
+import { Link, useLocation, useSearchParams } from 'react-router'
+import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Banner, Button, TextField } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { friendlyAuthError } from '../../lib/auth-errors'
 import { NEW_PASSWORD_HINT, confirmPasswordError, newPasswordError } from '../../lib/auth-validation'
 import { cx } from '../../lib/cx'
 import { LoadingBlock } from '../components/States'
-import formStyles from '../../pages/auth/AuthOptions.module.css'
-import styles from '../../pages/SignInPage.module.css'
+import formStyles from './AuthOptions.module.css'
+import styles from './SignIn.module.css'
 import { LegalFooter } from '../components/LegalFooter'
 import { safeNext } from '../safe-next'
 
@@ -25,6 +24,8 @@ export default function LiveResetPasswordPage() {
   const { session, loading, updatePassword } = useAuth()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
+  // Set by /auth/callback: the link did not work, so the form must not open for whoever is signed in here.
+  const linkFailed = (useLocation().state as { linkFailed?: boolean } | null)?.linkFailed === true
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({})
@@ -61,7 +62,7 @@ export default function LiveResetPasswordPage() {
   let body
   if (loading) {
     body = <LoadingBlock label="Checking your link" rows={2} />
-  } else if (!session && !done) {
+  } else if ((!session || linkFailed) && !done) {
     body = (
       <>
         <h1 className={cx('text-h2', styles.heading)}>This link no longer works</h1>
@@ -91,7 +92,9 @@ export default function LiveResetPasswordPage() {
     body = (
       <>
         <h1 className={cx('text-h2', styles.heading)}>Choose a new password</h1>
-        <p className={cx('text-body', styles.lead)}>{NEW_PASSWORD_HINT}</p>
+        <p className={cx('text-body', styles.lead)}>
+          For the account <strong>{session?.user.email}</strong>. {NEW_PASSWORD_HINT}
+        </p>
         <form className={formStyles.form} onSubmit={submit} noValidate aria-label="Choose a new password">
           <fieldset className={formStyles.fieldset}>
             <TextField
@@ -123,7 +126,7 @@ export default function LiveResetPasswordPage() {
   }
 
   return (
-    <AuthLayout illustration={<AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+    <AuthLayout>
       {error ? (
         <div className={styles.notice}>
           <Banner tone="danger">{error}</Banner>

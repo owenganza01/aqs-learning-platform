@@ -20,7 +20,7 @@
   gap: var(--space-32);
   /* 1296px content + 72px side padding = 1440px, matching the design grid */
   max-width: calc(var(--content-max-width) + 2 * 72px);
-  height: 96px;
+  height: 72px;
   margin: 0 auto;
   padding: 0 72px;
 }

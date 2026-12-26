@@ -6,6 +6,8 @@ import { FunctionError } from '../_shared/core.ts'
 import * as r from './request.ts'
 
 const NOW = 1_800_000_000_000
+// UAT-D01: the form's start time is a token this function signs; the fixtures use one issued 30 s before NOW.
+const TOKEN = await r.issueStartToken('test-salt', NOW - 30_000)
 const valid = (over = {}) => ({
   organization_name: 'ZZ School One',
   organization_type: 'education',
@@ -27,7 +29,7 @@ const valid = (over = {}) => ({
   representative_name: 'ZZ Rita Requester',
   representative_title: 'Head of training',
   terms_accepted: true,
-  started_at: NOW - 30_000,
+  start_token: TOKEN,
   company_fax: '',
   ...over,
 })
@@ -55,6 +57,7 @@ test('a valid request is normalised, stored with a hashed address, and returns i
   assert.match(ipHash, /^[0-9a-f]{64}$/)
   assert.ok(!JSON.stringify(db.calls).includes('203.0.113.7'), 'the raw address is never sent to the database')
   assert.equal(payload.started_at, undefined, 'only the approved fields are stored')
+  assert.equal(payload.start_token, undefined, 'the start token is never stored')
   assert.equal(payload.company_fax, undefined)
 })
 
@@ -66,7 +69,8 @@ test('the same address hashes the same way, a different salt or address does not
 })
 
 test('a filled honeypot or a too-fast submission looks successful and stores nothing', async () => {
-  for (const body of [valid({ company_fax: 'buy now' }), valid({ started_at: NOW - 1000 }), valid({ started_at: undefined })]) {
+  const early = await r.issueStartToken('test-salt', NOW - 1000)
+  for (const body of [valid({ company_fax: 'buy now' }), valid({ start_token: early }), valid({ start_token: undefined })]) {
     const db = fakeDb()
     const result = await r.handle(body, deps(db))
     assert.match(result.reference, /^REQ-[0-9A-F]{6}$/)
@@ -275,7 +279,7 @@ const legacy = (over = {}) => ({
   wants_domain_admission: false,
   email_domain: null,
   proposed_admin_emails: [],
-  started_at: NOW - 30_000,
+  start_token: TOKEN,
   company_fax: '',
   ...over,
 })
@@ -443,4 +447,138 @@ test('challenge: the honeypot still answers like a success before any Siteverify
 test('challenge: the allowed hostnames come from ALLOWED_ORIGINS', () => {
   assert.deepEqual(r.challengeHostnames('https://aqs-learning-staging.onrender.com, http://localhost:5173 ,not a url'), ['aqs-learning-staging.onrender.com', 'localhost'])
   assert.deepEqual(r.challengeHostnames(''), [])
+})
+
+/* ------------------------------------------------------------------ UAT-D01: server-signed start time */
+
+// A fake request store with the database's short-window duplicate rule (0025: the same contact and
+// organisation name within ten minutes answers with the first reference and stores nothing new).
+function store({ fail = false } = {}) {
+  const rows = []
+  const calls = []
+  return {
+    rows,
+    calls,
+    submit: async (payload, ipHash) => {
+      calls.push({ payload, ipHash })
+      if (fail) return { data: null, error: { code: 'XX000', message: 'could not write' } }
+      const first = rows.find((row) => row.contact_email === payload.contact_email && row.organization_name === payload.organization_name)
+      if (first) return { data: first.reference, error: null }
+      const reference = `REQ-${(0xa00000 + rows.length).toString(16).toUpperCase()}`
+      rows.push({ ...payload, reference })
+      return { data: reference, error: null }
+    },
+  }
+}
+const issued = (ms) => r.issueStartToken('test-salt', ms)
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+
+test('D01: a device clock far ahead of or behind the server changes nothing; the request is stored', async () => {
+  // The page no longer sends its own clock. A page whose clock is hours ahead or behind still holds a
+  // token the server issued by its own clock, so only the server's time decides.
+  for (const deviceSkew of [+2 * MINUTE, +3 * 60 * MINUTE, -2 * MINUTE, -3 * 60 * MINUTE]) {
+    const db = store()
+    const body = valid({ start_token: await issued(NOW - 30 * SECOND), started_at: NOW + deviceSkew })
+    const out = await r.handle(body, deps(db))
+    assert.match(out.reference, /^REQ-[0-9A-F]{6}$/)
+    assert.equal(db.rows.length, 1, `skew ${deviceSkew}: the request is stored`)
+    assert.equal(db.rows[0].reference, out.reference, 'the reference shown is the stored one')
+  }
+})
+
+test('D01: a normal submission is stored and its reference is the stored row’s', async () => {
+  const db = store()
+  const out = await r.handle(valid({ start_token: await issued(NOW - 2 * MINUTE) }), deps(db))
+  assert.deepEqual(db.rows.map((row) => row.reference), [out.reference])
+  assert.equal(db.rows[0].start_token, undefined)
+})
+
+test('D01: sent sooner than MIN_FILL_MS after the server issued the token -> decoy, nothing stored, counted', async () => {
+  for (const age of [0, 1 * SECOND, r.MIN_FILL_MS - 1]) {
+    const db = store()
+    const counted = []
+    const out = await r.handle(valid({ start_token: await issued(NOW - age) }), deps(db, { recordAttempt: async (h) => { counted.push(h) } }))
+    assert.match(out.reference, /^REQ-[0-9A-F]{6}$/)
+    assert.equal(db.calls.length, 0, `age ${age}: the database is never asked to store it`)
+    assert.equal(counted.length, 1, 'the refusal counts toward the per-address limit')
+  }
+  const db = store()
+  await r.handle(valid({ start_token: await issued(NOW - r.MIN_FILL_MS) }), deps(db))
+  assert.equal(db.rows.length, 1, 'exactly MIN_FILL_MS is enough')
+})
+
+test('D01: a missing, malformed, foreign or altered token -> decoy, nothing stored', async () => {
+  const good = await issued(NOW - 30 * SECOND)
+  const [, stamp, sig] = good.split('.')
+  const flip = (text) => (text[0] === 'A' ? 'B' : 'A') + text.slice(1)
+  const otherSalt = await r.issueStartToken('another-salt', NOW - 30 * SECOND)
+  const earlier = (NOW - 60 * MINUTE).toString(36)
+  for (const token of [undefined, null, '', 42, {}, 'v1', 'v1.x.y', `v2.${stamp}.${sig}`, `v1.${stamp}.${flip(sig)}`, `v1.${earlier}.${sig}`, otherSalt, `${good}x`, good.toUpperCase()]) {
+    const db = store()
+    const out = await r.handle(valid({ start_token: token }), deps(db))
+    assert.match(out.reference, /^REQ-[0-9A-F]{6}$/, `token ${JSON.stringify(token)}`)
+    assert.equal(db.calls.length, 0, `token ${JSON.stringify(token)}: nothing stored`)
+  }
+})
+
+test('D01: a token dated in the future (beyond instance clock drift) is not ours -> decoy', async () => {
+  const db = store()
+  await r.handle(valid({ start_token: await issued(NOW + 5 * MINUTE) }), deps(db))
+  assert.equal(db.calls.length, 0)
+})
+
+test('D01: an expired token or a page from before this change -> a real refusal, never a false success', async () => {
+  const cases = [
+    valid({ start_token: await issued(NOW - r.START_TOKEN_MAX_AGE_MS - 1) }),
+    valid({ start_token: undefined, started_at: NOW - 30 * SECOND }), // a page loaded before the update
+    valid({ start_token: undefined, started_at: NOW + 2 * MINUTE }), // ... with a fast clock (the audit's case)
+  ]
+  for (const body of cases) {
+    const db = store()
+    const counted = []
+    await assert.rejects(r.handle(body, deps(db, { recordAttempt: async (h) => { counted.push(h) } })), (e) =>
+      e instanceof FunctionError && e.kind === 'invalid' && e.status === 400 && /send your request again/.test(e.message) && !/token|bot|automat|clock|fill/i.test(e.message))
+    assert.equal(db.calls.length, 0)
+    assert.equal(counted.length, 1)
+  }
+})
+
+test('D01: a Turnstile refusal with a valid start token is a real refusal and stores nothing', async () => {
+  const db = store()
+  const check = { action: 'request_workspace', hostnames: [], verify: async () => ({ success: false, 'error-codes': ['invalid-input-response'] }) }
+  await assert.rejects(r.handle(valid({ challenge_token: 'tok' }), deps(db, { challenge: check })), (e) => e instanceof FunctionError && /security check/.test(e.message))
+  assert.equal(db.calls.length, 0)
+})
+
+test('D01: a database failure is an error, never a reference', async () => {
+  const db = store({ fail: true })
+  await assert.rejects(r.handle(valid(), deps(db)), (e) => e instanceof FunctionError && e.kind === 'unknown')
+  assert.equal(db.rows.length, 0)
+  for (const data of [null, '', 'REQ-12', 'not a reference', 42]) {
+    await assert.rejects(r.handle(valid(), deps({ submit: async () => ({ data, error: null }) })), (e) => e instanceof FunctionError && e.kind === 'unknown', `data ${JSON.stringify(data)}`)
+  }
+})
+
+test('D01: a retry with the same token after a failure works, and a repeat stores one request with one reference', async () => {
+  let down = true
+  const db = store()
+  const flaky = { submit: async (payload, ipHash) => (down ? { data: null, error: { code: 'XX000', message: 'down' } } : db.submit(payload, ipHash)) }
+  const body = valid()
+  await assert.rejects(r.handle(body, deps(flaky)))
+  down = false
+  const first = await r.handle(body, deps(flaky))
+  const again = await r.handle(body, deps(flaky, { now: NOW + MINUTE }))
+  assert.equal(again.reference, first.reference)
+  assert.equal(db.rows.length, 1)
+})
+
+test('D01: issuing a token needs the salt, stores nothing, and yields a token that reads back by the server clock', async () => {
+  await assert.rejects(r.issueStartToken('', NOW), (e) => e instanceof FunctionError && e.kind === 'unavailable')
+  const token = await r.issueStartToken('test-salt', NOW)
+  assert.match(token, /^v1\.[0-9a-z]+\.[A-Za-z0-9_-]{43}$/)
+  assert.equal(await r.readStartToken(token, 'test-salt', NOW), 'early')
+  assert.equal(await r.readStartToken(token, 'test-salt', NOW + r.MIN_FILL_MS), 'ok')
+  assert.equal(await r.readStartToken(token, 'test-salt', NOW + r.START_TOKEN_MAX_AGE_MS + 1), 'expired')
+  assert.equal(await r.readStartToken(token, 'other-salt', NOW + r.MIN_FILL_MS), 'invalid')
 })

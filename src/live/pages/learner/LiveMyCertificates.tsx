@@ -6,7 +6,7 @@ import { certificateStatus, isIssued } from '../../certificate-model'
 import { LiveShell } from '../../components/LiveShell'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { downloadCertificate, myCertificates, type MyCertificate } from '../../data/certificates'
-import { formatDate } from '../../learner-model'
+import { formatCompletionDate } from '../../learner-model'
 import { learnerShell } from '../../navigation'
 import { useSession } from '../../session-context'
 import type { AppError } from '../../api'
@@ -22,7 +22,7 @@ import detail from './CertificateDetail.module.css'
  */
 export default function LiveMyCertificates() {
   const { certificateId } = useParams()
-  const data = useResource(() => myCertificates(), 'mine')
+  const data = useResource(() => myCertificates(), 'mine', { keepAs: 'my-certificates' })
   const download = useAction((id: string) => downloadCertificate(id))
 
   if (certificateId) {
@@ -73,7 +73,7 @@ export default function LiveMyCertificates() {
             )
           }
           if (shown.length === 0) {
-            return <EmptyState headingLevel="h2" title="No certificates yet" description="When you complete a course whose organization issues certificates, your certificate appears here and is emailed to you." />
+            return <EmptyState headingLevel="h2" illustration="certificate" title="No certificates yet" description="When you complete a course whose organization issues certificates, your certificate appears here and is emailed to you." />
           }
           return (
             <>
@@ -105,7 +105,7 @@ function CertificateItem({ c, onDownload, busy }: { c: MyCertificate; onDownload
           <div>
             <h2 className={styles.itemTitle}>{c.courseTitle}</h2>
             <p className={styles.meta}>
-              {c.organizationName} · completed {formatDate(c.completedAt)}
+              {c.organizationName} · completed {formatCompletionDate(c.completedAt)}
             </p>
             <p className={styles.meta}>
               Certificate ID <span className={styles.code}>{c.code}</span>
@@ -118,7 +118,7 @@ function CertificateItem({ c, onDownload, busy }: { c: MyCertificate; onDownload
                 Download
               </Button>
             ) : c.status === 'failed' ? (
-              <span className={styles.muted}>Your organization has been told; ask them for help.</span>
+              <span className={styles.muted}>Ask your organization admin for help.</span>
             ) : (
               <span className={styles.muted}>We'll email you when it's ready.</span>
             )}
@@ -146,7 +146,7 @@ function CertificateDetail({ c, onDownload, busy, error }: { c: MyCertificate; o
       </Link>
       <PageHeader
         title={c.courseTitle}
-        description={`Completed ${formatDate(c.completedAt)} with ${c.organizationName}.`}
+        description={`Completed ${formatCompletionDate(c.completedAt)} with ${c.organizationName}.`}
         actions={
           issued ? (
             <Button iconStart="download" loading={busy} onClick={onDownload} aria-label={`Download certificate for ${c.courseTitle}`}>
@@ -158,7 +158,7 @@ function CertificateDetail({ c, onDownload, busy, error }: { c: MyCertificate; o
       <ActionFeedback error={error} />
       {!issued ? (
         <Banner tone={c.status === 'failed' ? 'warning' : 'info'}>
-          {c.status === 'failed' ? 'Your organization has been told; ask them for help.' : "Your certificate is being prepared. We'll email you when it's ready."}
+          {c.status === 'failed' ? 'Ask your organization admin for help.' : "Your certificate is being prepared. We'll email you when it's ready."}
         </Banner>
       ) : null}
       <section className={detail.sheet} aria-label="Certificate summary">
@@ -170,7 +170,7 @@ function CertificateDetail({ c, onDownload, busy, error }: { c: MyCertificate; o
         <p className={detail.line}>has successfully completed</p>
         <p className={detail.course}>{c.courseTitle}</p>
         <p className={detail.line}>
-          {c.organizationName} · {formatDate(c.completedAt)}
+          {c.organizationName} · {formatCompletionDate(c.completedAt)}
         </p>
         <span className={detail.ticks} aria-hidden="true" />
         <p className={detail.code}>Certificate ID {c.code}</p>

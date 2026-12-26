@@ -1,12 +1,12 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, ButtonLink, Icon, Skeleton } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
-import styles from '../../../pages/LessonPage.module.css'
+import styles from '../shared/Lesson.module.css'
 import { NotFound } from '../../../pages/NotFound'
-import { ErrorBanner } from '../../components/States'
+import { ErrorBanner, ReloadFailed } from '../../components/States'
 import { Attachments } from './Attachments'
 import { LessonSheet } from '../../components/LessonSheet/LessonSheet'
 import sheetStyles from '../../components/LessonSheet/LessonSheet.module.css'
@@ -23,7 +23,7 @@ import {
   type LessonContent,
   type OutlineModule,
 } from '../../data/learning'
-import { LESSON_TYPE_LABEL, lessonHref, orderedLessons } from '../../learner-model'
+import { LESSON_TYPE_LABEL, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 
@@ -55,7 +55,7 @@ async function loadLesson(courseId: string, lessonId: string, userId: string): P
 export default function LiveLessonPage() {
   const { courseId = '', lessonId = '' } = useParams()
   const { me, userId } = useSession()
-  const data = useResource(() => loadLesson(courseId, lessonId, userId ?? ''), `${courseId}:${lessonId}:${userId}`)
+  const data = useResource(() => loadLesson(courseId, lessonId, userId ?? ''), `${courseId}:${lessonId}:${userId}`, { keepOnReloadError: true })
   const user = { name: me.state === 'ready' && me.data ? me.data.fullName || me.data.email : '', roleLabel: 'Learner' }
 
   if (data.state === 'loading') {
@@ -91,6 +91,7 @@ export default function LiveLessonPage() {
       index={index}
       user={user}
       onCompleted={data.reload}
+      reloadFailed={data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
     />
   )
 }
@@ -100,11 +101,13 @@ function LessonContentView({
   index,
   user,
   onCompleted,
+  reloadFailed,
 }: {
   data: LessonData
   index: number
   user: { name: string; roleLabel: string }
   onCompleted: () => void
+  reloadFailed: ReactNode
 }) {
   const { course, outline } = data.detail
   const lessons = orderedLessons(outline)
@@ -115,8 +118,19 @@ function LessonContentView({
   const isDone = data.done.has(lesson.id)
   const percent = lessons.length ? Math.round((data.done.size / lessons.length) * 100) : 0
   const readOnly = course.status === 'archived'
+  // WP-5: at the end of the course, go to what is still unfinished instead of a dead end.
+  const unfinished = readOnly ? null : unfinishedElsewhere(outline, data.done, lesson.id)
   const [outlineOpen, setOutlineOpen] = useState(false)
   const outlineId = useId()
+  // A long outline scrolls on its own; bring the current lesson into it without moving the page.
+  const outlineRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const box = outlineRef.current
+    const current = box?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!box || !current) return
+    const offset = current.getBoundingClientRect().top - box.getBoundingClientRect().top
+    if (offset < 0 || offset > box.clientHeight - 80) box.scrollTop += offset - box.clientHeight / 3
+  }, [lesson.id])
   const complete = useAction(() => completeLesson(lesson.id))
   // CM2-4: the saved video position is kept per learner (browser storage only).
   const { userId: sessionUserId } = useSession()
@@ -128,7 +142,7 @@ function LessonContentView({
         <Banner tone="info">
           {course.enrollmentPolicy === 'assigned'
             ? 'Your organization assigns this course. Ask your organization admin to assign it to you to open its lessons.'
-            : 'Enrol in this course to open its lessons.'}
+            : 'Enroll in this course to open its lessons.'}
         </Banner>
         <p style={{ marginTop: 'var(--space-16)' }}>
           <ButtonLink to={`/courses/${course.id}`}>Go to the course page</ButtonLink>
@@ -167,6 +181,10 @@ function LessonContentView({
           <ButtonLink variant="primary" to={`/learn/courses/${course.id}/complete`} iconEnd="arrowRight">
             Finish course
           </ButtonLink>
+        ) : unfinished ? (
+          <ButtonLink variant="primary" to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">
+            Next unfinished lesson
+          </ButtonLink>
         ) : (
           <Button variant="primary" disabled iconEnd="arrowRight">
             Next lesson
@@ -186,6 +204,7 @@ function LessonContentView({
       footer={footer}
     >
       {readOnly ? <Banner tone="info">This course is archived. You can still read it; new progress isn't recorded.</Banner> : null}
+      {reloadFailed}
       {complete.error ? <Banner tone="danger">{complete.error.message}</Banner> : null}
 
       <div className={styles.body}>
@@ -199,7 +218,7 @@ function LessonContentView({
           Course content
         </button>
 
-        <aside className={cx(styles.outline, outlineOpen && styles.outlineOpen)} id={outlineId} aria-label="Course content">
+        <aside ref={outlineRef} className={cx(styles.outline, outlineOpen && styles.outlineOpen)} id={outlineId} aria-label="Course content">
           <p className={styles.outlineSummary}>
             {data.done.size} of {countOf(lessons.length, 'lesson')} completed
           </p>

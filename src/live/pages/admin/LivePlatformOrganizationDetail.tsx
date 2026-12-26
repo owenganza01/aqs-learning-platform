@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { useLocation, useParams } from 'react-router'
+import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, StatCard, Table, TextField, type TableColumn, useConfirm, highImpact, revokeInvitation } from '../../../components/ui'
+import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, Table, TextField, type TableColumn, useConfirm, highImpact, revokeInvitation } from '../../../components/ui'
 import { ORGANIZATION_TYPE_OPTIONS, organizationTypeLabel } from '../../../lib/workspace-request'
-import styles from '../../../pages/PlatformAdminOrganizationDetailPage.module.css'
+import styles from './OrganizationDetail.module.css'
 import { NotFound } from '../../../pages/NotFound'
-import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
+import { Figures } from '../../components/Dashboard/Dashboard'
+import { ActionFeedback, ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { DomainsCard } from '../../components/DomainsCard'
 import { LiveShell } from '../../components/LiveShell'
 import { invitationActions, type InvitationSent } from '../../data/orgAdmin'
@@ -15,6 +17,7 @@ import { getOrganization, orgAdminMemberships, platformActions, platformInvitati
 import { formatDate } from '../../learner-model'
 import { platformShell } from '../../navigation'
 import { useAction, useResource } from '../../useResource'
+import { INVITATION_ROLE, INVITATION_STATUS, shownInvitationStatus } from '../../invitation-labels'
 import { SentNotice } from '../manage/LiveOrgInvitations'
 import { ORG_STATUS } from './org-status'
 
@@ -30,21 +33,24 @@ type Invite = Awaited<ReturnType<typeof platformInvitations>>[number]
 
 export default function LivePlatformOrganizationDetail() {
   const { orgId = '' } = useParams()
-  const { userId } = useSession()
+  const { me, userId } = useSession()
   const data = useResource(async () => {
-    const org = await getOrganization(orgId)
-    if (!org) return null
+    const found = getOrganization(orgId)
     // WP3 (0021): the profile and the request that created the organisation. Until 0021 is applied
     // these calls fail; the rest of the page still works, so their failure is not fatal here.
-    const [report, admins, invitations, profile, origin] = await Promise.all([
+    const details = Promise.all([
       platformReport(orgId),
       orgAdminMemberships(orgId),
       platformInvitations(orgId, userId),
       organizationProfile(orgId).catch(() => undefined),
       originRequest(orgId).catch(() => null),
     ])
+    details.catch(() => {}) // Reported below, unless the organization itself does not exist.
+    const org = await found
+    if (!org) return null
+    const [report, admins, invitations, profile, origin] = await details
     return { org, row: report[0] ?? null, admins, invitations, profile, origin, loadedAt: Date.now() }
-  }, `${orgId}:${userId}`)
+  }, `${orgId}:${userId}`, { keepOnReloadError: true })
   const location = useLocation()
   const created = (location.state as { created?: string } | null)?.created
   const [email, setEmail] = useState('')
@@ -54,6 +60,8 @@ export default function LivePlatformOrganizationDetail() {
   const { confirm, dialog } = useConfirm()
   const invite = useAction(() => invitationActions.create(orgId, email.trim().toLowerCase(), 'org_admin'))
   const act = useAction(async (work: () => Promise<unknown>, done: string) => {
+    // A new action replaces the last message. A one-time invitation link stays until another invitation action.
+    setMessage(null)
     await work()
     setMessage(done)
     data.reload()
@@ -68,13 +76,13 @@ export default function LivePlatformOrganizationDetail() {
 
   const inviteColumns: Array<TableColumn<Invite>> = [
     { key: 'email', header: 'Email', render: (i) => i.email },
-    { key: 'role', header: 'Role', render: (i) => (i.role === 'org_admin' ? 'Organization Admin' : i.role === 'instructor' ? 'Instructor' : 'Learner') },
+    { key: 'role', header: 'Role', render: (i) => INVITATION_ROLE[i.role] ?? i.role },
     {
       key: 'status',
       header: 'Status',
       render: (i) => {
-        const expired = i.status === 'pending' && Date.parse(i.expires_at) <= loadedAt
-        return <Badge tone={expired ? 'neutral' : i.status === 'accepted' ? 'success' : i.status === 'pending' ? 'info' : 'neutral'}>{expired ? 'Expired' : i.status[0].toUpperCase() + i.status.slice(1)}</Badge>
+        const shown = INVITATION_STATUS[shownInvitationStatus(i.status, i.expires_at, loadedAt)]
+        return <Badge tone={shown?.tone}>{shown?.label ?? i.status}</Badge>
       },
     },
     { key: 'sent', header: 'Sent', render: (i) => formatDate(i.created_at) },
@@ -88,9 +96,13 @@ export default function LivePlatformOrganizationDetail() {
               variant="text"
               size="sm"
               needsConnection
+              disabled={act.busy}
               onClick={async () => {
                 const ok = await confirm(revokeInvitation(i.email))
-                if (ok) void act.run(() => invitationActions.revoke(i.id), `The invitation for ${i.email} was revoked.`)
+                if (ok) void act.run(() => {
+                  setSent(null)
+                  return invitationActions.revoke(i.id)
+                }, `The invitation for ${i.email} was revoked.`)
               }}
             >
               Revoke<span className="visually-hidden"> {i.email}</span>
@@ -98,8 +110,10 @@ export default function LivePlatformOrganizationDetail() {
             <Button
               variant="text"
               size="sm"
+              disabled={act.busy}
               onClick={() =>
                 act.run(async () => {
+                  setSent(null)
                   setSent(await invitationActions.resend(i.id))
                 }, `A new invitation for ${i.email} was created.`)
               }
@@ -114,14 +128,12 @@ export default function LivePlatformOrganizationDetail() {
   return (
     <LiveShell shell={platformShell()}>
       {dialog}
-      <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-        <ol>
-          <li>
-            <Link to="/admin/organizations">Organizations</Link>
-          </li>
-          <li aria-current="page">{org.name}</li>
-        </ol>
-      </nav>
+      <PageTrail
+        trail={[
+          { label: 'Organizations', to: '/admin/organizations' },
+          { label: org.name },
+        ]}
+      />
       <PageHeader
         title={
           <span className={styles.titleRow}>
@@ -137,15 +149,19 @@ export default function LivePlatformOrganizationDetail() {
             : 'Draft workspace created from the request. Next: invite its Organization Admin below. Nothing has been sent yet.'}
         </Banner>
       ) : null}
+      {data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
       <ActionFeedback error={act.error} success={message} />
 
       {row ? (
-        <div className={styles.stats}>
-          <StatCard label="Organization Admins" value={row.activeOrgAdmins ?? 0} note={pending(row.pendingOrgAdminInvites)} />
-          <StatCard label="Instructors" value={row.activeInstructors ?? 0} note={pending(row.pendingInstructorInvites)} />
-          <StatCard label="Learners" value={row.activeLearners ?? 0} note={pending(row.pendingLearnerInvites)} />
-          <StatCard label="Published courses" value={row.coursesPublished} note={`${row.coursesDraft} draft · ${row.coursesArchived} archived`} />
-        </div>
+        <Figures
+          label="People and courses"
+          items={[
+            { label: 'Organization Admins', value: row.activeOrgAdmins ?? 0, note: pending(row.pendingOrgAdminInvites) },
+            { label: 'Instructors', value: row.activeInstructors ?? 0, note: pending(row.pendingInstructorInvites) },
+            { label: 'Learners', value: row.activeLearners ?? 0, note: pending(row.pendingLearnerInvites) },
+            { label: 'Published courses', value: row.coursesPublished, note: `${row.coursesDraft} draft · ${row.coursesArchived} archived` },
+          ]}
+        />
       ) : null}
 
       <Card as="section" padding="lg" aria-label="Status" className={styles.panel}>
@@ -178,7 +194,7 @@ export default function LivePlatformOrganizationDetail() {
         ) : null}
         {org.status === 'active' ? (
           <Button needsConnection
-            variant="danger"
+            variant="secondary"
             onClick={async () => {
               const ok = await confirm(
                 highImpact({
@@ -240,6 +256,7 @@ export default function LivePlatformOrganizationDetail() {
           onSubmit={async (event) => {
             event.preventDefault()
             setSent(null)
+            setMessage(null)
             const result = await invite.run()
             if (result.ok) {
               setSent(result.value)
@@ -298,12 +315,19 @@ export default function LivePlatformOrganizationDetail() {
         </Card>
       ) : null}
 
+      <NameCard key={org.name} name={org.name} slug={org.slug} busy={act.busy} onSave={async (name) => {
+        const result = await act.run(() => platformActions.rename(org.id, name), `The name is now ${name}.`)
+        // An admin who also belongs to this organization sees its name in their own menus.
+        if (result.ok) me.reload()
+        return result
+      }} />
+
       {profile !== undefined ? (
         <ProfileCard
           orgId={org.id}
           profile={profile}
           busy={act.busy}
-          onSave={(next) => act.run(() => setOrganizationProfile(org.id, next), 'The organisation profile was saved.')}
+          onSave={(next) => act.run(() => setOrganizationProfile(org.id, next), 'The organization profile was saved.')}
         />
       ) : null}
 
@@ -319,6 +343,54 @@ export default function LivePlatformOrganizationDetail() {
     </LiveShell>
   )
 }
+
+/** 0048: correct a spelling mistake, or follow a change of company name. */
+function NameCard({ name, slug, busy, onSave }: { name: string; slug: string; busy: boolean; onSave: (name: string) => Promise<{ ok: boolean }> }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const next = (draft ?? '').trim().replace(/\s+/g, ' ')
+  return (
+    <Card as="section" padding="lg" aria-label="Name" className={styles.panel}>
+      <CardHeader title="Name" subtitle="Members and learners see it. Certificates already issued keep the name printed on them." headingLevel="h2" size="md" />
+      {draft === null ? (
+        <>
+          <dl className={styles.profile}>
+            <div>
+              <dt>Name</dt>
+              <dd>{name}</dd>
+            </div>
+            <div>
+              <dt>Web address</dt>
+              <dd>/o/{slug}</dd>
+            </div>
+          </dl>
+          <Button variant="secondary" onClick={() => setDraft(name)}>
+            Change name
+          </Button>
+        </>
+      ) : (
+        <form
+          style={{ display: 'grid', gap: 'var(--space-12)', maxWidth: 560 }}
+          onSubmit={async (event) => {
+            event.preventDefault()
+            if ((await onSave(next)).ok) setDraft(null)
+          }}
+        >
+          <TextField id="organization-name" label="Organization name" hint="The web address does not change." value={draft} minLength={2} maxLength={200} autoFocus required onChange={(e) => setDraft(e.target.value)} />
+          <div style={{ display: 'flex', gap: 'var(--space-12)' }}>
+            <Button type="submit" variant="secondary" loading={busy} disabled={next.length < 2 || next === name}>
+              Save name
+            </Button>
+            <Button variant="neutral" onClick={() => setDraft(null)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+    </Card>
+  )
+}
+
+const NO_PROFILE: Omit<OrganizationProfile, 'updatedAt'> = { organizationType: '', country: '', website: '', contactName: '', contactEmail: '' }
 
 /*
  * The organisation profile (WP3, task 3-5; 0021): type, country, website and primary contact.
@@ -337,14 +409,14 @@ function ProfileCard({
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Omit<OrganizationProfile, 'updatedAt'>>(
-    profile ?? { organizationType: '', country: '', website: '', contactName: '', contactEmail: '' },
+    profile ?? NO_PROFILE,
   )
   const [error, setError] = useState<string | null>(null)
   const set = (key: keyof typeof draft, value: string) => setDraft((d) => ({ ...d, [key]: value }))
 
   return (
     <Card as="section" padding="lg" aria-label="Profile" className={styles.panel}>
-      <CardHeader title="Profile" subtitle="Visible to this organisation's Org Admins and to Platform Admins." headingLevel="h2" size="md" />
+      <CardHeader title="Profile" subtitle="Visible to this organization's Org Admins and to Platform Admins." headingLevel="h2" size="md" />
       {editing ? (
         <form
           id={`profile-${orgId}`}
@@ -362,7 +434,7 @@ function ProfileCard({
         >
           <Select
             id="profile-type"
-            label="Type of organisation"
+            label="Type of organization"
             value={draft.organizationType}
             onChange={(e) => set('organizationType', e.target.value)}
             options={[{ value: '', label: 'Choose a type' }, ...ORGANIZATION_TYPE_OPTIONS]}
@@ -407,7 +479,12 @@ function ProfileCard({
           ) : (
             <p className={styles.muted}>No profile yet.</p>
           )}
-          <Button variant="secondary" onClick={() => setEditing(true)}>
+          <Button variant="secondary" onClick={() => {
+              // Always start from the saved profile: edits that were cancelled are gone.
+              setDraft(profile ?? NO_PROFILE)
+              setError(null)
+              setEditing(true)
+            }}>
             {profile ? 'Edit profile' : 'Add profile'}
           </Button>
         </>

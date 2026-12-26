@@ -37,7 +37,7 @@
 .muted {
   font-weight: 400;
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
 }
 
 .actions {
@@ -102,7 +102,7 @@
   inset: auto 0 0 0;
   margin: 0;
   padding: var(--space-8);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   color: var(--color-text-muted);
   text-align: center;
 }
@@ -183,7 +183,7 @@
 
 .code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
 }
 
 .list {
@@ -204,7 +204,7 @@
 
 .itemTitle {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--text-card-sm);
   font-weight: 600;
   color: var(--color-text);
 }
@@ -226,7 +226,7 @@
 }
 
 .verifyResult dt {
-  font-size: 0.875rem;
+  font-size: var(--text-caption);
   color: var(--color-text-muted);
 }
 
@@ -240,9 +240,4 @@
   max-width: 640px;
   margin: var(--space-48) auto;
   padding: 0 var(--space-16);
-}
-
-/* Phase 3 (audit E16): keyboard focus on the hidden file input shows on the drop zone. */
-.templateDropzone:focus-within {
-  box-shadow: var(--focus-ring);
 }

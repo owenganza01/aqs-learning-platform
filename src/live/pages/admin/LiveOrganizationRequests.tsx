@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, ButtonLink, Card, EmptyState, Table, Tabs, type TableColumn } from '../../../components/ui'
 import { learnerRangeLabel, organizationTypeLabel } from '../../../lib/workspace-request'
-import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
+import sectionStyles from './Sections.module.css'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { requestQueue, type RequestRow, type RequestStatus } from '../../data/onboarding'
@@ -28,11 +28,11 @@ const FILTERS: Array<{ id: RequestStatus; label: string }> = [
 export default function LiveOrganizationRequests() {
   const [filter, setFilter] = useState<RequestStatus>('new')
   // Phase 3 (W51, audit E18): each tab shows how many requests it holds, as in Figma.
-  const all = useResource(() => requestQueue(), 'requests:counts')
+  const all = useResource(() => requestQueue(), 'requests:counts', { keepAs: 'workspace-requests' })
   const countFor = (status: RequestStatus) => (all.state === 'ready' ? all.data.filter((r) => r.status === status).length : undefined)
   return (
     <LiveShell shell={platformShell()}>
-      <PageHeader title="Workspace requests" description="Organisations asking for an AQS workspace. Review each one before approving it." />
+      <PageHeader title="Workspace requests" description="Organizations asking for an AQS workspace. Review each one before approving it." />
       <Card padding="none" as="section" aria-label="Workspace requests">
         <div className={sectionStyles.cardPad}>
           <Tabs
@@ -48,11 +48,11 @@ export default function LiveOrganizationRequests() {
 }
 
 function Queue({ status }: { status: RequestStatus }) {
-  const rows = useResource(() => requestQueue(status), status)
+  const rows = useResource(() => requestQueue(status), status, { keepAs: 'workspace-requests' })
   const columns: Array<TableColumn<RequestRow>> = [
     {
       key: 'org',
-      header: 'Organisation',
+      header: 'Organization',
       render: (r) => (
         <>
           <span className={sectionStyles.strong}>{r.organizationName}</span>

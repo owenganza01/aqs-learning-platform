@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
 import { formatFileSize, learnerRangeLabel, organizationTypeLabel } from '../../../lib/workspace-request'
-import styles from '../../../pages/PlatformAdminOrganizationDetailPage.module.css'
+import styles from './OrganizationDetail.module.css'
 import { NotFound } from '../../../pages/NotFound'
-import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
+import { ActionFeedback, ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import {
   requestActions,
@@ -21,6 +22,8 @@ import {
 import { formatDate } from '../../learner-model'
 import { platformShell } from '../../navigation'
 import { useAction, useResource } from '../../useResource'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
+import { useUnsavedChanges } from '../../unsaved-context'
 import local from './LiveOrganizationRequestDetail.module.css'
 import { REQUEST_STATUS } from './request-status'
 
@@ -55,6 +58,14 @@ function sameOrganisationDomain(website: string | null, email: string): 'match' 
 }
 
 export default function LiveOrganizationRequestDetail() {
+  return (
+    <UnsavedChanges>
+      <RequestPage />
+    </UnsavedChanges>
+  )
+}
+
+function RequestPage() {
   const { requestId = '' } = useParams()
   const navigate = useNavigate()
   const data = useResource(async () => {
@@ -62,10 +73,11 @@ export default function LiveOrganizationRequestDetail() {
     if (!detail) return null
     const [history, documents] = await Promise.all([requestHistory(requestId), requestDocuments(requestId)])
     return { ...detail, history, documents }
-  }, requestId)
+  }, requestId, { keepOnReloadError: true })
   const [message, setMessage] = useState<string | null>(null)
   const { confirm, dialog } = useConfirm()
   const act = useAction(async (work: () => Promise<unknown>, done: string) => {
+    setMessage(null)
     await work()
     setMessage(done)
     data.reload()
@@ -82,14 +94,12 @@ export default function LiveOrganizationRequestDetail() {
   return (
     <LiveShell shell={platformShell()}>
       {dialog}
-      <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
-        <ol>
-          <li>
-            <Link to="/admin/requests">Workspace requests</Link>
-          </li>
-          <li aria-current="page">{r.organizationName}</li>
-        </ol>
-      </nav>
+      <PageTrail
+        trail={[
+          { label: 'Workspace requests', to: '/admin/requests' },
+          { label: r.organizationName },
+        ]}
+      />
       <PageHeader
         title={
           <span className={styles.titleRow}>
@@ -98,15 +108,16 @@ export default function LiveOrganizationRequestDetail() {
         }
         description={`${r.reference} · submitted ${formatDate(r.submittedAt)}`}
       />
+      {data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
       <ActionFeedback error={act.error} success={message} />
 
       <div className={local.grid}>
-        <Card as="section" padding="lg" aria-label="Organisation" className={styles.panel}>
-          <CardHeader title="Organisation" headingLevel="h2" size="md" />
+        <Card as="section" padding="lg" aria-label="Organization" className={styles.panel}>
+          <CardHeader title="Organization" headingLevel="h2" size="md" />
           <dl className={local.fields}>
             <Field label="Name" value={r.organizationName} />
             <Field label="Type" value={organizationTypeLabel(r.organizationType)} />
-            {r.organizationDescription ? <Field label="About the organisation" value={r.organizationDescription} /> : null}
+            {r.organizationDescription ? <Field label="About the organization" value={r.organizationDescription} /> : null}
             {r.address ? <Field label="Address" value={r.address} /> : null}
             <Field label="Country" value={r.country} />
             <Field label="Website" value={r.website ?? 'Not given'} />
@@ -119,19 +130,19 @@ export default function LiveOrganizationRequestDetail() {
             <Field label="Role" value={r.contactRole} />
             <Field label="Work email" value={r.contactEmail} />
             <Field label="Phone" value={r.contactPhone ?? 'Not given'} />
-            {r.representativeName ? <Field label="Authorised representative" value={`${r.representativeName}, ${r.representativeTitle ?? ''}`} /> : null}
+            {r.representativeName ? <Field label="Authorized representative" value={`${r.representativeName}, ${r.representativeTitle ?? ''}`} /> : null}
             {r.termsAcceptedAt ? (
               <Field label="Terms" value={`Accepted ${formatDate(r.termsAcceptedAt)} (${r.termsVersion})`} />
             ) : (
-              <Field label="Form" value="Sent with the earlier request form, which did not ask for a description, address, authorised representative or acceptance of the Terms of Use. Confirm these with the applicant before approving." />
+              <Field label="Form" value="Sent with the earlier request form, which did not ask for a description, address, authorized representative or acceptance of the Terms of Use. Confirm these with the applicant before approving." />
             )}
           </dl>
           <p className={local.signal} data-testid="domain-signal">
             {domainCheck === 'match'
               ? 'The work email is on the same domain as the website. A signal to check, not proof.'
               : domainCheck === 'differ'
-                ? 'The work email is not on the website’s domain. Check that this person belongs to the organisation.'
-                : 'No website was given. Check the organisation another way.'}
+                ? 'The work email is not on the website’s domain. Check that this person belongs to the organization.'
+                : 'No website was given. Check the organization another way.'}
           </p>
         </Card>
       </div>
@@ -158,7 +169,7 @@ export default function LiveOrganizationRequestDetail() {
       <Card as="section" padding="lg" aria-label="Review" className={styles.panel}>
         <CardHeader title="Review" subtitle="A person decides every request. Record what you actually checked." headingLevel="h2" size="md" />
         <ol className={local.checklist}>
-          <li>Does the organisation exist? Website, a public registry or a phone call.</li>
+          <li>Does the organization exist? Website, a public registry or a phone call.</li>
           <li>Does the contact belong to it? Email domain, role, and a reply from that address.</li>
           <li>Is the request plausible? Type, country and size match what you found.</li>
         </ol>
@@ -202,9 +213,9 @@ export default function LiveOrganizationRequestDetail() {
             ) : null}
             {r.orgId ? (
               <div>
-                <dt>Organisation</dt>
+                <dt>Organization</dt>
                 <dd>
-                  <Link to={`/admin/organizations/${r.orgId}`}>Open the organisation</Link>
+                  <Link to={`/admin/organizations/${r.orgId}`}>Open the organization</Link>
                 </dd>
               </div>
             ) : null}
@@ -244,6 +255,8 @@ function Decide({ request, admins, busy, confirm, onApprove, onDecline }: Decide
   const [note, setNote] = useState('')
   const [noteError, setNoteError] = useState<string | undefined>()
   const invitees = admins.map((a) => a.email).join(', ')
+  // WP-6: review notes are asked about before they are lost. While a decision is being sent, the page may move on.
+  useUnsavedChanges(!busy && (note.trim() !== '' || name !== request.organizationName || slug !== suggestSlug(request.organizationName)))
 
   return (
     <div className={local.decide}>
@@ -263,7 +276,7 @@ function Decide({ request, admins, busy, confirm, onApprove, onDecline }: Decide
               happens: `This creates the workspace ${name.trim()} as Active, with its profile filled from the request, and invites ${admins.length === 1 ? 'one person' : `${admins.length} people`} as Organization Admin: ${invitees}. Each becomes an Organization Admin only by accepting the invitation with a Google account for that address. The applicant is emailed that the workspace is active.`,
               kept: 'Nothing is half-done: if any step fails, nothing is created and the request stays in review. No email domain is switched on.',
               canUndo: false,
-              undo: "This can't be undone here. You can suspend the workspace or revoke an invitation from the organisation's page.",
+              undo: "This can't be undone here. You can suspend the workspace or revoke an invitation from the organization's page.",
               confirmLabel: 'Approve and activate',
               tone: 'default',
             }),
@@ -292,6 +305,7 @@ function DeclineForm({ request, busy, confirm, onDecline }: Omit<DecideProps, 'a
   const [reasonError, setReasonError] = useState<string | undefined>()
   const [declineNote, setDeclineNote] = useState('')
   const [declineError, setDeclineError] = useState<string | undefined>()
+  useUnsavedChanges(!busy && (applicantReason.trim() !== '' || declineNote.trim() !== ''))
   return (
     <form
       className={local.decision}
@@ -339,6 +353,7 @@ function DeclineForm({ request, busy, confirm, onDecline }: Omit<DecideProps, 'a
 function MoreInformation({ busy, again, onSend }: { busy: boolean; again: boolean; onSend: (message: string) => Promise<{ ok: boolean }> }) {
   const [message, setMessage] = useState('')
   const [error, setError] = useState<string | undefined>()
+  useUnsavedChanges(!busy && message.trim() !== '')
   return (
     <form
       className={local.decision}
@@ -379,8 +394,10 @@ function DocumentsCard({ documents }: { documents: RequestDocument[] }) {
   const open = useAction(async (id: string) => {
     setProblem(null)
     const { url } = await requestDocumentUrl(id)
-    const opened = window.open(url, '_blank', 'noopener,noreferrer')
-    if (!opened) setProblem('Your browser blocked the new tab. Allow pop-ups for this site and try again.')
+    // With 'noopener' the browser always answers null, so a tab that did open looked blocked. The link back is cut here instead.
+    const opened = window.open(url, '_blank')
+    if (opened) opened.opener = null
+    else setProblem('Your browser blocked the new tab. Allow pop-ups for this site and try again.')
   })
   return (
     <Card as="section" padding="lg" aria-label="Supporting documents" className={styles.panel}>

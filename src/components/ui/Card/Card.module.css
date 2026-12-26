@@ -101,7 +101,7 @@
 
 .statLabel {
   /* Redesign phase 2: Figma Status strip type (label 14 Medium, value 32 SemiBold ink, note 14). */
-  font-size: 14px;
+  font-size: var(--text-caption);
   line-height: 20px;
   font-weight: var(--weight-medium);
   color: var(--color-text-subtle);
@@ -109,7 +109,7 @@
 
 .statValue {
   margin-top: var(--space-4);
-  font-size: 32px;
+  font-size: var(--text-title);
   line-height: 40px;
   font-weight: var(--weight-semibold);
   color: var(--color-text);
@@ -117,7 +117,7 @@
 
 .statNote {
   margin-top: var(--space-4);
-  font-size: 14px;
+  font-size: var(--text-caption);
   line-height: 20px;
   color: var(--color-text-muted);
 }

@@ -1,14 +1,17 @@
 import { useState } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Button, ButtonLink, Card, CardHeader, EmptyState, Table, type TableColumn } from '../../../components/ui'
-import styles from '../../../pages/InstructorCoursesPage.module.css'
+import { Badge, Button, Card, CardHeader, EmptyState, type TableColumn } from '../../../components/ui'
+import styles from './Courses.module.css'
+import homeTable from '../../components/Dashboard/HomeTable.module.css'
 import { Loaded } from '../../components/States'
+import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
+import { CourseList } from './CourseList'
 import { CreateCourseForm } from './LiveInstructorDashboard'
 import { courseStatus, loadTeachCourses, type TeachCourse } from './teach-data'
 import { countOf } from '../../../lib/plural'
@@ -21,7 +24,7 @@ import { countOf } from '../../../lib/plural'
 export default function LiveInstructorCourses() {
   const org = useCurrentOrg()
   const { userId } = useSession()
-  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`)
+  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`, { keepAs: 'teach-courses' })
   const base = `/o/${org.slug}/teach`
   const location = useLocation()
   const [creating, setCreating] = useState(location.hash === '#new')
@@ -31,26 +34,18 @@ export default function LiveInstructorCourses() {
       key: 'course',
       header: 'Course',
       render: (c) => (
-        <div>
-          <p className={styles.courseTitle}>{c.title}</p>
+        <CourseThumbRow course={c}>
+          <Link to={`${base}/courses/${c.id}`} className={homeTable.title}>
+            {c.title}
+          </Link>
           <p className={styles.courseMeta}>
             {countOf(c.lessonCount, 'lesson')} · {c.visibility === 'public' ? 'Public' : 'Organization only'}
           </p>
-        </div>
+        </CourseThumbRow>
       ),
     },
     { key: 'status', header: 'Status', render: (c) => <Badge tone={courseStatus(c).tone}>{courseStatus(c).label}</Badge> },
     { key: 'enrolled', header: 'Learners', align: 'right', render: (c) => c.enrolled },
-    {
-      key: 'action',
-      header: <span className="visually-hidden">Action</span>,
-      align: 'right',
-      render: (c) => (
-        <ButtonLink to={`${base}/courses/${c.id}`} variant="secondary" size="sm">
-          Open<span className="visually-hidden"> {c.title}</span>
-        </ButtonLink>
-      ),
-    },
   ]
 
   return (
@@ -67,32 +62,21 @@ export default function LiveInstructorCourses() {
         }
       />
       {creating ? (
-        <Card as="section" padding="lg" aria-label="New course" className={styles.panel}>
+        <Card as="section" padding="lg" aria-label="New course" className={styles.newCourse}>
           <CardHeader title="New course" subtitle="Start a draft. You become its course staff." headingLevel="h2" size="md" />
           <CreateCourseForm orgId={org.id} base={base} autoFocus onCancel={() => setCreating(false)} />
         </Card>
       ) : null}
       <Loaded resource={courses} label="Loading courses" loading="table">
         {(list) => (
-          <section className={styles.panel} aria-label="Your courses">
-            <div className={styles.tableWrap}>
-              <Table
-                caption="Your courses"
-                columns={columns}
-                rows={studioOrder(list)}
-                getRowKey={(c) => c.id}
-                emptyMessage={<EmptyState title="No courses yet" description="Use Create course to start your first draft." />}
-              />
-            </div>
-          </section>
+          <CourseList
+            list={list}
+            columns={columns}
+            label="Your courses"
+            empty={<EmptyState title="No courses yet" description="Use Create course to start your first draft." />}
+          />
         )}
       </Loaded>
     </LiveShell>
   )
-}
-
-/** Phase 3 (audit E3): published courses first, then drafts, archived courses last; titles A–Z within each. */
-const STUDIO_RANK: Record<TeachCourse['status'], number> = { published: 0, draft: 1, archived: 2 }
-function studioOrder(list: TeachCourse[]): TeachCourse[] {
-  return [...list].sort((a, b) => STUDIO_RANK[a.status] - STUDIO_RANK[b.status] || a.title.localeCompare(b.title))
 }

@@ -3,6 +3,9 @@
 Single source for "where are we and what is next". Update at every task boundary. Decisions live in `docs/decisions.md`; milestone history in `docs/progress-report.md`.
 
 ## Current position (update at every task boundary)
+**26 December 2026 (Claude): platform redesign (D46) is live on staging with 0046 to 0048 (PRs #176, #177).** Read
+`docs/implementation-record.md` first. Follow-ups live too (PRs #178, #179). A learner-only account went from first lesson to certificate; its fixes are live (PRs #180, #181). An instructor without admin rights built and proposed a course. That check passed and its set-up is undone. Names changed and four drafts archived on staging (D47). 0049 (open a published course, D48) is live. The 14 courses are public and open with corrected times, and nine old drafts are archived. The public-page fixes are live (PRs #186, #187). **Next: read `docs/final-handover.md`**; what remains is owner-side.
+
 Updated 21 December 2026 (finalisation phase closed by the owner) by Claude.
 
 - **Finalisation scope (owner brief, 21 Dec) closed on staging.** Record: project doc `AQS_Finalisation_Record_2026-12-21.md`.

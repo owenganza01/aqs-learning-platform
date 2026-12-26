@@ -27,7 +27,7 @@ export default function CatalogPage() {
   const content = (
     <>
       <Banner tone="info" flush>
-        Preview with sample courses. The courses are invented for this preview, and enrolment is not connected.
+        Preview with sample courses. The courses are invented for this preview, and enrollment is not connected.
       </Banner>
       <div className={styles.page}>
         <header className={styles.header}>

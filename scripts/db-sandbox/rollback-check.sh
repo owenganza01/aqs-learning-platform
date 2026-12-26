@@ -68,4 +68,14 @@ check 0032 "$R/0032_youtube_r2_upload.rollback.sql"           || status=1
 check 0033 "$R/0033_email_daily_limit.rollback.sql"           || status=1
 check 0038 "$R/0038_retention.rollback.sql"                 || status=1
 check 0039 "$R/0039_course_tagline.rollback.sql"             || status=1
+check 0040 "$R/0040_access_check_plans.rollback.sql"            || status=1
+check 0041 "$R/0041_uniform_refusals.rollback.sql"              || status=1
+check 0042 "$R/0042_publication_checklist.rollback.sql"         || status=1
+check 0043 "$R/0043_reading_content.rollback.sql"               || status=1
+check 0044 "$R/0044_suspended_members.rollback.sql"             || status=1
+check 0045 "$R/0045_profile_name_required.rollback.sql"         || status=1
+check 0046 "$R/0046_course_facts.rollback.sql"                 || status=1
+check 0047 "$R/0047_decline_reason.rollback.sql"               || status=1
+check 0048 "$R/0048_rename_organization.rollback.sql"          || status=1
+check 0049 "$R/0049_published_course_access.rollback.sql"      || status=1
 exit $status

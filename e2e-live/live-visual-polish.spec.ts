@@ -22,20 +22,19 @@ function orgAdmin(options: { invitations: unknown[]; courses: unknown[] }) {
 }
 
 test.describe('8-1 organization admin dashboard', () => {
-  test('a new organization shows no zero-value cards, and the people card says what to do next', async ({ page }) => {
+  test('a new organization shows no zero-value figures, and says what to do next', async ({ page }) => {
     await signIn(page)
     await mockSupabase(page, orgAdmin({ invitations: [], courses: [] }))
     await page.goto('/o/abc/manage')
-    await expect(page.getByText('Active members')).toBeVisible()
+    await expect(page.getByText('Members', { exact: true }).last()).toBeVisible()
     for (const label of ['Pending invitations', 'Courses awaiting approval', 'Published courses']) {
       await expect(page.getByText(label, { exact: true })).toHaveCount(0)
     }
-    const people = page.getByRole('region', { name: 'Your people' })
-    await expect(people.getByRole('heading', { name: 'Your people' })).toBeVisible()
-    await expect(people.getByText('No instructors yet: invite one so courses can be created.')).toBeVisible()
-    await expect(people.getByText('No learners yet: invite your staff to start learning.')).toBeVisible()
-    await expect(people.getByRole('link', { name: 'Invite members' })).toHaveAttribute('href', '/o/abc/manage/invitations')
-    await expect(page.getByRole('region', { name: 'Roles' })).toHaveCount(0)
+    const next = page.getByRole('region', { name: 'Needs your attention' })
+    await expect(next.getByText('No instructors yet')).toBeVisible()
+    await expect(next.getByText('No learners yet')).toBeVisible()
+    await expect(next.getByRole('link', { name: 'Invite an instructor' })).toHaveAttribute('href', '/o/abc/manage/invitations')
+    await expect(next.getByRole('link', { name: 'Invite learners' })).toHaveAttribute('href', '/o/abc/manage/invitations')
   })
 
   test('figures with something to count appear as cards', async ({ page }) => {
@@ -55,32 +54,63 @@ test.describe('8-1 organization admin dashboard', () => {
 })
 
 test.describe('8-2 course picture fallback', () => {
-  test('a public course without a thumbnail shows its artwork in AQS colours, not an empty box', async ({ page }) => {
-    await mockSupabase(page, {
+  function courseTables(course: Record<string, unknown>) {
+    return {
       tables: {
         ...sessionTables(),
-        courses: () => ({ json: [COURSE] }),
+        courses: () => ({ json: [course] }),
         course_instructor_names: () => ({ json: [{ display_name: 'Dr. Amara N.' }] }),
         enrollments: () => ({ json: [] }),
         lesson_progress: () => ({ json: [] }),
         lesson_contents: () => ({ json: [] }),
         lesson_resources: () => ({ json: [] }),
       },
-    })
+    }
+  }
+
+  test('a public course without a thumbnail shows its artwork in AQS colours, not an empty box', async ({ page }) => {
+    await mockSupabase(page, courseTables(COURSE))
     await page.goto(`/courses/${COURSE.id}`)
     const artwork = page.locator('figure [class*="artwork"]')
     await expect(artwork).toBeVisible()
-    // Redesign phase 2: the approved Figma course cover (ink theme on the course page) replaces the
-    // initials badge: a tinted panel with the ruler-and-arcs pattern and the clay dot.
+    // Visual Excellence Direction A (24 December 2026): the colour comes from the course category. This
+    // course's summary has no category, so it gets the ink cover with the ring and clay dot and no mark.
     await expect(artwork).toHaveAttribute('aria-hidden', 'true')
     await expect(artwork).toHaveAttribute('data-cover-theme', 'ink')
-    await expect(artwork).toHaveCSS('background-color', 'rgb(233, 238, 245)') // --aqs-navy-50
+    await expect(artwork).toHaveAttribute('data-cover-glyph', 'none')
+    await expect(artwork).toHaveCSS('background-color', 'rgb(241, 243, 246)') // --aqs-slate-100
     const cover = artwork.locator('svg[data-course-cover]')
     await expect(cover).toBeVisible()
-    await expect(cover.locator('rect')).toHaveCount(21) // the ruler ticks
+    await expect(cover.locator('rect')).toHaveCount(13) // the ruler ticks
+    await expect(cover.locator('path')).toHaveCount(2) // the two arcs of the AQS ring
     await expect(cover.locator('circle')).toHaveCSS('fill', 'rgb(232, 116, 59)') // --aqs-clay-400
     const box = await artwork.boundingBox()
     expect(box && box.width > 100 && box.height > 50).toBe(true) // fills its frame, not an empty box
+  })
+
+  test('a course with a category gets that category colour, its subject mark and the category label', async ({ page }) => {
+    const course = {
+      ...COURSE,
+      title: 'Cybersecurity Awareness for Employees',
+      summary: 'Category: Compliance & Digital Responsibility · Level: Foundation · About 3 hours. ZZ synthetic summary.',
+    }
+    await mockSupabase(page, courseTables(course))
+    await page.goto(`/courses/${COURSE.id}`)
+    const artwork = page.locator('figure [class*="artwork"]')
+    await expect(artwork).toHaveAttribute('data-cover-theme', 'blue')
+    await expect(artwork).toHaveAttribute('data-cover-glyph', 'cybersecurity')
+    await expect(artwork).toHaveCSS('background-color', 'rgb(239, 244, 255)') // --aqs-blue-50
+    const cover = artwork.locator('svg[data-course-cover]')
+    await expect(cover.locator('mask image')).toHaveAttribute('href', '/images/course-glyphs/cybersecurity.svg')
+    await expect(cover.locator('text')).toHaveText('COMPLIANCE &DIGITAL RESPONSIBILITY')
+    await expect(cover.locator('text')).toHaveCSS('fill', 'rgb(29, 78, 216)') // --aqs-blue-700
+  })
+
+  test('an uploaded thumbnail always comes before the artwork', async ({ page }) => {
+    await mockSupabase(page, courseTables({ ...COURSE, thumbnail_path: 'course-thumbnails/zz/cover.png' }))
+    await page.goto(`/courses/${COURSE.id}`)
+    await expect(page.locator('figure img')).toHaveAttribute('src', /zz\/cover\.png/)
+    await expect(page.locator('figure [class*="artwork"]')).toHaveCount(0)
   })
 })
 

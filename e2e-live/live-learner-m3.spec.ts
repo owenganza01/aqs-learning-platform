@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
+import { COURSE, mockSupabase, searchedCourses, sessionTables, signIn } from './mock-supabase.js'
 
 // Three courses built from the shared fixture: titles, IDs and due dates differ.
 const course = (id: string, title: string) => ({ ...COURSE, id, title, slug: title.toLowerCase().replace(/[^a-z]+/g, '-') })
@@ -11,11 +11,8 @@ const LESSONS = COURSE.course_modules.flatMap((m) => m.lessons.map((l) => l.id))
 function tables() {
   return {
     ...sessionTables(),
-    // CM3-2: the catalog search runs in the database (title=ilike.%term%); answer like PostgREST would.
-    courses: ({ url }: { url: URL }) => {
-      const term = url.searchParams.get('title')?.replace(/^ilike\.%|%$/g, '').toLowerCase()
-      return { json: [A, B, C].filter((c) => !term || c.title.toLowerCase().includes(term)) }
-    },
+    // CM3-2: the catalog search runs in the database; answer like PostgREST would.
+    courses: ({ url }: { url: URL }) => ({ json: searchedCourses(url, [A, B, C]) }),
     course_instructor_names: () => ({ json: [] }),
     enrollments: () => ({
       json: [
@@ -34,16 +31,16 @@ function tables() {
 }
 
 const titles = (page: import('@playwright/test').Page) =>
-  page.getByRole('list', { name: 'My courses' }).getByRole('heading', { level: 2 }).allTextContents()
+  page.getByRole('table', { name: 'My courses' }).locator('tbody tr').getByRole('link').and(page.locator('[href^="/courses/"]')).allTextContents()
 
 test('I2: My courses filters by status and overdue, and sorts by due date, title and progress', async ({ page }) => {
   await signIn(page)
   await mockSupabase(page, { tables: tables() })
   await page.goto('/my-courses')
-  await expect(page.getByRole('heading', { name: 'Zoning law' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Zoning law', exact: true })).toBeVisible()
   // Default sort: due date, soonest first; undated last.
   expect(await titles(page)).toEqual(['Zoning law', 'Budgeting basics', 'Applied statistics'])
-  await expect(page.getByText('Overdue', { exact: true }).last()).toBeVisible()
+  await expect(page.getByRole('table', { name: 'My courses' }).getByText(/^Overdue · /)).toBeVisible()
 
   await page.getByLabel('Sort by').selectOption('progress')
   expect(await titles(page)).toEqual(['Budgeting basics', 'Zoning law', 'Applied statistics'])
@@ -60,7 +57,7 @@ test('I2: My courses filters by status and overdue, and sorts by due date, title
   expect(await titles(page)).toEqual(['Budgeting basics'])
 })
 
-test('I7: the catalog filters by title as you type and says when nothing matches', async ({ page }) => {
+test('I7: the catalog searches as you type and says when nothing matches', async ({ page }) => {
   await mockSupabase(page, { tables: tables() })
   await page.goto('/catalog')
   await expect(page.getByRole('heading', { name: 'Zoning law' })).toBeVisible()

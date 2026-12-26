@@ -1,79 +1,82 @@
 /*
- * Workspace switcher (no Figma frame exists: built from the header's existing language, the
- * workspace title and the secondary-button outline). Flagged in the progress report.
+ * Workspace switcher (redesign, 25 December 2026; Figma page 12): the workspace's tile and name at the top of the
+ * menu are the button, and the list opens under it at the width of the menu.
  */
 .root {
   position: relative;
-  margin-left: var(--switcher-margin, var(--space-12));
+  width: 100%;
 }
 
 .button {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
-  width: var(--switcher-button-width, auto);
-  min-height: 36px;
-  padding: 0 var(--space-12);
-  border: 1px solid var(--color-border-strong);
+  gap: var(--space-8);
+  width: 100%;
+  padding: 7px;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-white);
   color: var(--color-text);
   font: inherit;
-  font-size: var(--text-caption);
-  font-weight: var(--weight-medium);
+  text-align: left;
   cursor: pointer;
+  transition: border-color var(--transition-fast);
 }
 
-.button:hover {
-  background: var(--color-surface-muted);
+.button > svg {
+  flex: none;
+  color: var(--color-text-muted);
 }
 
-.button:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
+.button:hover,
+.button[aria-expanded='true'] {
+  border-color: var(--color-input-border);
 }
 
-.menu {
-  /* In the drawer (below 1024px) the list opens in place; in the header it floats under the button. */
-  position: var(--switcher-menu-position, absolute);
-  top: calc(100% + var(--space-4));
-  left: 0;
-  z-index: 20;
-  min-width: var(--switcher-menu-min, 280px);
-  margin: var(--space-4) 0 0;
-  padding: var(--space-8);
-  list-style: none;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-white);
-  box-shadow: 0 8px 24px rgb(15 23 42 / 12%);
-}
-
-.item {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-12);
-  padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
-  font-size: var(--text-body-sm);
-  text-decoration: none;
-}
-
-.item:hover {
-  background: var(--color-surface-muted);
-}
-
+.button:focus-visible,
 .item:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  right: 0;
+  left: 0;
+  z-index: 20;
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+  box-shadow: var(--shadow-3);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-8);
+  border-radius: 6px;
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  line-height: 18px;
+  text-decoration: none;
+}
+
+.item:hover,
 .item[aria-current='true'] {
-  font-weight: var(--weight-semibold);
-  background: var(--color-blue-50);
+  background: var(--color-canvas);
+}
+
+.name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .kind {
@@ -86,7 +89,5 @@
 
 .current {
   flex: none;
-  color: var(--color-text-subtle);
-  font-size: var(--text-hint);
-  font-weight: var(--weight-medium);
+  color: var(--color-action);
 }

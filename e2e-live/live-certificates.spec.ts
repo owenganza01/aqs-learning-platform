@@ -185,7 +185,7 @@ test('org admin: templates, field placement (keyboard and inputs), preview, save
   expect(mock.calls.find((c) => c.name === 'activate_certificate_template')?.body).toEqual({ p_template: TEMPLATE.id })
 })
 
-test('org admin: uploading a template stores the file in the organisation folder, then records it', async ({ page }) => {
+test('org admin: uploading a template stores the file in the organization folder, then records it', async ({ page }) => {
   const mock = await asOrgAdmin(page)
   await page.goto(`/o/${ORG.slug}/manage/certificates`)
   const upload = page.getByRole('region', { name: 'Upload a template' })
@@ -201,6 +201,19 @@ test('org admin: uploading a template stores the file in the organisation folder
   const created = mock.calls.find((c) => c.name === 'create_certificate_template')?.body as Record<string, unknown>
   expect(created).toMatchObject({ p_org: ORG.id, p_name: 'ZZ New design', p_kind: 'png', p_page_width: 842, p_page_height: 595 })
   expect(String(created.p_file_path)).toBe(new URL(stored!.url).pathname.split('/certificate-templates/')[1])
+})
+
+test('org admin: leaving with a chosen template that is not uploaded asks first', async ({ page }) => {
+  await asOrgAdmin(page)
+  await page.goto(`/o/${ORG.slug}/manage/certificates`)
+  await page.getByLabel('Template file').setInputFiles({ name: 'design.png', mimeType: 'image/png', buffer: Buffer.from('89504e47', 'hex') })
+  await page.getByRole('link', { name: 'Members' }).first().click()
+  const question = page.getByRole('dialog', { name: 'Leave without saving?' })
+  await question.getByRole('button', { name: 'Keep editing' }).click()
+  await expect(page.getByText('Selected: design.png')).toBeVisible()
+  await page.getByRole('link', { name: 'Members' }).first().click()
+  await question.getByRole('button', { name: 'Leave without saving' }).click()
+  await expect(page).toHaveURL(/\/manage\/members$/)
 })
 
 test('public: a certificate ID can be checked; the answer is minimal', async ({ page }) => {

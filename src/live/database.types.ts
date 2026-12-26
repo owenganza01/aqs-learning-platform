@@ -226,6 +226,10 @@ export type Database = {
           archived_by: string | null
           archived_at: string | null
           tagline: string | null
+          category: string | null
+          level: string | null
+          duration_minutes: number | null
+          outcomes: string[]
         }
         Insert: {
           id?: string
@@ -249,6 +253,10 @@ export type Database = {
           archived_by?: string | null
           archived_at?: string | null
           tagline?: string | null
+          category?: string | null
+          level?: string | null
+          duration_minutes?: number | null
+          outcomes?: string[]
         }
         Update: {
           id?: string
@@ -272,6 +280,10 @@ export type Database = {
           archived_by?: string | null
           archived_at?: string | null
           tagline?: string | null
+          category?: string | null
+          level?: string | null
+          duration_minutes?: number | null
+          outcomes?: string[]
         }
         Relationships: []
       }
@@ -1056,7 +1068,9 @@ export type Database = {
       course_corrections: { Args: { p_course: string }; Returns: { id: string | null; target: Database['public']['Enums']['correction_target'] | null; target_id: string | null; old_text: string | null; new_text: string | null; reason: Database['public']['Enums']['correction_reason'] | null; note: string | null; status: Database['public']['Enums']['correction_status'] | null; reverts_id: string | null; reverted_by_id: string | null; proposed_by_name: string | null; proposed_by_me: boolean | null; proposed_at: string | null; decided_by_name: string | null; decided_at: string | null; decline_reason: string | null }[] }
       course_learners: { Args: { p_course: string }; Returns: { user_id: string | null; display_name: string | null; source: Database['public']['Enums']['enrollment_source'] | null; status: Database['public']['Enums']['enrollment_status'] | null; enrolled_at: string | null; due_at: string | null; completed_at: string | null; lessons_completed: number | null; lessons_total: number | null }[] }
       course_learning_summary: { Args: { p_courses: string[] }; Returns: { course_id: string | null; learners: number | null; completed: number | null; overdue: number | null; quiz_attempted: number | null; quiz_passed: number | null }[] }
+      course_last_decline: { Args: { p_course: string }; Returns: { reason: string | null; declined_at: string | null }[] }
       course_people: { Args: { p_courses: string[] }; Returns: { course_id: string | null; created_by: string | null; publication_requested_by: string | null; published_by: string | null; archived_by: string | null }[] }
+      course_publication_checklist: { Args: { p_course: string }; Returns: { code: string | null; module_id: string | null; lesson_id: string | null; lesson_title: string | null; detail: string | null; message: string | null }[] }
       create_certificate_template: { Args: { p_org: string; p_name: string; p_file_path: string; p_kind: string; p_page_width: number; p_page_height: number }; Returns: string }
       create_course: { Args: { p_org: string; p_title: string; p_slug: string }; Returns: string }
       create_invitation: { Args: { p_org: string; p_email: string; p_role: Database['public']['Enums']['org_role']; p_token_hash: string }; Returns: string }
@@ -1093,6 +1107,7 @@ export type Database = {
       org_learning_summary: { Args: { p_org: string }; Returns: { course_id: string | null; course_title: string | null; course_status: Database['public']['Enums']['course_status'] | null; learners: number | null; completed: number | null; overdue: number | null }[] }
       organization_domains: { Args: { p_org: string }; Returns: { id: string | null; domain: string | null; verified_at: string | null; admission_enabled: boolean | null; admission_paused: boolean | null; last_checked_at: string | null; last_check_outcome: string | null; txt_name: string | null; txt_value: string | null; created_at: string | null }[] }
       organization_members: { Args: { p_org: string }; Returns: { user_id: string | null; full_name: string | null; email: string | null; roles: Database['public']['Enums']['org_role'][] | null; member_since: string | null }[] }
+      organization_suspended_members: { Args: { p_org: string }; Returns: { user_id: string | null; full_name: string | null; email: string | null; roles: Database['public']['Enums']['org_role'][] | null; suspended_since: string | null }[] }
       organization_profile: { Args: { p_org: string }; Returns: { organization_type: string | null; country: string | null; website: string | null; contact_name: string | null; contact_email: string | null; updated_at: string | null }[] }
       organization_request_detail: { Args: { p_id: string }; Returns: { id: string | null; reference: string | null; organization_name: string | null; organization_type: string | null; country: string | null; website: string | null; contact_name: string | null; contact_email: string | null; contact_role: string | null; contact_phone: string | null; learner_range: string | null; training_needs: string | null; wants_domain_admission: boolean | null; email_domain: string | null; proposed_admin_emails: string[] | null; status: string | null; submitted_at: string | null; review_started_by_name: string | null; review_started_at: string | null; decided_by_name: string | null; decided_at: string | null; decision_note: string | null; org_id: string | null; organization_description: string | null; address: string | null; representative_name: string | null; representative_title: string | null; proposed_admins: Json | null; terms_version: string | null; terms_accepted_at: string | null; applicant_reason: string | null }[] }
       organization_request_document_access: { Args: { p_document: string }; Returns: { bucket: string | null; object_path: string | null; file_name: string | null; content_type: string | null }[] }
@@ -1125,6 +1140,8 @@ export type Database = {
       retry_youtube_upload: { Args: { p_submission: string }; Returns: undefined }
       revoke_invitation: { Args: { p_invitation: string }; Returns: undefined }
       revoke_org_role: { Args: { p_org: string; p_user: string; p_role: Database['public']['Enums']['org_role'] }; Returns: undefined }
+      rename_organization: { Args: { p_org: string; p_name: string }; Returns: undefined }
+      set_course_facts: { Args: { p_course: string; p_category: string | null; p_level: string | null; p_duration_minutes: number | null; p_outcomes: string[] | null }; Returns: undefined }
       set_course_tagline: { Args: { p_course: string; p_tagline: string }; Returns: undefined }
       set_course_thumbnail: { Args: { p_course: string; p_content_type: string }; Returns: string }
       set_domain_admission_paused: { Args: { p_domain_id: string; p_paused: boolean }; Returns: undefined }
@@ -1133,6 +1150,7 @@ export type Database = {
       set_membership_status: { Args: { p_org: string; p_user: string; p_status: Database['public']['Enums']['membership_status'] }; Returns: undefined }
       set_organization_profile: { Args: { p_org: string; p_organization_type: string; p_country: string; p_website: string; p_contact_name: string; p_contact_email: string }; Returns: undefined }
       set_organization_status: { Args: { p_org: string; p_status: Database['public']['Enums']['organization_status'] }; Returns: undefined }
+      set_published_course_access: { Args: { p_course: string; p_public: boolean }; Returns: undefined }
       set_question_explanation: { Args: { p_question: string; p_body: string }; Returns: undefined }
       set_quiz_settings: { Args: { p_lesson: string; p_pass_mark: number; p_max_attempts: number; p_retake_after_pass: boolean; p_reveal_policy: Database['public']['Enums']['quiz_reveal_policy'] }; Returns: string }
       start_content_review: { Args: { p_submission: string }; Returns: undefined }

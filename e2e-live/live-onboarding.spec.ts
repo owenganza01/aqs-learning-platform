@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { mockSupabase, sessionTables, signIn, USER, type Handler, type Mock } from './mock-supabase.js'
+import { FAKE_START_TOKEN, mockSupabase, sessionTables, signIn, USER, type Handler, type Mock } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
 // Organisation onboarding (WP3, migration 0021 and the organisation-request Edge Function; extended by
@@ -73,18 +73,18 @@ const axe = async (page: Page) => {
 }
 
 async function fillValid(page: Page) {
-  await page.getByLabel('Organisation name').fill('ZZ Test Training Co')
-  await page.getByLabel('Type of organisation').selectOption('company')
+  await page.getByLabel('Organization name').fill('ZZ Test Training Co')
+  await page.getByLabel('Type of organization').selectOption('company')
   await page.getByLabel('Country').fill('Kenya')
   await page.getByLabel('Full name').fill('Test Contact')
   await page.getByLabel('Work email').fill('contact@zz-test.example')
   await page.getByLabel('Your role').fill('Head of training')
   await page.getByLabel('Number of learners').selectOption('26-100')
   await page.getByRole('radio', { name: 'Yes' }).check()
-  await page.getByLabel("Your organisation's email domain").fill('zz-test.example')
+  await page.getByLabel("Your organization's email domain").fill('zz-test.example')
   await page.getByLabel('Administrator 1 email').fill('admin.one@zz-test.example')
   // 0025 (A5): the new required answers.
-  await page.getByLabel('About your organisation').fill('ZZ A fictional training company.')
+  await page.getByLabel('About your organization').fill('ZZ A fictional training company.')
   await page.getByLabel('Address', { exact: true }).fill('ZZ 1 Test Street, Nairobi')
   await page.getByLabel("Representative's name").fill('Test Contact')
   await page.getByLabel("Representative's job title").fill('Director')
@@ -137,9 +137,83 @@ test.describe('request a workspace (public, signed out)', () => {
       terms_accepted: true,
       company_fax: '',
     })
-    expect(typeof body.started_at).toBe('number')
+    // UAT-D01: the server's start token is sent, never the device's clock.
+    expect(body.start_token).toBe(`${FAKE_START_TOKEN}-1`)
+    expect(body).not.toHaveProperty('started_at')
     // Only the function was called: the page itself writes nothing to any table or database function.
     expect(mock.calls.filter((c) => c.kind !== 'functions')).toEqual([])
+  })
+
+  // UAT-D01 (audit of 24 December 2026): the form's start time is the server's signed token, so a device
+  // clock running fast or slow cannot turn a real request into a silent decoy.
+  test('D01: a device clock three hours fast still sends the server start token, and only a returned reference is confirmed', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = Date.now.bind(Date)
+      Date.now = () => real() + 3 * 60 * 60 * 1000
+    })
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    await page.goto('/request-workspace')
+    await expect.poll(() => mock.starts).toBe(1) // asked for once, when the page opens
+    await fillValid(page)
+    await reviewAndSend(page)
+    await expect(page.getByRole('heading', { name: 'Request received' })).toBeFocused({ timeout: 10_000 })
+    const sent = mock.calls.filter((c) => c.kind === 'functions')
+    expect(sent).toHaveLength(1)
+    expect((sent[0].body as Record<string, unknown>).start_token).toBe(`${FAKE_START_TOKEN}-1`)
+    expect(sent[0].body).not.toHaveProperty('started_at')
+  })
+
+  test('D01: if the start token could not be fetched, Send fetches one, waits the minimum, then sends', async ({ page }) => {
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    let failFirst = true
+    mock.startToken = () => (failFirst ? ((failFirst = false), { status: 503, json: { error: { kind: 'unavailable', message: 'down' } } }) : undefined)
+    await page.goto('/request-workspace')
+    await expect.poll(() => mock.starts).toBe(1)
+    await fillValid(page)
+    await page.getByRole('button', { name: 'Review request' }).click()
+    const pressed = Date.now()
+    await page.getByRole('button', { name: 'Send request' }).click()
+    await expect(page.getByRole('heading', { name: 'Request received' })).toBeFocused({ timeout: 10_000 })
+    expect(mock.starts).toBe(2)
+    const sent = mock.calls.filter((c) => c.kind === 'functions')
+    expect(sent).toHaveLength(1)
+    expect((sent[0].body as Record<string, unknown>).start_token).toBe(`${FAKE_START_TOKEN}-2`)
+    expect(Date.now() - pressed).toBeGreaterThanOrEqual(4000) // the server's minimum, by the page's own monotonic clock
+  })
+
+  test('D01: no start token at all -> nothing is sent and no confirmation appears; the answers are kept', async ({ page }) => {
+    const mock = await mockSupabase(page, { functions: { 'organisation-request': () => ({ json: { reference: 'REQ-F001AB' } }) } })
+    mock.startToken = () => ({ status: 503, json: { error: { kind: 'unavailable', message: 'down' } } })
+    await page.goto('/request-workspace')
+    await fillValid(page)
+    await reviewAndSend(page)
+    await expect(page.getByText("Your request couldn't be sent right now. Please try again in a few minutes. Your answers are still here.")).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Request received' })).toHaveCount(0)
+    expect(mock.calls.filter((c) => c.kind === 'functions')).toHaveLength(0)
+    await page.getByRole('button', { name: 'Edit answers' }).click()
+    await expect(page.getByLabel('Country')).toHaveValue('Kenya')
+  })
+
+  test('D01: after a refused send the page fetches a new start token, and the next send uses it', async ({ page }) => {
+    let refuse = true
+    const mock = await mockSupabase(page, {
+      functions: {
+        'organisation-request': () =>
+          refuse
+            ? ((refuse = false), { status: 400, json: { error: { kind: 'invalid', message: 'This page was open for a long time. Please send your request again. If it still does not send, reload the page.' } } })
+            : { json: { reference: 'REQ-F001AB' } },
+      },
+    })
+    await page.goto('/request-workspace')
+    await fillValid(page)
+    await reviewAndSend(page)
+    await expect(page.getByText('This page was open for a long time. Please send your request again.', { exact: false })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Request received' })).toHaveCount(0)
+    await expect.poll(() => mock.starts).toBe(2)
+    await page.getByRole('button', { name: 'Send request' }).click()
+    await expect(page.getByRole('heading', { name: 'Request received' })).toBeFocused({ timeout: 10_000 })
+    const sent = mock.calls.filter((c) => c.kind === 'functions').map((c) => (c.body as Record<string, unknown>).start_token)
+    expect(sent).toEqual([`${FAKE_START_TOKEN}-1`, `${FAKE_START_TOKEN}-2`])
   })
 
   test('a field the server refuses is shown against that field', async ({ page }) => {
@@ -152,7 +226,7 @@ test.describe('request a workspace (public, signed out)', () => {
     const summary = page.getByRole('alert').filter({ hasText: 'Please check' })
     await expect(summary.getByRole('link')).toHaveText(['Use a work email address that can receive mail'])
     await expect(page.getByLabel('Work email')).toHaveAttribute('aria-invalid', 'true')
-    await expect(page.getByLabel('Organisation name')).toHaveValue('ZZ Test Training Co')
+    await expect(page.getByLabel('Organization name')).toHaveValue('ZZ Test Training Co')
   })
 
   test('when the service is unavailable the answers are kept and the person is told to retry', async ({ page }) => {
@@ -305,8 +379,8 @@ async function asPlatformAdmin(page: Page, state: State, extra: { rpc?: Record<s
     review_started_at: state.status === 'new' ? null : '2026-11-10T09:00:00Z',
     decided_by_name: state.status === 'approved' || state.status === 'declined' ? 'Ada Learner' : null,
     decided_at: state.status === 'approved' || state.status === 'declined' ? '2026-11-10T10:00:00Z' : null,
-    decision_note: state.status === 'approved' ? 'Website and phone call checked.' : state.status === 'declined' ? 'Could not confirm the organisation.' : null,
-    applicant_reason: state.status === 'declined' ? 'We could not confirm the organisation is registered.' : null,
+    decision_note: state.status === 'approved' ? 'Website and phone call checked.' : state.status === 'declined' ? 'Could not confirm the organization.' : null,
+    applicant_reason: state.status === 'declined' ? 'We could not confirm the organization is registered.' : null,
   })
   return mockSupabase(page, {
     tables: {
@@ -428,8 +502,8 @@ test.describe('workspace requests (Platform Admin)', () => {
     await expect(decline.getByText('Write the reason the applicant will receive.')).toBeVisible()
     await expect(decline.getByText('Record why the request is declined, for AQS.')).toBeVisible()
     expect(mock.calls.filter((c) => c.name === 'decline_organization_request')).toHaveLength(0)
-    await decline.getByLabel('Reason sent to the applicant').fill('We could not confirm the organisation is registered.')
-    await decline.getByLabel('Internal note (seen only by AQS)').fill('Could not confirm the organisation.')
+    await decline.getByLabel('Reason sent to the applicant').fill('We could not confirm the organization is registered.')
+    await decline.getByLabel('Internal note (seen only by AQS)').fill('Could not confirm the organization.')
     await decline.getByRole('button', { name: 'Decline request' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('with the reason you wrote for them. Your internal note is not included.')
@@ -437,12 +511,12 @@ test.describe('workspace requests (Platform Admin)', () => {
     await expect(page.getByText('The request was declined. The applicant is emailed the reason you gave them; your internal note is not included.')).toBeVisible()
     expect(mock.calls.find((c) => c.name === 'decline_organization_request')?.body).toEqual({
       p_id: REQ_ID,
-      p_note: 'Could not confirm the organisation.',
-      p_applicant_reason: 'We could not confirm the organisation is registered.',
+      p_note: 'Could not confirm the organization.',
+      p_applicant_reason: 'We could not confirm the organization is registered.',
     })
     await expect(page.getByRole('form', { name: 'Decline' })).toHaveCount(0)
-    await expect(page.getByText('Could not confirm the organisation.')).toBeVisible()
-    await expect(page.getByText('We could not confirm the organisation is registered.')).toBeVisible()
+    await expect(page.getByText('Could not confirm the organization.')).toBeVisible()
+    await expect(page.getByText('We could not confirm the organization is registered.')).toBeVisible()
   })
 
   test('a slug that is taken is explained and the request stays in review', async ({ page }) => {
@@ -543,7 +617,7 @@ async function openNewOrganization(page: Page, invitations: unknown[] = []) {
   })
 }
 
-test.describe('the draft organisation after approval', () => {
+test.describe('the draft organization after approval', () => {
   test('proposed administrators fill the invitation form; nothing is sent until Send invitation', async ({ page }) => {
     const mock = await openNewOrganization(page, [
       { id: 'i1', email: 'admin.two@zz-test.example', role: 'org_admin', status: 'pending', created_at: '2026-11-10T10:05:00Z', expires_at: '2099-01-01T00:00:00Z', accepted_at: null },
@@ -556,7 +630,7 @@ test.describe('the draft organisation after approval', () => {
     await expect(page.getByLabel('Invite an Organization Admin')).toHaveValue('admin.one@zz-test.example')
     await expect(page.getByLabel('Invite an Organization Admin')).toBeFocused()
     await page.evaluate(() => window.scrollTo(0, 0))
-    await page.screenshot({ path: 'test-results/wp3-screens/organisation-after-approval-1440.png', fullPage: true })
+    await page.screenshot({ path: 'test-results/wp3-screens/organization-after-approval-1440.png', fullPage: true })
     // Reading the invitation list is fine; creating one (the invitations function) is not.
     expect(mock.calls.filter((c) => c.kind === 'functions' || (c.method !== 'GET' && /invitation/.test(c.name)))).toEqual([])
   })
@@ -570,7 +644,7 @@ test.describe('the draft organisation after approval', () => {
     await profile.getByRole('button', { name: 'Edit profile' }).click()
     await profile.getByLabel('Country').fill('Uganda')
     await profile.getByRole('button', { name: 'Save profile' }).click()
-    await expect(page.getByText('The organisation profile was saved.')).toBeVisible()
+    await expect(page.getByText('The organization profile was saved.')).toBeVisible()
     expect(mock.calls.find((c) => c.name === 'set_organization_profile')?.body).toEqual({
       p_org: NEW_ORG_ID,
       p_organization_type: 'company',
@@ -581,7 +655,7 @@ test.describe('the draft organisation after approval', () => {
     })
   })
 
-  test("the organisation's Org Admin sees the profile read-only in Org settings", async ({ page }) => {
+  test("the organization's Org Admin sees the profile read-only in Org settings", async ({ page }) => {
     const ORG = { id: NEW_ORG_ID, name: 'ZZ Test Training Co', slug: 'zz-test-training-co', status: 'active' }
     await signIn(page)
     const mock = await mockSupabase(page, {

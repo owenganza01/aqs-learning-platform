@@ -1,10 +1,14 @@
-import { ButtonLink, Card } from '../components/ui'
+import { ButtonLink, Card, SpotIllustration } from '../components/ui'
+import { useInFrame } from '../live/frame/frame-context'
 import styles from './StatusPage.module.css'
 
 export function NotFound() {
+  // In the workspace frame the page is already inside <main>, and a page has only one.
+  const Root = useInFrame() ? 'div' : 'main'
   return (
-    <main className={styles.page}>
+    <Root className={styles.page}>
       <Card padding="lg" className={styles.card}>
+        <SpotIllustration name="not-found" className={styles.illustration} />
         <p className="eyebrow">Page not found</p>
         <h1 className={styles.title}>We couldn't find that page</h1>
         {/* A.10: plain wording that doesn't suggest an unfinished product, and two ways on. */}
@@ -18,6 +22,6 @@ export function NotFound() {
           </ButtonLink>
         </div>
       </Card>
-    </main>
+    </Root>
   )
 }

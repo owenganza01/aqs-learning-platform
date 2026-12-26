@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
 
-// Public landing page, Concept C "Two doors, one platform" (approved by the owner on 10 November 2026).
+// Public landing page (redesign, 25 December 2026; decision D46). It replaces Concept C of 10 November 2026.
 // Header and mobile menu: public-nav.spec.ts. Live data (featured courses, signed-in header): e2e-live.
 // Owner restrictions checked here: no unverified claims, no certificates, no ownership statement or
 // dummy company details, the approved blue primary buttons (D41), and no invented content (CM3-7).
 
-const HERO_HEADING = 'Training for your organization. Courses for everyone.'
+const HERO_HEADING = 'Workplace training, all in one place.'
 
 test.describe('landing page content', () => {
   test('renders the hero and the sections in order', async ({ page }) => {
@@ -14,98 +14,91 @@ test.describe('landing page content', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(HERO_HEADING)
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
     const headings = await page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
-    // The two door titles, then the sections. "Private organization workspaces" waits for its checks
-    // (statements C1 and C3). The About AQS block was removed at the client's request (11 November 2026).
-    expect(headings).toEqual([
-      'I want to learn',
-      "I'm training a team",
-      'Build the skills that move your career forward.',
-      "Train your staff in your organization's own workspace.",
-      'What a course on AQS includes.',
-      'Ready when you are.',
-    ])
+    // "Private organization workspaces" waits for its checks (statements C1 and C3). The About AQS block was
+    // removed at the client's request (11 November 2026).
+    expect(headings).toEqual(['Two ways to use AQS', 'Subjects that matter at work', 'Set up in four steps'])
   })
 
-  test('the two doors lead to the catalog and to the organizations section', async ({ page }) => {
+  test('the two ways lead to the catalog and to the organizations section', async ({ page }) => {
     await page.goto('/')
-    const doors = page.getByRole('main').getByRole('list').first()
-    await expect(doors.getByRole('link', { name: 'Find a course' })).toHaveAttribute('href', '/catalog')
+    const ways = page.getByRole('region', { name: 'Two ways to use AQS' })
+    await expect(ways.getByRole('heading', { level: 3 })).toHaveText(['For organizations', 'For learners'])
+    await expect(ways.getByRole('link', { name: 'Find a course' })).toHaveAttribute('href', '/catalog')
 
-    await doors.getByRole('link', { name: 'Set up training' }).click()
+    await ways.getByRole('link', { name: 'Set up training' }).click()
     await expect(page).toHaveURL(/\/#organizations$/)
     await expect(page.locator('#organizations')).toBeFocused()
-    await expect(page.getByRole('heading', { level: 2, name: "Train your staff in your organization's own workspace." })).toBeInViewport()
+    await expect(page.getByRole('heading', { level: 2, name: 'Set up in four steps' })).toBeInViewport()
   })
 
   test('tells invited staff which address to sign in with', async ({ page }) => {
     await page.goto('/')
-    await expect(page.getByText(/Invited by your organization\? Sign in with the Google account for the email address the invitation was sent to\./)).toBeVisible()
+    await expect(page.getByText(/Invited by your organization\? Sign in with the email address the invitation was sent to\./)).toBeVisible()
   })
 
-  // Presentation snapshot (21 November 2026): the photo sits in a framed card with rounded corners,
-  // replacing the edge-to-edge, square-cornered photo of 12 November 2026.
-  test('the hero shows the office team photo, with alternative text, in a rounded frame', async ({ page }) => {
+  // Redesign (25 December 2026): the hero shows what a learner sees, drawn on the page and marked as an example.
+  test('the hero shows an example of the product: marked, silent for assistive technology, and nothing to press', async ({ page }) => {
     await page.goto('/')
-    const image = page.getByRole('img', { name: 'Four colleagues wearing headsets work together at laptops and a monitor in an office.' })
-    await expect(image).toBeVisible()
-    await expect(image).toHaveAttribute('src', '/images/landing/team-working-office.jpg')
-    expect(await image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(1600)
-    await expect(image).toHaveCSS('object-fit', 'cover')
-    await expect(image).toHaveCSS('border-radius', '16px')
-    await expect(page.getByText('The learner dashboard, shown with sample data.')).toHaveCount(0)
+    const preview = page.locator('figure[data-product-preview]')
+    await expect(preview.locator('figcaption')).toHaveText("An example of a learner's home page on AQS E-Learning.")
+    const picture = preview.locator('[aria-hidden="true"]').first()
+    await expect(picture.getByText('Example', { exact: true })).toBeVisible()
+    await expect(preview.locator('a, button, input, [tabindex]')).toHaveCount(0)
+    await expect(page.locator('img[src*="team-working-office"]')).toHaveCount(0)
+    // It names no person and no organization.
+    await expect(picture).not.toContainText(/@|Ltd|Welcome/)
   })
 
-  for (const width of [1440, 1920]) {
-    test(`at ${width}px the framed photo sits beside the text, at most 580px wide, in a 4 : 3 frame`, async ({ page }) => {
+  for (const width of [1920, 1440, 768, 390]) {
+    test(`at ${width}px the example sits under the text, inside the page`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/')
-      const image = page.locator('img[src="/images/landing/team-working-office.jpg"]')
-      const text = page.getByRole('heading', { level: 1 }).locator('xpath=..')
-      const [photo, column] = [await image.boundingBox(), await text.boundingBox()]
-      expect(photo!.x).toBeGreaterThan(column!.x + column!.width)
-      expect(photo!.width).toBeLessThanOrEqual(580)
-      expect(Math.abs(photo!.width / photo!.height - 4 / 3)).toBeLessThan(0.02)
+      const box = (await page.locator('figure[data-product-preview]').boundingBox())!
+      const invited = (await page.getByText(/^Invited by your organization/).boundingBox())!
+      expect(box.y).toBeGreaterThanOrEqual(invited.y + invited.height)
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(width)
+      expect(box.width).toBeLessThanOrEqual(1200)
       expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)).toBe(false)
     })
   }
 
-  test('below 1024px the framed photo keeps a 16 : 11 frame under the text', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await page.goto('/')
-    const image = page.locator('img[src="/images/landing/team-working-office.jpg"]')
-    const text = page.getByRole('heading', { level: 1 }).locator('xpath=..')
-    const [box, column] = [await image.boundingBox(), await text.boundingBox()]
-    expect(box && Math.abs(box.width / box.height - 16 / 11)).toBeLessThan(0.02)
-    expect(box!.y).toBeGreaterThanOrEqual(column!.y + column!.height - 1)
-    await expect(image).toHaveCSS('border-radius', '16px')
-  })
-
-  test('without published public courses the Courses block shows a neutral empty state', async ({ page }) => {
+  test('without published public courses the Courses block shows the subjects and says who the courses are for', async ({ page }) => {
     await page.goto('/')
     const courses = page.locator('#courses')
-    await expect(courses.getByRole('heading', { level: 3, name: 'No courses yet' })).toBeVisible()
-    await expect(courses.getByText('New courses will appear here when they are published.', { exact: true })).toBeVisible()
+    // As a screen reader hears it: the lettering inside the artwork is decoration and stays hidden.
+    await expect(courses.getByRole('list', { name: 'Subjects' })).toMatchAriaSnapshot(`
+      - list "Subjects":
+        - /children: equal
+        - listitem: Health and safety
+        - listitem: Digital responsibility
+        - listitem: Environment and resilience
+        - listitem: Leadership and people
+        - listitem: Quality and operations
+        - listitem: Business skills
+    `)
+    await expect(courses.getByText(/^These courses are for members of an organization\./)).toBeVisible()
+    await expect(courses.getByRole('link', { name: 'sign in' })).toHaveAttribute('href', '/sign-in')
     // No launch date or promise
     await expect(courses.getByText(/soon|coming/i)).toHaveCount(0)
   })
 
   test('shows only cleared statements', async ({ page }) => {
     await page.goto('/')
-    const organizations = page.locator('#organizations')
+    const organizations = page.getByRole('article').filter({ has: page.getByRole('heading', { level: 3, name: 'For organizations' }) })
     // C4 is cleared; C2 (publishing approval) and C5 (assign and track) wait for their checks.
-    await expect(organizations.getByRole('heading', { level: 3, name: 'Invite your people' })).toBeVisible()
-    await expect(organizations.getByText('Invite instructors and staff by link. Invitations expire after seven days and can be withdrawn.')).toBeVisible()
-    await expect(page.getByText('Publish your own courses')).toHaveCount(0)
-    await expect(page.getByText('Assign and track')).toHaveCount(0)
-    await expect(organizations.getByRole('listitem')).toHaveCount(1 + 4)
+    await expect(organizations.getByRole('listitem')).toHaveText(['AQS sets up the workspace with you', 'Invite instructors and staff by link'])
+    await expect(page.getByText(/Publish your own courses/)).toHaveCount(0)
+    await expect(page.getByText(/who has finished|overdue/i)).toHaveCount(0)
+    await expect(page.locator('#organizations').getByRole('listitem')).toHaveCount(4)
     // C1 and C3 are not cleared, so the whole "Private organization workspaces" block is absent.
     await expect(page.getByText('Private organization workspaces')).toHaveCount(0)
     await expect(page.getByText(/checked on the server/)).toHaveCount(0)
     // C6 and C5 are not cleared either.
     await expect(page.getByText('Due dates', { exact: true })).toHaveCount(0)
     await expect(page.getByText(/Marked on the server/)).toHaveCount(0)
-    const learning = page.getByRole('heading', { level: 3 }).filter({ hasText: /^(Lessons|Quizzes|Progress)$/ })
-    await expect(learning).toHaveText(['Lessons', 'Quizzes', 'Progress'])
+    const learners = page.getByRole('article').filter({ has: page.getByRole('heading', { level: 3, name: 'For learners' }) })
+    await expect(learners.getByRole('listitem')).toHaveText(['Video and reading lessons', 'Short knowledge checks', 'Pick up where you left off'])
   })
 
   test('mentions no certificates, messaging, company-email joining or unbuilt actions', async ({ page }) => {
@@ -136,7 +129,8 @@ test.describe('landing page content', () => {
 
   test('uses the approved blue primary button: default, hover and pressed, with white text', async ({ page }) => {
     await page.goto('/')
-    const primary = page.getByRole('link', { name: 'Set up training', exact: true })
+    // On the light page; the hero's own is white on ink (D41, checked in button-styles.spec.ts).
+    const primary = page.getByRole('region', { name: 'Two ways to use AQS' }).getByRole('link', { name: 'Set up training', exact: true })
     await expect(primary).toHaveCSS('background-color', 'rgb(29, 78, 216)') // #1D4ED8
     await expect(primary).toHaveCSS('color', 'rgb(255, 255, 255)')
     await primary.hover()
@@ -157,9 +151,9 @@ test.describe('landing page content', () => {
   test('the For organizations band uses the light page palette, not a navy block', async ({ page }) => {
     await page.goto('/')
     const band = page.locator('#organizations')
-    await expect(band).toHaveCSS('background-color', 'rgb(239, 244, 255)') // --color-blue-50, as in the hero
+    const [r, g, b] = (await band.evaluate((el) => getComputedStyle(el).backgroundColor)).match(/\d+/g)!.map(Number)
+    expect(Math.min(r, g, b), 'a light band').toBeGreaterThan(235)
     await expect(band.getByRole('heading', { level: 2 })).toHaveCSS('color', 'rgb(15, 30, 51)') // --color-text
-    await expect(band.getByText('For organizations', { exact: true })).toHaveCSS('color', 'rgb(180, 68, 26)') // eyebrow
   })
 })
 

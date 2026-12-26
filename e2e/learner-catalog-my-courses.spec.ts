@@ -28,11 +28,15 @@ test.describe('public Courses page (development preview)', () => {
     await expect(page.getByText('Preview with sample courses', { exact: false })).toBeVisible()
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveText(['Platform tutorials', 'Public courses'])
     await expect(page.getByRole('list', { name: 'Public courses' }).getByRole('article')).toHaveCount(5)
-    await expect(page.getByRole('button', { name: /^enrol|^enroll/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^enrol/i })).toHaveCount(0)
   })
 
   // Owner, 21 December 2026: both tutorials now have their AQS video (Unlisted on the AQS channel).
   test('the two tutorials are listed apart from the courses and play their AQS videos', async ({ page }) => {
+    const youtube: string[] = []
+    page.on('request', (request) => {
+      if (/youtube|ytimg|googlevideo/.test(request.url())) youtube.push(request.url())
+    })
     await page.goto(CATALOG)
     const tutorials = page.getByRole('list', { name: 'Platform tutorials' }).getByRole('article')
     await expect(tutorials.getByRole('heading', { level: 3 })).toHaveText([
@@ -40,11 +44,23 @@ test.describe('public Courses page (development preview)', () => {
       'Getting around AQS as an Organization Admin',
     ])
     await expect(tutorials.getByText('Coming later', { exact: true })).toHaveCount(0)
+    // Visual Excellence (24 December 2026): an AQS poster with the real running time shows first; YouTube
+    // loads only when the person presses play.
+    await expect(tutorials.locator('iframe')).toHaveCount(0)
+    const play = tutorials.getByRole('button', { name: /^Play video: / })
+    await expect(play).toHaveCount(2)
+    await expect(play.nth(0)).toHaveAccessibleName('Play video: Getting around AQS as a learner (0:31)')
+    await expect(play.nth(1)).toHaveAccessibleName('Play video: Getting around AQS as an Organization Admin (0:31)')
+    await page.waitForLoadState('networkidle')
+    expect(youtube).toEqual([])
+    await play.nth(0).click()
+    await play.nth(0).click()
     const frames = tutorials.locator('iframe')
     await expect(frames).toHaveCount(2)
+    await expect(frames.nth(0)).toHaveAttribute('src', /autoplay=1/)
     // Privacy-enhanced embeds, captions on by default (D39)
-    await expect(frames.nth(0)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/EVS42AWrRtM\?.*cc_load_policy=1/)
-    await expect(frames.nth(1)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/LITNVRHwjdw\?.*cc_load_policy=1/)
+    await expect(frames.nth(0)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/LITNVRHwjdw\?.*cc_load_policy=1/)
+    await expect(frames.nth(1)).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/EVS42AWrRtM\?.*cc_load_policy=1/)
     await expect(frames.nth(0)).toHaveAttribute('title', 'Video: Getting around AQS as a learner')
   })
 
@@ -126,10 +142,10 @@ test.describe('my courses (development draft)', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'My courses' })).toBeVisible()
   })
 
-  test('the page offers no certificate and no enrolment control', async ({ page }) => {
+  test('the page offers no certificate and no enrollment control', async ({ page }) => {
     await page.goto(MY_COURSES)
     await expect(page.getByText(/certificate/i)).toHaveCount(0)
-    await expect(page.getByRole('button', { name: /enrol|enroll|certificate/i })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /enrol|certificate/i })).toHaveCount(0)
   })
 
   for (const width of [390, 768, 1440]) {

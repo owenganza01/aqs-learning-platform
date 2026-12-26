@@ -1,5 +1,7 @@
 # AQS Learning Platform: technical handover (authoritative)
 
+> **State on 26 December 2026:** `docs/final-handover.md`. This file describes the system and the close-out of 18 December.
+
 Consolidated 15 December 2026, close-out state updated 18 December 2026, by Franco's Claude, under the owner's handover instruction of 15 December 2026
 ("take ownership of the AQS technical completion process").
 This file replaces the scattered handover notes as the **single starting point**.
@@ -12,7 +14,7 @@ Evidence labels:
 - **mocked**: Playwright with a mocked API;
 - **CI**: GitHub Actions;
 - **staging**: checked on the real staging services;
-- **production**: does not exist yet.
+- **production**: set up on 22 December 2026 (`docs/production-results-2026-12-22.md`); no go-live approval yet.
 
 "Reported" is never "verified".
 
@@ -123,7 +125,7 @@ audited). Two Platform Admins remain, both the owner's accounts.
 | YouTube connection 7-day check | Time-based: check after 23 Dec that the channel is still connected | Agent or owner |
 | About, Contact, tutorials, photo rights, public claims | Owner content (`docs/legal/README.md`, `src/content/public-site.ts`) | Owner |
 | Independent human security review (Q-7) | Must be a person outside the project | Owner |
-| Production | Not created. The owner deploys production (`docs/runbooks/production-setup.md`) | Owner |
+| Production | Set up on 22 December 2026, not ready for real use. What blocks it: `docs/final-handover.md`, section 7 | Owner |
 
 ## 6. Limitations (current, by design or by plan)
 
@@ -131,7 +133,7 @@ audited). Two Platform Admins remain, both the owner's accounts.
 - Email goes through one Gmail account (application and Auth emails), limited to 150 application emails a day
   (0033) plus Supabase's Auth limit of 5 an hour. Delivery is tracked only to "accepted by Gmail".
 - Synthetic test clips have no captions; the caption check of D39 needs a human for real videos.
-- The public catalogue is empty for people outside the ZZ organisations: the 14 courses are organisation-only.
+- Since 26 December 2026 the 14 courses are public and open on staging (D47, D48).
 
 ## 7. Release procedure used
 

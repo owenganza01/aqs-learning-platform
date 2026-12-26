@@ -1069,6 +1069,51 @@ Auth settings changes until Owen separately approves each design and change.
 - **Certificate design.** The owner approved the AQS certificate design (`AQS-certificate-template-A4-landscape.png`, A4 landscape, 3508 × 2480 px, SHA-256 `f9acaa4a…b814`). The platform draws the learner name, course title, organization name, completion date and certificate ID on it. On 22 December 2026 it was uploaded and made the active template for ZZ Test Org B on staging. Certificates issued before then keep their earlier design. No signatory name is set; a name and title need a separate owner decision.
 - **Not authorised by this entry:** production changes of any kind, and making this design the template for any other organization.
 
+## D45 — Decisions of the independent review (24 December 2026)
+
+*Source: the independent review of the improvement programme's evidence and of migrations 0040–0042, sent to the implementer by the owner in chat on 24 December 2026. Settled requirements, not proposals.*
+
+- **Reading lessons need content.** A course cannot be proposed or approved while a reading lesson has neither meaningful text nor a file that learners can download. Spaces, punctuation and invisible characters alone are not text. Enforced in the database (`private.course_publication_problems`, rule 15, migration 0043) and shown in the "Ready to publish" checklist. Courses already published are not affected.
+- **Checklist.** The design is accepted: proposing stays available, unmet requirements are explained, and a missing summary is a reminder only.
+- **Lifting a suspension.** An Organization Admin can see their own organization's suspended members and lift a suspension; the change is audited as before (`set_membership_status`). The list is a new read-only function (`public.organization_suspended_members`, migration 0044). *Extends* P7, which showed active members only. A suspended Organization Admin is still changed only by a Platform Admin.
+- **Invitations.** The wording explains both ways of signing in: a learner may use Google or a confirmed email and password; an Instructor or Organization Admin needs Google. This is D42's rule, unchanged.
+- **Spelling on screen and in emails:** "Organization" and "Enroll". Legal documents, course content and internal names are not changed by this entry.
+- **Corporate courses** stay for organization members only unless the owner decides otherwise, and the public catalog says so.
+- **Breadcrumbs** have one place: the header on desktop, above the page title on smaller screens.
+- **Tutorial videos** are checked against what they show before any YouTube title is corrected.
+- **Not authorised by this entry:** production changes, new courses, legal-document work, and changes to roles or permissions other than the list of suspended members above.
+
+## D46 — Redesign of the platform; ownership of design and priorities (owner, 25 December 2026)
+
+**Status:** Current owner decision, from the owner's written briefs of 25 December 2026.
+
+- **The interface is to be redesigned.** The owner asked for the structure, navigation, visual design and user experience to be reworked into something modern, clean, intuitive and consistent, without losing functions. This replaces D43 (C1): the interface as implemented is no longer the design baseline, and Figma is no longer a historical reference only. The current direction is page "12 Redesign — 25 Dec 2026" of the Figma file "AQS — Complete Platform Redesign".
+- **Who decides.** Claude owns technical investigation, implementation choices and execution within the agreed scope, and makes routine technical decisions independently.
+- **One implementation.** The work is delivered as one complete, continuous implementation, without an approval stop after each stage. The owner is involved when a decision materially changes the scope, removes or changes important existing functionality, needs owner-only access or approval, or is a significant business or product decision. Named approvals for pushes, merges, deployments, migrations, hosted settings, staging data and production are unchanged.
+- **Content.** Approved course content is preserved unless a justified correction or improvement is necessary. Legal-document work remains excluded.
+- **Source of truth.** Scope, findings, status, evidence and next actions are kept in `docs/implementation-record.md`.
+- **What the redesign replaces.** Concept C of the landing page (10 November 2026), its course mosaic (V1 and V2, 24 December 2026) and the light hero; the separate Teaching Studio workspace for Organization Admins, whose teaching pages (P3) are now in the organization's own menu; the dashboards' cards and charts, replaced by figures and one table.
+- **What stays.** Blue primary buttons, and white ones on dark surfaces (D41); the connected-dots network in the hero (D41); only cleared statements on public pages; no About AQS block and a light organizations section (client requests, 11 November 2026); roles, permissions and publishing rules.
+
+## D47 — Staging names and course times (owner, 26 December 2026)
+
+**Status:** Current owner decision, for staging only.
+
+- **Organization names.** Synthetic organizations on staging have realistic names; their web addresses keep "zz-test-", which marks the data as synthetic. This changes OD15's "ZZ Test" naming for organizations only. ZZ Test Org B is Tembera Ridge Logistics, ZZ Test Org A is Larkfield Foods, and ZZ Test Kestrel Training Ltd is Marlow Bridge Training.
+- **Course times.** The 14 corporate courses show 60 to 75 minutes, worked out from the length of their text (`docs/content-and-names-package.md`, section 1), in place of the stated 2 h 45 min to 4 h 45 min. This settles OD-D for staging. Real learners are timed before production.
+- **Old demo drafts** are archived, except those made by the second developer.
+- **Public and open courses.** The owner wants every account to see and start the 14 courses on staging. The database refuses that change on a published course (`private.courses_guard`, P5). D48 settles how.
+
+## D48 — Opening a published course to everyone (owner, 26 December 2026)
+
+**Status:** Current owner decision ("Add a safe setting"). Migration 0049.
+
+- An Organization Admin may open a published course of their own organization to everyone (public, anyone signed in can enroll), or limit it to members again. Nobody else can: not an instructor, another organization's admin or a Platform Admin (L11). Every change is audited.
+- Only who can find the course and how people join change. Lessons, quizzes, results and assignments stay frozen (P5).
+- The course must meet every publication rule for a public course, so a video or cover image stored for members never becomes public (D39, T8).
+- Limiting it again is refused once somebody has joined on their own, because they would lose the course.
+- One person decides, unlike publication (P22): the content was approved by two people, but not for a public audience. If that matters for production, a second approval can be added.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
@@ -1122,6 +1167,11 @@ The older entries listed here keep their original text. This index records how l
 | D15, D26 | D42 | Reported owner approval, 12 November 2026: Google, Apple, Facebook and email with a password for sign-up and sign-in; staff access (invitations, domain admission) stays Google-only through D33; no hosted setting changed. Owner's written confirmation pending. D15's and D26's text is unchanged. |
 | D7, D14, D27, D30, D34 (F4), D32 (L9), 0021 (3-4, 3-6), 7-2 | D43 | Owner decisions of 23 November 2026: the implemented interface is the design baseline (C1); approving an organisation application activates it and sends the Org Admin invitations, still accepted only through D33 (C2); Global Admin = Platform Admin, no new roles (C3); charts move to one library (C4); certificates with organisation templates are in scope (A11). Earlier entries' text is unchanged. |
 | D7, D43 (A11) | D44 | Owner decisions of 21–22 December 2026: optional course taglines stored in the database and set only by Organization Admins (migration 0039); the AQS certificate design approved and active for ZZ Test Org B on staging. Earlier entries' text is unchanged. |
+| D34 (P7), D42 | D45 | Independent review decisions of 24 December 2026: Organization Admins also see suspended members, to lift a suspension (P7 showed active members only); reading lessons need content before publication; invitation wording follows D42. Earlier entries' text is unchanged. |
+| D43 (C1), D41 (hero layout) | D46 | Owner decision of 25 December 2026: the platform is redesigned from Figma page 12, replacing C1's "implemented interface is the baseline"; button colours, the dots network and the cleared-statement rule stand. Earlier entries' text is unchanged. |
+| D45 (corporate courses) | D47, D48 | The owner decided otherwise for staging: the 14 corporate courses are public and open there. The public course list no longer says they are not listed. Production is a separate decision. |
+| P5, P22 | D48 | One narrow exception: who can find a published organization course and how people join may change, by one Organization Admin. The content stays frozen and publication still needs two people. |
+| OD15 (`CLAUDE.md`) | D47 | Staging organizations have realistic names; "zz-test-" stays in their web addresses. Everything else in OD15 stands. |
 
 ### Owner confirmations — 22 October 2026
 

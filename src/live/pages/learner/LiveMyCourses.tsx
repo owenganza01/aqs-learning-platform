@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { Badge, Banner, ButtonLink, Card, EmptyState, ProgressBar, Select, Tabs, type TabItem } from '../../../components/ui'
-import { CourseTagline } from '../../components/CourseMeta/CourseMeta'
-import styles from '../../../pages/MyCoursesPage.module.css'
+import { Banner, ButtonLink, Card, EmptyState, Select, Table, Tabs, type TabItem } from '../../../components/ui'
+import { PageHeader } from '../../../components/layout/PageHeader'
+import styles from './MyCourses.module.css'
 import { LiveShell } from '../../components/LiveShell'
 import { Loaded } from '../../components/States'
-import { formatDate, lessonHref } from '../../learner-model'
+import { formatDate } from '../../learner-model'
 import { learnerShell } from '../../navigation'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
+import { COURSE_COLUMNS } from './course-columns'
 import { loadLearnerOverview, type EnrolledCourse, type UnavailableCourse } from './learner-overview'
 import { isOverdue } from '../../../lib/format-date'
-import { countOf } from '../../../lib/plural'
 
 /*
  * My courses at /my-courses: every enrolment with its progress (P8) and next lesson.
@@ -57,48 +57,11 @@ function sorted(items: EnrolledCourse[], sort: Sort): EnrolledCourse[] {
   })
 }
 
-function CourseList({ items, now }: { items: EnrolledCourse[]; now: number }) {
+function CourseList({ items }: { items: EnrolledCourse[] }) {
   return (
-    <ul className={styles.list} aria-label="My courses">
-      {items.map((item) => {
-        const { course, progress, enrollment, status } = item
-        return (
-          <li key={course.id}>
-            <Card as="article" className={styles.card}>
-              <div className={styles.summary}>
-                <div>
-                  <h2 className={styles.courseTitle}>{course.title}</h2>
-                  <CourseTagline course={course} />
-                  <p className={styles.meta}>
-                    {progress.done} of {countOf(progress.total, 'lesson')} completed
-                    {enrollment.dueAt ? ` · Due ${formatDate(enrollment.dueAt)}` : ''}
-                    {course.status === 'archived' ? ' · Archived (read only)' : ''}
-                  </p>
-                </div>
-                {status === 'completed' ? (
-                  <Badge tone="success">Completed</Badge>
-                ) : itemOverdue(item, now) ? (
-                  <Badge tone="danger">Overdue</Badge>
-                ) : null}
-              </div>
-              {/* Phase 3 (W20): the title is right above, so the visible label is "Progress". */}
-              <ProgressBar label={`${course.title} progress`} visibleLabel="Progress" value={progress.percent} />
-              {progress.next ? (
-                <ButtonLink variant="primary" to={lessonHref(course.id, progress.next.lesson)} className={styles.action}>
-                  {progress.done === 0 ? 'Start' : 'Resume'}
-                  <span className="visually-hidden"> {progress.next.lesson.title}</span>
-                </ButtonLink>
-              ) : (
-                <ButtonLink variant="secondary" to={`/courses/${course.id}`} className={styles.action}>
-                  Review
-                  <span className="visually-hidden"> {course.title}</span>
-                </ButtonLink>
-              )}
-            </Card>
-          </li>
-        )
-      })}
-    </ul>
+    <div className={styles.table}>
+      <Table caption="My courses" columns={COURSE_COLUMNS} rows={items} getRowKey={(c) => c.course.id} />
+    </div>
   )
 }
 
@@ -111,7 +74,7 @@ function Unavailable({ items }: { items: UnavailableCourse[] }) {
         Not available right now
       </h2>
       <Banner tone="info">
-        The organization offering these courses is not available at the moment. Your enrolment and progress are kept and will be
+        The organization offering these courses is not available at the moment. Your enrollment and progress are kept and will be
         there when it returns.
       </Banner>
       <ul className={styles.list} aria-label="Courses not available right now">
@@ -133,17 +96,14 @@ function Unavailable({ items }: { items: UnavailableCourse[] }) {
 
 export default function LiveMyCourses() {
   const { userId } = useSession()
-  const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`)
+  const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`, { keepAs: 'learner-overview' })
   const [filter, setFilter] = useState<Filter>('all')
   const [sort, setSort] = useState<Sort>('due')
   const [now] = useState(() => Date.now())
 
   return (
     <LiveShell shell={learnerShell()}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>My courses</h1>
-        <p className={styles.intro}>Your courses and where you left off in each one.</p>
-      </header>
+      <PageHeader title="My courses" description="Your courses and where you left off in each one." />
       <Loaded resource={overview} label="Loading your courses" loading="cards">
         {({ enrolled, unavailable }) => {
           if (enrolled.length === 0) {
@@ -171,13 +131,13 @@ export default function LiveMyCourses() {
                 matching.length === 0 ? (
                   <EmptyState headingLevel="h2" title="Nothing here" description="No courses match this filter." />
                 ) : (
-                  <CourseList items={matching} now={now} />
+                  <CourseList items={matching} />
                 ),
             }
           })
           return (
-            <>
-              <div className={styles.controls}>
+            <div className={styles.view}>
+              <div className={styles.sort}>
                 <Select label="Sort by" value={sort} options={SORTS} onChange={(event) => setSort(event.target.value as Sort)} />
               </div>
               <Tabs
@@ -187,7 +147,7 @@ export default function LiveMyCourses() {
                 value={filter}
                 onChange={(id) => setFilter(id as Filter)}
               />
-            </>
+            </div>
           )
         }}
       </Loaded>

@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { AuthLayout, AuthPhotoImage } from '../../components/layout/AuthLayout'
-import { AUTH_PHOTOS } from '../../components/layout/auth-photos'
-import { Banner, Button } from '../../components/ui'
+import { AuthLayout } from '../../components/layout/AuthLayout'
+import { Banner, Button, ButtonLink } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
-import styles from '../../pages/NoticePages.module.css'
+import { parseAuthMethods } from '../../lib/auth-methods'
+import styles from './Notices.module.css'
 import { rpc } from '../api'
 import { LoadingBlock } from '../components/States'
 import { LegalFooter } from '../components/LegalFooter'
@@ -16,13 +16,16 @@ import { formatDate } from '../../lib/format-date'
  * Invitation acceptance at /invite (states from the accept-invitation draft, InvitePage.tsx).
  * The link carries the token in the URL fragment (#t=...), which browsers never send to a
  * server, so it stays out of hosting logs. It is kept in this tab's session storage while the
- * person signs in with Google, and removed from the address bar at once.
+ * person signs in, and removed from the address bar at once.
  *
- * The database decides everything (D18, P15): the preview answers only to the invited,
- * verified Google address; anyone else learns nothing about the invitation.
+ * The database decides everything (D18, P15, D42): the preview answers only to an account with the
+ * invited, verified address; anyone else learns nothing about the invitation. A learner may use Google
+ * or a confirmed email and password; an instructor or Organization Admin invitation needs Google.
+ * Before sign-in the page cannot know the role, so it says both.
  */
 
 const STORAGE_KEY = 'aqs.invite-token'
+const OFFERS_EMAIL = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,email').includes('email')
 const ROLE_LABEL: Record<string, string> = { org_admin: 'an Organization Admin', instructor: 'an Instructor', learner: 'a Learner' }
 
 function readStored(): string | null {
@@ -100,7 +103,10 @@ function InviteFlow({ token }: { token: string | null }) {
     content = (
       <>
         <h1 id="invite-heading" className={styles.heading}>We can't find this invitation</h1>
-        <p>The link may be incomplete. Open the link from your email again, or ask the person who invited you to send a new invitation.</p>
+        <p>
+          Open the link in your invitation email again, for example if you have just confirmed a new account. If that doesn't
+          work, ask the person who invited you to send a new invitation.
+        </p>
       </>
     )
   } else if (loading || (session && preview.state === 'loading')) {
@@ -109,8 +115,16 @@ function InviteFlow({ token }: { token: string | null }) {
     content = (
       <>
         <h1 id="invite-heading" className={styles.heading}>You've been invited to AQS E-Learning</h1>
-        <p>Sign in with the Google account for the address this invitation was sent to.</p>
+        <p>Sign in with the email address this invitation was sent to.</p>
         <Button onClick={signIn}>Continue with Google</Button>
+        {OFFERS_EMAIL ? (
+          <>
+            <ButtonLink to={`/sign-in?next=${encodeURIComponent('/invite')}`} variant="secondary">
+              Use an email and password
+            </ButtonLink>
+            <p className={styles.muted}>Learners can use either. Instructors and Organization Admins need to use Google.</p>
+          </>
+        ) : null}
       </>
     )
   } else if (joined) {
@@ -135,16 +149,11 @@ function InviteFlow({ token }: { token: string | null }) {
       <>
         <h1 id="invite-heading" className={styles.heading}>This invitation isn't available to this account</h1>
         <p>
-          You're signed in as <strong>{email}</strong>. Sign in with the address the invitation was sent to. If it has
-          expired or was cancelled, ask the person who invited you for a new one.
+          You're signed in as <strong>{email}</strong>. Sign in with the address the invitation was sent to; instructors and
+          Organization Admins need to use Google. If the invitation has expired or was cancelled, ask the person who invited you for a new one.
         </p>
-        <Button needsConnection
-          onClick={async () => {
-            await signOut()
-            await signIn()
-          }}
-        >
-          Use a different Google account
+        <Button needsConnection onClick={() => void signOut()}>
+          Use a different account
         </Button>
       </>
     )
@@ -182,7 +191,7 @@ function InviteFlow({ token }: { token: string | null }) {
   }
 
   return (
-    <AuthLayout illustration={<AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+    <AuthLayout>
       <div className={styles.inviteStack}>
         <section className={styles.inviteBody} aria-labelledby="invite-heading">
           {content}

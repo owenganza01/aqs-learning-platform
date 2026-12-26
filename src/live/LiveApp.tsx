@@ -1,10 +1,15 @@
-import { lazy, Suspense, type ReactNode } from 'react'
-import { Route, Routes } from 'react-router'
+import { lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { Route, Routes, useLocation } from 'react-router'
+import { useAuth } from '../lib/auth-context'
 import { AuthErrorRedirect } from './AuthErrorRedirect'
 import { LandingPage } from '../pages/LandingPage'
 import { NotFound } from '../pages/NotFound'
 import { LoadingBlock } from './components/States'
 import { HomeRedirect, RequireOrgRole, RequirePlatformAdmin, RequireSignedIn } from './guards'
+import { useInFrame } from './frame/frame-context'
+import { WorkspaceFrame } from './frame/WorkspaceFrame'
+import { page, pageKey, preloadPage } from './page-code'
+import { useSession } from './session-context'
 import { SessionProvider } from './SessionProvider'
 import { ConnectionProvider } from './components/Connection'
 import { LiveAccessDenied, LiveSignInRequired } from './pages/LiveNotices'
@@ -23,41 +28,41 @@ const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
 const LiveForgotPasswordPage = lazy(() => import('./pages/LiveForgotPasswordPage'))
 const LiveResetPasswordPage = lazy(() => import('./pages/LiveResetPasswordPage'))
 const LiveInvitePage = lazy(() => import('./pages/LiveInvitePage'))
-const LiveLearnerDashboard = lazy(() => import('./pages/learner/LiveLearnerDashboard'))
-const LiveCatalog = lazy(() => import('./pages/learner/LiveCatalog'))
-const LiveCourseDetail = lazy(() => import('./pages/learner/LiveCourseDetail'))
-const LiveMyCourses = lazy(() => import('./pages/learner/LiveMyCourses'))
-const LiveLessonPage = lazy(() => import('./pages/learner/LiveLessonPage'))
-const LiveQuizPage = lazy(() => import('./pages/learner/LiveQuizPage'))
-const LiveCompletion = lazy(() => import('./pages/learner/LiveCompletion'))
-const LiveProfile = lazy(() => import('./pages/learner/LiveProfile'))
+const LiveLearnerDashboard = page(['/learn'], () => import('./pages/learner/LiveLearnerDashboard'))
+const LiveCatalog = page(['/catalog'], () => import('./pages/learner/LiveCatalog'))
+const LiveCourseDetail = page(['/courses/:courseId'], () => import('./pages/learner/LiveCourseDetail'))
+const LiveMyCourses = page(['/my-courses'], () => import('./pages/learner/LiveMyCourses'))
+const LiveLessonPage = page(['/learn/courses/:courseId/lessons/:lessonId'], () => import('./pages/learner/LiveLessonPage'))
+const LiveQuizPage = page(['/learn/courses/:courseId/quizzes/:quizId'], () => import('./pages/learner/LiveQuizPage'))
+const LiveCompletion = page(['/learn/courses/:courseId/complete'], () => import('./pages/learner/LiveCompletion'))
+const LiveProfile = page(['/profile'], () => import('./pages/learner/LiveProfile'))
 // A11 (0026, 23 November 2026): certificates for learners and Organization Admins, and the public check.
-const LiveMyCertificates = lazy(() => import('./pages/learner/LiveMyCertificates'))
-const LiveOrgCertificates = lazy(() => import('./pages/manage/LiveOrgCertificates'))
+const LiveMyCertificates = page(['/certificates', '/certificates/:certificateId'], () => import('./pages/learner/LiveMyCertificates'))
+const LiveOrgCertificates = page(['/o/:orgSlug/manage/certificates'], () => import('./pages/manage/LiveOrgCertificates'))
 const LiveVerifyCertificatePage = lazy(() => import('./pages/LiveVerifyCertificatePage'))
-const LiveInstructorDashboard = lazy(() => import('./pages/teach/LiveInstructorDashboard'))
-const LiveInstructorCourses = lazy(() => import('./pages/teach/LiveInstructorCourses'))
-const LiveCourseEditor = lazy(() => import('./pages/teach/LiveCourseEditor'))
-const LiveQuizBuilder = lazy(() => import('./pages/teach/LiveQuizBuilder'))
-const LiveTeachLearners = lazy(() => import('./pages/teach/LiveTeachLearners'))
-const LiveOrgAdminDashboard = lazy(() => import('./pages/manage/LiveOrgAdminDashboard'))
-const LiveOrgMembers = lazy(() => import('./pages/manage/LiveOrgMembers'))
-const LiveOrgInvitations = lazy(() => import('./pages/manage/LiveOrgInvitations'))
-const LiveOrgSettings = lazy(() => import('./pages/manage/LiveOrgSettings'))
-const LivePlatformOrganizations = lazy(() => import('./pages/admin/LivePlatformOrganizations'))
-const LivePlatformOverview = lazy(() => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LivePlatformOverview })))
-const LiveOrganizationCreate = lazy(() => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LiveOrganizationCreate })))
-const LivePlatformReports = lazy(() => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LivePlatformReports })))
-const LivePlatformOrganizationDetail = lazy(() => import('./pages/admin/LivePlatformOrganizationDetail'))
-const LivePlatformCourses = lazy(() => import('./pages/admin/LivePlatformCourses'))
-const LivePlatformUsers = lazy(() => import('./pages/admin/LivePlatformUsers'))
-const LiveVideoReviews = lazy(() => import('./pages/admin/LiveVideoReviews'))
-const LiveVideoStorage = lazy(() => import('./pages/admin/LiveVideoStorage'))
-const LiveLessonPreview = lazy(() => import('./pages/teach/LiveLessonPreview'))
-const LiveVideoReviewDetail = lazy(() => import('./pages/admin/LiveVideoReviewDetail'))
+const LiveInstructorDashboard = page(['/o/:orgSlug/teach'], () => import('./pages/teach/LiveInstructorDashboard'))
+const LiveInstructorCourses = page(['/o/:orgSlug/teach/courses'], () => import('./pages/teach/LiveInstructorCourses'))
+const LiveCourseEditor = page(['/o/:orgSlug/teach/courses/:courseId', '/admin/courses/:courseId'], () => import('./pages/teach/LiveCourseEditor'))
+const LiveQuizBuilder = page(['/o/:orgSlug/teach/courses/:courseId/quizzes/:quizId', '/admin/courses/:courseId/quizzes/:quizId'], () => import('./pages/teach/LiveQuizBuilder'))
+const LiveTeachLearners = page(['/o/:orgSlug/teach/learners'], () => import('./pages/teach/LiveTeachLearners'))
+const LiveOrgAdminDashboard = page(['/o/:orgSlug/manage'], () => import('./pages/manage/LiveOrgAdminDashboard'))
+const LiveOrgMembers = page(['/o/:orgSlug/manage/members'], () => import('./pages/manage/LiveOrgMembers'))
+const LiveOrgInvitations = page(['/o/:orgSlug/manage/invitations'], () => import('./pages/manage/LiveOrgInvitations'))
+const LiveOrgSettings = page(['/o/:orgSlug/manage/settings'], () => import('./pages/manage/LiveOrgSettings'))
+const LivePlatformOrganizations = page(['/admin/organizations'], () => import('./pages/admin/LivePlatformOrganizations'))
+const LivePlatformOverview = page(['/admin'], () => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LivePlatformOverview })))
+const LiveOrganizationCreate = page(['/admin/organizations/new'], () => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LiveOrganizationCreate })))
+const LivePlatformReports = page(['/admin/reports'], () => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LivePlatformReports })))
+const LivePlatformOrganizationDetail = page(['/admin/organizations/:orgId', '/admin/organizations/:orgId/review'], () => import('./pages/admin/LivePlatformOrganizationDetail'))
+const LivePlatformCourses = page(['/admin/courses'], () => import('./pages/admin/LivePlatformCourses'))
+const LivePlatformUsers = page(['/admin/users'], () => import('./pages/admin/LivePlatformUsers'))
+const LiveVideoReviews = page(['/admin/video-reviews'], () => import('./pages/admin/LiveVideoReviews'))
+const LiveVideoStorage = page(['/admin/youtube'], () => import('./pages/admin/LiveVideoStorage'))
+const LiveLessonPreview = page(['/o/:orgSlug/teach/courses/:courseId/preview', '/o/:orgSlug/teach/courses/:courseId/preview/:lessonId', '/admin/courses/:courseId/preview', '/admin/courses/:courseId/preview/:lessonId'], () => import('./pages/teach/LiveLessonPreview'))
+const LiveVideoReviewDetail = page(['/admin/video-reviews/:submissionId'], () => import('./pages/admin/LiveVideoReviewDetail'))
 // WP3 and WP2 (10 November 2026): workspace requests, their review, and the Get Started chooser.
-const LiveOrganizationRequests = lazy(() => import('./pages/admin/LiveOrganizationRequests'))
-const LiveOrganizationRequestDetail = lazy(() => import('./pages/admin/LiveOrganizationRequestDetail'))
+const LiveOrganizationRequests = page(['/admin/requests'], () => import('./pages/admin/LiveOrganizationRequests'))
+const LiveOrganizationRequestDetail = page(['/admin/requests/:requestId'], () => import('./pages/admin/LiveOrganizationRequestDetail'))
 const GetStartedPage = lazy(() => import('../pages/GetStartedPage'))
 const LiveRequestWorkspacePage = lazy(() => import('./pages/LiveRequestWorkspacePage'))
 // About AQS and Contact (Concept C, approved 10 November 2026): registered only in development builds
@@ -72,19 +77,36 @@ const HelpPage = lazy(() => import('../pages/HelpPage'))
 const AboutPage = lazy(() => import('../pages/AboutPage'))
 const ContactPage = lazy(() => import('../pages/ContactPage'))
 
-function Page({ children }: { children: ReactNode }) {
+/**
+ * `whenKnown`: the page is for visitors and for signed-in people, and looks different for each. It waits until it is
+ * known who is here (a sign-in may first have to be renewed), so nobody sees the other version for a moment and the
+ * page is built, and its data asked for, once.
+ */
+function Page({ children, whenKnown = false }: { children: ReactNode; whenKnown?: boolean }) {
   // Phase 3 (audit E13): a page whose code fails to load shows a reload message, not a blank screen.
+  // Keyed by page: the router changes pages in a transition, which would otherwise keep the old page on screen, with
+  // no sign that the click worked, until the next page's code arrives. A new key shows the placeholder at once.
+  const { pathname } = useLocation()
+  const key = pageKey(pathname)
+  const inFrame = useInFrame()
+  const auth = useAuth()
+  const { me } = useSession()
+  const waiting = whenKnown && (auth.loading || (auth.session !== null && me.state === 'loading'))
+  // The page's code need not wait for that.
+  useEffect(() => {
+    if (waiting) void preloadPage(pathname)
+  }, [waiting, pathname])
+  const loading = <LoadingBlock label="Loading page" rows={3} />
+  const placeholder = inFrame ? (
+    loading
+  ) : (
+    <main id="main-content" style={{ maxWidth: 960, margin: '0 auto', padding: 'var(--space-48) var(--space-16)' }}>
+      {loading}
+    </main>
+  )
   return (
-    <PageErrorBoundary>
-    <Suspense
-      fallback={
-        <main id="main-content" style={{ maxWidth: 960, margin: 'var(--space-48) auto', padding: '0 var(--space-16)' }}>
-          <LoadingBlock label="Loading page" rows={3} />
-        </main>
-      }
-    >
-      {children}
-    </Suspense>
+    <PageErrorBoundary key={key} inFrame={inFrame}>
+      <Suspense fallback={placeholder}>{waiting ? placeholder : children}</Suspense>
     </PageErrorBoundary>
   )
 }
@@ -104,10 +126,8 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
         <Route path="/reset-password" element={<Page><LiveResetPasswordPage /></Page>} />
         <Route path="/invite" element={<Page><LiveInvitePage /></Page>} />
         <Route path="/invite/:token" element={<Page><LiveInvitePage /></Page>} />
-        <Route path="/catalog" element={<Page><LiveCatalog /></Page>} />
         <Route path="/get-started" element={<Page><GetStartedPage /></Page>} />
         <Route path="/request-workspace" element={<Page><LiveRequestWorkspacePage /></Page>} />
-        <Route path="/courses/:courseId" element={<Page><LiveCourseDetail /></Page>} />
         <Route path="/verify-certificate" element={<Page><LiveVerifyCertificatePage /></Page>} />
         <Route path="/access-denied" element={<LiveAccessDenied />} />
         <Route path="/session-expired" element={<LiveSignInRequired />} />
@@ -118,51 +138,55 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
         {AboutPage ? <Route path="/about" element={<Page><AboutPage /></Page>} /> : null}
         {ContactPage ? <Route path="/contact" element={<Page><ContactPage /></Page>} /> : null}
 
-        <Route element={<RequireSignedIn />}>
-          <Route path="/home" element={<HomeRedirect />} />
-          <Route path="/learn" element={<Page><LiveLearnerDashboard /></Page>} />
-          <Route path="/my-courses" element={<Page><LiveMyCourses /></Page>} />
-          <Route path="/profile" element={<Page><LiveProfile /></Page>} />
-          <Route path="/certificates" element={<Page><LiveMyCertificates /></Page>} />
-          <Route path="/certificates/:certificateId" element={<Page><LiveMyCertificates /></Page>} />
-          <Route path="/learn/courses/:courseId/lessons/:lessonId" element={<Page><LiveLessonPage /></Page>} />
-          <Route path="/learn/courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizPage /></Page>} />
-          <Route path="/learn/courses/:courseId/complete" element={<Page><LiveCompletion /></Page>} />
+        <Route element={<WorkspaceFrame />}>
+          <Route path="/catalog" element={<Page whenKnown><LiveCatalog /></Page>} />
+          <Route path="/courses/:courseId" element={<Page whenKnown><LiveCourseDetail /></Page>} />
+          <Route element={<RequireSignedIn />}>
+            <Route path="/home" element={<HomeRedirect />} />
+            <Route path="/learn" element={<Page><LiveLearnerDashboard /></Page>} />
+            <Route path="/my-courses" element={<Page><LiveMyCourses /></Page>} />
+            <Route path="/profile" element={<Page><LiveProfile /></Page>} />
+            <Route path="/certificates" element={<Page><LiveMyCertificates /></Page>} />
+            <Route path="/certificates/:certificateId" element={<Page><LiveMyCertificates /></Page>} />
+            <Route path="/learn/courses/:courseId/lessons/:lessonId" element={<Page><LiveLessonPage /></Page>} />
+            <Route path="/learn/courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizPage /></Page>} />
+            <Route path="/learn/courses/:courseId/complete" element={<Page><LiveCompletion /></Page>} />
 
-          <Route path="/o/:orgSlug/teach" element={<RequireOrgRole roles={['instructor', 'org_admin']} />}>
-            <Route index element={<Page><LiveInstructorDashboard /></Page>} />
-            <Route path="courses" element={<Page><LiveInstructorCourses /></Page>} />
-            <Route path="courses/:courseId" element={<Page><LiveCourseEditor /></Page>} />
-            <Route path="courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizBuilder /></Page>} />
-            <Route path="courses/:courseId/preview" element={<Page><LiveLessonPreview /></Page>} />
-            <Route path="courses/:courseId/preview/:lessonId" element={<Page><LiveLessonPreview /></Page>} />
-            <Route path="learners" element={<Page><LiveTeachLearners /></Page>} />
-          </Route>
-          <Route path="/o/:orgSlug/manage" element={<RequireOrgRole roles={['org_admin']} />}>
-            <Route index element={<Page><LiveOrgAdminDashboard /></Page>} />
-            <Route path="members" element={<Page><LiveOrgMembers /></Page>} />
-            <Route path="invitations" element={<Page><LiveOrgInvitations /></Page>} />
-            <Route path="settings" element={<Page><LiveOrgSettings /></Page>} />
-            <Route path="certificates" element={<Page><LiveOrgCertificates /></Page>} />
-          </Route>
-          <Route path="/admin" element={<RequirePlatformAdmin />}>
-            <Route index element={<Page><LivePlatformOverview /></Page>} />
-            <Route path="organizations" element={<Page><LivePlatformOrganizations /></Page>} />
-            <Route path="organizations/new" element={<Page><LiveOrganizationCreate /></Page>} />
-            <Route path="organizations/:orgId" element={<Page><LivePlatformOrganizationDetail /></Page>} />
-            <Route path="organizations/:orgId/review" element={<Page><LivePlatformOrganizationDetail /></Page>} />
-            <Route path="requests" element={<Page><LiveOrganizationRequests /></Page>} />
-            <Route path="requests/:requestId" element={<Page><LiveOrganizationRequestDetail /></Page>} />
-            <Route path="users" element={<Page><LivePlatformUsers /></Page>} />
-            <Route path="courses" element={<Page><LivePlatformCourses /></Page>} />
-            <Route path="courses/:courseId" element={<Page><LiveCourseEditor /></Page>} />
-            <Route path="courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizBuilder /></Page>} />
-            <Route path="courses/:courseId/preview" element={<Page><LiveLessonPreview /></Page>} />
-            <Route path="courses/:courseId/preview/:lessonId" element={<Page><LiveLessonPreview /></Page>} />
-            <Route path="reports" element={<Page><LivePlatformReports /></Page>} />
-            <Route path="video-reviews" element={<Page><LiveVideoReviews /></Page>} />
-            <Route path="video-reviews/:submissionId" element={<Page><LiveVideoReviewDetail /></Page>} />
-            <Route path="youtube" element={<Page><LiveVideoStorage /></Page>} />
+            <Route path="/o/:orgSlug/teach" element={<RequireOrgRole roles={['instructor', 'org_admin']} />}>
+              <Route index element={<Page><LiveInstructorDashboard /></Page>} />
+              <Route path="courses" element={<Page><LiveInstructorCourses /></Page>} />
+              <Route path="courses/:courseId" element={<Page><LiveCourseEditor /></Page>} />
+              <Route path="courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizBuilder /></Page>} />
+              <Route path="courses/:courseId/preview" element={<Page><LiveLessonPreview /></Page>} />
+              <Route path="courses/:courseId/preview/:lessonId" element={<Page><LiveLessonPreview /></Page>} />
+              <Route path="learners" element={<Page><LiveTeachLearners /></Page>} />
+            </Route>
+            <Route path="/o/:orgSlug/manage" element={<RequireOrgRole roles={['org_admin']} />}>
+              <Route index element={<Page><LiveOrgAdminDashboard /></Page>} />
+              <Route path="members" element={<Page><LiveOrgMembers /></Page>} />
+              <Route path="invitations" element={<Page><LiveOrgInvitations /></Page>} />
+              <Route path="settings" element={<Page><LiveOrgSettings /></Page>} />
+              <Route path="certificates" element={<Page><LiveOrgCertificates /></Page>} />
+            </Route>
+            <Route path="/admin" element={<RequirePlatformAdmin />}>
+              <Route index element={<Page><LivePlatformOverview /></Page>} />
+              <Route path="organizations" element={<Page><LivePlatformOrganizations /></Page>} />
+              <Route path="organizations/new" element={<Page><LiveOrganizationCreate /></Page>} />
+              <Route path="organizations/:orgId" element={<Page><LivePlatformOrganizationDetail /></Page>} />
+              <Route path="organizations/:orgId/review" element={<Page><LivePlatformOrganizationDetail /></Page>} />
+              <Route path="requests" element={<Page><LiveOrganizationRequests /></Page>} />
+              <Route path="requests/:requestId" element={<Page><LiveOrganizationRequestDetail /></Page>} />
+              <Route path="users" element={<Page><LivePlatformUsers /></Page>} />
+              <Route path="courses" element={<Page><LivePlatformCourses /></Page>} />
+              <Route path="courses/:courseId" element={<Page><LiveCourseEditor /></Page>} />
+              <Route path="courses/:courseId/quizzes/:quizId" element={<Page><LiveQuizBuilder /></Page>} />
+              <Route path="courses/:courseId/preview" element={<Page><LiveLessonPreview /></Page>} />
+              <Route path="courses/:courseId/preview/:lessonId" element={<Page><LiveLessonPreview /></Page>} />
+              <Route path="reports" element={<Page><LivePlatformReports /></Page>} />
+              <Route path="video-reviews" element={<Page><LiveVideoReviews /></Page>} />
+              <Route path="video-reviews/:submissionId" element={<Page><LiveVideoReviewDetail /></Page>} />
+              <Route path="youtube" element={<Page><LiveVideoStorage /></Page>} />
+            </Route>
           </Route>
         </Route>
 

@@ -4,7 +4,7 @@ import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, ButtonLink } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
-import styles from '../../../pages/LessonPage.module.css'
+import styles from '../shared/Lesson.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
 import { LessonText } from '../../components/LessonText'
@@ -71,7 +71,7 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
   return (
     <FocusLayout back={{ label: 'course builder', to: base }} title={course.title} user={user} footer={lesson ? footer : undefined}>
       <Banner tone="info">
-        Preview as learner. Nothing is recorded: no enrolment, progress or quiz attempt.{' '}
+        Preview as learner. Nothing is recorded: no enrollment, progress or quiz attempt.{' '}
         {course.status === 'draft' ? 'Learners see this only after the course is published.' : ''}
       </Banner>
       {!lesson ? (

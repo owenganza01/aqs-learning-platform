@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
+import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, TextArea, TextField, useConfirm } from '../../../components/ui'
-import base from '../../../pages/InstructorCoursePage.module.css'
+import base from '../shared/Course.module.css'
 import local from './LiveOrganizationRequestDetail.module.css'
-import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
+import sectionStyles from './Sections.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { reviewMediaUrl, submissionDetail, uploadStatus, videoReview, type SubmissionDetail, type TechnicalCheck, type UploadStatus } from '../../data/video'
@@ -46,17 +47,13 @@ export default function LiveVideoReviewDetail() {
   const data = useResource(() => submissionDetail(submissionId), submissionId)
   return (
     <LiveShell shell={platformShell()}>
-      <nav aria-label="Breadcrumb" className={base.breadcrumb}>
-        <ol>
-          <li>
-            <Link to="/admin">Overview</Link>
-          </li>
-          <li>
-            <Link to="/admin/video-reviews">Video reviews</Link>
-          </li>
-          <li aria-current="page">Submission</li>
-        </ol>
-      </nav>
+      <PageTrail
+        trail={[
+          { label: 'Overview', to: '/admin' },
+          { label: 'Video reviews', to: '/admin/video-reviews' },
+          { label: 'Submission' },
+        ]}
+      />
       <Loaded resource={data} label="Loading the submission" loading="detail">
         {(detail) => <Detail detail={detail} onChanged={data.reload} />}
       </Loaded>

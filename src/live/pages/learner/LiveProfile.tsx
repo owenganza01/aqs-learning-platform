@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Badge, Button, Card, EmptyState, Table, TextField, type TableColumn } from '../../../components/ui'
-import styles from '../../../pages/LearnerProfilePage.module.css'
+import styles from './LearnerProfile.module.css'
 import { query } from '../../api'
+import { forgetKept } from '../../kept-data'
 import { ActionFeedback } from '../../components/States'
+import { PageHeader } from '../../../components/layout/PageHeader'
 import { LiveShell } from '../../components/LiveShell'
 import { learnerShell } from '../../navigation'
 import { useSession, type Membership, type OrgRole } from '../../session-context'
@@ -11,7 +13,10 @@ import { useAction } from '../../useResource'
 /*
  * Profile at /profile (profile draft). The display name is the one field a person may change
  * (0002 grants UPDATE on full_name only); the email comes from Google and is read-only.
+ * UAT-D02: a blank name is refused here and, since 0045, by the database ('AQS: enter a display name').
  */
+
+const NAME_REQUIRED = 'Enter a display name.'
 
 const ROLE_LABEL: Record<OrgRole, string> = { org_admin: 'Organization Admin', instructor: 'Instructor', learner: 'Learner' }
 
@@ -32,8 +37,10 @@ export default function LiveProfile() {
   const person = me.state === 'ready' ? me.data : null
   const [name, setName] = useState(person?.fullName ?? '')
   const [saved, setSaved] = useState(false)
+  const [nameError, setNameError] = useState<string | null>(null)
   const save = useAction(async (value: string) => {
     await query((db) => db.from('profiles').update({ full_name: value.trim() }).eq('id', person?.id ?? ''))
+    forgetKept()
   })
   if (!person) return null
 
@@ -46,10 +53,7 @@ export default function LiveProfile() {
 
   return (
     <LiveShell shell={learnerShell()}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Profile</h1>
-        <p className={styles.intro}>Your account and the organizations you belong to.</p>
-      </header>
+      <PageHeader title="Profile" description="Your account and the organizations you belong to." />
 
       <div className={styles.grid}>
         <Card padding="lg" className={styles.card}>
@@ -59,6 +63,12 @@ export default function LiveProfile() {
             onSubmit={async (event) => {
               event.preventDefault()
               setSaved(false)
+              if (name.trim() === '') {
+                setNameError(NAME_REQUIRED)
+                document.getElementById('profile-name')?.focus()
+                return
+              }
+              setNameError(null)
               if ((await save.run(name)).ok) {
                 setSaved(true)
                 me.reload()
@@ -66,7 +76,17 @@ export default function LiveProfile() {
             }}
             style={{ display: 'grid', gap: 'var(--space-12)', marginTop: 'var(--space-16)' }}
           >
-            <TextField id="profile-name" label="Display name" value={name} maxLength={200} onChange={(e) => setName(e.target.value)} />
+            <TextField
+              id="profile-name"
+              label="Display name"
+              value={name}
+              maxLength={200}
+              error={nameError ?? undefined}
+              onChange={(e) => {
+                setName(e.target.value)
+                if (nameError && e.target.value.trim() !== '') setNameError(null)
+              }}
+            />
             <ActionFeedback error={save.error} success={saved ? 'Your name was saved.' : null} />
             <div>
               <Button type="submit" variant="secondary" loading={save.busy} disabled={name.trim() === person.fullName}>

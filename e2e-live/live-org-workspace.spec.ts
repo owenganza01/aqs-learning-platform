@@ -38,6 +38,7 @@ async function setup(page: Page): Promise<Mock> {
       }),
     },
     rpc: {
+      organization_suspended_members: () => ({ json: [] }),
       organization_members: () => ({
         json: [{ user_id: USER.id, full_name: USER.name, email: USER.email, roles: ['org_admin'], status: 'active', created_at: '2026-10-01T00:00:00Z' }, OTHER],
       }),
@@ -171,14 +172,16 @@ test('Organization details: menu and heading, read-only, no Branding card, same 
   await expect(page.locator('#main-content').getByRole('textbox')).toHaveCount(0)
 })
 
-test('links from the overview into the Teaching Studio say where they go', async ({ page }) => {
+// Redesign (25 December 2026): an admin's workspace includes its courses, so there is no other studio to announce;
+// each link is named after what it opens.
+test('links from the overview to courses and results say where they go', async ({ page }) => {
   await setup(page)
   await page.goto('/o/abc/manage')
   await ready(page, 'ZZ Training Co overview')
-  const toStudio = page.locator('#main-content a[href*="/teach"]')
-  await expect(toStudio.first()).toBeVisible()
-  for (const link of await toStudio.all()) await expect(link).toHaveAccessibleName(/in Teaching Studio/)
-  await expect(page.getByRole('link', { name: new RegExp(`^Open in Teaching Studio\\W+${COURSE.title}$`) })).toBeVisible()
+  const main = page.locator('#main-content')
+  await expect(main.getByRole('link', { name: 'Quiz results', exact: true })).toHaveAttribute('href', '/o/abc/teach')
+  await expect(main.getByRole('link', { name: 'All courses', exact: true })).toHaveAttribute('href', '/o/abc/teach/courses')
+  await expect(main.getByRole('link', { name: COURSE.title, exact: true })).toHaveAttribute('href', `/o/abc/teach/courses/${COURSE.id}`)
 })
 
 test('at most one primary button on each Organization Workspace page', async ({ page }) => {

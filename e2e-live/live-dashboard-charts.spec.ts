@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { COURSE, mockSupabase, sessionTables, signIn, USER, type Mock } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
-// P5 (7-3 to 7-6): the three dashboards' charts on real summaries, against the MOCKED Supabase API.
+// P5 (7-3 to 7-6): the three home pages' figures on real summaries, against the MOCKED Supabase API.
 // The mocked figures stand in for migration 0023 (org_learning_summary, course_learning_summary) and
 // the P19 platform report. These tests check wiring, numbers shown, the role boundary of each call and
 // the unavailable state; the database's own rules are tested by pgTAP 097. Synthetic data only.
@@ -37,75 +37,60 @@ async function setup(page: Page, role: Role, rpc: Mock['rpc'] = {}): Promise<Moc
   })
 }
 
-/** The rows of a chart's table alternative, as "label|value". */
-async function chartRows(page: Page, title: string): Promise<string[]> {
-  const figure = page.getByRole('figure', { name: title })
-  await figure.getByRole('button', { name: 'Show as table' }).click()
-  const rows = figure.locator('tbody tr')
-  return rows.evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('th, td')].map((c) => c.textContent?.trim()).join('|')))
-}
-
 const ORG_SUMMARY = [
   { course_id: C1.id, course_title: C1.title, course_status: 'published', learners: 3, completed: 1, overdue: 1 },
   { course_id: C2.id, course_title: C2.title, course_status: 'published', learners: 0, completed: 0, overdue: 0 },
 ]
 
+/** The body rows of a table as "cell|cell", without the column names the phone cards repeat. */
+async function tableRows(page: Page, caption: string): Promise<string[]> {
+  const rows = page.getByRole('table', { name: caption }).locator('tbody tr')
+  await expect(rows.first()).toBeVisible()
+  return rows.evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll('th, td')].map((c) => (c as HTMLElement).innerText.replace(/\s+/g, ' ').trim()).join('|')))
+}
+
+// Redesign (25 December 2026): one table with completion and overdue learners replaces the charts.
 test('7-3 Org Admin: completion, overdue and invitations show the summary figures; only the org summary is asked for', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   const mock = await setup(page, 'org_admin', { org_learning_summary: () => ({ json: ORG_SUMMARY }) })
   await page.goto('/o/abc/manage')
   await expect(page.getByRole('heading', { level: 1, name: 'ZZ Training Co overview' })).toBeVisible()
-  expect(await chartRows(page, 'Course completion')).toEqual(['ZZ Safety basics|33%'])
-  expect(await chartRows(page, 'Overdue assignments by course')).toEqual(['ZZ Safety basics|1'])
-  expect(await chartRows(page, 'Invitations by status')).toEqual(['Accepted|1|50%', 'Pending|1|50%', 'Expired|0|0%', 'Revoked|0|0%'])
+  const rows = await tableRows(page, 'Course progress')
+  expect(rows).toHaveLength(3)
+  expect(rows[0]).toMatch(/^ZZ Safety basics .*\|Published\|3\|33%\|1 overdue$/)
+  expect(rows[1]).toMatch(/^ZZ Data care .*\|Published\|0\|No learners yet\|None$/)
+  expect(rows[2]).toMatch(/^ZZ Draft course .*\|Draft\|—\|No learners yet\|None$/)
+  // The figures strip: one pending invitation (the accepted one does not count), one of three finished.
+  await expect(page.getByText('1 of 3 enrollments')).toBeVisible()
+  await expect(page.getByText('Pending invitations', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('1')
+  const attention = page.getByRole('region', { name: 'Needs your attention' })
+  await expect(attention.getByText('1 course assignment is overdue')).toBeVisible()
+  await expect(attention.getByRole('link', { name: 'See who is overdue' })).toHaveAttribute('href', `/o/abc/teach/learners?course=${C1.id}`)
   const calls = mock.calls.filter((c) => c.kind === 'rpc' && c.name.endsWith('learning_summary'))
   expect(calls.map((c) => c.name)).toEqual(expect.arrayContaining(['org_learning_summary']))
   expect(calls.every((c) => c.name === 'org_learning_summary' && (c.body as { p_org: string }).p_org === ORG.id)).toBe(true)
 })
 
-test('7-3 Org Admin: when the summary is refused, the charts say so and the dashboard still works', async ({ page }) => {
-  await setup(page, 'org_admin', { org_learning_summary: () => ({ status: 403, json: { code: '42501', message: 'AQS: not permitted' } }) })
-  await page.goto('/o/abc/manage')
-  await expect(page.getByRole('heading', { level: 1, name: 'ZZ Training Co overview' })).toBeVisible()
-  // Presentation V4 (owner approval, 20 November 2026): one notice for the two course charts, not two cards.
-  await expect(page.getByText('Course figures are not available right now.')).toHaveCount(1)
-  await expect(page.getByRole('figure', { name: 'Invitations by status' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Courses' })).toBeVisible()
-})
-
-// Presentation V4: without the summary, one short notice spans the chart row instead of two empty cards
-// stretched to the height of the invitations chart; the invitations chart stays, below the notice.
+// Presentation V4 (owner approval, 20 November 2026): one short notice when the figures are refused.
 for (const width of [1440, 768, 390]) {
-  test(`V4 at ${width} px: a refused summary shows one short notice across the chart row`, async ({ page }) => {
+  test(`7-3 at ${width} px: when the summary is refused, the page says so once and still works`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await setup(page, 'org_admin', { org_learning_summary: () => ({ status: 403, json: { code: '42501', message: 'AQS: not permitted' } }) })
     await page.goto('/o/abc/manage')
+    await expect(page.getByRole('heading', { level: 1, name: 'ZZ Training Co overview' })).toBeVisible()
     const notice = page.getByText('Course figures are not available right now.')
     await expect(notice).toHaveCount(1)
-    const invitations = page.getByRole('figure', { name: 'Invitations by status' })
-    await expect(invitations).toBeVisible()
-    const boxes = await page.evaluate(() => {
-      const charts = document.querySelector('section[aria-label="Charts"]') as HTMLElement
-      const r = (el: Element) => el.getBoundingClientRect()
-      const cards = [...charts.children]
-      const noticeCard = cards.find((c) => c.textContent?.includes('Course figures are not available right now.')) as HTMLElement
-      const invitationsCard = cards.find((c) => c.querySelector('figure')) as HTMLElement
-      return {
-        cards: cards.length,
-        charts: { left: r(charts).left, right: r(charts).right },
-        notice: { left: r(noticeCard).left, right: r(noticeCard).right, top: r(noticeCard).top, bottom: r(noticeCard).bottom },
-        invitationsTop: r(invitationsCard).top,
-      }
-    })
-    expect(boxes.cards).toBe(2)
-    expect(Math.abs(boxes.notice.left - boxes.charts.left)).toBeLessThan(1)
-    expect(Math.abs(boxes.notice.right - boxes.charts.right)).toBeLessThan(1)
-    expect(boxes.notice.bottom - boxes.notice.top).toBeLessThan(100)
-    expect(boxes.invitationsTop).toBeGreaterThan(boxes.notice.bottom)
+    expect((await notice.boundingBox())!.height).toBeLessThan(100)
+    // No figure is made up: a course shows its name and status, and no completion.
+    await expect(page.getByRole('table', { name: 'Course progress' }).getByRole('link', { name: 'ZZ Safety basics' })).toBeVisible()
+    await expect(page.getByText('Courses completed')).toHaveCount(0)
+    await expect(page.getByRole('table', { name: 'Course progress' }).getByRole('progressbar')).toHaveCount(0)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 }
 
 test('7-4 Instructor: completion and quiz pass rate (Phase 3, W34) from the course summary of non-draft courses only', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
   const mock = await setup(page, 'instructor', {
     course_learning_summary: () => ({
       json: [
@@ -116,8 +101,11 @@ test('7-4 Instructor: completion and quiz pass rate (Phase 3, W34) from the cour
   })
   await page.goto('/o/abc/teach')
   await expect(page.getByRole('heading', { level: 1, name: 'Your courses' })).toBeVisible()
-  expect(await chartRows(page, 'Course completion')).toEqual(['ZZ Safety basics|50%'])
-  expect(await chartRows(page, 'Quiz pass rate')).toEqual(['ZZ Safety basics|67%'])
+  const rows = await tableRows(page, 'Your courses')
+  expect(rows).toHaveLength(3)
+  expect(rows.find((r) => r.startsWith('ZZ Safety basics'))).toMatch(/\|Published\|4\|50%\|67%\|1 overdue$/)
+  expect(rows.find((r) => r.startsWith('ZZ Data care'))).toMatch(/\|Published\|0\|No learners yet\|—\|None$/)
+  expect(rows.find((r) => r.startsWith('ZZ Draft course'))).toMatch(/\|Draft\|0\|No learners yet\|—\|None$/)
   const calls = mock.calls.filter((c) => c.kind === 'rpc' && c.name.endsWith('learning_summary'))
   expect(calls.length).toBeGreaterThan(0)
   expect(calls.every((c) => c.name === 'course_learning_summary')).toBe(true)
@@ -136,25 +124,30 @@ test('7-5 Platform Admin: counts only from the platform report; no learning summ
   })
   await page.goto('/admin')
   await expect(page.getByRole('heading', { level: 1, name: 'Platform overview' })).toBeVisible()
-  expect(await chartRows(page, 'Organizations by status')).toEqual(['Active|1|100%', 'Draft|0|0%', 'Suspended|0|0%'])
-  // Redesign phase 2: courses by status as a donut; the learner total is the stat card's (checked in live-platform-overview-layout).
-  expect(await chartRows(page, 'Courses by status')).toEqual(['Published|6|86%', 'Draft|1|14%', 'Archived|0|0%'])
+  const figure = async (label: string) =>
+    (await page.locator('dl[aria-label="Platform figures"] dt', { hasText: label }).locator('xpath=..').locator('dd').allTextContents()).join('|')
+  expect(await figure('Organizations')).toBe('1|1 active')
+  expect(await figure('Learners')).toBe('40|Active in an organization')
+  expect(await figure('Published courses')).toBe('6|1 draft in progress')
+  expect(await figure('Open invitations')).toBe('4|Not accepted yet')
+  // The waiting lists were not answered here: the page says so instead of claiming nothing waits.
+  await expect(page.getByText(/couldn't check every waiting request and video/)).toBeVisible()
   expect(mock.calls.filter((c) => c.kind === 'rpc' && c.name.endsWith('learning_summary'))).toEqual([])
 })
 
 for (const width of [1440, 390]) {
-  test(`charts have no axe violations at ${width} px (Org Admin and Instructor)`, async ({ page }) => {
+  test(`the dashboards have no axe violations at ${width} px (Org Admin and Instructor)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await setup(page, 'org_admin', {
       org_learning_summary: () => ({ json: ORG_SUMMARY }),
       course_learning_summary: () => ({ json: [{ course_id: C1.id, learners: 4, completed: 2, overdue: 1, quiz_attempted: 3, quiz_passed: 2 }] }),
     })
-    for (const path of ['/o/abc/manage', '/o/abc/teach']) {
+    for (const [path, part] of [['/o/abc/manage', page.getByRole('table', { name: 'Course progress' })], ['/o/abc/teach', page.getByRole('table', { name: 'Your courses' })]] as const) {
       await page.goto(path)
-      await expect(page.getByRole('region', { name: 'Charts' })).toBeVisible()
+      await expect(part).toBeVisible()
       await page.waitForLoadState('networkidle')
       await settleAnimations(page)
-      const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).include('[aria-label="Charts"]').analyze()
+      const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
       expect(results.violations.map((v) => v.id)).toEqual([])
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     }

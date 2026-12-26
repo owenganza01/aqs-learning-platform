@@ -1,5 +1,7 @@
-import { AppError, client, query, rpc, toAppError } from '../api'
-import { checkDocument } from '../components/DocumentUpload/document-files'
+import { AppError, client, query, rpc, rpcIfPresent, toAppError } from '../api'
+import { resumeOptions, type OptionDraft, type SaveProgress } from './quiz-save'
+import { checkDocument, contentMatches, DOCUMENT_MESSAGES, SNIFF_BYTES } from '../components/DocumentUpload/document-files'
+import type { ChecklistItem } from '../pages/teach/publication-checklist'
 import type { LessonType } from './learning'
 
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024
@@ -27,10 +29,13 @@ export interface OrgCourse {
   status: CourseStatus
   visibility: 'public' | 'organization'
   publicationRequestedAt: string | null
-  publicationRequestedBy: string | null
   publishedAt: string | null
   staffIds: string[]
   lessonCount: number
+  /** For the course list thumbnail (Direction A): the summary's category sets the cover. */
+  summary: string | null
+  category: string | null
+  thumbnailPath: string | null
 }
 
 type OrgCourseRow = {
@@ -41,6 +46,9 @@ type OrgCourseRow = {
   visibility: OrgCourse['visibility']
   publication_requested_at: string | null
   published_at: string | null
+  summary?: string | null
+  category?: string | null
+  thumbnail_path?: string | null
   course_staff: Array<{ user_id: string }> | null
   course_modules: Array<{ lessons: Array<{ id: string }> | null }> | null
 }
@@ -79,16 +87,18 @@ async function coursePeople(ids: string[]): Promise<Map<string, CoursePeopleRow>
   return new Map(((data ?? []) as CoursePeopleRow[]).map((r) => [r.course_id, r]))
 }
 
-/** Courses of an organization (or platform courses when orgId is null) the caller may see. */
+/**
+ * Courses of an organization (or platform courses when orgId is null) the caller may see. Who proposed a
+ * course is not asked for here: no list shows it, and it cost every list an extra trip to the server.
+ */
 export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]> {
   const rows = await query<OrgCourseRow[]>((db) => {
     const q = db
       .from('courses')
-      .select('id, title, slug, status, visibility, publication_requested_at, published_at, course_staff(user_id), course_modules(lessons(id))')
+      .select('id, title, slug, status, visibility, publication_requested_at, published_at, summary, category, thumbnail_path, course_staff(user_id), course_modules(lessons(id))')
       .order('updated_at', { ascending: false })
     return orgId ? q.eq('org_id', orgId) : q.is('org_id', null)
   })
-  const people = await coursePeople(rows.filter((r) => r.publication_requested_at).map((r) => r.id))
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
@@ -96,11 +106,29 @@ export async function listOrgCourses(orgId: string | null): Promise<OrgCourse[]>
     status: r.status,
     visibility: r.visibility,
     publicationRequestedAt: r.publication_requested_at,
-    publicationRequestedBy: people.get(r.id)?.publication_requested_by ?? null,
     publishedAt: r.published_at,
     staffIds: (r.course_staff ?? []).map((s) => s.user_id),
     lessonCount: (r.course_modules ?? []).reduce((n, m) => n + (m.lessons?.length ?? 0), 0),
+    summary: r.summary ?? null,
+    category: r.category ?? null,
+    thumbnailPath: r.thumbnail_path ?? null,
   }))
+}
+
+/** The quizzes of a course in outline order, without the lesson text. */
+export async function courseQuizzes(courseId: string): Promise<Array<{ quizId: string; lesson: string }>> {
+  type Row = { course_modules: Array<{ position: number; lessons: Array<{ title: string; position: number; quizzes: OneOrMany<{ id: string }> }> | null }> | null }
+  const row = await query<Row | null>((db) =>
+    db.from('courses').select('course_modules(position, lessons(title, position, quizzes(id)))').eq('id', courseId).maybeSingle(),
+  )
+  const byPosition = (a: { position: number }, b: { position: number }) => a.position - b.position
+  return [...(row?.course_modules ?? [])]
+    .sort(byPosition)
+    .flatMap((m) => [...(m.lessons ?? [])].sort(byPosition))
+    .flatMap((l) => {
+      const quiz = one(l.quizzes)
+      return quiz ? [{ quizId: quiz.id, lesson: l.title }] : []
+    })
 }
 
 export interface AuthoringLesson {
@@ -131,6 +159,13 @@ export interface AuthoringCourse {
   title: string
   slug: string
   summary: string
+  /** 0046. */
+  category: string | null
+  level: string | null
+  durationMinutes: number | null
+  outcomes: string[]
+  /** 0039: the one-line description on the card. */
+  tagline: string | null
   thumbnailPath: string | null
   status: CourseStatus
   visibility: 'public' | 'organization'
@@ -150,6 +185,11 @@ type AuthoringRow = {
   title: string
   slug: string
   summary: string
+  category?: string | null
+  level?: string | null
+  duration_minutes?: number | null
+  outcomes?: string[] | null
+  tagline?: string | null
   thumbnail_path: string | null
   status: CourseStatus
   visibility: AuthoringCourse['visibility']
@@ -181,17 +221,21 @@ function one<T>(value: OneOrMany<T>): T | null {
 }
 
 export async function getAuthoringCourse(courseId: string): Promise<AuthoringCourse | null> {
-  const row = await query<AuthoringRow | null>((db) =>
-    db
-      .from('courses')
-      .select(
-        'id, org_id, owner_type, title, slug, summary, thumbnail_path, status, visibility, enrollment_policy, publication_requested_at, course_staff(user_id), course_modules(id, title, position, lessons(id, title, type, position, is_preview, preview_requested_at, lesson_contents(body, video_path, youtube_id), lesson_resources(id, file_name, content_type, size_bytes, downloadable, storage_path), quizzes(id)))',
-      )
-      .eq('id', courseId)
-      .maybeSingle(),
-  )
+  // Both need only the id, so they are asked for together.
+  const [row, allPeople] = await Promise.all([
+    query<AuthoringRow | null>((db) =>
+      db
+        .from('courses')
+        .select(
+          'id, org_id, owner_type, title, slug, summary, category, level, duration_minutes, outcomes, tagline, thumbnail_path, status, visibility, enrollment_policy, publication_requested_at, course_staff(user_id), course_modules(id, title, position, lessons(id, title, type, position, is_preview, preview_requested_at, lesson_contents(body, video_path, youtube_id), lesson_resources(id, file_name, content_type, size_bytes, downloadable, storage_path), quizzes(id)))',
+        )
+        .eq('id', courseId)
+        .maybeSingle(),
+    ),
+    coursePeople([courseId]),
+  ])
   if (!row) return null
-  const people = (await coursePeople([row.id])).get(row.id)
+  const people = allPeople.get(row.id)
   return {
     id: row.id,
     orgId: row.org_id,
@@ -199,6 +243,11 @@ export async function getAuthoringCourse(courseId: string): Promise<AuthoringCou
     title: row.title,
     slug: row.slug,
     summary: row.summary,
+    category: row.category ?? null,
+    level: row.level ?? null,
+    durationMinutes: row.duration_minutes ?? null,
+    outcomes: row.outcomes ?? [],
+    tagline: row.tagline ?? null,
     thumbnailPath: row.thumbnail_path,
     status: row.status,
     visibility: row.visibility,
@@ -297,18 +346,36 @@ async function uploadWithProgress(bucket: string, path: string, body: Blob, onPr
   })
 }
 
-/** Calls a function that only exists once migration 0018 is applied; `missing` before that. */
-async function rpcIfPresent<T>(fn: string, args: Record<string, unknown>): Promise<{ missing: true } | { missing: false; value: T }> {
-  const { data, error } = await client().rpc(fn, args)
-  if (error?.code === 'PGRST202') return { missing: true } // Transition only: remove once 0018 is applied everywhere.
-  if (error) throw toAppError(error)
-  return { missing: false, value: data as T }
+/**
+ * What a draft still needs before it can be proposed (0042). Null when the database does not have the
+ * checklist yet; the page then shows none, and proposing reports what is missing, as before.
+ */
+export async function publicationChecklist(courseId: string): Promise<ChecklistItem[] | null> {
+  const answer = await rpcIfPresent<Array<{ code: string; module_id: string | null; lesson_id: string | null; lesson_title: string | null; detail: string | null; message: string }>>(
+    'course_publication_checklist',
+    { p_course: courseId },
+  )
+  if (answer.missing) return null
+  return answer.value.map((r) => ({ code: r.code, moduleId: r.module_id, lessonId: r.lesson_id, lessonTitle: r.lesson_title, detail: r.detail, message: r.message }))
+}
+
+/** 0047: why the last request to publish this draft was declined, until it is proposed again. */
+export async function lastDecline(courseId: string): Promise<{ reason: string; declinedAt: string } | null> {
+  const answer = await rpcIfPresent<Array<{ reason: string; declined_at: string }>>('course_last_decline', { p_course: courseId })
+  const row = answer.missing ? undefined : answer.value[0]
+  return row ? { reason: row.reason, declinedAt: row.declined_at } : null
 }
 
 function checkFile(file: File, types: string[], maxBytes: number, typeMessage: string, sizeMessage: string) {
   if (file.size === 0) throw new AppError('invalid', 'This file is empty. Choose another file.')
   if (!types.includes(file.type)) throw new AppError('invalid', typeMessage)
   if (file.size > maxBytes) throw new AppError('invalid', sizeMessage)
+}
+
+/** UAT-D04: refuse a file whose first bytes do not match its type (a renamed program, for example). */
+async function checkContent(file: Blob, contentType: string, message: string) {
+  const head = new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer())
+  if (!contentMatches(contentType, head)) throw new AppError('invalid', message)
 }
 
 /**
@@ -353,6 +420,18 @@ export const authoring = {
       p_visibility: d.visibility,
       p_enrollment_policy: d.enrollmentPolicy,
     }),
+  setFacts: (courseId: string, f: { category: string; level: string; durationMinutes: number | null; outcomes: string[] }) =>
+    rpc('set_course_facts', {
+      p_course: courseId,
+      p_category: f.category,
+      p_level: f.level,
+      p_duration_minutes: f.durationMinutes,
+      p_outcomes: f.outcomes,
+    }),
+  /** 0049: opens a published organization course to everyone, or limits it to members again. */
+  setPublishedAccess: (courseId: string, isPublic: boolean) => rpc('set_published_course_access', { p_course: courseId, p_public: isPublic }),
+  /** 0039: only an admin of the course's owner may; an empty line clears it. */
+  setTagline: (courseId: string, tagline: string) => rpc('set_course_tagline', { p_course: courseId, p_tagline: tagline }),
   addModule: (courseId: string, title: string) => rpc<string>('add_course_module', { p_course: courseId, p_title: title }),
   renameModule: (moduleId: string, title: string) => rpc('rename_course_module', { p_module: moduleId, p_title: title }),
   deleteModule: (moduleId: string) => rpc('delete_course_module', { p_module: moduleId }),
@@ -374,6 +453,7 @@ export const authoring = {
   async addResource(lessonId: string, file: File, downloadable: boolean, onProgress: (fraction: number) => void = () => undefined): Promise<void> {
     const check = checkDocument(file)
     if (!check.ok) throw new AppError('invalid', check.message)
+    await checkContent(file, check.contentType, DOCUMENT_MESSAGES.mismatch)
     const body = file.slice(0, file.size, check.contentType)
     const issued = await rpcIfPresent<string>('begin_lesson_resource_upload', {
       p_lesson: lessonId,
@@ -426,6 +506,7 @@ export const authoring = {
   async uploadCourseDocument(courseId: string, file: File, downloadable: boolean, onProgress: (fraction: number) => void = () => undefined): Promise<void> {
     const check = checkDocument(file)
     if (!check.ok) throw new AppError('invalid', check.message)
+    await checkContent(file, check.contentType, DOCUMENT_MESSAGES.mismatch)
     const body = file.slice(0, file.size, check.contentType)
     const path = await rpc<string>('begin_course_resource_upload', {
       p_course: courseId,
@@ -451,6 +532,7 @@ export const authoring = {
 
   async setThumbnail(courseId: string, file: File, hadThumbnail = true) {
     checkFile(file, THUMBNAIL_TYPES, MAX_THUMBNAIL_BYTES, 'Cover images must be PNG, JPEG or WebP images.', 'Cover images can be at most 5 MB.')
+    await checkContent(file, file.type, "This image's contents don't match its type. Choose a PNG, JPEG or WebP image.")
     const result = await stagedUpload(
       () => rpcIfPresent<string>('begin_course_thumbnail_upload', { p_course: courseId, p_content_type: file.type }),
       splitFull,
@@ -544,20 +626,49 @@ export interface BuilderQuiz {
   questions: BuilderQuestion[]
 }
 
+const QUESTION_COLUMNS = 'id, prompt, type, position, quiz_options(id, label, position), quiz_question_explanations(body)'
+
+type QuestionRow = {
+  id: string
+  prompt: string
+  type: BuilderQuestion['type']
+  position: number
+  quiz_options: Array<{ id: string; label: string; position: number }> | null
+  quiz_question_explanations: OneOrMany<{ body: string }>
+}
+
+type KeyRow = { option_id: string; is_correct: boolean }
+
+function questionOf(q: QuestionRow, keys: KeyRow[]): BuilderQuestion {
+  const correct = new Map(keys.map((k) => [k.option_id, k.is_correct]))
+  return {
+    id: q.id,
+    prompt: q.prompt,
+    type: q.type,
+    position: q.position,
+    explanation: one(q.quiz_question_explanations)?.body ?? '',
+    options: (q.quiz_options ?? [])
+      .map((o) => ({ id: o.id, label: o.label, position: o.position, isCorrect: correct.get(o.id) ?? false }))
+      .sort((a, b) => a.position - b.position),
+  }
+}
+
+/** One question as the database holds it now (staff only: row rules, G8). */
+async function readQuestion(questionId: string): Promise<BuilderQuestion | null> {
+  const row = await query<QuestionRow | null>((db) => db.from('quiz_questions').select(QUESTION_COLUMNS).eq('id', questionId).maybeSingle())
+  if (!row) return null
+  const ids = (row.quiz_options ?? []).map((o) => o.id)
+  const keys = ids.length ? await query<KeyRow[]>((db) => db.from('quiz_option_keys').select('option_id, is_correct').in('option_id', ids)) : []
+  return questionOf(row, keys)
+}
+
 type BuilderRow = {
   id: string
   pass_mark: number
   max_attempts: number
   retake_after_pass: boolean
   reveal_policy: BuilderQuiz['revealPolicy']
-  quiz_questions: Array<{
-    id: string
-    prompt: string
-    type: BuilderQuestion['type']
-    position: number
-    quiz_options: Array<{ id: string; label: string; position: number }> | null
-    quiz_question_explanations: OneOrMany<{ body: string }>
-  }> | null
+  quiz_questions: QuestionRow[] | null
 }
 
 /** The quiz of a lesson with answer keys and explanations (staff only: row rules, G8). */
@@ -566,34 +677,22 @@ export async function getBuilderQuiz(lessonId: string, courseId: string): Promis
     query<BuilderRow | null>((db) =>
       db
         .from('quizzes')
-        .select('id, pass_mark, max_attempts, retake_after_pass, reveal_policy, quiz_questions(id, prompt, type, position, quiz_options(id, label, position), quiz_question_explanations(body))')
+        .select(`id, pass_mark, max_attempts, retake_after_pass, reveal_policy, quiz_questions(${QUESTION_COLUMNS})`)
         .eq('lesson_id', lessonId)
         .maybeSingle(),
     ),
-    query<Array<{ option_id: string; is_correct: boolean }>>((db) =>
+    query<KeyRow[]>((db) =>
       db.from('quiz_option_keys').select('option_id, is_correct').eq('course_id', courseId),
     ),
   ])
   if (!row) return null
-  const correct = new Map(keys.map((k) => [k.option_id, k.is_correct]))
   return {
     id: row.id,
     passMark: row.pass_mark,
     maxAttempts: row.max_attempts,
     retakeAfterPass: row.retake_after_pass,
     revealPolicy: row.reveal_policy,
-    questions: (row.quiz_questions ?? [])
-      .map((q) => ({
-        id: q.id,
-        prompt: q.prompt,
-        type: q.type,
-        position: q.position,
-        explanation: one(q.quiz_question_explanations)?.body ?? '',
-        options: (q.quiz_options ?? [])
-          .map((o) => ({ id: o.id, label: o.label, position: o.position, isCorrect: correct.get(o.id) ?? false }))
-          .sort((a, b) => a.position - b.position),
-      }))
-      .sort((a, b) => a.position - b.position),
+    questions: (row.quiz_questions ?? []).map((q) => questionOf(q, keys)).sort((a, b) => a.position - b.position),
   }
 }
 
@@ -611,27 +710,45 @@ export const quizAuthoring = {
   deleteQuestion: (questionId: string) => rpc('delete_quiz_question', { p_question: questionId }),
   reorderQuestions: (quizId: string, ids: string[]) => rpc('reorder_quiz_questions', { p_quiz: quizId, p_questions: ids }),
 
-  /** Save one question: text and type, options (added, changed, removed) and explanation. */
-  async saveQuestion(before: BuilderQuestion, after: Omit<BuilderQuestion, 'options'> & { options: Array<Omit<BuilderOption, 'id' | 'position'> & { id: string | null }> }) {
-    if (before.prompt !== after.prompt || before.type !== after.type) {
+  /**
+   * Save one question: text and type, options (added, changed, removed) and explanation. After a save
+   * that failed part-way, `progress` makes the next one continue from what the database holds (WP-4).
+   */
+  async saveQuestion(
+    before: BuilderQuestion,
+    after: { prompt: string; type: BuilderQuestion['type']; explanation: string; options: OptionDraft[] },
+    progress: SaveProgress,
+  ) {
+    let saved = before
+    let options = after.options
+    let remove = before.options.map((o) => o.id).filter((id) => !after.options.some((o) => o.id === id))
+    if (progress.unfinished) {
+      const current = await readQuestion(before.id)
+      if (!current) throw new AppError('not-found', 'This question no longer exists. Refresh the page.')
+      saved = current
+      ;({ options, remove } = resumeOptions(after.options, current.options, progress))
+    } else {
+      progress.original = new Set(before.options.map((o) => o.id))
+      progress.added = new Set()
+      progress.unfinished = true
+    }
+    if (saved.prompt !== after.prompt || saved.type !== after.type) {
       await rpc('update_quiz_question', { p_question: before.id, p_prompt: after.prompt, p_type: after.type })
     }
-    const keep = new Set(after.options.map((o) => o.id).filter(Boolean))
-    for (const old of before.options) {
-      if (!keep.has(old.id)) await rpc('delete_quiz_option', { p_option: old.id })
-    }
-    for (const option of after.options) {
+    for (const id of remove) await rpc('delete_quiz_option', { p_option: id })
+    for (const option of options) {
       if (option.id === null) {
-        await rpc('add_quiz_option', { p_question: before.id, p_label: option.label, p_is_correct: option.isCorrect })
+        progress.added.add(await rpc<string>('add_quiz_option', { p_question: before.id, p_label: option.label, p_is_correct: option.isCorrect }))
       } else {
-        const old = before.options.find((o) => o.id === option.id)
+        const old = saved.options.find((o) => o.id === option.id)
         if (old && (old.label !== option.label || old.isCorrect !== option.isCorrect)) {
           await rpc('update_quiz_option', { p_option: option.id, p_label: option.label, p_is_correct: option.isCorrect })
         }
       }
     }
-    if (before.explanation !== after.explanation) {
+    if (saved.explanation !== after.explanation) {
       await rpc('set_question_explanation', { p_question: before.id, p_body: after.explanation })
     }
+    progress.unfinished = false
   },
 }

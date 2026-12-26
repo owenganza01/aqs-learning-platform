@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, ButtonLink, Card, EmptyState, Table, Tabs, type TableColumn } from '../../../components/ui'
-import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
+import sectionStyles from './Sections.module.css'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { reviewQueue, type QueueRow, type SubmissionStatus } from '../../data/video'
@@ -64,7 +64,7 @@ export default function LiveVideoReviews() {
 }
 
 function Queue({ status }: { status: SubmissionStatus }) {
-  const rows = useResource(() => reviewQueue(status), status)
+  const rows = useResource(() => reviewQueue(status), status, { keepAs: 'video-reviews' })
   const columns: Array<TableColumn<QueueRow>> = [
     { key: 'course', header: 'Course', render: (r) => <span className={sectionStyles.strong}>{r.courseTitle}</span> },
     { key: 'lesson', header: 'Lesson', render: (r) => `${r.lessonTitle} (version ${r.version})` },
@@ -86,7 +86,7 @@ function Queue({ status }: { status: SubmissionStatus }) {
     <Loaded resource={rows} label="Loading video submissions" loading="table">
       {(data) => (
         <div className={sectionStyles.tableWrap}>
-          <Table caption="Video submissions" columns={columns} rows={data} getRowKey={(r) => r.submissionId} emptyMessage={<EmptyState title="Nothing here" description="No video submission has this status." />} />
+          <Table caption="Video submissions" columns={columns} rows={data} getRowKey={(r) => r.submissionId} emptyMessage={<EmptyState illustration={status === 'submitted' || status === 'in_review' ? 'all-reviewed' : 'empty'} title="Nothing here" description="No video submission has this status." />} />
         </div>
       )}
     </Loaded>

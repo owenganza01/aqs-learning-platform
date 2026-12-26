@@ -7,7 +7,11 @@ import { FunctionError, fromDbError, isUuid, MAX_JSON_BODY_BYTES, readBodyLimite
  * Defences, all without a paid or tracking service (approved WP3 plan):
  *   - a honeypot field (`company_fax`) that people never see: filled in -> answered as if
  *     stored, nothing stored;
- *   - a minimum fill time: submitted less than MIN_FILL_MS after the form opened -> the same;
+ *   - a minimum fill time: submitted less than MIN_FILL_MS after the form opened -> the same. The
+ *     time the form opened comes from a start token this function signs when the page loads
+ *     ({ action: 'start' }), so both ends of the interval are the server's clock (UAT-D01, 24 Dec
+ *     2026: the browser's Date.now() was compared with the server's, and a device clock running
+ *     fast made a real applicant look like a bot: a decoy reference, nothing stored);
  *   - a per-address limit enforced by the database (public.submit_organization_request), keyed
  *     on a salted SHA-256 hash of the caller's address. The raw address is never stored or sent.
  *   - when TURNSTILE_SECRET_KEY is set (OD-14 (b), owner choice 21 Dec 2026), a Cloudflare Turnstile
@@ -90,22 +94,92 @@ function text(body: Record<string, unknown>, field: string, min: number, max: nu
   return value
 }
 
-/** True when the submission looks automated: honeypot filled or the form was sent too quickly. */
-export function looksAutomated(body: Record<string, unknown>, now: number): boolean {
+/* ------------------------------------------------------------------ Start token (UAT-D01) */
+
+/** A start token is accepted for a day; a page left open longer fetches a new one when it sends. */
+export const START_TOKEN_MAX_AGE_MS = 24 * 60 * 60 * 1000
+/** Function instances' clocks may differ slightly; a token "from the future" beyond this is not ours. */
+const START_TOKEN_FUTURE_MS = 60 * 1000
+const START_TOKEN = /^v1\.([0-9a-z]{1,12})\.([A-Za-z0-9_-]{43})$/
+const encoder = new TextEncoder()
+
+function base64url(bytes: Uint8Array): string {
+  let text = ''
+  for (const b of bytes) text += String.fromCharCode(b)
+  return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function fromBase64url(text: string): Uint8Array {
+  const raw = atob(text.replace(/-/g, '+').replace(/_/g, '/'))
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0))
+}
+
+/** HMAC-SHA256 keyed by the request salt, under its own label so it never doubles as the address hash. */
+function startKey(salt: string): Promise<CryptoKey> {
+  return crypto.subtle.importKey('raw', encoder.encode(`aqs-form-start.v1:${salt}`), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify'])
+}
+
+/** { action: 'start' }: when the form opened, by the server's clock, signed. Stores nothing. */
+export async function issueStartToken(salt: string, now: number): Promise<string> {
+  if (!salt) throw new FunctionError('unavailable', "Requests can't be sent right now. Please try again later.")
+  const issued = Math.floor(now).toString(36)
+  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', await startKey(salt), encoder.encode(`v1.${issued}`)))
+  return `v1.${issued}.${base64url(signature)}`
+}
+
+/** 'ok', 'early' (sent too soon after the form opened), 'expired', or 'invalid' (not one we signed). */
+export async function readStartToken(token: unknown, salt: string, now: number): Promise<'ok' | 'early' | 'expired' | 'invalid'> {
+  if (typeof token !== 'string') return 'invalid'
+  const match = START_TOKEN.exec(token)
+  if (!match) return 'invalid'
+  let signature: Uint8Array
+  try {
+    signature = fromBase64url(match[2])
+  } catch {
+    return 'invalid'
+  }
+  // crypto.subtle.verify compares in constant time.
+  const genuine = await crypto.subtle.verify('HMAC', await startKey(salt), new Uint8Array(signature), encoder.encode(`v1.${match[1]}`))
+  if (!genuine) return 'invalid'
+  const issued = parseInt(match[1], 36)
+  if (!Number.isSafeInteger(issued) || issued > now + START_TOKEN_FUTURE_MS) return 'invalid'
+  if (now - issued > START_TOKEN_MAX_AGE_MS) return 'expired'
+  return now - issued < MIN_FILL_MS ? 'early' : 'ok'
+}
+
+/** The honeypot (`company_fax`) is filled in. */
+function honeypotFilled(body: Record<string, unknown>): boolean {
   const trap = body.company_fax
-  if (typeof trap === 'string' ? trap.trim() !== '' : trap !== undefined && trap !== null) return true
-  const started = body.started_at
-  if (typeof started !== 'number' || !Number.isFinite(started)) return true
-  return now - started < MIN_FILL_MS
+  return typeof trap === 'string' ? trap.trim() !== '' : trap !== undefined && trap !== null
+}
+
+/**
+ * How the bot checks see a submission, by the server's clock only:
+ *   'automated' -> answered like a success, nothing stored: honeypot filled; no start token and no sign
+ *                  of our page (a scripted post); a token we did not sign or that was altered; a valid
+ *                  token used less than MIN_FILL_MS after it was issued;
+ *   'stale'     -> a real refusal the page can recover from: a token older than a day, or a page loaded
+ *                  before this change (it sends `started_at`, not a token). Never a false success.
+ *   'ok'.
+ * A refusal says only "send it again"; it never names the check.
+ */
+export async function botCheck(body: Record<string, unknown>, salt: string, now: number): Promise<'ok' | 'automated' | 'stale'> {
+  if (honeypotFilled(body)) return 'automated'
+  if (body.start_token === undefined || body.start_token === null) {
+    return typeof body.started_at === 'number' && Number.isFinite(body.started_at) ? 'stale' : 'automated'
+  }
+  const token = await readStartToken(body.start_token, salt, now)
+  if (token === 'expired') return 'stale'
+  return token === 'ok' ? 'ok' : 'automated'
 }
 
 /** Validate and normalise a submission. Throws a FunctionError naming the first bad field. */
 export function validateRequest(body: Record<string, unknown>): RequestPayload {
-  const organization_name = text(body, 'organization_name', 2, 200, true, "Enter your organisation's name.")!
-  const organization_type = text(body, 'organization_type', 1, 40, true, 'Choose the type of organisation.')!
-  if (!(ORGANIZATION_TYPES as readonly string[]).includes(organization_type)) throw fieldError('organization_type', 'Choose the type of organisation.')
-  const organization_description = text(body, 'organization_description', 10, 1000, true, 'Describe your organisation and why you want a workspace (10 to 1,000 characters).')!
-  const address = text(body, 'address', 5, 300, true, "Enter your organisation's address (5 to 300 characters).")!
+  const organization_name = text(body, 'organization_name', 2, 200, true, "Enter your organization's name.")!
+  const organization_type = text(body, 'organization_type', 1, 40, true, 'Choose the type of organization.')!
+  if (!(ORGANIZATION_TYPES as readonly string[]).includes(organization_type)) throw fieldError('organization_type', 'Choose the type of organization.')
+  const organization_description = text(body, 'organization_description', 10, 1000, true, 'Describe your organization and why you want a workspace (10 to 1,000 characters).')!
+  const address = text(body, 'address', 5, 300, true, "Enter your organization's address (5 to 300 characters).")!
   const country = text(body, 'country', 2, 100, true, 'Enter the country.')!
   const website = text(body, 'website', 4, 300, false, 'Enter a web address starting with http:// or https://.')
   if (website !== null && !validWebsite(website)) throw fieldError('website', 'Enter a web address starting with http:// or https://.')
@@ -117,7 +191,7 @@ export function validateRequest(body: Record<string, unknown>): RequestPayload {
   const phoneMessage = 'Enter a phone number with 7 to 15 digits, for example +250 788 123 456.'
   const contact_phone = text(body, 'contact_phone', 6, 40, false, phoneMessage)
   if (contact_phone !== null && !validPhone(contact_phone)) throw fieldError('contact_phone', phoneMessage)
-  const representative_name = text(body, 'representative_name', 2, 200, true, 'Enter the name of the person authorised to act for the organisation.')!
+  const representative_name = text(body, 'representative_name', 2, 200, true, 'Enter the name of the person authorized to act for the organization.')!
   const representative_title = text(body, 'representative_title', 2, 120, true, 'Enter their job title.')!
   const learner_range = text(body, 'learner_range', 1, 20, true, 'Choose the approximate number of learners.')!
   if (!(LEARNER_RANGES as readonly string[]).includes(learner_range)) throw fieldError('learner_range', 'Choose the approximate number of learners.')
@@ -126,8 +200,8 @@ export function validateRequest(body: Record<string, unknown>): RequestPayload {
   if (typeof wants !== 'boolean') throw fieldError('wants_domain_admission', 'Answer yes or no.')
   let email_domain: string | null = null
   if (wants) {
-    const domain = text(body, 'email_domain', 4, 253, true, "Enter your organisation's email domain, for example example.org.")!.toLowerCase().replace(/^@/, '')
-    if (!DOMAIN.test(domain)) throw fieldError('email_domain', "Enter your organisation's email domain, for example example.org.")
+    const domain = text(body, 'email_domain', 4, 253, true, "Enter your organization's email domain, for example example.org.")!.toLowerCase().replace(/^@/, '')
+    if (!DOMAIN.test(domain)) throw fieldError('email_domain', "Enter your organization's email domain, for example example.org.")
     email_domain = domain
   }
   // Administrators: [{ name, email }] (0025), or the 0021 list of addresses. One to three, distinct.
@@ -149,7 +223,7 @@ export function validateRequest(body: Record<string, unknown>): RequestPayload {
     if (!proposed_admins.some((a) => a.email === email)) proposed_admins.push({ name, email })
   }
   if (proposed_admins.length === 0) throw fieldError('proposed_admin_emails', 'Name at least one person to manage your workspace (it can be you).')
-  if (body.terms_accepted !== true) throw fieldError('terms_accepted', 'Confirm that you accept the Terms of Use and may act for your organisation.')
+  if (body.terms_accepted !== true) throw fieldError('terms_accepted', 'Confirm that you accept the Terms of Use and may act for your organization.')
   return {
     organization_name, organization_type, organization_description, address, country, website, contact_name, contact_email,
     contact_role, contact_phone, representative_name, representative_title, learner_range, training_needs,
@@ -183,9 +257,9 @@ const LEGACY_PHONE = /^[0-9+() .-]+$/
  * It can carry no documents (the 0021 form had none).
  */
 export function validateLegacyRequest(body: Record<string, unknown>): LegacyRequestPayload {
-  const organization_name = text(body, 'organization_name', 2, 200, true, "Enter your organisation's name.")!
-  const organization_type = text(body, 'organization_type', 1, 40, true, 'Choose the type of organisation.')!
-  if (!(ORGANIZATION_TYPES as readonly string[]).includes(organization_type)) throw fieldError('organization_type', 'Choose the type of organisation.')
+  const organization_name = text(body, 'organization_name', 2, 200, true, "Enter your organization's name.")!
+  const organization_type = text(body, 'organization_type', 1, 40, true, 'Choose the type of organization.')!
+  if (!(ORGANIZATION_TYPES as readonly string[]).includes(organization_type)) throw fieldError('organization_type', 'Choose the type of organization.')
   const country = text(body, 'country', 2, 100, true, 'Enter the country.')!
   const website = text(body, 'website', 4, 300, false, 'Enter a web address starting with http:// or https://.')
   if (website !== null && !validWebsite(website)) throw fieldError('website', 'Enter a web address starting with http:// or https://.')
@@ -202,8 +276,8 @@ export function validateLegacyRequest(body: Record<string, unknown>): LegacyRequ
   if (typeof wants !== 'boolean') throw fieldError('wants_domain_admission', 'Answer yes or no.')
   let email_domain: string | null = null
   if (wants) {
-    const domain = text(body, 'email_domain', 4, 253, true, "Enter your organisation's email domain, for example example.org.")!.toLowerCase().replace(/^@/, '')
-    if (!DOMAIN.test(domain)) throw fieldError('email_domain', "Enter your organisation's email domain, for example example.org.")
+    const domain = text(body, 'email_domain', 4, 253, true, "Enter your organization's email domain, for example example.org.")!.toLowerCase().replace(/^@/, '')
+    if (!DOMAIN.test(domain)) throw fieldError('email_domain', "Enter your organization's email domain, for example example.org.")
     email_domain = domain
   }
   const admins = body.proposed_admin_emails ?? []
@@ -347,6 +421,8 @@ export function challengeHostnames(allowedOrigins: string): string[] {
 
 const challengeRefusal = () =>
   new FunctionError('invalid', "The security check didn't work. Please complete the security check again, then send your request. If you can't see a security check, reload the page.")
+/** UAT-D01: the page fetches a new start token after any failed send, so sending again works. */
+const staleForm = () => new FunctionError('invalid', 'This page was open for a long time. Please send your request again. If it still does not send, reload the page.')
 const challengeUnavailable = () => new FunctionError('unavailable', "Requests can't be sent right now. Please try again later.")
 
 /** 'ok', 'refused' (the applicant's token) or 'unavailable' (Siteverify or our configuration). */
@@ -412,10 +488,12 @@ export async function handle(body: Record<string, unknown>, deps: Deps, files: I
     }
     return error
   }
-  if (looksAutomated(body, deps.now)) {
+  const bot = await botCheck(body, deps.salt, deps.now)
+  if (bot === 'automated') {
     await refuse(new FunctionError('invalid', ''))
     return { reference: decoyReference() }
   }
+  if (bot === 'stale') throw await refuse(staleForm())
   if (deps.challenge) {
     const outcome = await checkChallenge(body.challenge_token, deps.challenge)
     if (outcome === 'unavailable') throw challengeUnavailable()

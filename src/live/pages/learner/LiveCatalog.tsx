@@ -1,16 +1,18 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { PublicLayout } from '../../../components/layout/PublicLayout'
-import { Badge, ButtonLink, Card, EmptyState, Pagination, Skeleton, TextField } from '../../../components/ui'
+import { EmptyState, Pagination, Select, Skeleton, TextField } from '../../../components/ui'
 import { useAuth } from '../../../lib/auth-context'
 import { countOf } from '../../../lib/plural'
-import styles from '../../../pages/CatalogPage.module.css'
+import styles from './Catalog.module.css'
+import { PageHeader } from '../../../components/layout/PageHeader'
 import { LiveShell } from '../../components/LiveShell'
 import { Loaded } from '../../components/States'
-import { CATALOG_PAGE_SIZE, listCatalogPage } from '../../data/learning'
+import { COURSE_LEVELS } from '../../course-presentation'
+import { CATALOG_PAGE_SIZE, listCatalogCategories, listCatalogPage } from '../../data/learning'
 import { learnerShell } from '../../navigation'
 import { useResource } from '../../useResource'
-import { CourseLabels, CourseStructure, CourseTagline } from '../../components/CourseMeta/CourseMeta'
-import { COURSE_TINTS, CourseImage } from './LiveLearnerDashboard'
+import { CourseCard } from '../../components/CourseCard/CourseCard'
 import { PLATFORM_TUTORIALS } from '../../../content/public-site'
 import { PlatformTutorials, TutorialsComingNotice } from '../../../pages/catalog/PlatformTutorials'
 
@@ -18,9 +20,10 @@ import { PlatformTutorials, TutorialsComingNotice } from '../../../pages/catalog
  * Course catalog at /catalog. Signed-out visitors see the public courses (F1, L8) in the public
  * layout; signed-in people also see their organizations' courses (row rules decide) in the
  * learner shell. Layout from the catalog design draft (CatalogPage.tsx).
- * I7: title search (case-insensitive, on the courses already allowed by the row rules).
+ * I7: search by topic or title (case-insensitive, on the courses already allowed by the row rules).
  * CM3-2 (G30): the database pages the list (12 per page, `count: 'exact'`) and runs the search,
- * so only one page is fetched; a new search starts again at page 1. Categories come later (OD6).
+ * so only one page is fetched; a new search or filter starts again at page 1. Subject and level (0046) are
+ * offered once courses have them, and only the subjects this person can see.
  * Client request (11 November 2026): the page is called Courses and starts with the public platform
  * tutorials, kept apart from the course list under its own heading.
  */
@@ -36,73 +39,89 @@ export default function LiveCatalog() {
     const timer = setTimeout(() => setTerm(search.trim()), 300)
     return () => clearTimeout(timer)
   }, [search])
-  const [paging, setPaging] = useState({ term: '', page: 1 })
-  const page = paging.term === term ? paging.page : 1
-  const catalog = useResource(() => listCatalogPage(page, term), `catalog:${session?.user.id ?? 'anon'}:${term}:${page}`)
+  const [category, setCategory] = useState('')
+  const [level, setLevel] = useState('')
+  const filter = `${term}|${category}|${level}`
+  const [paging, setPaging] = useState({ filter: '', page: 1 })
+  const page = paging.filter === filter ? paging.page : 1
+  const person = session?.user.id ?? 'anon'
+  // The filters are a help, not the page: if their list fails, the courses still show.
+  const subjects = useResource(() => listCatalogCategories(), `subjects:${person}`, { keepAs: 'catalog-subjects' })
+  const catalog = useResource(() => listCatalogPage(page, { search: term, category, level }), `catalog:${person}:${filter}:${page}`, { keepAs: 'catalog' })
+  const filtered = Boolean(term || category || level)
+  // On a phone the keyboard covers the lower part of the screen, and for visitors the tutorials come first. When a
+  // search starts and its results would begin in the lower half, bring the search box to the top, results below it.
+  const filtersRef = useRef<HTMLDivElement>(null)
+  const resultsRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!term || !resultsRef.current) return
+    const visible = window.visualViewport?.height ?? window.innerHeight
+    if (resultsRef.current.getBoundingClientRect().top > visible / 2) filtersRef.current?.scrollIntoView({ block: 'start' })
+  }, [term])
 
   const body: ReactNode = (
     <>
+      {session ? (
+        <PageHeader title="Find courses" description="Courses from your organizations, and courses open to everyone." />
+      ) : (
       <header className={styles.header}>
         <h1 className={styles.title}>Courses</h1>
+        <p className={styles.intro}>Browse the courses that are open to everyone. You only need to sign in to enroll.</p>
+        {/* Which courses are public can change (D48), so this says where the others are, not which ones they are. */}
         <p className={styles.intro}>
-          {session
-            ? 'The courses open to you from your organizations and the public catalog.'
-            : 'Browse the public courses. You only need to sign in to enroll.'}
+          If your organization uses AQS, <Link to="/sign-in">sign in</Link> to see its own courses too. To train your staff,{' '}
+          <Link to="/request-workspace">request a workspace</Link>.
         </p>
       </header>
-      {TUTORIAL_VIDEOS ? <PlatformTutorials /> : null}
-      <h2 className={styles.sectionTitle} id="catalog-courses-heading">
-        {session ? 'Courses open to you' : 'Public courses'}
-      </h2>
+      )}
+      {TUTORIAL_VIDEOS && !session ? <PlatformTutorials /> : null}
+      {session ? null : (
+        <h2 className={styles.sectionTitle} id="catalog-courses-heading">
+          Public courses
+        </h2>
+      )}
+      {filtered || catalog.state === 'loading' || (catalog.state === 'ready' && catalog.data.total > 0) ? (
+        <div className={styles.filters} ref={filtersRef}>
+          <div className={styles.search}>
+            <TextField label="Search courses" type="search" placeholder="Search by topic or title" value={search} onChange={(event) => setSearch(event.target.value)} />
+          </div>
+          {subjects.data && subjects.data.length > 0 ? (
+            <>
+              <div className={styles.subject}>
+                <Select id="catalog-subject" label="Subject" value={category} onChange={(event) => setCategory(event.target.value)} options={[{ value: '', label: 'All subjects' }, ...subjects.data.map((name) => ({ value: name, label: name }))]} />
+              </div>
+              <div className={styles.level}>
+                <Select id="catalog-level" label="Level" value={level} onChange={(event) => setLevel(event.target.value)} options={[{ value: '', label: 'Any level' }, ...COURSE_LEVELS.map((name) => ({ value: name, label: name }))]} />
+              </div>
+            </>
+          ) : null}
+          <p className={styles.count} role="status">
+            {catalog.state === 'ready' ? (filtered ? `${countOf(catalog.data.total, 'course')} match` : countOf(catalog.data.total, 'course')) : ''}
+          </p>
+        </div>
+      ) : null}
       {/* CM3-8: course-card-shaped skeletons while a page of the catalog loads. */}
+      <div ref={resultsRef}>
       {catalog.state === 'loading' ? (
         <CatalogSkeleton />
       ) : (
       <Loaded resource={catalog} label="Loading courses">
         {({ courses, total }) => {
-          if (total === 0 && !term) {
-            return <EmptyState title="No courses yet" description="New courses will appear here when they are published." />
+          if (total === 0 && !filtered) {
+            return <EmptyState illustration="no-courses" title={session ? 'No courses yet' : 'No public courses yet'} description="New courses will appear here when they are published." />
           }
           const pageCount = Math.max(1, Math.ceil(total / CATALOG_PAGE_SIZE))
           const start = total === 0 ? 0 : (page - 1) * CATALOG_PAGE_SIZE + 1
           return (
             <>
-              <div className={styles.search}>
-                <TextField
-                  label="Search courses"
-                  type="search"
-                  placeholder="Search by course title"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-                <p className={styles.searchCount} role="status">
-                  {term ? `${countOf(total, 'course')} match` : countOf(total, 'course')}
-                </p>
-              </div>
               {courses.length === 0 ? (
-                <EmptyState title="No matching courses" description={`No course title contains "${term}". Try another word.`} />
+                <EmptyState illustration="no-results" title="No matching courses" description={category || level ? 'No course fits this search and these filters. Try another subject or level.' : `No course matches "${term}". Try another word.`} />
               ) : (
                 <>
-                  <ul className={styles.grid} aria-labelledby="catalog-courses-heading">
-                    {courses.map((course, index) => (
+                  <ul className={styles.grid} {...(session ? { 'aria-label': 'Courses' } : { 'aria-labelledby': 'catalog-courses-heading' })}>
+                    {courses.map((course) => (
                       <li key={course.id}>
-                        {/* Phase 3 (W16, Phase 2 section D): artwork → title → tagline → labels → structure → badge → action. */}
-                        <Card as="article" className={styles.card}>
-                          <CourseImage course={course} tint={COURSE_TINTS[index % COURSE_TINTS.length]} />
-                          <h3 className={styles.courseTitle}>{course.title}</h3>
-                          <CourseTagline course={course} />
-                          <CourseLabels course={course} />
-                          <CourseStructure course={course} />
-                          <div className={styles.badges}>
-                            <Badge tone={course.visibility === 'public' ? 'info' : 'neutral'}>
-                              {course.visibility === 'public' ? 'Public' : 'Your organization'}
-                            </Badge>
-                          </div>
-                          <ButtonLink variant="secondary" to={`/courses/${course.id}`} className={styles.action}>
-                            View course
-                            <span className="visually-hidden"> {course.title}</span>
-                          </ButtonLink>
-                        </Card>
+                        <CourseCard course={course} headingLevel={session ? 'h2' : 'h3'} />
                       </li>
                     ))}
                   </ul>
@@ -113,7 +132,7 @@ export default function LiveCatalog() {
                     end={start + courses.length - 1}
                     total={total}
                     onPageChange={(next) => {
-                      setPaging({ term, page: next })
+                      setPaging({ filter, page: next })
                       window.scrollTo({ top: 0 })
                     }}
                     noun="courses"
@@ -127,6 +146,13 @@ export default function LiveCatalog() {
         }}
       </Loaded>
       )}
+      </div>
+      {/* Someone who is signed in came for a course; the tutorials follow the list. */}
+      {TUTORIAL_VIDEOS && session ? (
+        <div className={styles.tutorialsAfter}>
+          <PlatformTutorials />
+        </div>
+      ) : null}
       {TUTORIAL_VIDEOS ? null : <TutorialsComingNotice />}
     </>
   )
@@ -149,12 +175,11 @@ function CatalogSkeleton() {
       <ul className={styles.grid} aria-hidden="true">
         {Array.from({ length: 6 }, (_, i) => (
           <li key={i}>
-            <Card as="article" className={styles.card}>
+            <article className={styles.placeholder}>
+              <Skeleton height={190} width="100%" />
               <Skeleton shape="text" width="75%" height={20} />
               <Skeleton shape="text" width="45%" />
-              <Skeleton shape="text" width={72} height={22} />
-              <Skeleton height={40} width={140} />
-            </Card>
+            </article>
           </li>
         ))}
       </ul>

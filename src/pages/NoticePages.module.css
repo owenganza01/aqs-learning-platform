@@ -23,6 +23,12 @@
   background: var(--color-white);
 }
 
+.illustration {
+  display: block;
+  width: 160px;
+  height: 120px;
+}
+
 .heading {
   margin: 0;
   font-size: 1.5rem;

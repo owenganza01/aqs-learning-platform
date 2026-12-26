@@ -2,6 +2,8 @@
 
 **Date:** 23 November 2026 (WS-SEC). **Built from:** the migrations 0001–0023 plus 0028 in this copy, read from the database catalogue of a throwaway sandbox (every function's `security definer`, `search_path` and EXECUTE grants; every table grant and row rule), and the pgTAP suite. **Evidence:** repository and sandbox only; nothing here was checked on staging or production.
 
+**Updated:** 24 December 2026 (WP-7). Section 13 adds the capabilities of migrations 0024–0041 and the staging comparison. Staging evidence is labelled there; everything else stays repository and sandbox evidence.
+
 **Roles (C3, 23 November 2026).** One AQS-side role: **Platform Admin** (the designs' "Global Admin"; there is no other AQS role). Organisation roles (F2): **Org Admin**, **Instructor** (course staff are Instructors or Org Admins added to a course), **Learner**. Outside an organisation: a **signed-in non-member** (public learner) and the **signed-out visitor** (`anon`). No external instructional designer role exists (see the last section).
 
 **How to read a cell.** "Yes" or "No", with the condition. Every row names the SQL that enforces it and the test that proves it: `file:line "test name"` in `supabase/tests/database/`. `281` rows are matrix rows: one call run as many people, comparing the outcome per person, so one test proves the allowed AND the denied cells of the row. **UNTESTED** marks a cell with no test; none of the cells that decide access is UNTESTED after this session (the list of what stays untested is at the end).
@@ -12,20 +14,22 @@ Abbreviations: **PA** Platform Admin · **OA** Org Admin of the organisation con
 
 - **The database is the boundary (D21, D27).** Clients reach data only through row rules (`select` only; no client role has INSERT/UPDATE/DELETE on any app table) and `security definer` functions with `search_path = ''` that check the caller first (`private.require_active_user()`, then `authz.*`). Proof: `900_api_exposure` (exact list of what `authenticated` can execute, every definer function's settings, no table write grants, `anon` executes no app function), `905_graphql_off`.
 - **Who counts as what** (`authz`, 0003/0007): `authz.is_platform_admin()` = a `platform_admins` row and an active profile. `authz.has_org_role(org, roles)` = active membership, active profile, active organisation; in a **draft** organisation only `org_admin` and `instructor` count; in a **suspended** organisation nothing counts. `authz.is_course_staff(course)` = a `course_staff` row AND `private.person_may_be_course_staff` (still an active Instructor/Org Admin of the course's draft/active organisation; for platform courses a Platform Admin or an Instructor anywhere). So suspension, removal, deactivation and organisation suspension take effect at once, without touching `course_staff`.
-- **Service role** (secret key, Edge Functions only): no right on any app table (hosted default, P10 L4) and EXECUTE only on six service functions. Proof: `281 "service_role executes only the six service functions…"`, `281 "P10 L4: service_role has no table right on any app table or view"`, `065`.
+- **Service role** (secret key, Edge Functions only): no right on any app table (hosted default, P10 L4) and EXECUTE only on the listed service functions (six on 23 November; 35 on 24 December 2026). Proof: `281 "service_role executes only the six service functions…"`, `281 "P10 L4: service_role has no table right on any app table or view"`, `065`.
 - **Frontend guards are UX only.** `src/live/guards.tsx` (`RequireSignedIn`, `RequireOrgRole`, `RequirePlatformAdmin`) and the shells in `src/live/navigation.ts` decide what is shown. Changing a URL or parameter only changes which page is shown; every read and write is re-checked by the database with the person's token. Proof (UX): `e2e-live/live-ws-sec.spec.ts "A9: a learner has no admin navigation and every admin address shows the no-access notice"`, `e2e-live/live-access.spec.ts`, `e2e-live/live-menus.spec.ts`.
 
 ## 1. Records: profiles, organisations, memberships
 
 | Capability | PA | OA | IN | LE | PU | AN | Enforced by | Tests |
 |---|---|---|---|---|---|---|---|---|
-| Read own profile; edit own name | Yes | Yes | Yes | Yes | Yes | No | `profiles_select_own`, `profiles_update_own`, column grant `update (full_name)`, `private.profiles_guard` (0002) | `010` (RLS and rename tests, e.g. `010:228 "bob's attempt to rename alice changed nothing"`) |
+| Read own profile; edit own name | Yes | Yes | Yes | Yes | Yes | No | `profiles_select_own`, `profiles_update_own`, column grant `update (full_name)`, `private.profiles_guard` (0002; since 0045 a changed name is trimmed and cannot be blank) | `010` (RLS and rename tests, e.g. `010:228 "bob's attempt to rename alice changed nothing"`), `370` |
 | Read another person's profile | No (support lookup only) | No (names via `organization_members`) | No | No | No | No | `profiles_select_own` only | `010`, `042:129` |
 | See an organisation | All | Own (draft/active) | Own (draft/active) | Own (active only) | No | No | `organizations_select` = `is_org_member or is_platform_admin` | `020:188 "learners have no access to a draft organization"`, `020:232`, `020:216` |
 | Create an organisation | Yes | No | No | No | No | No | `create_organization` (0003) `is_platform_admin` | `281 "creating organisations and changing their status: Platform Admins only"` |
 | Activate / suspend an organisation | Yes | No | No | No | No | No | `set_organization_status` (0003) + P12 rule (0005b) | `020:162`, `045`, `281` (same row) |
+| Correct an organisation's name | Yes | No | No | No | No | No | `rename_organization` (0048, audited) | `400`, `900` |
 | Read memberships | Active Org Admin rows only (L11 P1) | All of own org | Own row | Own row | Own row | No | `organization_memberships_select`, `authz.platform_admin_sees_membership` (0006) | `042:98`, `020:169`, `020:214`, `281 "out reads no Org B memberships…"` |
 | Member directory (names, emails) | No (L11) | Own org, active members | No | No | No | No | `organization_members` (0006) | `042:129`, `042:137`, `281 "organization_members(Org B): Org B's admin only; Platform Admins get no member directory (L11)"` |
+| Suspended members (names, emails, roles), to lift a suspension (0044) | No (L11) | Own org, suspended members | No | No | No | No | `organization_suspended_members`; lifting is `set_membership_status` (0003), audited | `042 "0044: ..."`, `281 "organization_suspended_members (0044)"` |
 
 ## 2. Manage users and assign roles
 
@@ -164,3 +168,48 @@ C3 (23 November 2026): no external instructional designer role is built. If AQS 
 5. **Expiry and revocation.** A mandatory end date (for example at most 90 days), revocable at once by the Org Admin; access ends at expiry without a job (checked in the SQL helper, like membership status).
 6. **Identity.** Verified Google sign-in (D33) bound to the invited address; organisation-scoped, time-limited invitation like 0004.
 7. **Tests.** The same matrix rows as section 3 (allowed) and sections 1, 2, 5, 6 (denied), plus cross-organisation and expiry tests, before any release.
+
+## 13. Update of 24 December 2026 (WP-7, migrations 0024–0041)
+
+### Capabilities added since 23 November, or not listed above
+
+Same columns and abbreviations as sections 1 to 7. Everything not named "Yes" is refused.
+
+| Capability | Who | Functions | Tests |
+|---|---|---|---|
+| Certificate templates: list, create, edit, activate, deactivate | OA of an **active** organisation | `certificate_templates`, `create_`/`update_`/`activate_`/`deactivate_certificate_template`; upload rule `authz.can_upload_certificate_template` | `099` |
+| Certificates of an organisation | OA of an active organisation, current members only | `org_certificates` | `099` |
+| Own certificates | The learner, also after leaving | `my_certificates`, `certificate_file_access` (also OA for current members) | `099` |
+| Verify a certificate by code | Anyone, through the `certificate-verify` function only | `verify_certificate` (service only) | `099`, `281` |
+| Invitation email: queue / see its status | The inviter while still allowed to invite / OA of that organisation and PA | `queue_invitation_email`, `invitation_email_status` | `100` |
+| Application documents, history, ask for more information | PA | `organization_request_documents`, `_document_access`, `_history`, `request_more_information` | `098` |
+| Course files and pending uploads | Active course staff of a draft; an upload is cancelled by its uploader or course staff | `begin_`/`finish_course_resource_upload`, `begin_`/`finish_lesson_resource_upload`, `begin_`/`finish_course_thumbnail_upload`, `begin_`/`finish_lesson_video_upload`, `cancel_pending_upload` | `086`, `088`, `089`, `091` |
+| Quiz settings, questions, options, explanations; rename and reorder modules and lessons | Active course staff of a draft | `set_quiz_settings`, `add_quiz_question`, `add_quiz_option`, `delete_quiz_question`, `set_question_explanation`, `rename_*`, `reorder_*` | `050`, `070`; refusals **were UNTESTED**, now nine `281` rows |
+| See what a draft still needs before it can be proposed (0042; on staging since 24 December 2026) | Active course staff of that draft only; an unknown id gets the same refusal | `course_publication_checklist` (read only; the rules are in `private.course_publication_problems`, which nobody can call) | `360`, `281`, `900` |
+| Course tagline | OA of the owning organisation; PA for platform courses; not archived | `set_course_tagline` | `340` |
+| Course facts (category, level, time, outcomes) | Draft: course staff, not while awaiting approval. Published: OA of the owning organisation; PA for platform courses. Archived: nobody | `set_course_facts` (0046) | `380` |
+| Open a published course to everyone, or limit it to members again | OA of the owning organisation only; the course must meet the public publication rules; never closed once someone joined on their own | `set_published_course_access` (0049, audited) | `410`, `900` |
+| See why a draft was declined | Active course staff; OA of the owning organisation; PA for platform courses. Anyone else, and an unknown id: no row. Never who declined | `course_last_decline` (0047, read only) | `390`, `900` |
+| Archive a draft | OA of the owning organisation; PA for platform courses; not while awaiting approval | `archive_course` (0046) | `380` |
+| Corrections: list, revert, withdraw | Course staff and the course's approver; withdraw by the proposer | `course_corrections`, `propose_correction_revert`, `withdraw_course_correction` | `075` |
+| Video submission: start, upload, withdraw, own list | Active course staff | `begin_video_submission`, `begin_r2_video_submission`, `r2_upload_target`, `finish_video_submission`, `withdraw_video_submission`, `my_video_submissions` | `087`, `320`, `321` |
+| Video submission: detail, preview, retry, reattach | PA (detail: also course staff) | `video_submission_detail`, `r2_preview_target`, `retry_youtube_upload`, `reattach_master_youtube` | `087`, `320`, `321` |
+| Video upload progress | Course staff, OA of the course, and PA for **any** course (state and percentage only) | `video_upload_status` | `320` |
+| Captions: upload / status, spoken language | Course staff / anyone who may read the lesson | `begin_`/`finish_lesson_captions`, `begin_submission_captions`, `lesson_caption_status`, `lesson_spoken_language` | `087` |
+| YouTube channel: connect, status, disconnect | PA | `youtube_connect_begin`, `youtube_connection_status`, `youtube_disconnect` | `321`; disconnect **was UNTESTED**, now `281` |
+| Email sending, retention, storage and R2 clean-up, YouTube worker, certificate generation | Service role only | `email_*`, `retention_*`, `storage_cleanup_*`, `r2_mark_*`, `r2_cleanup_batch`, `youtube_claim_job` and the other worker functions, `claim_certificates`, `record_certificate_result` | `281`, `900` |
+
+### Defects found
+
+| # | Severity | Finding | Fix | Test |
+|---|---|---|---|---|
+| S4 | Low | `set_course_tagline` answered "course not found" (P0002) for an unknown id but 42501 for another owner's course, so any signed-in person could confirm that a course id exists. | 0041 | `340`, `281 "no function tells a person without access…"` |
+| S5 | Low | `propose_course_correction` said "only a published course takes corrections" before checking access, so it confirmed that a draft course, module, lesson or quiz text id exists. | 0041 (`private.lock_published_course`) | `281` (same test); `075` keeps the message for course staff |
+
+No content was returned in either case, and ids are random. The `281` test calls every id-taking function a signed-in person can execute, with real and unknown ids, so a new function with the same fault fails CI.
+
+### Staging comparison (staging evidence, read-only, 24 December 2026, migrations 0001–0040)
+
+- **Same rules as the repository.** Catalogue fingerprints of staging and of a sandbox built from the migrations are identical for functions (279, with settings and grants), row rules (30), table and column grants, columns, constraints, triggers, indexes, the one view, Storage buckets and schema access. Only the hosted platform's own default privileges differ.
+- **Same access in practice.** For all 8 staging accounts, the courses, lesson texts, answer keys, enrolments, memberships, invitations and profiles returned, and the answers of ten organisation and platform functions, equal what this matrix says: 232 comparisons, 0 differences. No account on staging is suspended, removed or deactivated, and no organisation is suspended, so those states rest on sandbox tests.
+- **Signed out.** The Data API exposes only the `public` schema; tables with personal data, `courses` with all columns, and a function call are refused.

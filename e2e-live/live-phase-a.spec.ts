@@ -207,7 +207,15 @@ for (const signedIn of [false, true]) {
       await expect(page.getByRole('heading', { name: COURSE.title })).toBeVisible()
       await expect(page.getByText('Video coming later')).toHaveCount(0)
       await expect(page.getByTestId('tutorials-coming')).toHaveCount(0)
-      const frames = page.getByRole('list', { name: 'Platform tutorials' }).locator('iframe')
+      const list = page.getByRole('list', { name: 'Platform tutorials' })
+      // Visual Excellence (24 December 2026): posters first, no YouTube request until play is pressed.
+      await expect(list.locator('iframe')).toHaveCount(0)
+      for (const poster of await list.getByRole('button', { name: /^Play video: / }).all()) {
+        expect((await poster.boundingBox())!.width).toBeGreaterThan(200)
+      }
+      await list.getByRole('button', { name: /^Play video: / }).first().click()
+      await list.getByRole('button', { name: /^Play video: / }).first().click()
+      const frames = list.locator('iframe')
       await expect(frames).toHaveCount(2)
       for (const frame of await frames.all()) {
         await expect(frame).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?/)
@@ -229,11 +237,11 @@ test('A.4 /learn for a learner with no progress shows no number card reading 0',
   await expect(page.getByText('Lessons completed')).toHaveCount(0)
 })
 
-test('A.4 a learner with progress still sees the number cards', async ({ page }) => {
+test('A.4 a learner with progress sees it on the course to continue', async ({ page }) => {
   await asLearner(page, { done: [READING.id] })
   await page.goto('/learn')
-  await expect(page.getByText('Courses in progress', { exact: true })).toBeVisible()
-  await expect(page.getByText('Lessons completed', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText(/^1 of \d+ lessons completed$/)).toBeVisible()
+  await expect(page.getByRole('main').getByRole('progressbar').first()).toHaveAttribute('aria-valuenow', '50')
 })
 
 /* ------------------------------------------------------------------ A.5 lesson side padding */

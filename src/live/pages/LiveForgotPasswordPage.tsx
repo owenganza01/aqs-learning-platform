@@ -1,14 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { AuthLayout, AuthPhotoImage } from '../../components/layout/AuthLayout'
-import { AUTH_PHOTOS } from '../../components/layout/auth-photos'
+import { AuthLayout } from '../../components/layout/AuthLayout'
 import { Banner, Button, TextField } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { RESET_LINK_PROBLEM, SIGN_IN_NOT_CONFIGURED, friendlyAuthError } from '../../lib/auth-errors'
 import { emailError } from '../../lib/auth-validation'
 import { cx } from '../../lib/cx'
-import formStyles from '../../pages/auth/AuthOptions.module.css'
-import styles from '../../pages/SignInPage.module.css'
+import formStyles from './AuthOptions.module.css'
+import styles from './SignIn.module.css'
 import { LegalFooter } from '../components/LegalFooter'
 import { safeNext } from '../safe-next'
 
@@ -62,7 +61,7 @@ export default function LiveForgotPasswordPage() {
   }
 
   return (
-    <AuthLayout illustration={<AuthPhotoImage photo={AUTH_PHOTOS.learnerVideoCall} />}>
+    <AuthLayout>
       {!authAvailable ? (
         <div className={styles.notice}>
           <Banner tone="warning">{SIGN_IN_NOT_CONFIGURED}</Banner>

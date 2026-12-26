@@ -43,6 +43,12 @@ grant execute on function pg_temp.u(text) to anon, authenticated;
 -- the P12 draft (recommended answer to Q-P12-1: only accepted invitations count). It runs
 -- with the test owner's rights and bypasses the invitation functions on purpose; the
 -- real acceptance path is tested in 030, 035 and 045.
+-- 0043: a reading needs content before its course can be proposed. The caller, its staff, gives it some.
+create function pg_temp.give_text(p_course uuid) returns void language sql as $$
+  select public.set_lesson_body(l.id, 'ZZ text') from public.lessons l left join public.lesson_contents b on b.lesson_id = l.id
+   where l.course_id = p_course and l.type = 'reading' and coalesce(b.body, '') = '';
+$$;
+grant execute on function pg_temp.give_text(uuid) to authenticated;
 create function pg_temp.p12_accept(p_org uuid, p_admin uuid) returns void language sql security definer as $p12$
   insert into public.invitations (org_id, email, role, token_hash, status, invited_by, accepted_by, accepted_at)
   select p_org, p.email, 'org_admin', sha256(convert_to('p12-fixture-' || p_org::text || p_admin::text, 'UTF8')),
@@ -139,6 +145,7 @@ select public.set_lesson_body(pg_temp.id('r1'), 'R1 text'), public.set_lesson_bo
        public.set_lesson_body(pg_temp.id('r2'), 'R2 text');
 select pg_temp.stored('course-video', public.set_lesson_video_upload(pg_temp.id('v1'), 'v1.mp4', 'video/mp4', 1000));   -- 0010 fixture (+0018: file present)
 select pg_temp.d39_captions(pg_temp.id('v1'), pg_temp.u('911'));   -- 0019 fixture: captions confirmed by an org admin
+select pg_temp.give_text(pg_temp.id('co'));
 select public.request_course_publication(pg_temp.id('co'));
 
 select set_config('t.cp', public.create_course(pg_temp.id('org_a'), 'Public course', 'public-course')::text, true);
@@ -148,12 +155,14 @@ select set_config('t.p1', public.add_lesson(pg_temp.id('cp_m'), 'P1', 'reading')
 select set_config('t.p2', public.add_lesson(pg_temp.id('cp_m'), 'P2', 'reading')::text, true);
 select public.set_lesson_body(pg_temp.id('p1'), 'P1 text'), public.set_lesson_body(pg_temp.id('p2'), 'P2 text');
 select pg_temp.stored('course-files', (select storage_path from public.add_lesson_resource(pg_temp.id('p1'), 'p1.pdf', 'application/pdf', 100, false)));
+select pg_temp.give_text(pg_temp.id('cp'));
 select public.request_course_publication(pg_temp.id('cp'));
 
 select set_config('t.cpa', public.create_course(pg_temp.id('org_a'), 'Public assigned', 'public-assigned')::text, true);
 select public.update_course_details(pg_temp.id('cpa'), 'Public assigned', '', 'public', 'assigned');
 select set_config('t.cpa_m', public.add_course_module(pg_temp.id('cpa'), 'M')::text, true);
 select set_config('t.a1', public.add_lesson(pg_temp.id('cpa_m'), 'A1', 'reading')::text, true);
+select pg_temp.give_text(pg_temp.id('cpa'));
 select public.request_course_publication(pg_temp.id('cpa'));
 
 select set_config('t.cd', public.create_course(pg_temp.id('org_a'), 'Draft course', 'draft-course')::text, true);
@@ -168,6 +177,7 @@ select public.update_course_details(pg_temp.id('pc'), 'Platform course', '', 'pu
 select set_config('t.pc_m', public.add_course_module(pg_temp.id('pc'), 'M')::text, true);
 select set_config('t.x1', public.add_lesson(pg_temp.id('pc_m'), 'X1', 'reading')::text, true);
 select public.set_lesson_body(pg_temp.id('x1'), 'X1 text');
+select pg_temp.give_text(pg_temp.id('pc'));
 select public.request_course_publication(pg_temp.id('pc'));
 select pg_temp.act_as(pg_temp.u('902'));
 select public.approve_course_publication(pg_temp.id('pc'));

@@ -77,8 +77,8 @@ for (const width of WIDTHS) {
       await tap(page, page.getByRole('main').getByRole('link', { name: 'Request a workspace' }))
       await expect(page.getByRole('heading', { level: 1, name: 'Bring AQS E-Learning to your organization' })).toBeVisible()
       await noSidewaysScroll(page)
-      await page.getByLabel('Organisation name').fill('ZZ Test Training Co')
-      await page.getByLabel('Type of organisation').selectOption('company')
+      await page.getByLabel('Organization name').fill('ZZ Test Training Co')
+      await page.getByLabel('Type of organization').selectOption('company')
       await page.getByLabel('Country').fill('Kenya')
       await page.getByLabel('Full name').fill('Test Contact')
       await page.getByLabel('Work email').fill('contact@zz-test.example')
@@ -86,7 +86,7 @@ for (const width of WIDTHS) {
       await page.getByLabel('Number of learners').selectOption('26-100')
       await page.getByRole('radio', { name: 'No' }).check()
       // 0025 (WS-ONBOARD): the new required answers, then the review step before sending.
-      await page.getByLabel('About your organisation').fill('ZZ A fictional training company.')
+      await page.getByLabel('About your organization').fill('ZZ A fictional training company.')
       await page.getByLabel('Address', { exact: true }).fill('ZZ 1 Test Street, Nairobi')
       await page.getByLabel("Representative's name").fill('Test Contact')
       await page.getByLabel("Representative's job title").fill('Director')
@@ -109,7 +109,7 @@ for (const width of WIDTHS) {
       await noSidewaysScroll(page)
     })
 
-    test('learner: catalog → course → enrol → lesson → mark as done → quiz → passed', async ({ page }) => {
+    test('learner: catalog → course → enroll → lesson → mark as done → quiz → passed', async ({ page }) => {
       const state = { enrolled: false, done: [] as string[] }
       const status = { attempts_used: 0, attempts_left: 3, best_score: null as number | null, passed: false, answers_revealed: false }
       await signIn(page)
@@ -169,7 +169,7 @@ for (const width of WIDTHS) {
         },
       })
       await page.goto('/learn')
-      await workspaceMenu(page, 'Courses')
+      await workspaceMenu(page, 'Find courses')
       await noSidewaysScroll(page)
       await tap(page, page.getByRole('main').getByRole('link', { name: COURSE.title }).first())
       await expect(page.getByRole('heading', { level: 1, name: COURSE.title })).toBeVisible()
@@ -282,6 +282,7 @@ for (const width of WIDTHS) {
           organization_members: () => ({
             json: [{ user_id: USER.id, full_name: USER.name, email: USER.email, roles: ['org_admin'], status: 'active', created_at: '2026-10-01T00:00:00Z' }],
           }),
+          organization_suspended_members: () => ({ json: [] }),
         },
         functions: {
           invitations: () => ({ json: { invitationId: 'inv1', emailSent: false, link: 'http://localhost/invite#t=abc' } }),
@@ -301,7 +302,7 @@ for (const width of WIDTHS) {
       await noSidewaysScroll(page)
     })
 
-    test('platform admin: workspace requests → open → start review → approve → active organisation (C2)', async ({ page }) => {
+    test('platform admin: workspace requests → open → start review → approve → active organization (C2)', async ({ page }) => {
       const REQ_ID = '00000000-0000-4000-8000-00000000f001'
       const NEW_ORG_ID = '00000000-0000-4000-8000-00000000f0b1'
       const state = { status: 'new' as 'new' | 'in_review' | 'approved', orgId: null as string | null }

@@ -123,17 +123,17 @@ export function checkRequest(form: WorkspaceRequestForm, files: File[] = []): Pa
   const errors: Partial<Record<FieldName, string>> = {}
   const t = (v: string) => v.trim()
   const between = (v: string, min: number, max: number) => t(v).length >= min && t(v).length <= max
-  if (!between(form.organization_name, 2, 200)) errors.organization_name = "Enter your organisation's name."
-  if (!form.organization_type) errors.organization_type = 'Choose the type of organisation.'
-  if (!between(form.organization_description, 10, 1000)) errors.organization_description = 'Describe your organisation and why you want a workspace (10 to 1,000 characters).'
-  if (!between(form.address, 5, 300)) errors.address = "Enter your organisation's address (5 to 300 characters)."
+  if (!between(form.organization_name, 2, 200)) errors.organization_name = "Enter your organization's name."
+  if (!form.organization_type) errors.organization_type = 'Choose the type of organization.'
+  if (!between(form.organization_description, 10, 1000)) errors.organization_description = 'Describe your organization and why you want a workspace (10 to 1,000 characters).'
+  if (!between(form.address, 5, 300)) errors.address = "Enter your organization's address (5 to 300 characters)."
   if (!between(form.country, 2, 100)) errors.country = 'Enter the country.'
   if (t(form.website) && !validWebsite(t(form.website))) errors.website = 'Enter a web address starting with http:// or https://.'
   if (!between(form.contact_name, 2, 200)) errors.contact_name = 'Enter your full name.'
   if (t(form.contact_email).length > 254 || !EMAIL.test(t(form.contact_email))) errors.contact_email = 'Enter a valid work email address.'
   if (!between(form.contact_role, 2, 120)) errors.contact_role = 'Enter your role.'
   if (t(form.contact_phone) && !validPhone(t(form.contact_phone))) errors.contact_phone = 'Enter a phone number with 7 to 15 digits, for example +250 788 123 456.'
-  if (!between(form.representative_name, 2, 200)) errors.representative_name = 'Enter the name of the person authorised to act for the organisation.'
+  if (!between(form.representative_name, 2, 200)) errors.representative_name = 'Enter the name of the person authorized to act for the organization.'
   if (!between(form.representative_title, 2, 120)) errors.representative_title = 'Enter their job title.'
   if (!form.learner_range) errors.learner_range = 'Choose the approximate number of learners.'
   if (form.training_needs.length > 1000) errors.training_needs = 'Keep this to 1,000 characters.'
@@ -147,11 +147,11 @@ export function checkRequest(form: WorkspaceRequestForm, files: File[] = []): Pa
   else if (!admins.some((a) => a.email)) errors.proposed_admins = 'Name at least one person to manage your workspace (it can be you).'
   if (!form.wants_domain_admission) errors.wants_domain_admission = 'Answer yes or no.'
   if (form.wants_domain_admission === 'yes' && !DOMAIN.test(t(form.email_domain).toLowerCase().replace(/^@/, ''))) {
-    errors.email_domain = "Enter your organisation's email domain, for example example.org."
+    errors.email_domain = "Enter your organization's email domain, for example example.org."
   }
   const docs = checkDocuments(files)
   if (docs) errors.documents = docs
-  if (!form.terms_accepted) errors.terms_accepted = 'Confirm that you accept the Terms of Use and may act for your organisation.'
+  if (!form.terms_accepted) errors.terms_accepted = 'Confirm that you accept the Terms of Use and may act for your organization.'
   return errors
 }
 
@@ -160,8 +160,17 @@ export const FORM_VERSION = 2
 /** The Turnstile action the organisation-request function expects (OD-14 b). */
 export const CHALLENGE_ACTION = 'request_workspace'
 
+/**
+ * UAT-D01: the server refuses a request sent sooner than this after it issued the page's start token
+ * (organisation-request MIN_FILL_MS, 4 s, by its own clock). A page that had to fetch a new token just
+ * before sending waits out the rest, measured with the page's monotonic clock, plus a margin.
+ */
+export const START_TOKEN_MIN_AGE_MS = 4500
+/** The server accepts a start token for a day; the page fetches a new one well before that. */
+export const START_TOKEN_REFRESH_MS = 20 * 60 * 60 * 1000
+
 /** The body the organisation-request function expects (the documents travel separately). */
-export function requestBody(form: WorkspaceRequestForm, startedAt: number, honeypot: string): Record<string, unknown> {
+export function requestBody(form: WorkspaceRequestForm, startToken: string | null, honeypot: string): Record<string, unknown> {
   const t = (v: string) => v.trim()
   return {
     // The 0025 form. Without it the function and the database apply the earlier (0021) form's rules, which keeps
@@ -186,7 +195,8 @@ export function requestBody(form: WorkspaceRequestForm, startedAt: number, honey
     proposed_admin_emails: form.proposed_admins.map((a) => t(a.email)).filter(Boolean),
     proposed_admins: form.proposed_admins.filter((a) => t(a.email)).map((a) => ({ name: t(a.name) || null, email: t(a.email) })),
     terms_accepted: form.terms_accepted,
-    started_at: startedAt,
+    // UAT-D01: when the form opened, signed by the server. The device's own clock is never sent.
+    start_token: startToken,
     company_fax: honeypot,
   }
 }
@@ -204,3 +214,5 @@ export function splitFieldMessage(message: string): { field: FieldName | null; t
 
 export type SubmitResult = { reference: string; documentsStored?: number; documentsFailed?: number }
 export type SubmitWorkspaceRequest = (body: Record<string, unknown>, documents: File[]) => Promise<SubmitResult>
+/** UAT-D01: asks the organisation-request function for a start token (`{ action: 'start' }`). */
+export type GetStartToken = () => Promise<string>

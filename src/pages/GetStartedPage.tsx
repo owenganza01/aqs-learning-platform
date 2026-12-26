@@ -41,7 +41,7 @@ const PATHS = [
     who: 'For invited staff',
     icon: 'mail',
     title: "Join my organization's workspace",
-    text: 'Your organization invited you or already uses AQS. Sign in with the Google account for the email address the invitation was sent to.',
+    text: 'Your organization invited you or already uses AQS. Sign in with the email address the invitation was sent to.',
     action: 'Sign in',
     to: '/sign-in',
   },

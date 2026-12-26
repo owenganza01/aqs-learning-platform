@@ -1,16 +1,17 @@
 import { useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Card, CardHeader, EmptyState, Pagination, ProgressBar, Select, Table, TextField, usePagination, type TableColumn } from '../../../components/ui'
 import { rpc } from '../../api'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
-import { getAuthoringCourse } from '../../data/authoring'
-import { formatDate } from '../../learner-model'
+import { courseQuizzes } from '../../data/authoring'
+import { formatCompletionDate, formatDate } from '../../learner-model'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
-import { loadTeachCourses } from './teach-data'
+import { myTeachCourses } from './teach-data'
 import { isOverdue } from '../../../lib/format-date'
 import styles from './CourseEditor.module.css'
 import { countOf } from '../../../lib/plural'
@@ -46,8 +47,10 @@ type ResultRow = { user_id: string; display_name: string; attempts: number; best
 export default function LiveTeachLearners() {
   const org = useCurrentOrg()
   const { userId } = useSession()
-  const courses = useResource(() => loadTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`)
-  const [courseId, setCourseId] = useState('')
+  const courses = useResource(() => myTeachCourses(org.id, userId ?? '', !org.roles.includes('org_admin')), `${org.id}:${userId}`, { keepAs: 'teach-course-names' })
+  // The organization's home page links here with the course that has overdue learners.
+  const [params] = useSearchParams()
+  const [courseId, setCourseId] = useState(params.get('course') ?? '')
 
   return (
     <LiveShell shell={instructorShell(org.slug, org.name)}>
@@ -86,9 +89,8 @@ function CourseLearners({ courseId }: { courseId: string }) {
   const [query, setQuery] = useState('')
   const [overdueOnly, setOverdueOnly] = useState(false)
   const data = useResource(async () => {
-    const [learners, course] = await Promise.all([rpc<LearnerRow[]>('course_learners', { p_course: courseId }), getAuthoringCourse(courseId)])
-    const quizzes = (course?.modules ?? []).flatMap((m) => m.lessons).filter((l) => l.quizId)
-    const results = await Promise.all(quizzes.map(async (l) => ({ lesson: l.title, rows: await rpc<ResultRow[]>('quiz_results', { p_quiz: l.quizId }) })))
+    const [learners, quizzes] = await Promise.all([rpc<LearnerRow[]>('course_learners', { p_course: courseId }), courseQuizzes(courseId)])
+    const results = await Promise.all(quizzes.map(async ({ quizId, lesson }) => ({ lesson, rows: await rpc<ResultRow[]>('quiz_results', { p_quiz: quizId }), id: quizId })))
     return { learners, results, now: Date.now() }
   }, courseId)
 
@@ -112,7 +114,7 @@ function CourseLearners({ courseId }: { courseId: string }) {
       header: 'Status',
       render: (r) =>
         r.status === 'completed' ? (
-          <Badge tone="success">Completed {formatDate(r.completed_at)}</Badge>
+          <Badge tone="success">Completed {formatCompletionDate(r.completed_at)}</Badge>
         ) : data.state === 'ready' && isOverdueRow(r, data.data.now) ? (
           <Badge tone="danger">Overdue</Badge>
         ) : (
@@ -170,7 +172,7 @@ function CourseLearners({ courseId }: { courseId: string }) {
             />
           </Card>
           {results.map((quiz) => (
-            <Card key={quiz.lesson} padding="none" as="section" aria-label={`Quiz results: ${quiz.lesson}`}>
+            <Card key={quiz.id} padding="none" as="section" aria-label={`Quiz results: ${quiz.lesson}`}>
               <div className={styles.cardPad}>
                 <CardHeader title={quiz.lesson} subtitle="Quiz results" headingLevel="h2" size="md" />
               </div>

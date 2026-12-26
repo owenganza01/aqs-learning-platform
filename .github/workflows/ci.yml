@@ -52,9 +52,20 @@ jobs:
           PGBIN: /usr/lib/postgresql/16/bin
         run: bash scripts/db-sandbox/rollback-check.sh
 
-  e2e:
-    name: Browser tests (design previews and live mode with a mocked API)
+  # The browser suites are split by spec file so they run side by side. Every test still runs exactly
+  # once, one worker per job as before; nothing is skipped or retried.
+  e2e-shard:
+    name: Browser tests ${{ matrix.suite }} ${{ matrix.shard }}
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { suite: preview, script: 'test:e2e', shard: 1/2, id: preview-1 }
+          - { suite: preview, script: 'test:e2e', shard: 2/2, id: preview-2 }
+          - { suite: live, script: 'test:e2e:live', shard: 1/3, id: live-1 }
+          - { suite: live, script: 'test:e2e:live', shard: 2/3, id: live-2 }
+          - { suite: live, script: 'test:e2e:live', shard: 3/3, id: live-3 }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -63,11 +74,21 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      - run: npm run test:e2e:live
+      - run: npm run ${{ matrix.script }} -- --shard=${{ matrix.shard }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
-          name: playwright-results
+          name: playwright-results-${{ matrix.id }}
           path: test-results
           retention-days: 7
+
+  # One result under the earlier name, so reviews and any required check keep working. It fails unless
+  # every part passed (a cancelled or skipped part is not a pass).
+  e2e:
+    name: Browser tests (design previews and live mode with a mocked API)
+    runs-on: ubuntu-24.04
+    needs: e2e-shard
+    if: always()
+    steps:
+      - name: Every part passed
+        run: test "${{ needs.e2e-shard.result }}" = "success"

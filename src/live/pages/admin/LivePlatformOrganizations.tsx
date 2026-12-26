@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Button, ButtonLink, Card, DonutChart, CardHeader, EmptyState, StatCard, Table, TextField, type TableColumn } from '../../../components/ui'
-import styles from '../../../pages/PlatformAdminOrganizationsPage.module.css'
-import createStyles from '../../../pages/OrganizationCreatePage.module.css'
-import sectionStyles from '../../../pages/PlatformAdminSectionPages.module.css'
+import { Badge, Banner, Button, ButtonLink, Card, EmptyState, Table, TextField, type TableColumn } from '../../../components/ui'
+import styles from './Organizations.module.css'
+import createStyles from './OrganizationCreate.module.css'
+import sectionStyles from './Sections.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { slugify } from '../../data/authoring'
@@ -13,8 +13,12 @@ import { platformShell } from '../../navigation'
 import type { OrgStatus } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 import { ORG_STATUS } from './org-status'
-import { coursesByStatus, organizationsByStatus } from '../../summary-charts'
 import { formatDate } from '../../../lib/format-date'
+import { countOf } from '../../../lib/plural'
+import homeTable from '../../components/Dashboard/HomeTable.module.css'
+import { Attention, DashboardSection, Figures, OrgName, type AttentionItem } from '../../components/Dashboard/Dashboard'
+import { requestQueue, type RequestRow } from '../../data/onboarding'
+import { reviewQueue, type QueueRow } from '../../data/video'
 
 /*
  * Platform console: overview (/admin), organizations (/admin/organizations), new organization
@@ -30,79 +34,121 @@ function orgColumns(): Array<TableColumn<ReportRow>> {
       key: 'name',
       header: 'Organization',
       render: (r) => (
-        <div className={styles.nameCell}>
-          <span className={styles.name}>{r.orgName}</span>
-        </div>
+        <OrgName name={r.orgName ?? ''}>
+          <Link to={`/admin/organizations/${r.orgId}`} className={homeTable.title}>
+            {r.orgName}
+          </Link>
+        </OrgName>
       ),
     },
     { key: 'status', header: 'Status', render: (r) => (r.orgStatus ? <Badge tone={ORG_STATUS[r.orgStatus].tone}>{ORG_STATUS[r.orgStatus].label}</Badge> : null) },
-    { key: 'admins', header: <>Organization<br />Admins</>, align: 'right', render: (r) => r.activeOrgAdmins },
+    { key: 'admins', header: 'Admins', align: 'right', render: (r) => r.activeOrgAdmins },
     { key: 'instructors', header: 'Instructors', align: 'right', render: (r) => r.activeInstructors },
     { key: 'learners', header: 'Learners', align: 'right', render: (r) => r.activeLearners },
-    { key: 'courses', header: 'Published courses', align: 'right', render: (r) => r.coursesPublished },
-    {
-      key: 'pending',
-      header: 'Pending invitations',
-      align: 'right',
-      render: (r) => (r.pendingOrgAdminInvites ?? 0) + (r.pendingInstructorInvites ?? 0) + (r.pendingLearnerInvites ?? 0),
-    },
-    {
-      key: 'action',
-      header: <span className="visually-hidden">Action</span>,
-      align: 'right',
-      render: (r) => (
-        <ButtonLink to={`/admin/organizations/${r.orgId}`} variant="secondary" size="sm">
-          View<span className="visually-hidden"> {r.orgName}</span>
-        </ButtonLink>
-      ),
-    },
+    { key: 'courses', header: 'Published', align: 'right', render: (r) => r.coursesPublished },
+    { key: 'pending', header: 'Open invitations', align: 'right', render: openInvites },
   ]
 }
 
+const sumOf = (rows: ReportRow[], pick: (r: ReportRow) => number | null) => rows.reduce((n, r) => n + (pick(r) ?? 0), 0)
+const countIf = (n: number | null, noun: string) => (n ? countOf(n, noun) : '')
+const openInvites = (r: ReportRow) => (r.pendingOrgAdminInvites ?? 0) + (r.pendingInstructorInvites ?? 0) + (r.pendingLearnerInvites ?? 0)
+
+/** What a Platform Admin has to decide. The two queues may be refused or late; the overview still works. */
+function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: QueueRow[]): AttentionItem[] {
+  const items: AttentionItem[] = []
+  const oldest = requests.map((r) => r.submittedAt).sort()[0]
+  if (requests.length > 0) {
+    items.push({
+      key: 'requests',
+      icon: 'fileText',
+      tone: 'notice',
+      title: `${countOf(requests.length, 'workspace request')} to review`,
+      detail: requests.length === 1 ? `${requests[0].organizationName} · arrived ${formatDate(oldest)}` : `The oldest arrived ${formatDate(oldest)}`,
+      action: requests.length === 1 ? { label: 'Review request', to: `/admin/requests/${requests[0].id}` } : { label: 'Review requests', to: '/admin/requests' },
+    })
+  }
+  if (videos.length > 0) {
+    items.push({
+      key: 'videos',
+      icon: 'video',
+      tone: 'notice',
+      title: `${countOf(videos.length, 'video')} waiting for review`,
+      detail: videos.length === 1 ? `${videos[0].lessonTitle} · ${videos[0].courseTitle}` : undefined,
+      action: { label: videos.length === 1 ? 'Review video' : 'Review videos', to: '/admin/video-reviews' },
+    })
+  }
+  for (const org of orgs.filter((r) => r.orgStatus !== 'suspended' && r.activeOrgAdmins === 0)) {
+    const invited = (org.pendingOrgAdminInvites ?? 0) > 0
+    items.push({
+      key: `no-admin-${org.orgId}`,
+      icon: 'alert',
+      tone: invited ? 'notice' : 'danger',
+      title: `${org.orgName} has no admin`,
+      detail: invited ? 'An invitation is waiting to be accepted' : 'Nobody can manage it yet',
+      action: { label: 'Open', to: `/admin/organizations/${org.orgId}`, about: org.orgName ?? undefined },
+    })
+  }
+  return items
+}
+
+/** Home of the Control Center (redesign, 25 December 2026; Figma page 12, screen A). */
 export function LivePlatformOverview() {
-  const report = useResource(() => platformReport(), 'report')
+  const report = useResource(() => platformReport(), 'report', { keepAs: 'platform-report' })
+  const queues = useResource(
+    async () => {
+      const [fresh, inReview, videos] = await Promise.all([
+        requestQueue('new').catch(() => null),
+        requestQueue('in_review').catch(() => null),
+        reviewQueue('submitted').catch(() => null),
+      ])
+      return { requests: [...(fresh ?? []), ...(inReview ?? [])], videos: videos ?? [], incomplete: !fresh || !inReview || !videos }
+    },
+    'overview-queues',
+    { keepAs: 'platform-queues' },
+  )
   return (
     <LiveShell shell={platformShell()}>
-      <PageHeader title="Platform overview" description="Organizations, people and courses on AQS E-Learning, as of now." />
+      <PageHeader
+        title="Platform overview"
+        description="What needs a decision across AQS, and how the platform is doing."
+        actions={
+          <ButtonLink to="/admin/organizations/new" iconStart="plus">
+            New organization
+          </ButtonLink>
+        }
+      />
       <Loaded resource={report} label="Loading the platform report" loading="dashboard">
         {(rows) => {
           const orgs = rows.filter((r) => r.orgId)
-          const platform = rows.find((r) => !r.orgId)
           const by = (s: OrgStatus) => orgs.filter((r) => r.orgStatus === s).length
+          const states = [`${by('active')} active`, by('draft') ? `${by('draft')} draft` : '', by('suspended') ? `${by('suspended')} suspended` : '']
+          const ready = queues.state === 'ready' ? queues.data : { requests: [], videos: [], incomplete: queues.state === 'error' }
+          const invites = sumOf(orgs, openInvites)
           return (
             <>
-              <div className={sectionStyles.stats}>
-                <StatCard label="Organizations" value={orgs.length} note={`${by('active')} active · ${by('draft')} draft · ${by('suspended')} suspended`} />
-                <StatCard label="Learners in organizations" value={orgs.reduce((n, r) => n + (r.activeLearners ?? 0), 0)} note="Active learner memberships" />
-                <StatCard label="Platform Admins" value={platform?.platformAdmins ?? 0} note={`${platform?.coursesPublished ?? 0} published platform courses`} />
-              </div>
-              {/* Task 7-5 (P5): counts only, straight from the platform report (P19 unchanged). */}
-              <section className={sectionStyles.charts} aria-label="Charts">
-                <Card padding="lg">
-                  <DonutChart title="Organizations by status" description="Current counts from the platform report." labelHeading="Status" valueHeading="Organizations" data={organizationsByStatus(rows)} tones={['success', 'neutral', 'danger']} emptyMessage="No organizations yet." />
-                </Card>
-                <Card padding="lg">
-                  {/* Redesign phase 2: courses only; the learner total is already in the stat card above, and learners and
-                      courses on one scale hid the course figures. */}
-                  <DonutChart title="Courses by status" description="Current counts from the platform report." labelHeading="Status" valueHeading="Courses" data={coursesByStatus(rows)} tones={['action', 'neutral', 'ink']} emptyMessage="No courses yet." />
-                </Card>
-              </section>
-              <Card padding="none" as="section" aria-label="Organizations" className={sectionStyles.tableSection}>
-                <div className={sectionStyles.cardPad}>
-                  <CardHeader
-                    title="Organizations"
-                    size="md"
-                    action={
-                      <ButtonLink to="/admin/organizations" variant="text" size="sm" iconEnd="arrowRight">
-                        All organizations
-                      </ButtonLink>
-                    }
-                  />
-                </div>
-                <div className={sectionStyles.tableWrap}>
-                  <Table density="compact" caption="Organizations" columns={orgColumns()} rows={orgs.slice(0, 8)} getRowKey={(r) => r.orgId ?? 'platform'} emptyMessage={<EmptyState title="No organizations yet" description="Create the first organization for a client." />} />
-                </div>
-              </Card>
+              {ready.incomplete ? <Banner tone="warning">We couldn't check every waiting request and video just now. Open Workspace requests and Video reviews to see them.</Banner> : null}
+              <Attention items={platformAttention(orgs, ready.requests, ready.videos)} />
+              <Figures
+                label="Platform figures"
+                items={[
+                  { label: 'Organizations', value: orgs.length, note: states.filter(Boolean).join(', ') },
+                  { label: 'Learners', value: sumOf(orgs, (r) => r.activeLearners), note: 'Active in an organization' },
+                  { label: 'Published courses', value: sumOf(rows, (r) => r.coursesPublished), note: `${countOf(sumOf(rows, (r) => r.coursesDraft), 'draft')} in progress` },
+                  { label: 'Open invitations', value: invites, note: invites === 0 ? 'None waiting' : 'Not accepted yet' },
+                ]}
+              />
+              <DashboardSection
+                id="organizations-heading"
+                title="Organizations"
+                action={
+                  <ButtonLink to="/admin/organizations" variant="text" size="sm">
+                    All organizations
+                  </ButtonLink>
+                }
+              >
+                <Table density="compact" caption="Organizations" columns={orgColumns()} rows={orgs.slice(0, 8)} getRowKey={(r) => r.orgId ?? 'platform'} emptyMessage={<EmptyState title="No organizations yet" description="Create the first organization for a client." />} />
+              </DashboardSection>
             </>
           )
         }}
@@ -113,9 +159,9 @@ export function LivePlatformOverview() {
 
 export default function LivePlatformOrganizations() {
   const [status, setStatus] = useState<OrgStatus | 'all'>('all')
-  const report = useResource(() => platformReport(undefined, status === 'all' ? undefined : status), `orgs:${status}`)
+  const report = useResource(() => platformReport(undefined, status === 'all' ? undefined : status), `orgs:${status}`, { keepAs: 'platform-report' })
   // Phase 3 (W51, audit E18): each filter shows how many organizations it holds, as in Figma.
-  const everything = useResource(() => platformReport(), 'orgs:counts')
+  const everything = useResource(() => platformReport(), 'orgs:counts', { keepAs: 'platform-report' })
   const countFor = (s: OrgStatus | 'all') =>
     everything.state === 'ready' ? everything.data.filter((r) => r.orgId && (s === 'all' || r.orgStatus === s)).length : null
   return (
@@ -146,7 +192,13 @@ export default function LivePlatformOrganizations() {
                 columns={orgColumns()}
                 rows={rows.filter((r) => r.orgId)}
                 getRowKey={(r) => r.orgId ?? 'platform'}
-                emptyMessage={<EmptyState title="No organizations" description="Create the first organization for a client." />}
+                emptyMessage={
+                  status === 'all' ? (
+                    <EmptyState title="No organizations" description="Create the first organization for a client." />
+                  ) : (
+                    <EmptyState title="Nothing here" description="No organization has this status." />
+                  )
+                }
               />
             </div>
           )}
@@ -203,22 +255,51 @@ export function LiveOrganizationCreate() {
 }
 
 export function LivePlatformReports() {
-  const report = useResource(() => platformReport(), 'report-full')
+  const report = useResource(() => platformReport(), 'report-full', { keepAs: 'platform-report' })
+  // Redesign (25 December 2026): one figure per column. "0 / 2 / 4" under a three-part heading had to be decoded.
+  const orgOnly = (r: ReportRow, value: number | null) => (r.orgId ? (value ?? 0) : '—')
   const columns: Array<TableColumn<ReportRow>> = [
-    // Phase 3 (audit E14): two-line headers and a minimum name width, so the table fits at 1366 px as in Figma.
-    { key: 'name', header: 'Organization', render: (r) => <span className={sectionStyles.reportName}>{r.orgName ?? 'Platform courses'}</span> },
-    { key: 'status', header: 'Status', render: (r) => (r.orgStatus ? ORG_STATUS[r.orgStatus].label : '—') },
-    { key: 'created', header: 'Created', render: (r) => formatDate(r.createdAt) },
-    { key: 'activated', header: 'Activated', render: (r) => formatDate(r.activatedAt) },
-    { key: 'admins', header: 'Organization Admins', align: 'right', render: (r) => r.activeOrgAdmins ?? '—' },
-    { key: 'instructors', header: 'Instructors', align: 'right', render: (r) => r.activeInstructors ?? '—' },
-    { key: 'learners', header: 'Learners', align: 'right', render: (r) => r.activeLearners ?? '—' },
-    { key: 'invites', header: <>Pending invitations<span className={sectionStyles.subHeader}>admin / instructor / learner</span></>, render: (r) => (r.orgId ? `${r.pendingOrgAdminInvites} / ${r.pendingInstructorInvites} / ${r.pendingLearnerInvites}` : '—') },
-    { key: 'courses', header: <>Courses<span className={sectionStyles.subHeader}>draft / published / archived</span></>, render: (r) => `${r.coursesDraft} / ${r.coursesPublished} / ${r.coursesArchived}` },
+    {
+      key: 'name',
+      header: 'Organization',
+      render: (r) =>
+        r.orgId ? (
+          <OrgName name={r.orgName ?? ''}>
+            <Link to={`/admin/organizations/${r.orgId}`} className={homeTable.title}>
+              {r.orgName}
+            </Link>
+            <span className={sectionStyles.reportDates}>{`Created ${formatDate(r.createdAt)}`}{r.activatedAt ? ` · active since ${formatDate(r.activatedAt)}` : ''}</span>
+          </OrgName>
+        ) : (
+          <span className={sectionStyles.reportName}>AQS platform courses</span>
+        ),
+    },
+    { key: 'status', header: 'Status', render: (r) => (r.orgStatus ? <Badge tone={ORG_STATUS[r.orgStatus].tone}>{ORG_STATUS[r.orgStatus].label}</Badge> : '—') },
+    { key: 'admins', header: 'Admins', align: 'right', render: (r) => orgOnly(r, r.activeOrgAdmins) },
+    { key: 'instructors', header: 'Instructors', align: 'right', render: (r) => orgOnly(r, r.activeInstructors) },
+    { key: 'learners', header: 'Learners', align: 'right', render: (r) => orgOnly(r, r.activeLearners) },
+    {
+      key: 'invites',
+      header: 'Open invitations',
+      align: 'right',
+      render: (r) => {
+        if (!r.orgId) return '—'
+        const parts = [countIf(r.pendingOrgAdminInvites, 'admin'), countIf(r.pendingInstructorInvites, 'instructor'), countIf(r.pendingLearnerInvites, 'learner')].filter(Boolean)
+        return (
+          <span>
+            {openInvites(r)}
+            {parts.length > 0 ? <span className={sectionStyles.reportDates}>{parts.join(', ')}</span> : null}
+          </span>
+        )
+      },
+    },
+    { key: 'published', header: 'Published', align: 'right', render: (r) => r.coursesPublished },
+    { key: 'draft', header: 'Drafts', align: 'right', render: (r) => r.coursesDraft },
+    { key: 'archived', header: 'Archived', align: 'right', render: (r) => r.coursesArchived },
   ]
   return (
     <LiveShell shell={platformShell()}>
-      <PageHeader title="Reports" />
+      <PageHeader title="Reports" description="People, invitations and courses in each organization, as of now." />
       <Loaded resource={report} label="Loading the report" loading="table">
         {(rows) => (
           <Card padding="none" as="section" aria-label="Platform report">

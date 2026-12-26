@@ -7,7 +7,6 @@ import { expect, test, type Page } from '@playwright/test'
 
 const DEMO_NOTICE = 'Demo only. Sign-in is not available yet. This page makes no sign-in or provider calls.'
 const PLACEHOLDER = 'Hero photo placeholder (pending approved asset)'
-const PHOTO_ALT = 'A learner at home takes notes during a video lesson with an instructor on a laptop.'
 const FOOTER_ITEMS = ['Privacy Policy', 'Terms', 'Learn about teaching.']
 
 const googleButton = (page: Page) => page.getByRole('button', { name: 'Continue with Google' })
@@ -23,7 +22,7 @@ async function tabThrough(page: Page, count: number) {
 }
 
 test.describe('sign-in demo route (development only)', () => {
-  test('renders the heading, every sign-in option, the demo notice and the photo', async ({ page }) => {
+  test('renders the heading, every sign-in option and the demo notice', async ({ page }) => {
     await page.goto('/sign-in')
     await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible()
     const options = page.getByRole('list', { name: 'Sign-in options' }).getByRole('button')
@@ -39,20 +38,33 @@ test.describe('sign-in demo route (development only)', () => {
     await expect(page.getByText(PLACEHOLDER, { exact: true })).toHaveCount(0)
   })
 
-  test('the photo is the learner on a video call, filling the navy side below the words', async ({ page }) => {
+  // Visual Excellence Direction A (24 December 2026, owner approval V2): the learner photo is replaced by
+  // the AQS orbit artwork, which fills the ink side below the words.
+  test('the ink side shows the AQS orbit artwork below the words, not a photo', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/sign-in')
-    const photo = page.getByRole('img', { name: PHOTO_ALT })
-    await expect(photo).toBeVisible()
-    await expect(photo).toHaveAttribute('src', '/images/auth/learner-video-call.jpg')
-    await expect(photo).toHaveCSS('object-fit', 'cover')
-    expect(await photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBe(960)
-    // Client request (14 Nov): from below the headline to the side's bottom and right edges
     const side = page.getByRole('complementary', { name: 'About AQS E-Learning' })
-    const [box, sideBox] = await Promise.all([photo.boundingBox(), side.boundingBox()])
-    if (!box || !sideBox) throw new Error('missing layout box')
-    expect(Math.round(box.x + box.width)).toBe(Math.round(sideBox.x + sideBox.width))
-    expect(Math.round(box.y + box.height)).toBe(Math.round(sideBox.y + sideBox.height))
+    await expect(side.locator('img')).toHaveCount(0)
+    const orbit = side.locator('[data-auth-orbit]')
+    await expect(orbit).toBeVisible()
+    await expect(orbit).toHaveAttribute('aria-hidden', 'true')
+    await expect(orbit).toHaveCSS('background-image', /\/images\/auth\/orbit\.svg/)
+    const headline = side.getByText('Learn at your pace, anywhere.')
+    const [box, sideBox, words] = await Promise.all([orbit.boundingBox(), side.boundingBox(), headline.boundingBox()])
+    if (!box || !sideBox || !words) throw new Error('missing layout box')
+    expect(box.y).toBeGreaterThan(words.y + words.height)
+    expect(box.height).toBeGreaterThan(300)
+    expect(box.x + box.width).toBeLessThanOrEqual(sideBox.x + sideBox.width + 1)
+  })
+
+  test('below 900px the artwork is not downloaded', async ({ page }) => {
+    const requests: string[] = []
+    page.on('request', (request) => requests.push(request.url()))
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/sign-in')
+    await expect(page.getByRole('form', { name: 'Sign in with email' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(requests.filter((url) => url.includes('/images/auth/'))).toEqual([])
   })
 
   test('every option is inert, including the email form', async ({ page }) => {

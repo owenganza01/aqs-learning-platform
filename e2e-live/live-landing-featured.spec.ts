@@ -23,12 +23,21 @@ test('featured courses are the real published public courses, each linking to it
   const mock = await open(page, real)
   const list = page.getByRole('list', { name: 'Featured courses' })
   await expect(list.locator('article')).toHaveCount(2)
-  await expect(list.getByRole('heading', { level: 3 })).toHaveText(['ZZ Workplace safety', 'ZZ Data basics'])
+  await expect(list.getByRole('heading', { level: 4 })).toHaveText(['ZZ Workplace safety', 'ZZ Data basics'])
   await expect(list.getByRole('link', { name: 'View course ZZ Workplace safety' })).toHaveAttribute('href', `/courses/${real[0].id}`)
   await expect(page.locator('#courses').getByRole('link', { name: 'See all courses' })).toHaveAttribute('href', '/catalog')
   const query = new URL(mock.calls.find((c) => c.name === 'courses')?.url ?? 'http://x').searchParams
   expect([query.get('status'), query.get('visibility'), query.get('limit')]).toEqual(['eq.published', 'eq.public', '6'])
   await expect(page.getByText(/Hero image placeholder|Partner 1|Thumbnail placeholder|Maya Chen|Strategic leadership/)).toHaveCount(0)
+})
+
+test('a featured course shows its own line and facts, never the labels once typed into its summary', async ({ page }) => {
+  await open(page, [{ ...real[0], summary: 'Category: Old · Level: Advanced · About 4 hours 45 minutes. Know the exits.', tagline: 'Leave a building safely.', category: 'Occupational Health & Safety', level: 'Beginner', duration_minutes: 60 }, real[1]])
+  const card = page.getByRole('list', { name: 'Featured courses' }).locator('article').first()
+  await expect(card).toContainText('Leave a building safely.')
+  await expect(card).toContainText('Beginner · About 1 hour · 2 lessons')
+  await expect(card).not.toContainText('4 hours')
+  await expect(card).not.toContainText('Category:')
 })
 
 test('at most three courses are shown, with no carousel arrows', async ({ page }) => {
@@ -38,12 +47,14 @@ test('at most three courses are shown, with no carousel arrows', async ({ page }
   await expect(page.getByRole('button', { name: /Previous courses|Next courses/ })).toHaveCount(0)
 })
 
-test('with no published public course the Courses block shows the neutral empty state', async ({ page }) => {
+test('with no published public course the Courses block shows the subjects and no course', async ({ page }) => {
   await open(page, [])
   const courses = page.locator('#courses')
-  await expect(courses.getByRole('heading', { level: 3, name: 'No courses yet' })).toBeVisible()
-  await expect(courses.getByText('New courses will appear here when they are published.')).toBeVisible()
-  await expect(courses.getByRole('link', { name: 'sign in', exact: true })).toHaveAttribute('href', '/sign-in')
+  // Redesign (25 December 2026): the subjects covered, and how a member reaches the courses, instead of an empty box.
+  await expect(courses.getByRole('heading', { level: 2, name: 'Subjects that matter at work' })).toBeVisible()
+  await expect(courses.getByRole('list', { name: 'Featured courses' })).toHaveCount(0)
+  await expect(courses.getByText(/member/i).first()).toBeVisible()
+  await expect(courses.getByRole('link', { name: /sign in/i })).toHaveAttribute('href', '/sign-in')
   await expect(page.getByRole('banner').getByRole('link', { name: 'Courses', exact: true })).toHaveAttribute('href', '/catalog')
 })
 

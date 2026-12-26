@@ -1,4 +1,4 @@
-import { callFunction, rpc } from '../api'
+import { AppError, callFunction, rpc } from '../api'
 import type { SubmitResult } from '../../lib/workspace-request'
 
 /*
@@ -110,6 +110,13 @@ export function submitWorkspaceRequest(body: Record<string, unknown>, documents:
   form.append('request', JSON.stringify(body))
   for (const file of documents) form.append('documents', file, file.name)
   return callFunction<SubmitResult>('organisation-request', form)
+}
+
+/** UAT-D01: public: a start token for the request form, signed by the function with its own clock. */
+export async function requestStartToken(): Promise<string> {
+  const answer = await callFunction<{ startToken?: unknown }>('organisation-request', { action: 'start' })
+  if (typeof answer?.startToken !== 'string' || answer.startToken === '') throw new AppError('unavailable', "Requests can't be sent right now. Please try again later.")
+  return answer.startToken
 }
 
 export async function requestQueue(status?: RequestStatus): Promise<RequestRow[]> {

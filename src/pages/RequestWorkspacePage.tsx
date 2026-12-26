@@ -18,12 +18,15 @@ import {
   organizationTypeLabel,
   requestBody,
   splitFieldMessage,
+  START_TOKEN_MIN_AGE_MS,
+  START_TOKEN_REFRESH_MS,
   type FieldName,
+  type GetStartToken,
   type SubmitResult,
   type SubmitWorkspaceRequest,
   type WorkspaceRequestForm,
 } from '../lib/workspace-request'
-import { toAppError } from '../live/api'
+import { AppError, toAppError } from '../live/api'
 import styles from './RequestWorkspacePage.module.css'
 
 /*
@@ -43,6 +46,12 @@ import styles from './RequestWorkspacePage.module.css'
  * (PDF, PNG or JPEG, up to five of 10 MB), the terms question, a review step before sending, and the
  * reference on the confirmation. Sending is disabled while a request is on its way; the server also
  * answers a repeat within ten minutes with the first reference instead of storing it twice.
+ *
+ * UAT-D01 (audit of 24 December 2026): the time the form opened is a token the server signs when the
+ * page loads (getStartToken), not the device's clock, so a device clock that runs fast or slow can no
+ * longer make a real applicant look like a bot. The page asks for a new token after any failed send
+ * and before a token gets old; when it has just fetched one, it waits out the server's minimum before
+ * sending. The confirmation appears only for a reference the server returned.
  */
 
 type Props = {
@@ -51,7 +60,14 @@ type Props = {
   notice?: ReactNode
   /** Cloudflare Turnstile site key (OD-14 b). When set, the review step shows the security check and Send waits for it. */
   challengeSiteKey?: string
+  /** UAT-D01: the organisation-request start token. Absent in the development preview, which sends nothing. */
+  getStartToken?: GetStartToken
 }
+
+/** A start token and when the page received it, on the page's monotonic clock (never the wall clock). */
+type StartToken = { token: string; receivedAt: number }
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const FIELD_IDS: Record<FieldName, string> = {
   organization_name: 'req-organization-name',
@@ -77,7 +93,7 @@ const FIELD_IDS: Record<FieldName, string> = {
 
 type Step = 'form' | 'review'
 
-export default function RequestWorkspacePage({ submit, notice, challengeSiteKey }: Props) {
+export default function RequestWorkspacePage({ submit, notice, challengeSiteKey, getStartToken }: Props) {
   const headingId = useId()
   const [form, setForm] = useState<WorkspaceRequestForm>(EMPTY_REQUEST)
   const [files, setFiles] = useState<File[]>([])
@@ -86,7 +102,29 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
   const [step, setStep] = useState<Step>('form')
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<SubmitResult | null>(null)
-  const [startedAt] = useState(() => Date.now())
+  // UAT-D01: asked for once when the page opens, and again after a failed send. A failure here is
+  // silent until Send, which tries once more and otherwise says the request couldn't be sent.
+  const startToken = useRef<Promise<StartToken | null> | null>(null)
+  const fetchStartToken = () => {
+    startToken.current = getStartToken
+      ? getStartToken().then((token) => ({ token, receivedAt: performance.now() }), () => null)
+      : Promise.resolve(null)
+    return startToken.current
+  }
+  useEffect(() => {
+    if (!startToken.current) void fetchStartToken()
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  async function readyStartToken(): Promise<string | null> {
+    if (!getStartToken) return null
+    let start = await (startToken.current ?? fetchStartToken())
+    if (!start || performance.now() - start.receivedAt > START_TOKEN_REFRESH_MS) start = await fetchStartToken()
+    if (!start) throw new AppError('unavailable', "Requests can't be sent right now. Please try again later.")
+    const early = START_TOKEN_MIN_AGE_MS - (performance.now() - start.receivedAt)
+    if (early > 0) await wait(early)
+    return start.token
+  }
   // Turnstile tokens are single use: after any failed send the check starts again (a new key remounts it).
   const [challengeToken, setChallengeToken] = useState<string | null>(null)
   const [challengeRound, setChallengeRound] = useState(0)
@@ -147,12 +185,13 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
     setProblem(null)
     setSending(true)
     try {
-      const body = requestBody(form, startedAt, honeypotValue.current)
+      const body = requestBody(form, await readyStartToken(), honeypotValue.current)
       if (challengeSiteKey) body.challenge_token = challengeToken
       const answer = await submit(body, files)
       setResult(answer)
       requestFocus('done')
     } catch (caught) {
+      void fetchStartToken() // UAT-D01: a fresh start token for the next attempt
       if (challengeSiteKey) {
         setChallengeToken(null)
         setChallengeRound((n) => n + 1)
@@ -234,17 +273,17 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
                     All questions are required unless marked optional. You can check your answers before you send them.
                   </p>
 
-                  <Group number="01" title="Your organisation" description="The organisation that will own the workspace.">
-                    <TextField id={FIELD_IDS.organization_name} label="Organisation name" hint="Its full legal or registered name." autoComplete="organization" maxLength={200} value={form.organization_name} error={errors.organization_name} onChange={(e) => set('organization_name', e.target.value)} />
+                  <Group number="01" title="Your organization" description="The organization that will own the workspace.">
+                    <TextField id={FIELD_IDS.organization_name} label="Organization name" hint="Its full legal or registered name." autoComplete="organization" maxLength={200} value={form.organization_name} error={errors.organization_name} onChange={(e) => set('organization_name', e.target.value)} />
                     <Select
                       id={FIELD_IDS.organization_type}
-                      label="Type of organisation"
+                      label="Type of organization"
                       value={form.organization_type}
                       error={errors.organization_type}
                       onChange={(e) => set('organization_type', e.target.value)}
                       options={[{ value: '', label: 'Choose a type' }, ...ORGANIZATION_TYPE_OPTIONS]}
                     />
-                    <TextArea id={FIELD_IDS.organization_description} label="About your organisation" rows={4} maxLength={1000} hint="What your organisation does and why you want an AQS workspace. 10 to 1,000 characters." value={form.organization_description} error={errors.organization_description} onChange={(e) => set('organization_description', e.target.value)} />
+                    <TextArea id={FIELD_IDS.organization_description} label="About your organization" rows={4} maxLength={1000} hint="What your organization does and why you want an AQS workspace. 10 to 1,000 characters." value={form.organization_description} error={errors.organization_description} onChange={(e) => set('organization_description', e.target.value)} />
                     <TextArea id={FIELD_IDS.address} label="Address" rows={2} maxLength={300} autoComplete="street-address" hint="Street, building and city of your main office." value={form.address} error={errors.address} onChange={(e) => set('address', e.target.value)} />
                     <div className={styles.split}>
                       <TextField id={FIELD_IDS.country} label="Country" autoComplete="country-name" maxLength={100} value={form.country} error={errors.country} onChange={(e) => set('country', e.target.value)} />
@@ -261,8 +300,8 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
                     </div>
                   </Group>
 
-                  <Group number="03" title="Authorised representative">
-                    <p className={styles.hint}>The person who can agree to AQS&apos;s terms for your organisation. This can be you.</p>
+                  <Group number="03" title="Authorized representative">
+                    <p className={styles.hint}>The person who can agree to AQS&apos;s terms for your organization. This can be you.</p>
                     <div className={styles.split}>
                       <TextField id={FIELD_IDS.representative_name} label="Representative's name" maxLength={200} value={form.representative_name} error={errors.representative_name} onChange={(e) => set('representative_name', e.target.value)} />
                       <TextField id={FIELD_IDS.representative_title} label="Representative's job title" maxLength={120} placeholder="For example, Director" value={form.representative_title} error={errors.representative_title} onChange={(e) => set('representative_title', e.target.value)} />
@@ -321,7 +360,7 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
                     <fieldset className={styles.choice} aria-describedby="req-domain-hint req-domain-error">
                       <legend className={styles.legend} id="req-domain-legend">Would you like staff with your company email to join automatically later?</legend>
                       <p className={styles.hint} id="req-domain-hint">
-                        This only tells AQS what you need. It switches nothing on: AQS first checks that your organisation owns the domain.
+                        This only tells AQS what you need. It switches nothing on: AQS first checks that your organization owns the domain.
                       </p>
                       {/* Q-8: aria-invalid belongs on the group, not on each radio (the radio role does not support it). */}
                       <div className={styles.radios} role="radiogroup" aria-labelledby="req-domain-legend" aria-invalid={errors.wants_domain_admission ? true : undefined}>
@@ -341,20 +380,20 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
                       ) : null}
                     </fieldset>
                     {form.wants_domain_admission === 'yes' ? (
-                      <TextField id={FIELD_IDS.email_domain} label="Your organisation's email domain" placeholder="example.org" autoComplete="off" value={form.email_domain} error={errors.email_domain} onChange={(e) => set('email_domain', e.target.value)} />
+                      <TextField id={FIELD_IDS.email_domain} label="Your organization's email domain" placeholder="example.org" autoComplete="off" value={form.email_domain} error={errors.email_domain} onChange={(e) => set('email_domain', e.target.value)} />
                     ) : null}
                     <p className={styles.google}>
-                      Your staff will sign in with Google: a Gmail account, or a Google Workspace account on your organisation&apos;s own domain. If your organisation uses another email system, staff can still join through invitations sent to a Gmail address.
+                      Your staff will sign in with Google: a Gmail account, or a Google Workspace account on your organization&apos;s own domain. If your organization uses another email system, staff can still join through invitations sent to a Gmail address.
                     </p>
                   </Group>
 
-                  <Group number="06" title="Supporting documents" description="Optional. Helps AQS confirm your organisation.">
+                  <Group number="06" title="Supporting documents" description="Optional. Helps AQS confirm your organization.">
                     <div className={styles.documents}>
                       <label className={styles.legend} htmlFor={FIELD_IDS.documents}>
                         Documents <span className={styles.optional}>(optional)</span>
                       </label>
                       <p className={styles.hint} id="req-documents-hint">
-                        For example a registration certificate or a letter on your organisation&apos;s letterhead. PDF, PNG or JPEG, up to {MAX_DOCUMENTS} files of 10 MB each. Only AQS platform administrators can open them.
+                        For example a registration certificate or a letter on your organization&apos;s letterhead. PDF, PNG or JPEG, up to {MAX_DOCUMENTS} files of 10 MB each. Only AQS platform administrators can open them.
                       </p>
                       {errors.documents ? (
                         <p className={styles.error} id="req-documents-error">
@@ -400,7 +439,7 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey 
                       <label className={styles.check}>
                         <input id={FIELD_IDS.terms_accepted} type="checkbox" checked={form.terms_accepted} onChange={(e) => set('terms_accepted', e.target.checked)} aria-invalid={errors.terms_accepted ? true : undefined} aria-describedby={errors.terms_accepted ? 'req-terms-error' : undefined} />
                         <span>
-                          I accept the <Link to="/terms">Terms of Use</Link>, I have read the <Link to="/privacy">Privacy Policy</Link>, and I may make this request for my organisation.
+                          I accept the <Link to="/terms">Terms of Use</Link>, I have read the <Link to="/privacy">Privacy Policy</Link>, and I may make this request for my organization.
                         </span>
                       </label>
                       {errors.terms_accepted ? (
@@ -454,9 +493,9 @@ function Group({ number, title, description, children }: { number: string; title
 
 /** The check step shows the answers in the same seven sections as the form. */
 const REVIEW_SECTIONS: Array<[string, string, string[]]> = [
-  ['01', 'Your organisation', ['Organisation name', 'Type of organisation', 'About your organisation', 'Address', 'Website']],
+  ['01', 'Your organization', ['Organization name', 'Type of organization', 'About your organization', 'Address', 'Website']],
   ['02', 'About you', ['Your name and role', 'Work email', 'Phone']],
-  ['03', 'Authorised representative', ['Authorised representative']],
+  ['03', 'Authorized representative', ['Authorized representative']],
   ['04', 'Your training', ['Number of learners', 'What you want to train people on', 'Administrators']],
   ['05', 'Joining by company email', ['Joining by company email']],
   ['06', 'Supporting documents', ['Documents']],
@@ -481,15 +520,15 @@ function Review({ form, files, headingRef, sending, onEdit, onSend, challenge, w
   const t = (v: string) => v.trim()
   const admins = form.proposed_admins.filter((a) => t(a.email)).map((a) => (t(a.name) ? `${t(a.name)} (${t(a.email)})` : t(a.email)))
   const rows: Array<[string, string]> = [
-    ['Organisation name', t(form.organization_name)],
-    ['Type of organisation', organizationTypeLabel(form.organization_type)],
-    ['About your organisation', t(form.organization_description)],
+    ['Organization name', t(form.organization_name)],
+    ['Type of organization', organizationTypeLabel(form.organization_type)],
+    ['About your organization', t(form.organization_description)],
     ['Address', `${t(form.address)}\n${t(form.country)}`],
     ['Website', t(form.website) || 'Not given'],
     ['Your name and role', `${t(form.contact_name)}, ${t(form.contact_role)}`],
     ['Work email', t(form.contact_email)],
     ['Phone', t(form.contact_phone) || 'Not given'],
-    ['Authorised representative', `${t(form.representative_name)}, ${t(form.representative_title)}`],
+    ['Authorized representative', `${t(form.representative_name)}, ${t(form.representative_title)}`],
     ['Number of learners', learnerRangeLabel(form.learner_range)],
     ['What you want to train people on', t(form.training_needs) || 'Not given'],
     ['Administrators', admins.join('\n')],

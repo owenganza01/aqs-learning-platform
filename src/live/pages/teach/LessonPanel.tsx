@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { Badge, Banner, Button, ButtonLink, Card, CardHeader, TextArea, TextField, highImpact, useConfirm } from '../../../components/ui'
-import base from '../../../pages/InstructorCoursePage.module.css'
+import base from '../shared/Course.module.css'
+import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
+import type { CaptionStatus } from '../../data/video'
 import { formatBytes, LESSON_TYPE_LABEL } from '../../learner-model'
 import { DocumentUpload } from '../../components/DocumentUpload/DocumentUpload'
 import { previewKind, typeLabel } from '../../components/DocumentUpload/document-files'
 import { openFile } from './open-file'
-import { useAction } from '../../useResource'
+import { useUnsavedChanges } from '../../unsaved-context'
+import { useDraft } from '../../useDraft'
+import { useAction, type Resource } from '../../useResource'
 import styles from './CourseEditor.module.css'
 import { VideoSection } from './VideoSection'
 
@@ -23,20 +27,25 @@ import { VideoSection } from './VideoSection'
 export function LessonPanel({
   course,
   lesson,
+  captions,
   editable,
   quizPath,
-  onDeleted,
+  justAdded,
+  onOpened,
   onChanged,
 }: {
   course: AuthoringCourse
   lesson: AuthoringLesson
+  captions: Resource<CaptionStatus[]>
   editable: boolean
   quizPath: string
-  onDeleted: () => void
+  /** WP-4: opened because it was just added, so focus goes to its text (a quiz: to the quiz builder link). */
+  justAdded: boolean
+  onOpened: () => void
   onChanged: () => void
 }) {
-  const [title, setTitle] = useState(lesson.title)
-  const [body, setBody] = useState(lesson.body)
+  const { draft, base: savedText, dirty, edit, markSaved } = useDraft({ title: lesson.title, body: lesson.body })
+  const release = useUnsavedChanges(editable && dirty)
   const [downloadable, setDownloadable] = useState(true)
   const [saved, setSaved] = useState<string | null>(null)
   // CM3-1 (G16): one accessible confirmation instead of window.confirm.
@@ -48,11 +57,15 @@ export function LessonPanel({
   })
   // A10: preview and download are reads; they never reload the course.
   const opening = useAction((id: string, view: boolean) => openFile(id, view))
-  const textChanged = title.trim() !== lesson.title || body !== lesson.body
+  const change = (changes: Partial<typeof draft>) => {
+    setSaved(null)
+    edit(changes)
+  }
 
   return (
     <Card as="section" padding="md" aria-label="Lesson editor" className={base.editor}>
       {dialog}
+      {justAdded ? <FocusOnOpen target={lesson.type === 'quiz' ? `quiz-${lesson.id}` : `body-${lesson.id}`} onDone={onOpened} /> : null}
       <CardHeader title="Lesson editor" subtitle={`${LESSON_TYPE_LABEL[lesson.type]} lesson`} headingLevel="h2" size="md" />
       <ActionFeedback error={run.error} success={saved} />
 
@@ -62,27 +75,33 @@ export function LessonPanel({
           event.preventDefault()
           setSaved(null)
           await run.run(async () => {
-            if (title.trim() !== lesson.title) await authoring.renameLesson(lesson.id, title.trim())
-            if (lesson.type !== 'quiz' && body !== lesson.body) await authoring.setBody(lesson.id, body)
+            if (draft.title !== savedText.title) {
+              await authoring.renameLesson(lesson.id, draft.title.trim())
+              markSaved({ title: draft.title })
+            }
+            if (lesson.type !== 'quiz' && draft.body !== savedText.body) {
+              await authoring.setBody(lesson.id, draft.body)
+              markSaved({ body: draft.body })
+            }
           }, 'Lesson saved.')
         }}
       >
-        <TextField id={`title-${lesson.id}`} label="Lesson title" value={title} disabled={!editable} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+        <TextField id={`title-${lesson.id}`} label="Lesson title" value={draft.title} disabled={!editable} maxLength={200} onChange={(e) => change({ title: e.target.value })} />
         {lesson.type !== 'quiz' ? (
           <TextArea
             id={`body-${lesson.id}`}
             label={lesson.type === 'video' ? 'Description' : 'Lesson text'}
             hint="Plain text. Leave a blank line between paragraphs."
             rows={lesson.type === 'video' ? 4 : 12}
-            value={body}
+            value={draft.body}
             disabled={!editable}
             maxLength={200000}
-            onChange={(e) => setBody(e.target.value)}
+            onChange={(e) => change({ body: e.target.value })}
           />
         ) : null}
         {editable ? (
           <div className={styles.row}>
-            <Button type="submit" variant="secondary" loading={run.busy} disabled={!textChanged}>
+            <Button type="submit" variant="secondary" loading={run.busy} disabled={!dirty}>
               Save lesson
             </Button>
             <Button needsConnection
@@ -100,7 +119,7 @@ export function LessonPanel({
                 if (ok) {
                   void run.run(async () => {
                     await authoring.deleteLesson(lesson.id)
-                    onDeleted()
+                    release()
                   }, 'Lesson deleted.')
                 }
               }}
@@ -115,17 +134,17 @@ export function LessonPanel({
         <section className={base.quizSection} aria-label="Quiz">
           <h3 className={base.quizHeading}>Quiz</h3>
           <p className={styles.muted}>{lesson.quizId ? 'Questions, answers and settings.' : 'No questions yet.'}</p>
-          <ButtonLink to={quizPath} variant="secondary" size="sm">
+          <ButtonLink id={`quiz-${lesson.id}`} to={quizPath} variant="secondary" size="sm">
             Open quiz builder<span className="visually-hidden"> for {lesson.title}</span>
           </ButtonLink>
         </section>
       ) : null}
 
-      {lesson.type === 'video' ? <VideoSection course={course} lesson={lesson} editable={editable} onChanged={onChanged} /> : null}
+      {lesson.type === 'video' ? <VideoSection course={course} lesson={lesson} captions={captions} editable={editable} onChanged={onChanged} /> : null}
 
       {lesson.type !== 'quiz' ? (
         <section className={base.materials} aria-labelledby={`materials-${lesson.id}`}>
-          <h3 id={`materials-${lesson.id}`} className={base.sectionTitle}>
+          <h3 id={`materials-${lesson.id}`} tabIndex={-1} className={base.sectionTitle}>
             Upload materials
           </h3>
           {editable ? (
@@ -210,7 +229,7 @@ export function LessonPanel({
       ) : null}
 
       {!editable && course.status === 'published' ? (
-        <Banner tone="info">This course is published. Fix typos, formatting or broken links with a correction (below).</Banner>
+        <Banner tone="info">This course is published. Fix typos, formatting or broken links with a correction, on the Publish tab.</Banner>
       ) : null}
     </Card>
   )

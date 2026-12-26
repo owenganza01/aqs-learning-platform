@@ -1,4 +1,5 @@
 import { mediaUrl, resourceViewUrl } from '../../data/learning'
+import { startDownload } from '../../unsaved-context'
 
 /**
  * A10: open a lesson file for course staff, as a learner would get it (a 15-minute URL from
@@ -7,7 +8,7 @@ import { mediaUrl, resourceViewUrl } from '../../data/learning'
  */
 export async function openFile(id: string, view: boolean): Promise<void> {
   if (!view) {
-    window.location.assign((await mediaUrl('resource', id)).url)
+    startDownload((await mediaUrl('resource', id)).url)
     return
   }
   const tab = window.open('', '_blank')

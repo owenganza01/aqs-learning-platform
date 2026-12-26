@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
+import { noteCall } from './kept-data'
+import { refusalText } from './refusal-text'
 
 /*
  * Thin access layer for live data. Every write goes through a database function (T5); the
@@ -35,7 +37,9 @@ type DbError = { code?: string; message?: string; details?: string | null; hint?
 function friendly(message: string | undefined): string | null {
   if (!message) return null
   const match = /^AQS: (.+)$/s.exec(message.trim())
-  return match ? match[1] : null
+  if (!match) return null
+  // 'not permitted' alone stays as it is: toAppError replaces it with a fuller sentence.
+  return match[1] === 'not permitted' ? match[1] : refusalText(match[1])
 }
 
 export function toAppError(error: unknown): AppError {
@@ -46,11 +50,14 @@ export function toAppError(error: unknown): AppError {
   switch (db.code) {
     case '42501':
       // A refusal never says why beyond what the function chose to say (no existence leaks).
-      return new AppError('forbidden', text && text !== 'not permitted' ? text : GENERIC.forbidden)
+      return new AppError('forbidden', text && text.toLowerCase() !== 'not permitted' ? text : GENERIC.forbidden)
     case '22023':
     case '23514':
     case '22P02':
       return new AppError('invalid', text ?? GENERIC.invalid)
+    case '22007': // invalid date or time format
+    case '22008': // date or time out of range (for example the year 12027)
+      return new AppError('invalid', text ?? 'Please check the date and try again.')
     case 'P0001':
       return new AppError('rule', text ?? GENERIC.rule)
     case 'PGRST116':
@@ -72,6 +79,8 @@ export async function rpc<T>(fn: string, args?: Record<string, unknown>): Promis
     result = await client().rpc(fn, args ?? {})
   } catch (error) {
     throw toAppError(error)
+  } finally {
+    noteCall(fn)
   }
   if (result.error) throw toAppError(result.error)
   return result.data as T
@@ -98,6 +107,8 @@ export async function callFunction<T>(name: string, body: Record<string, unknown
     result = await client().functions.invoke(name, { body })
   } catch (error) {
     throw toAppError(error)
+  } finally {
+    noteCall(name)
   }
   if (result.error) {
     // Edge Functions answer { error: { kind, message } } with a 4xx status.
@@ -119,4 +130,13 @@ export async function callFunction<T>(name: string, body: Record<string, unknown
 
 export function errorMessage(error: unknown): string {
   return toAppError(error).message
+}
+
+/** Calls a function that a database may not have yet (0018, 0042); `missing` before that. */
+export async function rpcIfPresent<T>(fn: string, args: Record<string, unknown>): Promise<{ missing: true } | { missing: false; value: T }> {
+  const { data, error } = await client().rpc(fn, args)
+  noteCall(fn)
+  if (error?.code === 'PGRST202') return { missing: true } // Transition only: remove once 0018 is applied everywhere.
+  if (error) throw toAppError(error)
+  return { missing: false, value: data as T }
 }

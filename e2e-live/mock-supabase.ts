@@ -23,7 +23,17 @@ export interface Mock {
   calls: Array<{ kind: string; name: string; body: unknown; url: string; method?: string }>
   /** CM2-3: a small tus (resumable upload) server at /storage/v1/upload/resumable. */
   tus?: TusMock
+  /**
+   * UAT-D01: the request form's start token ({ action: 'start' } to organisation-request) is answered here,
+   * like Turnstile, so tests about the submission see only the submission in `calls`. Each start call
+   * is recorded in `starts`; `startToken` replaces the answer (for example a failure).
+   */
+  startToken?: Handler
+  starts?: number
 }
+
+/** UAT-D01: the start token the mock issues, numbered by call: `${FAKE_START_TOKEN}-<n>`. */
+export const FAKE_START_TOKEN = 'v1.test-start-token'
 
 /**
  * CM2-3: the resumable-upload endpoint. Every request is recorded in `requests` (method, headers,
@@ -164,6 +174,11 @@ export async function mockSupabase(page: Page, partial: Partial<Omit<Mock, 'call
       if (parts[2] === 'user') return route.fulfill({ status: 200, headers: cors, json: { id: USER.id, email: USER.email } })
       return route.fulfill({ status: 200, headers: cors, json: {} })
     }
+    if (kind === 'functions' && name === 'organisation-request' && (body as { action?: unknown } | null)?.action === 'start') {
+      mock.starts = (mock.starts ?? 0) + 1
+      const start = mock.startToken?.({ method: request.method(), url, body }) ?? { json: { startToken: `${FAKE_START_TOKEN}-${mock.starts}` } }
+      return route.fulfill({ status: start.status ?? 200, headers: cors, json: start.json })
+    }
     mock.calls.push({ kind, name, body, url: url.toString(), method: request.method() })
     const handler = (mock as unknown as Record<string, Record<string, Handler>>)[kind]?.[name]
     const answer = handler?.({ method: request.method(), url, body, headers: request.headers() })
@@ -211,4 +226,32 @@ export const COURSE = {
       ],
     },
   ],
+}
+
+interface SearchableCourse {
+  title: string
+  tagline?: string | null
+  summary?: string | null
+  course_modules?: Array<{ lessons: Array<{ title: string }> }>
+}
+
+/**
+ * The course search as the database answers it: one `or` condition per word, and all of them must hold. A word may be
+ * in a course's title, short line or summary, or in a lesson title (the `found…` part that its `or` names).
+ */
+export function searchedCourses<T extends SearchableCourse>(url: URL, all: T[]): T[] {
+  const plain = (text: string) => text.replace(/\\(.)/g, '$1')
+  const has = (text: string | null | undefined, term: string) => (text ?? '').toLowerCase().includes(term.toLowerCase())
+  const conditions = url.searchParams.getAll('or').map((or) => {
+    const quoted = /title\.ilike\."%((?:[^"\\]|\\.)*)%"/.exec(or)?.[1] ?? ''
+    const term = plain(plain(quoted)) // once for the quotes, once for LIKE
+    const found = /(found\d*)\.not\.is\.null/.exec(or)?.[1]
+    const inLessons = found ? plain((url.searchParams.get(`${found}.lessons.title`) ?? '').replace(/^ilike\.%|%$/g, '')) : ''
+    return (c: T) =>
+      has(c.title, term) ||
+      (or.includes('tagline.ilike.') && has(c.tagline, term)) ||
+      (or.includes('summary.ilike.') && has(c.summary, term)) ||
+      (inLessons !== '' && (c.course_modules ?? []).some((m) => m.lessons.some((l) => has(l.title, inLessons))))
+  })
+  return all.filter((c) => conditions.every((holds) => holds(c)))
 }

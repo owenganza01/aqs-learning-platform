@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, Table, TextField, revokeInvitation, useConfirm, type TableColumn } from '../../../components/ui'
-import styles from '../../../pages/PlatformAdminUsersPage.module.css'
+import styles from './Users.module.css'
 import { ActionFeedback } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { invitationActions } from '../../data/orgAdmin'
@@ -9,6 +9,7 @@ import { platformActions } from '../../data/platform'
 import { formatDate } from '../../learner-model'
 import { platformShell } from '../../navigation'
 import { useAction } from '../../useResource'
+import { INVITATION_ROLE, INVITATION_STATUS, shownInvitationStatus } from '../../invitation-labels'
 
 /*
  * Support lookup at /admin/users ("Users and roles" in the design; Assignment 3.5). In production this page is limited to L11 (P19): a
@@ -25,7 +26,7 @@ export default function LivePlatformUsers() {
   const [reason, setReason] = useState('')
   const [email, setEmail] = useState('')
   const [invitationId, setInvitationId] = useState('')
-  const [rows, setRows] = useState<Found[] | null>(null)
+  const [found, setFound] = useState<{ rows: Found[]; at: number } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const lookup = useAction(() =>
     platformActions.findInvitations(caseRef.trim(), reason.trim(), { email: email.trim() || undefined, invitationId: invitationId.trim() || undefined }),
@@ -35,8 +36,11 @@ export default function LivePlatformUsers() {
 
   const columns: Array<TableColumn<Found>> = [
     { key: 'email', header: 'Email', render: (r) => r.email },
-    { key: 'role', header: 'Role', render: (r) => r.role },
-    { key: 'status', header: 'Status', render: (r) => <Badge>{r.status}</Badge> },
+    { key: 'role', header: 'Role', render: (r) => INVITATION_ROLE[r.role] ?? r.role },
+    { key: 'status', header: 'Status', render: (r) => {
+        const shown = INVITATION_STATUS[shownInvitationStatus(r.status, r.expires_at, found?.at ?? 0)]
+        return <Badge tone={shown?.tone}>{shown?.label ?? r.status}</Badge>
+      } },
     { key: 'sent', header: 'Sent', render: (r) => formatDate(r.created_at) },
     { key: 'expires', header: 'Expires', render: (r) => formatDate(r.expires_at) },
     {
@@ -51,7 +55,7 @@ export default function LivePlatformUsers() {
               if (!(await confirm(revokeInvitation(r.email)))) return
               if ((await revoke.run(r.id)).ok) {
                 setMessage(`The invitation for ${r.email} was revoked.`)
-                setRows((list) => list?.map((x) => (x.id === r.id ? { ...x, status: 'revoked' } : x)) ?? null)
+                setFound((f) => (f ? { ...f, rows: f.rows.map((x) => (x.id === r.id ? { ...x, status: 'revoked' } : x)) } : f))
               }
             }}
           >
@@ -73,8 +77,11 @@ export default function LivePlatformUsers() {
           onSubmit={async (event) => {
             event.preventDefault()
             setMessage(null)
+            // Results of an earlier search never stay beside a new one, or beside its error.
+            setFound(null)
+            revoke.clearError()
             const result = await lookup.run()
-            if (result.ok) setRows(result.value)
+            if (result.ok) setFound({ rows: result.value, at: Date.now() })
           }}
         >
           <TextField id="case-ref" label="Case reference" required value={caseRef} onChange={(e) => setCaseRef(e.target.value)} />
@@ -89,10 +96,10 @@ export default function LivePlatformUsers() {
           </div>
         </form>
       </Card>
-      {rows ? (
+      {found ? (
         <section className={styles.panel} aria-label="Lookup results">
           <div className={styles.tableWrap}>
-            <Table density="compact" caption="Lookup results" columns={columns} rows={rows} getRowKey={(r) => r.id} emptyMessage={<EmptyState title="No invitations match" description="Check the email address and search again with the full address." />} />
+            <Table density="compact" caption="Lookup results" columns={columns} rows={found.rows} getRowKey={(r) => r.id} emptyMessage={<EmptyState title="No invitations match" description="Check the email address and search again with the full address." />} />
           </div>
         </section>
       ) : null}

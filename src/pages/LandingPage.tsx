@@ -1,11 +1,12 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router'
 import { PublicLayout } from '../components/layout/PublicLayout'
-import { ButtonLink } from '../components/ui'
+import { ButtonLink, Icon } from '../components/ui'
 import { cx } from '../lib/cx'
 import { countOf } from '../lib/plural'
 import { publicHeaderNav } from '../lib/public-navigation'
-import { featuredCourses, type CourseSummary } from '../live/data/learning'
+import { courseFacts } from '../live/course-presentation'
+import { featuredCourses, publicThumbnailUrl, type CourseSummary } from '../live/data/learning'
 import { LIVE_MODE } from '../live/mode'
 import {
   claimCleared,
@@ -15,37 +16,48 @@ import {
 import { HeroNetwork } from './landing/HeroNetwork'
 import styles from './LandingPage.module.css'
 import { CourseArtwork } from '../live/components/CourseArtwork/CourseArtwork'
+import type { CourseGlyph } from '../live/components/CourseArtwork/course-cover'
+import { ProductPreview } from './landing/ProductPreview'
 
 /*
- * Public landing page: Concept C, "Two doors, one platform" (approved by the owner on 10 November
- * 2026; landing page proposal, Revision 2 and its About/Contact amendment).
+ * Public landing page (redesign, 25 December 2026; Figma page 12, screen D; decision D46). It replaces Concept C's
+ * serif headline, two doors and course mosaic with one headline, two buttons and a view of the product.
  *
- * Owner restrictions applied here:
- * - Primary buttons are action blue (#1D4ED8), approved by the owner on 10 November 2026 (D41); the
- *   colour comes from the shared --color-action token, so it is the same on every page.
- * - The connected-dots network stays behind the hero and is animated (owner correction, 10 November
- *   2026; see landing/HeroNetwork.tsx). It is decorative and still for reduced motion.
+ * Owner rules that still apply:
+ * - Primary buttons are action blue on light surfaces and white on the ink hero (D41).
+ * - The connected-dots network stays behind the hero, animated, and still for reduced motion (D41).
  * - Only statements cleared in content/public-site.ts are shown (no unverified security, privacy or
  *   capability claims). The "Private organization workspaces" block is therefore not rendered yet.
- * - The hero shows the office team photo (client request, 12 November 2026; restored 15 November 2026
- *   after the merge of PR #32 left a placeholder card in its place).
- * - The page has no About AQS block (removed at the client's request, 11 November 2026); the header's
- *   About link opens the About AQS page instead.
- * - The For organizations band uses the page's light palette (client request, 11 November 2026).
+ * - No About AQS block; the organizations part is light, not a navy band (client requests, 11 November 2026).
  */
 
 const HERO_COPY = {
-  heading: 'Training for your organization. Courses for everyone.',
-  lead: 'AQS E-Learning gives each organization its own workspace to train its staff, and gives anyone open courses to learn from, with one account.',
+  heading: 'Workplace training, all in one place.',
+  lead: 'Give your organization its own workspace to train staff, or take open courses yourself. One account does both.',
 }
 
-const COURSES_HEADING = 'Build the skills that move your career forward.'
+/** What each kind of visitor gets. A line with a claim is shown only once that statement is cleared. */
+type Benefit = { text: string; claim?: PublicClaimId }
+const FOR_ORGANIZATIONS: Benefit[] = [
+  { text: 'AQS sets up the workspace with you' },
+  { text: 'Invite instructors and staff by link', claim: 'C4' },
+  { text: 'Publish your own courses, each approved by a second person', claim: 'C2' },
+  { text: 'See who has finished and who is overdue', claim: 'C5' },
+]
+const FOR_LEARNERS: Benefit[] = [
+  { text: 'Video and reading lessons', claim: 'C7' },
+  { text: 'Short knowledge checks' },
+  { text: 'Pick up where you left off' },
+]
 
-/** "For organizations" items; each is shown only once its statement is cleared. */
-const ORGANIZATION_FACTS: Array<{ claim: PublicClaimId; title: string; text: string }> = [
-  { claim: 'C5', title: 'Assign and track', text: "Assign courses with due dates and see each person's progress and what is overdue." },
-  { claim: 'C4', title: 'Invite your people', text: 'Invite instructors and staff by link. Invitations expire after seven days and can be withdrawn.' },
-  { claim: 'C2', title: 'Publish your own courses', text: 'Your instructors build courses; a second person approves each one before it is published.' },
+/** The subjects of the AQS courses: the categories in the course summaries, in plain words. */
+const SUBJECTS: Array<{ name: string; category: string; glyph: CourseGlyph }> = [
+  { name: 'Health and safety', category: 'Occupational Health & Safety', glyph: 'safety' },
+  { name: 'Digital responsibility', category: 'Compliance & Digital Responsibility', glyph: 'cybersecurity' },
+  { name: 'Environment and resilience', category: 'Environment, Risk & Resilience', glyph: 'environment' },
+  { name: 'Leadership and people', category: 'Leadership & Human Resources', glyph: 'leadership' },
+  { name: 'Quality and operations', category: 'Quality & Operational Excellence', glyph: 'quality' },
+  { name: 'Business skills', category: 'Business & Professional Development', glyph: 'project' },
 ]
 
 /** Organization onboarding as decided for the platform (D4: AQS creates each organization). */
@@ -66,20 +78,14 @@ const PRIVACY_STATEMENTS: Array<{ claim: PublicClaimId; title: string; text: str
   { claim: 'C3', title: 'Sign in with Google', text: 'Sign in with your Google account.' },
 ]
 
-/*
- * "Learning on AQS". Lessons is statement C7 (cleared). Quizzes and Progress keep the wording the
- * owner approved for this page on 3 November 2026 (P23). Quiz marking (C6) and due dates (C5) wait
- * for their checks.
- */
-const LEARNING_ITEMS: Array<{ title: string; text: string; claim?: PublicClaimId }> = [
-  { title: 'Lessons', text: 'Video and reading lessons, with files to download when the instructor allows it.', claim: 'C7' },
-  { title: 'Quizzes', text: 'Reinforce key concepts with short knowledge checks.' },
-  { title: 'Progress', text: 'Track your progress and pick up where you left off.' },
-  { title: 'Due dates', text: 'Courses your organization assigns show what is due and what is overdue.', claim: 'C5' },
-]
-
-
 const cleared = <T extends { claim?: PublicClaimId }>(items: T[]) => items.filter((item) => !item.claim || claimCleared(item.claim))
+
+/** The course's own line, or its summary without the labels once typed at its start (0046). */
+const courseLine = (course: CourseSummary) => course.tagline || courseFacts(course).about
+const courseMeta = (course: CourseSummary) => {
+  const { level, duration } = courseFacts(course)
+  return [level, duration, countOf(course.lessonCount, 'lesson')].filter(Boolean).join(' · ')
+}
 
 export function LandingPage() {
   const location = useLocation()
@@ -120,80 +126,88 @@ export function LandingPage() {
   }, [location.key, location.hash, location.state, navigationType])
 
   const heroHeadingId = useId()
-  const organizationFacts = cleared(ORGANIZATION_FACTS)
   const privacyStatements = cleared(PRIVACY_STATEMENTS)
   const showPrivacyBlock = privacyStatements.length === PRIVACY_STATEMENTS.length
-  const learningItems = cleared(LEARNING_ITEMS)
 
   const shownCourses = featured.slice(0, 3)
 
   return (
     <PublicLayout navItems={publicHeaderNav()}>
       {/* ---------------------------------------------------------------- Hero */}
-      <section className={styles.hero} aria-labelledby={heroHeadingId}>
+      <section className={cx(styles.hero, 'on-dark')} aria-labelledby={heroHeadingId}>
         <HeroNetwork />
         <div className={cx(styles.container, styles.heroInner)}>
-          <div className={styles.heroText}>
-            <h1 className={cx('text-h1', styles.heroHeading)} id={heroHeadingId}>
-              {HERO_COPY.heading}
-            </h1>
-            <p className={cx('text-lead', styles.heroLead)}>{HERO_COPY.lead}</p>
-            <ul className={styles.doors}>
-              <li className={styles.door}>
-                <h2 className={styles.doorTitle}>I want to learn</h2>
-                <p className={styles.doorText}>Browse public courses and enroll.</p>
-                <ButtonLink to="/catalog" variant="secondary" fullWidth>
-                  Find a course
-                </ButtonLink>
-              </li>
-              <li className={styles.door}>
-                <h2 className={styles.doorTitle}>I&apos;m training a team</h2>
-                <p className={styles.doorText}>A workspace for your organization&apos;s staff.</p>
-                <ButtonLink to="/#organizations" fullWidth>
-                  Set up training
-                </ButtonLink>
-              </li>
-            </ul>
-            <p className={styles.invited}>
-              Invited by your organization?{' '}
-              <Link to="/sign-in">Sign in</Link> with the Google account for the email address the invitation was sent to.
-            </p>
+          <h1 className={styles.heroHeading} id={heroHeadingId}>
+            {HERO_COPY.heading}
+          </h1>
+          <p className={styles.heroLead}>{HERO_COPY.lead}</p>
+          <div className={styles.heroActions}>
+            <ButtonLink to="/#organizations">Set up training</ButtonLink>
+            <ButtonLink to="/catalog" variant="secondary">
+              Find a course
+            </ButtonLink>
           </div>
-          <figure className={styles.heroMedia}>
-            {/* Photo: Pexels 7689856, "People working in the office" (client request, 12 November 2026). */}
-            <div className={styles.heroFrame}>
-              <img
-                src="/images/landing/team-working-office.jpg"
-                width={1600}
-                height={1066}
-                alt="Four colleagues wearing headsets work together at laptops and a monitor in an office."
-                className={styles.heroImage}
-              />
-            </div>
-          </figure>
+          <p className={styles.invited}>
+            Invited by your organization? <Link to="/sign-in">Sign in</Link> with the email address the invitation was sent to.
+          </p>
+          <ProductPreview />
+        </div>
+      </section>
+
+      {/* ------------------------------------------------------ Two ways to use AQS */}
+      <section className={styles.section} aria-labelledby="ways-heading">
+        <div className={styles.container}>
+          <h2 className={styles.sectionHeading} id="ways-heading">
+            Two ways to use AQS
+          </h2>
+          <div className={styles.ways}>
+            <Way title="For organizations" text="Train your staff in your organization's own workspace." items={cleared(FOR_ORGANIZATIONS)}>
+              <ButtonLink to="/#organizations">Set up training</ButtonLink>
+            </Way>
+            <Way title="For learners" text="Learn at your own pace, with one account." items={cleared(FOR_LEARNERS)}>
+              <ButtonLink to="/catalog" variant="secondary">
+                Find a course
+              </ButtonLink>
+            </Way>
+          </div>
         </div>
       </section>
 
       {/* ------------------------------------------------------------- Courses */}
-      <section className={styles.section} id="courses" tabIndex={-1} aria-labelledby="courses-heading">
+      <section className={cx(styles.section, styles.sectionFollowing)} id="courses" tabIndex={-1} aria-labelledby="courses-heading">
         <div className={styles.container}>
-          <p className="eyebrow">Courses</p>
-          <h2 className={cx('text-h2', styles.sectionHeading)} id="courses-heading">
-            {COURSES_HEADING}
+          <h2 className={styles.sectionHeading} id="courses-heading">
+            Subjects that matter at work
           </h2>
+          <p className={styles.sectionLead}>AQS courses for organizations, from health and safety to leadership.</p>
+          <ul className={styles.subjects} aria-label="Subjects">
+            {SUBJECTS.map((subject) => (
+              <li key={subject.name} className={styles.subject}>
+                <span className={styles.subjectMark} aria-hidden="true">
+                  <CourseArtwork title="" category={subject.category} glyph={subject.glyph} variant="compact" />
+                </span>
+                {subject.name}
+              </li>
+            ))}
+          </ul>
           {shownCourses.length > 0 ? (
             <>
+              <h3 className={styles.openHeading}>Open to everyone</h3>
               <ul className={styles.courseGrid} aria-label="Featured courses">
                 {shownCourses.map((course) => (
                   <li key={course.id}>
                     <article className={styles.courseCard}>
                       <div className={styles.thumbnail}>
-                        <CourseArtwork title={course.title} />
+                        {publicThumbnailUrl(course.thumbnailPath) ? (
+                          <img src={publicThumbnailUrl(course.thumbnailPath) ?? undefined} alt="" className={styles.thumbnailImage} />
+                        ) : (
+                          <CourseArtwork title={course.title} summary={course.summary} category={course.category} />
+                        )}
                       </div>
                       <div className={styles.courseBody}>
-                        <h3 className={styles.courseTitle}>{course.title}</h3>
-                        {course.summary ? <p className={styles.courseDescription}>{course.summary}</p> : null}
-                        <p className={styles.courseMeta}>{countOf(course.lessonCount, 'lesson')}</p>
+                        <h4 className={styles.courseTitle}>{course.title}</h4>
+                        {courseLine(course) ? <p className={styles.courseDescription}>{courseLine(course)}</p> : null}
+                        <p className={styles.courseMeta}>{courseMeta(course)}</p>
                         <ButtonLink to={`/courses/${course.id}`} variant="secondary" size="sm">
                           View course<span className="visually-hidden"> {course.title}</span>
                         </ButtonLink>
@@ -209,47 +223,21 @@ export function LandingPage() {
               </p>
             </>
           ) : (
-            // Neutral empty state, in the catalog page's own words: no launch date is promised.
-            <div className={styles.emptyCourses}>
-              <h3 className={styles.emptyTitle}>No courses yet</h3>
-              <p>New courses will appear here when they are published.</p>
-              <p className={styles.emptyHint}>
-                Courses assigned by your organization are in your workspace after you{' '}
-                <Link to="/sign-in">sign in</Link>.
-              </p>
-              <p style={{ marginTop: 'var(--space-16)' }}>
-                <ButtonLink to="/catalog" variant="secondary">
-                  Browse courses
-                </ButtonLink>
-              </p>
-            </div>
+            // Says who can take these courses, without promising a date for open ones.
+            <p className={styles.coursesNote}>
+              These courses are for members of an organization. If your organization uses AQS, <Link to="/sign-in">sign in</Link> to
+              see yours.
+            </p>
           )}
         </div>
       </section>
 
       {/* ---------------------------------------------------- For organizations */}
-      <section
-        className={cx(styles.section, styles.organizations)}
-        id="organizations"
-        tabIndex={-1}
-        aria-labelledby="organizations-heading"
-      >
+      <section className={cx(styles.section, styles.organizations)} id="organizations" tabIndex={-1} aria-labelledby="organizations-heading">
         <div className={styles.container}>
-          <p className="eyebrow">For organizations</p>
-          <h2 className={cx('text-h2', styles.sectionHeading)} id="organizations-heading">
-            Train your staff in your organization&apos;s own workspace.
+          <h2 className={styles.sectionHeading} id="organizations-heading">
+            Set up in four steps
           </h2>
-          {organizationFacts.length > 0 ? (
-            <ul className={styles.facts}>
-              {organizationFacts.map((fact) => (
-                <li key={fact.title} className={styles.fact}>
-                  <h3 className={styles.factTitle}>{fact.title}</h3>
-                  <p>{fact.text}</p>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <h3 className={styles.stepsHeading}>How setting up works</h3>
           <ol className={styles.steps}>
             {SETUP_STEPS.map((step, index) => (
               <li key={step} className={styles.step}>
@@ -261,8 +249,6 @@ export function LandingPage() {
             ))}
           </ol>
           {REQUEST_WORKSPACE_AVAILABLE ? (
-            /* Step 1 starts here (WP3, task 3-3). The band is light (client request, 11 November 2026), so the
-               standard primary button and text colours apply. */
             <div className={styles.organizationsAction}>
               <ButtonLink to="/request-workspace">Request a workspace</ButtonLink>
               <p>AQS reviews every request. Nothing is set up until we have checked it with you.</p>
@@ -276,8 +262,7 @@ export function LandingPage() {
         <section className={cx(styles.section, styles.sectionMuted)} aria-labelledby="privacy-heading">
           <div className={cx(styles.container, styles.split)}>
             <div>
-              <p className="eyebrow">Private organization workspaces</p>
-              <h2 className={cx('text-h2', styles.sectionHeading)} id="privacy-heading">
+              <h2 className={styles.sectionHeading} id="privacy-heading">
                 Built to keep each organization&apos;s training separate.
               </h2>
             </div>
@@ -293,39 +278,24 @@ export function LandingPage() {
         </section>
       ) : null}
 
-      {/* ------------------------------------------------------ Learning on AQS */}
-      <section className={styles.section} aria-labelledby="learning-heading">
-        <div className={styles.container}>
-          <p className="eyebrow">Learning on AQS</p>
-          <h2 className={cx('text-h2', styles.sectionHeading)} id="learning-heading">
-            What a course on AQS includes.
-          </h2>
-          <ul className={styles.learning}>
-            {learningItems.map((item) => (
-              <li key={item.title}>
-                <h3 className={styles.itemTitle}>{item.title}</h3>
-                <p>{item.text}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* -------------------------------------------------------------- Closing */}
-      <section className={cx(styles.section, styles.closing)} aria-labelledby="closing-heading">
-        <div className={styles.container}>
-          <h2 className={cx('text-h2', styles.closingHeading)} id="closing-heading">
-            Ready when you are.
-          </h2>
-          <div className={styles.closingActions}>
-            <ButtonLink to="/get-started">Get started</ButtonLink>
-            <ButtonLink to="/catalog" variant="secondary">
-              Find a course
-            </ButtonLink>
-            <ButtonLink to="/#organizations" variant="neutral">Set up training for your team</ButtonLink>
-          </div>
-        </div>
-      </section>
     </PublicLayout>
+  )
+}
+
+function Way({ title, text, items, children }: { title: string; text: string; items: Benefit[]; children: ReactNode }) {
+  return (
+    <article className={styles.way}>
+      <h3 className={styles.wayTitle}>{title}</h3>
+      <p className={styles.wayText}>{text}</p>
+      <ul className={styles.wayList}>
+        {items.map((item) => (
+          <li key={item.text}>
+            <Icon name="check" size={18} />
+            {item.text}
+          </li>
+        ))}
+      </ul>
+      {children}
+    </article>
   )
 }

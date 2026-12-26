@@ -1,7 +1,7 @@
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Card, CardHeader } from '../../../components/ui'
 import { organizationTypeLabel } from '../../../lib/workspace-request'
-import styles from '../../../pages/OrgAdminSettingsPage.module.css'
+import styles from './Settings.module.css'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { organizationProfile } from '../../data/onboarding'
@@ -71,7 +71,7 @@ export default function LiveOrgSettings() {
                   </div>
                 </dl>
               ) : (
-                <p className={styles.signInNote}>AQS has not recorded a profile for your organisation yet.</p>
+                <p className={styles.signInNote}>AQS has not recorded a profile for your organization yet.</p>
               )
             }
           </Loaded>

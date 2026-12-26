@@ -114,8 +114,8 @@ test('a file that is not MP4 or WebM is refused before anything is stored', asyn
   const mock = await openEditor(page, {}, {})
   await chooseVideo(page, { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('x') })
   await expect(page.getByText('Videos must be MP4 or WebM files.')).toBeVisible()
-  // claim_domain_membership is the sign-in admission (4-4), not part of the upload.
-  expect(mock.calls.filter((c) => c.kind === 'rpc' && c.name !== 'course_people' && c.name !== 'claim_domain_membership')).toEqual([])
+  // claim_domain_membership is the sign-in admission (4-4), not part of the upload; the other two only read.
+  expect(mock.calls.filter((c) => c.kind === 'rpc' && !['course_people', 'course_publication_checklist', 'course_last_decline', 'claim_domain_membership'].includes(c.name))).toEqual([])
 })
 
 test('a failed thumbnail upload cancels the pending path and leaves the course unchanged', async ({ page }) => {
@@ -132,7 +132,7 @@ test('a failed thumbnail upload cancels the pending path and leaves the course u
     { 'course-files': () => ({ status: 500, json: { statusCode: '500', error: 'Internal', message: 'storage unavailable' } }) },
   )
   await page.getByRole('tab', { name: 'Details' }).click() // Phase B (B.3): the thumbnail is on the Details tab
-  await page.locator('#thumbnail-file').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: Buffer.from('png') })
+  await page.locator('#thumbnail-file').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a00', 'hex') })
   await expect(page.getByText(/the upload failed/i)).toBeVisible()
   await expect.poll(() => mock.calls.some((c) => c.name === 'cancel_pending_upload')).toBe(true)
   const names = mock.calls.map((c) => c.name)

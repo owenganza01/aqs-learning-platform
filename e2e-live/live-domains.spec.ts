@@ -88,7 +88,7 @@ test('4-4: a person admitted by company email sees "You\'ve joined" once; admiss
 })
 
 for (const answer of [{ status: 'not_eligible' }, { status: 'already_member', org_id: OTHER_ORG.id, org_name: OTHER_ORG.name }]) {
-  test(`4-4: answer "${answer.status}" shows nothing and names no organisation`, async ({ page }) => {
+  test(`4-4: answer "${answer.status}" shows nothing and names no organization`, async ({ page }) => {
     await asMember(page, 'learner', { claim_domain_membership: () => ({ json: answer }) })
     await page.goto('/learn')
     await page.waitForLoadState('networkidle')
@@ -102,6 +102,44 @@ test('4-4: a refused or failed admission never blocks signing in', async ({ page
   await page.goto('/learn')
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByText("You've joined")).toHaveCount(0)
+})
+
+/** Holds the admission answer until the memberships were asked for. Read in turn, the page never loads. */
+async function holdAdmission(page: Page, mock: Mock) {
+  await page.route('**/rest/v1/rpc/claim_domain_membership', async (route) => {
+    if (route.request().method() !== 'OPTIONS') {
+      await expect.poll(() => mock.calls.filter((c) => c.name === 'organization_memberships').length).toBe(1)
+    }
+    await route.fallback()
+  })
+}
+
+test('WP-3: the memberships are read while the admission answer is still pending', async ({ page }) => {
+  const mock = await asMember(page, 'learner', { claim_domain_membership: () => ({ json: { status: 'not_eligible' } }) })
+  await holdAdmission(page, mock)
+  await page.goto('/learn')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  expect(mock.calls.map((c) => c.name).indexOf('organization_memberships')).toBeLessThan(mock.calls.map((c) => c.name).indexOf('claim_domain_membership'))
+  expect(mock.calls.filter((c) => c.name === 'organization_memberships')).toHaveLength(1)
+})
+
+test('WP-3: a person admitted just now gets the new membership, not the earlier empty answer', async ({ page }) => {
+  let admitted = false
+  const mock = await asMember(page, 'instructor', {
+    claim_domain_membership: () => {
+      admitted = true
+      return { json: { status: 'joined', org_id: ORG.id, org_name: ORG.name } }
+    },
+  })
+  mock.tables.organization_memberships = () => ({
+    json: admitted ? [{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: [{ role: 'instructor' }], organizations: ORG }] : [],
+  })
+  await holdAdmission(page, mock)
+  // This address opens only for a member of the organisation.
+  await page.goto(`/o/${ORG.slug}/teach`)
+  await expect(page.getByText("You've joined ZZ Training Co")).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Courses' }).first()).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'organization_memberships')).toHaveLength(2)
 })
 
 // 4-5 ------------------------------------------------------------------------------------------------
@@ -162,7 +200,7 @@ for (const role of ['instructor', 'learner'] as const) {
   })
 }
 
-test('4-7: an Org Admin is refused another organisation\'s page', async ({ page }) => {
+test('4-7: an Org Admin is refused another organization\'s page', async ({ page }) => {
   const mock = await asMember(page, 'org_admin')
   await page.goto('/o/other/manage/invitations')
   await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible()

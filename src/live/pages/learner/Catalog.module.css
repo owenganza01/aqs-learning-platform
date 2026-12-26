@@ -1,0 +1,108 @@
+/* Public Courses page: the same content width and side padding as the public header and landing page. */
+.page {
+  width: 100%;
+  max-width: calc(var(--content-max-width) + 2 * 72px);
+  margin: 0 auto;
+  padding: var(--space-48) 72px var(--space-64);
+}
+
+.header {
+  margin-bottom: var(--space-32);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-h2);
+  line-height: 48px;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.intro {
+  max-width: 720px;
+  margin: var(--space-8) 0 0;
+  color: var(--color-text-muted);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-16);
+  color: var(--color-text);
+  font-size: var(--text-h3);
+  line-height: var(--leading-h3);
+  font-weight: var(--weight-semibold);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 300px) minmax(0, 180px) 1fr;
+  align-items: end;
+  gap: var(--space-16);
+  margin-bottom: var(--space-24);
+  scroll-margin-top: calc(72px + var(--space-16)); /* below the sticky header */
+}
+
+.count {
+  grid-column: -2 / -1;
+  margin: 0;
+  padding-bottom: 10px;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  text-align: right;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-24);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.placeholder {
+  display: grid;
+  gap: var(--space-12);
+}
+
+/* In the workspace the tutorials follow the course list. */
+.tutorialsAfter {
+  margin-top: var(--space-48);
+}
+
+@media (max-width: 1023px) {
+  .page {
+    padding: var(--space-32) var(--space-24) var(--space-48);
+  }
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .search,
+  .count {
+    grid-column: 1 / -1;
+  }
+
+  .count {
+    padding: 0;
+    text-align: left;
+  }
+}
+
+@media (max-width: 767px) {
+  .title {
+    font-size: var(--text-title);
+    line-height: 40px;
+  }
+
+  /* Subject and level stay side by side, so the first result starts higher. */
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
