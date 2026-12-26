@@ -188,7 +188,12 @@ First visit, ms until the page settles, three loads just before and three just a
   owner's approval for those two only. 0049 applied at about 03:06 UTC, before the frontend; both functions match the merged code. Tried
   on all 14 published courses as every account, each attempt undone: only the three admins of the owning organization may open them, all
   14 meet the public rules, and outsiders then see 14. The control works on the live build with simulated answers. No errors in the log.
-  Rollback proven locally: the schema returns exactly. **The 14 courses are still members-only** until their admin opens them.
+  Rollback proven locally: the schema returns exactly.
+- **All 14 courses opened on staging, 03:18-03:20 UTC**, times set and the last five old drafts archived, by the organization's admin through
+  the real pages; 33 audit entries, no email, no errors. Checked as all 8 accounts (each sees and can start 14; undone) and as a visitor:
+  14 outlines, no lesson text. Public pages at 1280 and 390 px: no errors, overflow or axe findings.
+- Found there and fixed locally on `docs/open-courses-evidence` (not pushed), each with a test that fails on the old code: the course list
+  said the corporate courses "aren't listed here"; the home page's cards still showed the old "About 4 hours 45 minutes" summaries.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -198,8 +203,6 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. As the admin of Tembera Ridge Logistics on staging (approved, D47 and D48): open the 14 courses, set their times, archive the last
-   five old drafts. Then check what each account sees.
-2. Final handover and production-readiness report.
-3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
+1. Release the two public-page fixes on `docs/open-courses-evidence` (needs approval).
+2. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.

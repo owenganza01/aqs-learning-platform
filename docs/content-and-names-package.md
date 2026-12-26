@@ -35,7 +35,7 @@ courses can only be corrected through the correction process.
 
 An earlier rule in the code (OD-D) keeps the stated times until the author confirms them, so this waits for the owner too.
 
-**Status:** approved for staging, not applied yet; it needs that organization's admin.
+**Status:** applied to staging on 26 December 2026, 03:18-03:20 UTC, by that organization's admin through Course facts. Only the time changed.
 
 ## 2. Knowledge checks
 56 lessons, 276 questions. 52 lessons say "choose an option" but offer none; 105 questions are unfinished sentences ("Scope
@@ -73,14 +73,13 @@ All 14 published courses are for members of one organization, so other accounts 
 sees a course and nobody can start it: `enrol_in_course` needs public **and** open. To let people start them, set the enrollment policy
 to open as well. Assigning by an Organization Admin keeps working either way.
 
-**Status: approved, not possible as proposed.** `private.courses_guard` refuses any change to a published course's visibility or enrollment
-policy, and no function offers it. This package missed that. Ways to do it, for the owner: a small audited function that changes only
-these two settings (new migration), or cloning each course, publishing the clone as public and archiving the original.
+**Status:** applied to staging on 26 December 2026, 03:18-03:20 UTC. The first proposal missed that `private.courses_guard` refuses this change on
+a published course; migration 0049 (D48) added an audited way. All 14 are public and open: every account sees and can start them, and
+visitors see the outlines but no lesson text. Course pages show the instructor's name to visitors, as designed (0013).
 
 ## 6. Old demo courses
 11 drafts, none with learners, still fill the lists: 7 in Org B, 3 in Org A, 1 platform course. With 0046 they can be archived
 (not deleted). Correction: the second developer made two of them, "ZZ UAT Audit Course" and "ZZ R2 YouTube Test Course". Both are left alone unless that
 person agrees.
 
-**Status:** 4 of the other 9 archived on 26 December 2026, 02:23 UTC (three in Org A, one platform course). The 5 in Org B need that
-organization's admin.
+**Status:** done on 26 December 2026. The other 9 are archived; the last 5 were empty, one of them made by another person's account.
