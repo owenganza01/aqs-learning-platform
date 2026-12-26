@@ -38,7 +38,7 @@ const courseRequests = (mock: Awaited<ReturnType<typeof openCatalog>>) =>
 
 test('the catalog fetches one page of 12, counted by the database, and pages through the rest', async ({ page }) => {
   const mock = await openCatalog(page)
-  const cards = page.getByRole('list', { name: 'Courses open to you', exact: true }).getByRole('listitem')
+  const cards = page.getByRole('list', { name: 'Courses', exact: true }).getByRole('listitem')
   await expect(cards).toHaveCount(12)
   await expect(page.getByText('Showing 1–12 of 30 courses')).toBeVisible()
   const first = courseRequests(mock).at(-1)
