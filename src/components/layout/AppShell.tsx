@@ -49,6 +49,11 @@ type AppShellProps = {
    * tile and name, and returns them inside its button (or unchanged, for a person with one workspace).
    */
   switcher?: (identity: ReactNode) => ReactNode
+  /**
+   * Work that needs the whole width (the course workspace): the menu folds away behind its button at every
+   * width, as it does on small screens, and the page brings its own margins.
+   */
+  wide?: boolean
   children: ReactNode
   mainId?: string
 }
@@ -69,6 +74,7 @@ export function AppShell({
   hideUnbuilt = false,
   onSignOut,
   switcher,
+  wide = false,
   children,
   mainId = 'main-content',
 }: AppShellProps) {
@@ -153,16 +159,17 @@ export function AppShell({
     }
   }, [drawerOpen, mainId])
 
-  // The drawer only exists below 1024px (see AppShell.module.css). Close it if the window
+  // Without `wide`, the drawer only exists below 1024px (see AppShell.module.css). Close it if the window
   // grows, so the page is never left inert while the sidebar is shown inline.
   useEffect(() => {
+    if (wide) return
     const desktop = window.matchMedia('(min-width: 1024px)')
     const onChange = () => {
       if (desktop.matches) setDrawerOpen(false)
     }
     desktop.addEventListener('change', onChange)
     return () => desktop.removeEventListener('change', onChange)
-  }, [])
+  }, [wide])
 
   const isActive = (item: NavItem) =>
     item.active ?? (pathname === item.to || (!item.exact && pathname.startsWith(`${item.to}/`)))
@@ -205,7 +212,7 @@ export function AppShell({
   ) : null
 
   return (
-    <div className={styles.shell} data-drawer={drawerOpen ? 'open' : 'closed'} data-workspace={workspaceKind}>
+    <div className={styles.shell} data-drawer={drawerOpen ? 'open' : 'closed'} data-workspace={workspaceKind} data-wide={wide || undefined}>
       <a className="skip-link" href={`#${mainId}`} inert={drawerOpen}>
         Skip to content
       </a>

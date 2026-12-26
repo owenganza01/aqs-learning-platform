@@ -32,13 +32,18 @@ export function DocumentUpload({
   upload,
   onUploaded,
   onDemo,
+  compact = false,
+  buttonLabel = 'Choose files',
   children,
 }: {
   upload: UploadOne | null
   /** Called after each file that was stored (the page reloads its document list). */
   onUploaded?: () => void
   onDemo?: () => void
-  /** Controls shown above the drop zone (for example the download choice). */
+  /** One button without the large drop zone; files can still be dropped anywhere on it (course workspace). */
+  compact?: boolean
+  buttonLabel?: string
+  /** Controls shown above the drop zone (for example the download choice); when compact, beside the chosen files. */
   children?: ReactNode
 }) {
   const hintId = useId()
@@ -119,9 +124,9 @@ export function DocumentUpload({
 
   return (
     <div className={styles.root}>
-      {children}
+      {compact ? null : children}
       <div
-        className={cx(styles.dropzone, dragging && styles.dragging)}
+        className={cx(compact ? styles.compact : styles.dropzone, dragging && styles.dragging)}
         data-dropzone=""
         onDragEnter={(event) => {
           event.preventDefault()
@@ -136,12 +141,12 @@ export function DocumentUpload({
         }}
         onDrop={onDrop}
       >
-        <p className={styles.dropText}>Drag files here, or</p>
+        {compact ? null : <p className={styles.dropText}>Drag files here, or</p>}
         <Button variant="secondary" size="sm" aria-describedby={hintId} onClick={() => input.current?.click()}>
-          Choose files
+          {buttonLabel}
         </Button>
         <p id={hintId} className={styles.hint}>
-          {DOCUMENT_HINT} Up to {MAX_DOCUMENTS_PER_BATCH} files at a time.
+          {compact ? 'Documents, images, ZIP or audio, up to 100 MB each.' : `${DOCUMENT_HINT} Up to ${MAX_DOCUMENTS_PER_BATCH} files at a time.`}
         </p>
         <input
           ref={input}
@@ -196,6 +201,7 @@ export function DocumentUpload({
         </ul>
       ) : null}
 
+      {compact && ready.length > 0 ? children : null}
       {ready.length > 0 ? (
         <div>
           <Button needsConnection={upload !== null} loading={busy} onClick={() => void run(ready)}>

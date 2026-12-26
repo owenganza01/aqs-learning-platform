@@ -1,0 +1,40 @@
+/* The bar takes no room until there is something to save or to say. */
+.bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+
+.bar[data-visible] {
+  padding: var(--space-12) var(--space-24);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-white);
+}
+
+.errors {
+  flex: 1 0 100%;
+}
+
+.text {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+  font-weight: var(--weight-medium);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-8);
+  margin-left: auto;
+}
+
+@media (max-width: 767px) {
+  .bar[data-visible] {
+    padding: var(--space-8) var(--space-16);
+  }
+}

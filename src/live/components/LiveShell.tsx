@@ -19,7 +19,7 @@ export function LiveShell({ shell, children }: { shell: ShellDefinition; childre
 }
 
 /** The workspace frame: the menu, the signed-in person, real sign-out and the workspace switcher. */
-export function FramedShell({ shell, children }: { shell: ShellDefinition; children: ReactNode }) {
+export function FramedShell({ shell, wide, children }: { shell: ShellDefinition; wide?: boolean; children: ReactNode }) {
   const { me, joinedOrg, dismissJoined } = useSession()
   const { signOut } = useAuth()
   const navigate = useNavigate()
@@ -50,6 +50,7 @@ export function FramedShell({ shell, children }: { shell: ShellDefinition; child
         </>
       }
       hideUnbuilt
+      wide={wide}
       onSignOut={async () => {
         if (!(await mayLeave())) return
         // Leave the protected page first, then end the session. In the other order the page guard

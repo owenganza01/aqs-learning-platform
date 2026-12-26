@@ -79,3 +79,12 @@
 .status {
   min-height: 0;
 }
+
+/* The course workspace: the button stands alone; the border appears only while files are dragged over it. */
+.compact {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+  border: 1px dashed transparent;
+  border-radius: var(--radius-sm);
+}

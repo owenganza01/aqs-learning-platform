@@ -5,7 +5,7 @@ import { FramedShell } from '../components/LiveShell'
 import { preloadPage } from '../page-code'
 import { useSession } from '../session-context'
 import { FrameContext } from './frame-context'
-import { shellFor } from './shell-for'
+import { isWide, shellFor } from './shell-for'
 
 /*
  * Redesign (25 December 2026): the one frame (menu, header, account) around every signed-in workspace page. It is
@@ -25,7 +25,7 @@ export function WorkspaceFrame() {
   if (!shell) return <Outlet />
   return (
     <FrameContext value={true}>
-      <FramedShell shell={shell}>
+      <FramedShell shell={shell} wide={isWide(pathname)}>
         <Outlet />
       </FramedShell>
     </FrameContext>
