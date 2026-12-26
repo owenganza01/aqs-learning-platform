@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { Badge, Banner, Button, Select, TextField, highImpact, useConfirm } from '../../../components/ui'
+import { Badge, Banner, Button, ChoiceCards, Select, TextField, highImpact, useConfirm } from '../../../components/ui'
 import { query, rpc } from '../../api'
 import { SaveArea } from '../../components/SaveBar/SaveBar'
 import { useSaveable } from '../../components/SaveBar/save-context'
@@ -106,18 +106,18 @@ function AccessChoice({ course, orgName, editable }: { course: AuthoringCourse; 
   return (
     <>
       <p className={styles.panelText}>{editable ? 'Choose one. It takes effect when the course is published.' : 'It takes effect when the course is published.'}</p>
-      <fieldset id="course-access" tabIndex={-1} className={styles.choices} disabled={!editable}>
-        <legend className="visually-hidden">Who can take this course</legend>
-        {options.map((option) => (
-          <label key={accessKey(option)} className={styles.choice}>
-            <input type="radio" name="course-access" checked={accessKey(option) === accessKey(draft)} onChange={() => edit({ visibility: option.visibility, policy: option.policy })} />
-            <span>
-              <strong>{option.label}</strong>
-              <span className={styles.quiet}>{option.text}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <ChoiceCards
+        id="course-access"
+        legend="Who can take this course"
+        hideLegend
+        options={options.map((o) => ({ value: accessKey(o), label: o.label, text: o.text }))}
+        value={accessKey(draft)}
+        onChange={(key) => {
+          const next = options.find((o) => accessKey(o) === key)
+          if (next) edit({ visibility: next.visibility, policy: next.policy })
+        }}
+        disabled={!editable}
+      />
     </>
   )
 }

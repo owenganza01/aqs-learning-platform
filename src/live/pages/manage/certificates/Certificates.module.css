@@ -1,0 +1,354 @@
+/* Certificates: the certificates issued, the designs, and the design editor (Figma page 12, K5 to K7). */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+}
+
+.notice {
+  margin-bottom: var(--space-16);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.strong {
+  font-weight: var(--weight-semibold);
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  white-space: nowrap;
+}
+
+/* ---- Designs ---- */
+.designs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.design {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+.design[data-used] {
+  border-color: var(--color-blue);
+}
+
+.picture {
+  display: grid;
+  height: 200px;
+  place-items: center;
+  padding: var(--space-16);
+  background: var(--color-surface-muted);
+}
+
+.paper {
+  display: grid;
+  overflow: hidden;
+  max-width: 100%;
+  height: 168px;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  background: var(--color-white);
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+}
+
+.paper img {
+  width: 100%;
+  height: 100%;
+}
+
+.designText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-16);
+}
+
+.designName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-top: auto;
+  padding-top: var(--space-8);
+}
+
+/* ---- Add a design ---- */
+.field {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.drop {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+  padding: var(--space-24);
+  border: 1px dashed var(--color-input-border);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.drop:hover {
+  background: var(--color-canvas);
+}
+
+.drop:focus-within {
+  box-shadow: var(--focus-ring);
+}
+
+.drop[data-invalid] {
+  border-color: var(--color-danger);
+}
+
+.problem {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+/* ---- Editor: the whole width, the page in the middle, settings beside it ---- */
+.workspace {
+  display: flex;
+  min-height: calc(100vh - var(--header-height));
+  flex-direction: column;
+  background: var(--color-canvas);
+}
+
+.saveArea {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.top {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-white);
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-12);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-h3);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-h3);
+  overflow-wrap: anywhere;
+}
+
+.work {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stage {
+  min-width: 0;
+  padding: var(--space-24);
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-white);
+}
+
+.sideSection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+}
+
+.sideSection + .sideSection {
+  border-top: 1px solid var(--color-border);
+}
+
+.sideTitle {
+  margin: 0;
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-caption);
+}
+
+.details {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-8) var(--space-12);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-caption);
+  text-align: left;
+  cursor: pointer;
+}
+
+.detail:hover {
+  background: var(--color-canvas);
+}
+
+.detail[aria-pressed='true'] {
+  background: var(--color-blue-50);
+  color: var(--color-blue);
+  font-weight: var(--weight-semibold);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-12);
+  align-items: end;
+}
+
+.color {
+  display: grid;
+  gap: var(--space-8);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+.color input {
+  width: 100%;
+  height: 44px;
+  padding: 4px;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-white);
+}
+
+.exact > summary {
+  padding: var(--space-4) 0;
+  color: var(--color-blue);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.exact > .pair {
+  margin: var(--space-8) 0;
+}
+
+.sheet {
+  position: relative;
+  container-type: inline-size;
+  overflow: hidden;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-white);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.box {
+  position: absolute;
+  display: flex;
+  overflow: hidden;
+  min-height: 24px; /* WCAG 2.5.8 target size, whatever the text size */
+  align-items: center;
+  padding: 0;
+  border: 1px dashed var(--color-blue);
+  background: color-mix(in srgb, var(--color-white) 55%, transparent);
+  line-height: 1.2;
+  cursor: grab;
+  /* Only the boxes take the touch, so a phone still scrolls over the rest of the page. */
+  touch-action: none;
+  transform: translateY(-50%);
+}
+
+.box[aria-pressed='true'] {
+  border-style: solid;
+  border-width: 2px;
+}
+
+.box:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.boxText {
+  overflow: hidden;
+  width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.example {
+  width: 100%;
+  max-width: 900px;
+  aspect-ratio: 842 / 640;
+  margin: 0 auto;
+  border: 1px solid var(--color-border);
+  background: var(--color-white);
+}
+
+@media (min-width: 1024px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  .side {
+    border-top: 0;
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+@media (max-width: 767px) {
+  .top,
+  .stage,
+  .sideSection {
+    padding-right: var(--space-16);
+    padding-left: var(--space-16);
+  }
+}

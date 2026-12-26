@@ -19,23 +19,9 @@
   line-height: var(--leading-caption);
 }
 
-.addForm {
-  display: grid;
-  gap: var(--space-8);
-  padding: var(--space-12);
-  border: 1px dashed var(--color-border-strong);
-  border-radius: var(--radius-sm);
-}
-
 .captionVideo {
   width: 100%;
   max-width: 720px;
-}
-
-.checkLabel {
-  display: flex;
-  gap: var(--space-8);
-  align-items: center;
 }
 
 .createForm {
@@ -44,96 +30,8 @@
   max-width: 560px;
 }
 
-.courseSelect {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-16);
-  margin-bottom: var(--space-24);
-}
-
-.courseSelect > :first-child {
-  flex: 0 1 420px;
-}
-
-.learnerGrid {
-  display: grid;
-  gap: var(--space-24);
-}
-
-.cardPad {
-  padding: var(--space-24);
-}
-
 .formActions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-12);
-}
-
-/* B.6: Learners search and Overdue only, above the table. */
-.learnerFilters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-16);
-  padding: 0 var(--space-24) var(--space-16);
-}
-
-.learnerFilters > :first-child {
-  flex: 1 1 260px;
-  max-width: 420px;
-}
-
-/* Gate 2 confirmations: a plain group (no browser fieldset frame), the checkbox beside its full label. */
-.confirmations {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-
-.confirmations > legend {
-  padding: 0;
-  margin-bottom: var(--space-8);
-}
-
-.checkRow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-8);
-}
-
-.checkRow > input {
-  flex: none;
-  margin-top: 3px;
-}
-
-/* WP-4: the "Ready to publish" checklist and the approver's summary. */
-.checklist {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--color-border);
-}
-
-.checklist > li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4) var(--space-16);
-  padding: var(--space-8) 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.checklist > li > :first-child {
-  flex: 1 1 220px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.checklist > li > :last-child:not(:first-child) {
-  margin-inline: calc(-1 * var(--space-12));
 }

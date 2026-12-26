@@ -136,7 +136,6 @@
 .asideTitle:focus,
 .panelTitle:focus,
 .placeText:focus,
-.choices:focus,
 .result:focus {
   outline: none;
 }
@@ -457,75 +456,6 @@
 .addLesson:hover,
 .addModule:hover {
   background: var(--color-surface-muted);
-}
-
-/* ---- Choices as cards: kind of lesson, module to move to, who can take the course ---- */
-.choices {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-8);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.choice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-12);
-  padding: var(--space-12) var(--space-16);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-white);
-  font-size: var(--text-caption);
-  line-height: var(--leading-caption);
-  cursor: pointer;
-}
-
-.choice > input {
-  flex: none;
-  margin: 2px 0 0;
-}
-
-.choice > svg {
-  flex: none;
-  color: var(--color-text-subtle);
-}
-
-.choice > span {
-  display: grid;
-  gap: 2px;
-}
-
-.choice strong {
-  font-weight: var(--weight-semibold);
-}
-
-.choice:hover {
-  border-color: var(--color-border-strong);
-}
-
-.choice:has(input:checked) {
-  border-color: var(--color-blue);
-  background: var(--color-blue-50);
-}
-
-.choice:has(input:focus-visible) {
-  box-shadow: var(--focus-ring);
-}
-
-.choice > input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-.choices:disabled .choice {
-  cursor: default;
-}
-
-.choices:disabled .choice:not(:has(input:checked)) {
-  color: var(--color-text-subtle);
 }
 
 /* ---- Lesson ---- */

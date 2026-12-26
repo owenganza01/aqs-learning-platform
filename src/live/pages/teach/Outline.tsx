@@ -1,5 +1,5 @@
 import { useEffect, useState, type DragEvent } from 'react'
-import { ActionMenu, Button, FormDialog, Icon, TextField, highImpact, useConfirm, useTextPrompt } from '../../../components/ui'
+import { ActionMenu, Button, ChoiceCards, FormDialog, Icon, TextField, highImpact, useConfirm, useTextPrompt, type Choice } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
 import { ActionFeedback } from '../../components/States'
@@ -375,10 +375,10 @@ export function Outline({
   )
 }
 
-const KINDS: Array<{ value: LessonType; label: string; text: string }> = [
-  { value: 'reading', label: 'Reading', text: 'Text to read, with files if you need them.' },
-  { value: 'video', label: 'Video', text: 'A video with captions and a short description.' },
-  { value: 'quiz', label: 'Quiz', text: 'Questions with a pass mark.' },
+const KINDS: Array<Choice<LessonType>> = [
+  { value: 'reading', icon: LESSON_ICON.reading, label: 'Reading', text: 'Text to read, with files if you need them.' },
+  { value: 'video', icon: LESSON_ICON.video, label: 'Video', text: 'A video with captions and a short description.' },
+  { value: 'quiz', icon: LESSON_ICON.quiz, label: 'Quiz', text: 'Questions with a pass mark.' },
 ]
 
 function AddLessonDialog({ module, onCancel, onAdded }: { module: AuthoringModule; onCancel: () => void; onAdded: (id: string) => void }) {
@@ -393,19 +393,7 @@ function AddLessonDialog({ module, onCancel, onAdded }: { module: AuthoringModul
   })
   return (
     <FormDialog title={`Add a lesson to “${module.title}”`} submitLabel="Add lesson" busy={add.busy} disabled={!title.trim()} onSubmit={() => void add.run()} onCancel={onCancel}>
-      <fieldset className={styles.choices}>
-        <legend className={styles.legend}>What kind of lesson?</legend>
-        {KINDS.map((option) => (
-          <label key={option.value} className={styles.choice}>
-            <input type="radio" name="lesson-kind" value={option.value} checked={kind === option.value} autoFocus={option.value === 'reading'} onChange={() => setKind(option.value)} />
-            <Icon name={LESSON_ICON[option.value]} size={20} />
-            <span>
-              <strong>{option.label}</strong>
-              <span className={styles.quiet}>{option.text}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <ChoiceCards legend="What kind of lesson?" options={KINDS} value={kind} onChange={setKind} autoFocus />
       <TextField id="new-lesson-title" label="Lesson title" value={title} maxLength={200} required onChange={(e) => setTitle(e.target.value)} />
       <ActionFeedback error={add.error} />
     </FormDialog>
@@ -426,18 +414,7 @@ function MoveLessonDialog({ lesson, modules, onCancel, onMove }: { lesson: Autho
       }}
       onCancel={onCancel}
     >
-      <fieldset className={styles.choices}>
-        <legend className={styles.legend}>Move to</legend>
-        {modules.map((module, index) => (
-          <label key={module.id} className={styles.choice}>
-            <input type="radio" name="move-to" value={module.id} checked={chosen === module.id} autoFocus={index === 0} onChange={() => setChosen(module.id)} />
-            <span>
-              <strong>{module.title}</strong>
-              <span className={styles.quiet}>{countOf(module.lessons.length, 'lesson')}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
+      <ChoiceCards legend="Move to" options={modules.map((m) => ({ value: m.id, label: m.title, text: countOf(m.lessons.length, 'lesson') }))} value={chosen} onChange={setChosen} autoFocus />
     </FormDialog>
   )
 }

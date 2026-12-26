@@ -1,0 +1,236 @@
+/* People: members, invitations and email domains (Figma page 12, K1 to K4). */
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+.quiet {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-caption);
+}
+
+.quiet:empty {
+  display: none;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.personText {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.personName,
+.address {
+  font-weight: var(--weight-semibold);
+}
+
+.address {
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+@media (min-width: 1024px) {
+  /* Without a floor, "anywhere" lets the table squeeze a name to a few letters. */
+  .personText,
+  .address {
+    min-width: 13rem;
+  }
+
+  .address {
+    display: block;
+  }
+
+  .rowActions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+  }
+
+  .rowActions button {
+    white-space: nowrap;
+  }
+}
+
+.refused {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-8) 0 0;
+  padding: 0 0 0 var(--space-16);
+  overflow-wrap: anywhere;
+}
+
+/* The one-time links, where email isn't set up. */
+.links {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+  border: 1px solid var(--color-blue);
+  border-radius: var(--radius);
+  background: var(--color-blue-50);
+}
+
+.linksTitle {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.linkList {
+  display: grid;
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linkRow {
+  display: grid;
+  gap: var(--space-8);
+  align-items: end;
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .linkRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* Between the views and what is in them. */
+.view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-16);
+}
+
+/* ---- Email domains ---- */
+.domains {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.domain {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+}
+
+.domain + .domain {
+  border-top: 1px solid var(--color-border);
+}
+
+.domainText {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.domainName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-body);
+  overflow-wrap: anywhere;
+}
+
+.domainActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+@media (min-width: 768px) {
+  .domain {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .domain > .record {
+    grid-column: 1 / -1;
+  }
+}
+
+.record {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-sm);
+  background: var(--color-canvas);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.record dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4) var(--space-16);
+  margin: 0;
+}
+
+.record dt {
+  color: var(--color-text-subtle);
+}
+
+.record dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.explain {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16) var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+.explain h2,
+.explain p {
+  margin: 0;
+}
+
+.explain h2 {
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-body);
+}
+
+.addDomain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-12);
+  padding: var(--space-16) var(--space-24);
+  border-bottom: 1px solid var(--color-border);
+}

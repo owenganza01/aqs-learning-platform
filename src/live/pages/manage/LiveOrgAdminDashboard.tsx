@@ -61,15 +61,15 @@ function attention(base: string, courses: CourseRow[], pending: Invitation[], ro
       icon: 'mail',
       tone: 'notice',
       title: `${countOf(expiring.length, 'invitation')} ${expiring.length === 1 ? 'expires' : 'expire'} within two days`,
-      action: { label: 'View invitations', to: `${base}/manage/invitations` },
+      action: { label: 'View invitations', to: `${base}/manage/members?tab=invitations` },
     })
   }
   // Task 8-1: a new organization is told what to do next instead of being shown zeros.
   if (roles.instructors === 0 && courses.length === 0) {
-    items.push({ key: 'no-instructors', icon: 'users', tone: 'notice', title: 'No instructors yet', detail: 'Invite one, or create the first course yourself.', action: { label: 'Invite an instructor', to: `${base}/manage/invitations` } })
+    items.push({ key: 'no-instructors', icon: 'users', tone: 'notice', title: 'No instructors yet', detail: 'Invite one, or create the first course yourself.', action: { label: 'Invite an instructor', to: `${base}/manage/members?invite=instructor` } })
   }
   if (roles.learners === 0) {
-    items.push({ key: 'no-learners', icon: 'users', tone: 'notice', title: 'No learners yet', detail: 'Invite your staff so they can start learning.', action: { label: 'Invite learners', to: `${base}/manage/invitations` } })
+    items.push({ key: 'no-learners', icon: 'users', tone: 'notice', title: 'No learners yet', detail: 'Invite your staff so they can start learning.', action: { label: 'Invite learners', to: `${base}/manage/members?invite=learner` } })
   }
   return items
 }
@@ -136,7 +136,7 @@ export default function LiveOrgAdminDashboard() {
       <PageHeader
         title={`${org.name} overview`}
         description="How training is going, and what needs a decision."
-        actions={<ButtonLink to={`${base}/manage/invitations`} iconStart="plus">Invite members</ButtonLink>}
+        actions={<ButtonLink to={`${base}/manage/members?invite`} iconStart="plus">Invite people</ButtonLink>}
       />
       {org.status === 'draft' ? (
         <Banner tone="info">This organization is being set up. Learners can join once a Platform Admin activates it.</Banner>
