@@ -1,6 +1,7 @@
 # Set up sign-in and email in production
 
-For the owner. Written 26 December 2026. **Nothing here has been done yet.** It covers Google sign-in, the two admin accounts, email and four secret values.
+For the owner. Written 26 December 2026 and **carried out the same day**, except for `AQS_REQUEST_HASH_SALT`; results in `docs/production-results-2026-12-26.md`. Keep it for
+replacing a secret or an admin. It covers Google sign-in, the two admin accounts, email and four secret values.
 The site stays closed afterwards: sign-ups end up off again, and opening it needs your written approval.
 
 **Four rules**
@@ -95,7 +96,7 @@ These are the "confirm your account" and "reset your password" emails.
    select 'AQS_REQUEST_HASH_SALT', encode(extensions.gen_random_bytes(32), 'hex');
    ```
    The first two already exist in the database, and the settings must match them exactly. The third is new each time you run it. Use it once.
-2. In another tab, open [Edge Function Secrets](https://supabase.com/dashboard/project/pxefqjltxpbuofflyndf/functions/secrets). Under **Add or replace secrets**, use **Add another** to make four rows, then select **Save**:
+2. In another tab, open [Edge Function Secrets](https://supabase.com/dashboard/project/pxefqjltxpbuofflyndf/functions/secrets). Under **Add or replace secrets**, use **Add another** to make four rows, then select **Bulk save**:
 
    | Name | Value |
    |---|---|
@@ -121,6 +122,7 @@ Approval wording:
 | What you see | What to do |
 |---|---|
 | Google says `redirect_uri_mismatch` | Compare the address in step 1 letter by letter. Google can need from 5 minutes to a few hours to apply a change |
+| Google says "Too many failed attempts" | Stop trying there. Use a browser where that account is already signed in |
 | The client secret is lost | Google Cloud, Clients, the production client: add a new secret, paste it in step 2, then remove the old one |
 | A plain page saying "provider is not enabled" | Google isn't on in aqs-production (step 2), or it was turned on in aqs-staging |
 | Google sign-in returns without signing in | **Allow new users to sign up** was off for a first sign-in (step 3) |
