@@ -52,3 +52,33 @@ test('an organization that does not exist is "not found", even when its other re
   await page.goto('/admin/organizations/00000000-0000-4000-8000-0000000000ff')
   await expect(page.getByRole('heading', { name: "We couldn't find that page" })).toBeVisible()
 })
+
+test('course lists do not ask who proposed a course: no list shows it', async ({ page }) => {
+  await signIn(page)
+  const listed = { ...COURSE, org_id: ORG.id, owner_type: 'organization', status: 'published', publication_requested_at: '2026-12-01T00:00:00Z', course_staff: [{ user_id: USER.id }] }
+  const mock = await mockSupabase(page, {
+    tables: { ...sessionTables(member), courses: () => ({ json: [listed] }) },
+    rpc: { course_learning_summary: () => ({ json: [{ course_id: COURSE.id, learners: 3, completed: 1, overdue: 0, quiz_attempted: 0, quiz_passed: 0 }] }), course_learners: () => ({ json: [] }), course_people: () => ({ json: [] }) },
+  })
+  await page.goto('/o/abc/teach/courses')
+  await expect(page.getByRole('row', { name: /Introduction to Regression/ })).toContainText('3')
+  await page.goto('/o/abc/teach/learners')
+  await expect(page.getByLabel('Course', { exact: true })).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'course_people')).toEqual([])
+})
+
+// Found on staging, 26 December 2026: the loading placeholder's top margin moved the whole page 48 px down and back.
+test('the page does not jump while a public page loads', async ({ page }) => {
+  await page.addInitScript(() => {
+    const shifts: number[] = []
+    Object.assign(window, { shifts })
+    new PerformanceObserver((list) => list.getEntries().forEach((e) => shifts.push((e as unknown as { value: number }).value))).observe({ type: 'layout-shift', buffered: true })
+  })
+  await mockSupabase(page, { tables: sessionTables() })
+  // Hold the page's own code back, so the placeholder is on screen first.
+  await page.route('**/SignIn*', async (route) => { await new Promise((r) => setTimeout(r, 600)); await route.continue() })
+  await page.goto('/sign-in')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((a, b) => a + b, 0))).toBeLessThan(0.05)
+})
