@@ -79,4 +79,5 @@ check 0047 "$R/0047_decline_reason.rollback.sql"               || status=1
 check 0048 "$R/0048_rename_organization.rollback.sql"          || status=1
 check 0049 "$R/0049_published_course_access.rollback.sql"      || status=1
 check 0050 "$R/0050_removed_members_return_by_invitation.rollback.sql" || status=1
+check 0051 "$R/0051_move_lesson.rollback.sql"                   || status=1
 exit $status

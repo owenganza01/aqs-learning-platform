@@ -441,6 +441,8 @@ export const authoring = {
   renameLesson: (lessonId: string, title: string) => rpc('rename_lesson', { p_lesson: lessonId, p_title: title }),
   deleteLesson: (lessonId: string) => rpc('delete_lesson', { p_lesson: lessonId }),
   reorderLessons: (moduleId: string, ids: string[]) => rpc('reorder_lessons', { p_module: moduleId, p_lessons: ids }),
+  /** 0051: to the end of another module of the same course. */
+  moveLesson: (lessonId: string, moduleId: string) => rpc('move_lesson', { p_lesson: lessonId, p_module: moduleId }),
   setBody: (lessonId: string, body: string) => rpc('set_lesson_body', { p_lesson: lessonId, p_body: body }),
 
   /**

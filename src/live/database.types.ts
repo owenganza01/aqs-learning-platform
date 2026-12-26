@@ -1099,6 +1099,7 @@ export type Database = {
       lesson_caption_status: { Args: { p_course: string }; Returns: { lesson_id: string | null; language: string | null; uploaded_at: string | null; confirmed: boolean | null; confirmed_at: string | null; confirmed_by_me: boolean | null; confirmation_note: string | null }[] }
       lesson_spoken_language: { Args: { p_lesson: string }; Returns: string }
       media_access: { Args: { p_kind: string; p_id: string }; Returns: { bucket: string | null; object_path: string | null; download: boolean | null }[] }
+      move_lesson: { Args: { p_lesson: string; p_module: string }; Returns: undefined }
       my_certificates: { Args: Record<PropertyKey, never>; Returns: { id: string | null; code: string | null; course_id: string | null; course_title: string | null; organization_name: string | null; completed_at: string | null; status: string | null; generated_at: string | null }[] }
       my_enrolled_course_titles: { Args: Record<PropertyKey, never>; Returns: { course_id: string | null; title: string | null; status: Database['public']['Enums']['course_status'] | null; org_is_active: boolean | null }[] }
       my_quiz_status: { Args: { p_quiz: string }; Returns: { attempts_used: number | null; attempts_left: number | null; best_score: number | null; passed: boolean | null; answers_revealed: boolean | null }[] }
