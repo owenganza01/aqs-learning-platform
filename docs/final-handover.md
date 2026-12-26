@@ -26,7 +26,7 @@ database. *Record*: written in an earlier project document and not checked again
 
 | Concern | Now | Evidence |
 |---|---|---|
-| Too complicated to move around | One menu for each organization, with teaching inside it; one course list pattern; one course card everywhere | CI, staging |
+| Too complicated to move around | One menu for each organization, with teaching inside it; one course list pattern; course cards show the same facts | CI, staging |
 | Dated, crowded design | New home page, dashboards, lists and lesson page, built from Figma page 12; shared type sizes and spacing | CI, staging |
 | Slow and unstable | Fewer database trips on seven pages; no movement while loading; sign-out no longer lands on the wrong page | CI, timed on staging (section 4) |
 | Courses hard to create | A checklist says what is missing and links to it; typed text and chosen files are protected; a decline reason is shown | CI, staging |
@@ -96,6 +96,8 @@ First visit to a page, middle of three loads, one computer and connection:
    needs a subject reader.
 4. Course text uses British spelling and the interface American.
 5. The stored summary of all 14 courses still starts with the old time. The course pages, cards and home page no longer show it.
+6. Some test names remain on staging: web addresses start with "zz-test-", one test workspace request and two draft courses of the second
+   developer are still named "ZZ". Visitors do not see them.
 
 **Limits of the evidence**
 - No person outside the project has tested it. The target of 8 in 10 testers finishing each main task unaided is **unmeasured**.
