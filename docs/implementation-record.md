@@ -146,9 +146,14 @@ First visit, ms until the page settles, three loads just before and three just a
 - One lesson marked as done: saved, kept after a reload, shown as Completed in the outline, and "Continue" moves to lesson 2. This
   stays on the test account.
 - Final quiz: submitting with blanks and leaving with answers both ask first; the answer is kept on "Stay". No attempt used.
-- Not done: finishing a course as a learner-only account (needs the owner's yes; it cannot be undone and may send an email).
-- No database errors.
-- Found and fixed locally on `redesign/learner-wording` (110 learner tests pass; the new checks fail on the old code): the home page
+- Course finished with the owner's approval, all through the pages: 27 of 27 lessons, quiz 100% on the first attempt, enrollment
+  completed at 01:22 UTC. Certificate issued by the 01:30 run and its email accepted for delivery two seconds later (arrival in the
+  inbox not checked). The Download button returns a PDF (95,722 bytes; its pages were not opened); the public checker accepts the
+  real ID and refuses a made-up one. The answers came from the test database's answer key.
+- Certificates are prepared every 15 minutes and emails sent every 5, so a certificate can take up to about 15 minutes.
+- No database errors from the pages.
+- Found and fixed locally on `redesign/learner-wording` (110 learner tests pass; the new checks fail on the old code): a gap
+  before a full stop on the completion page; the home page
   offered "More courses open to you" and cards said "Assigned by your organization" for courses the person had not been given and
   cannot start; the pass mark and attempt limit were not shown before the first answer.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
@@ -160,8 +165,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Release `redesign/learner-wording` (needs approval). Remaining on staging: an instructor-only account, and finishing a course as a
-   learner-only account.
+1. Release `redesign/learner-wording` (needs approval). Remaining on staging: an instructor-only account.
 2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
 3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
