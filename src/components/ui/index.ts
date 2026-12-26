@@ -2,7 +2,7 @@
 export { Icon, type IconName } from './Icon/Icon'
 export { Button, ButtonLink } from './Button/Button'
 export { ConnectionContext } from './Button/connection'
-export { TextField, TextArea, Select } from './FormField/FormField'
+export { TextField, PasswordField, TextArea, Select } from './FormField/FormField'
 export { Card, CardHeader, StatCard } from './Card/Card'
 export { Badge, type BadgeTone } from './Badge/Badge'
 export { Avatar } from './Avatar/Avatar'

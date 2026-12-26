@@ -1,5 +1,5 @@
 import { useId, useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
-import { Button, TextField } from '../../components/ui'
+import { Button, PasswordField, TextField } from '../../components/ui'
 import { OAUTH_PROVIDER_LABELS, isOAuthProvider, type AuthMethodId, type OAuthProviderId } from '../../lib/auth-methods'
 import {
   NEW_PASSWORD_HINT,
@@ -128,9 +128,8 @@ export function EmailSignInForm({
           onChange={(event) => setEmail(event.target.value)}
           error={errors.email}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           name="password"
           autoComplete="current-password"
           value={password}
@@ -195,9 +194,8 @@ export function EmailSignUpForm({
           onChange={(event) => setEmail(event.target.value)}
           error={errors.email}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           name="new-password"
           autoComplete="new-password"
           hint={NEW_PASSWORD_HINT}
@@ -205,9 +203,8 @@ export function EmailSignUpForm({
           onChange={(event) => setPassword(event.target.value)}
           error={errors.password}
         />
-        <TextField
+        <PasswordField
           label="Confirm password"
-          type="password"
           name="confirm-password"
           autoComplete="new-password"
           value={confirm}

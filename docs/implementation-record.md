@@ -253,6 +253,18 @@ First visit, ms until the page settles, three loads just before and three just a
   1,280 px): "Assign learners" on the Learners page and the Publish tab opens the form with "Member" focused (nobody was assigned); an archived course shows "Closed" and isn't
   counted as unfinished; "Mark as done" is the bright button, then "Next lesson" (0% to 4%); "Create quiz" is the bright button, a new question starts blank with two answers,
   shows "Not saved yet." and what is missing, and is still there after a reload. No 4xx, 5xx or database errors; no email sent.
+- **Three fixes the owner asked for (26 December 2026), on `fix/pre-launch-defects`; local and sandbox evidence only, not released:**
+  - *Show password.* Every password box (sign-in, sign-up twice, new password twice) has an eye button. Hidden by default, one per box, hidden again when the form is
+    sent. It was missing by oversight, not by a decision. `PasswordField`; `e2e-live/live-show-password.spec.ts`.
+  - *Removed members (C2).* Migration 0050: `set_membership_status` refuses to change a removed membership, for Organization Admins and Platform Admins, including to
+    "suspended" (which could then be lifted). The way back is a new invitation with the invited role only. Test `420` fails 7 checks on the old rule and passes all 15 with
+    0050; the rollback restores the catalogue exactly.
+  - *Course files.* `media-url` reads a course file's stored type and first 8,192 bytes before it gives a link, and refuses a file that is not what its name says. Chosen over
+    a check at upload because it is the one place every file is opened through, it also covers files already stored, and it needs no migration. A mislabelled file can still be
+    stored, but nobody gets a link to it here (course staff can still read their own course's objects through Storage). It checks the kind of file; it is not a virus scan. The rules are shared by page and server (`supabase/functions/_shared/file-types.ts`). The three files on staging are text files with matching types; production has none.
+  - *Evidence on this computer:* previews 501 passed; live browser suite 703 passed, 126 skipped, two failures: the sign-in keyboard order (the eye button is a new stop; the test now
+    expects it and passes) and the known Windows-only one in `live-phase-a`. Functions 252, unit 191. Database: 2,345 checks passed; three files that cannot run fully on Windows wait for CI, as before.
+  - *To release:* web app, migration 0050, and the `media-url` function, in any order. Then on staging: open a real file (this confirms Storage answers the partial read).
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
