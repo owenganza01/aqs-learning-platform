@@ -46,6 +46,8 @@ Stop if any precondition is not met.
 Follow `docs/runbooks/production-migrations.md` (CM5-2) step by step. Do not continue here until its final read-back passes.
 
 ## 3. Auth
+For the site as it stands (26 December 2026), use the click-by-click guide `docs/runbooks/production-sign-in-setup.md`. It replaces steps 1 and 2 here and section 7.
+
 1. **Google OAuth client (production):**
    - **Action:** in the AQS Google Cloud project, create the OAuth client `<google-oauth-client-name>` (Web) with the authorised redirect URI `https://<production-project-ref>.supabase.co/auth/v1/callback`. The consent screen uses the approved texts from P1. The owner signs in; the agent never handles Google credentials.
    - **Verification:** the client is listed with exactly that redirect URI.

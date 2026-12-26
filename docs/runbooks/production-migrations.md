@@ -2,6 +2,8 @@
 
 **Status: draft written before the CM5 gate. Nothing in it is authorised or has been performed.** Applying any migration to any hosted database needs the owner's explicit approval for that migration and that target. It is performed by the owner or by Claude with the owner. The developer never applies a migration.
 
+**This describes the first set-up, done on 22 December 2026. For the next release (0040 to 0049) use `docs/production-release-package.md`.**
+
 Target: the new, empty production project `<production-project-ref>` (`docs/runbooks/production-setup.md`, step 1). No `supabase link` and no `supabase db push`: each file is applied on its own, so a failure stops at a known point.
 
 ## 0. Preconditions
