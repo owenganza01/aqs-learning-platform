@@ -262,6 +262,8 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Course files.* `media-url` reads a course file's stored type and first 8,192 bytes before it gives a link, and refuses a file that is not what its name says. Chosen over
     a check at upload because it is the one place every file is opened through, it also covers files already stored, and it needs no migration. A mislabelled file can still be
     stored, but nobody gets a link to it here (course staff can still read their own course's objects through Storage). It checks the kind of file; it is not a virus scan. The rules are shared by page and server (`supabase/functions/_shared/file-types.ts`). The three files on staging are text files with matching types; production has none.
+  - *Evidence on this computer:* previews 501 passed; live browser suite 703 passed, 126 skipped, two failures: the sign-in keyboard order (the eye button is a new stop; the test now
+    expects it and passes) and the known Windows-only one in `live-phase-a`. Functions 252, unit 191. Database: 2,345 checks passed; three files that cannot run fully on Windows wait for CI, as before.
   - *To release:* web app, migration 0050, and the `media-url` function, in any order. Then on staging: open a real file (this confirms Storage answers the partial read).
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
