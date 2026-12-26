@@ -89,10 +89,10 @@ const authoring = (changes: object) => ({
   course_modules: [{ id: 'm1', title: 'One', position: 0, lessons: [{ id: 'l1', title: 'Read', type: 'reading', position: 0, is_preview: false, preview_requested_at: null, lesson_contents: [{ body: 'word '.repeat(476), video_path: null, youtube_id: null }], lesson_resources: [], quizzes: [] }] }],
   ...changes,
 })
-async function builder(page: Page, tab: string, course: object, roles = ['org_admin'], rpc: Record<string, Handler> = {}) {
+async function builder(page: Page, tab: string, course: object, roles = ['org_admin'], rpc: Record<string, Handler> = {}, current = () => course) {
   await signIn(page)
   const mock = await mockSupabase(page, {
-    tables: { ...sessionTables(member(roles)), courses: () => ({ json: [course] }) },
+    tables: { ...sessionTables(member(roles)), courses: () => ({ json: [current()] }) },
     rpc: { course_people: () => ({ json: [] }), organization_members: () => ({ json: [] }), course_learners: () => ({ json: [] }), course_publication_checklist: () => ({ json: [] }), ...rpc },
   })
   await page.goto(`/o/abc/teach/courses/${COURSE.id}?tab=${tab}`)
@@ -171,8 +171,14 @@ test('an Organization Admin archives a draft after a confirmation that says what
   await zone.getByRole('button', { name: 'Archive draft' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('can no longer be edited or published')
+  const checklists = () => mock.calls.filter((c) => c.name === 'course_publication_checklist').length
+  const before = checklists()
   await dialog.getByRole('button', { name: 'Archive draft' }).click()
   await expect.poll(() => mock.calls.find((c) => c.name === 'archive_course')?.body).toEqual({ p_course: COURSE.id, p_reason: 'Not needed' })
+  // An archived course has no publishing checklist, and the database refuses the question.
+  await expect(dialog).toHaveCount(0)
+  await page.waitForLoadState('networkidle')
+  expect(checklists()).toBe(before)
 })
 for (const [who, roles, changes] of [
   ['an instructor', ['instructor'], {}],
@@ -210,3 +216,52 @@ test('a knowledge check keeps each answer until the learner asks for it', async 
   await page.getByRole('button', { name: 'Hide answer to question 1' }).click()
   await expect(page.getByText('Something that can cause harm.')).toHaveCount(0)
 })
+
+// 0049 (D48): who can find a published course. The rules are in supabase/tests/database/410_published_course_access.test.sql.
+const access = (page: Page) => page.getByRole('region', { name: 'Who can take this course' })
+test('an Organization Admin opens a published course to everyone, after a confirmation that says what happens', async ({ page }) => {
+  let open = false
+  const course = () => authoring({ status: 'published', ...(open ? { visibility: 'public', enrollment_policy: 'open' } : {}) })
+  const mock = await builder(page, 'details', authoring({ status: 'published' }), ['org_admin'], {
+    set_published_course_access: ({ body }) => {
+      open = (body as { p_public: boolean }).p_public
+      return { json: null }
+    },
+  }, course)
+  await expect(access(page)).toContainText('Only members of your organization can find it')
+  await noA11yIssues(page)
+  await access(page).getByRole('button', { name: 'Open to everyone' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('Anyone can find this course, and anyone signed in can enroll')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  expect(mock.calls.some((c) => c.name === 'set_published_course_access')).toBe(false)
+
+  await access(page).getByRole('button', { name: 'Open to everyone' }).click()
+  await dialog.getByRole('button', { name: 'Open to everyone' }).click()
+  await expect.poll(() => mock.calls.find((c) => c.name === 'set_published_course_access')?.body).toEqual({ p_course: COURSE.id, p_public: true })
+  await expect(access(page).getByRole('status')).toHaveText('Everyone can find this course now.')
+  await expect(access(page).getByRole('button', { name: 'Limit to members' })).toBeVisible()
+  // The locked details above follow the change.
+  await expect(page.getByLabel('Who can find it')).toHaveValue('public')
+  await expect(page.getByLabel('How learners join')).toHaveValue('open')
+})
+test('a refusal to limit the course again is shown, and nothing changes', async ({ page }) => {
+  const message = 'AQS: people have joined this course on their own and would lose it; it stays public'
+  await builder(page, 'details', authoring({ status: 'published', visibility: 'public', enrollment_policy: 'open' }), ['org_admin'], {
+    set_published_course_access: () => ({ status: 400, json: { code: '22023', message } }),
+  })
+  await access(page).getByRole('button', { name: 'Limit to members' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Limit to members' }).click()
+  await expect(access(page).getByRole('alert')).toContainText('People have joined this course on their own')
+  await expect(access(page)).toContainText('Anyone can find it')
+})
+for (const [who, roles, changes] of [
+  ['an instructor', ['instructor'], { status: 'published' }],
+  ['anyone for a draft', ['org_admin'], {}],
+  ['anyone for an archived course', ['org_admin'], { status: 'archived' }],
+] as const)
+  test(`opening a course is not offered to ${who}`, async ({ page }) => {
+    await builder(page, 'details', authoring(changes), [...roles])
+    await expect(page.getByRole('region', { name: 'Course details' })).toBeVisible()
+    await expect(access(page)).toHaveCount(0)
+  })

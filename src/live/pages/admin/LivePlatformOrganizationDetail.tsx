@@ -33,7 +33,7 @@ type Invite = Awaited<ReturnType<typeof platformInvitations>>[number]
 
 export default function LivePlatformOrganizationDetail() {
   const { orgId = '' } = useParams()
-  const { userId } = useSession()
+  const { me, userId } = useSession()
   const data = useResource(async () => {
     const found = getOrganization(orgId)
     // WP3 (0021): the profile and the request that created the organisation. Until 0021 is applied
@@ -315,7 +315,12 @@ export default function LivePlatformOrganizationDetail() {
         </Card>
       ) : null}
 
-      <NameCard key={org.name} name={org.name} slug={org.slug} busy={act.busy} onSave={(name) => act.run(() => platformActions.rename(org.id, name), `The name is now ${name}.`)} />
+      <NameCard key={org.name} name={org.name} slug={org.slug} busy={act.busy} onSave={async (name) => {
+        const result = await act.run(() => platformActions.rename(org.id, name), `The name is now ${name}.`)
+        // An admin who also belongs to this organization sees its name in their own menus.
+        if (result.ok) me.reload()
+        return result
+      }} />
 
       {profile !== undefined ? (
         <ProfileCard

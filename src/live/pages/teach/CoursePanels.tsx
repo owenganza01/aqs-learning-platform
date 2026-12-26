@@ -452,6 +452,69 @@ export function ArchivePanel({ course, onChanged }: { course: AuthoringCourse; o
   )
 }
 
+/** 0049 (D48): an Organization Admin opens a published course to everyone, or limits it to members again. */
+export function AccessPanel({ course, onChanged }: { course: AuthoringCourse; onChanged: () => void }) {
+  const open = course.visibility === 'public' && course.enrollmentPolicy === 'open'
+  const [message, setMessage] = useState<string | null>(null)
+  const { confirm, dialog } = useConfirm()
+  const run = useAction(async (isPublic: boolean) => {
+    setMessage(null)
+    await authoring.setPublishedAccess(course.id, isPublic)
+    setMessage(isPublic ? 'Everyone can find this course now.' : 'Only members of your organization can find this course now.')
+    onChanged()
+  })
+  const label = open ? 'Limit to members' : 'Open to everyone'
+  return (
+    <Card as="section" padding="md" aria-label="Who can take this course">
+      {dialog}
+      <CardHeader
+        title="Who can take this course"
+        subtitle={
+          open
+            ? 'Anyone can find it, and anyone signed in can enroll.'
+            : course.visibility === 'public'
+              ? 'Anyone can find it, but an Organization Admin assigns it.'
+              : 'Only members of your organization can find it, and an Organization Admin assigns it.'
+        }
+        headingLevel="h2"
+        size="md"
+      />
+      <ActionFeedback error={run.error} success={message} />
+      <Button
+        variant="secondary"
+        needsConnection
+        loading={run.busy}
+        onClick={async () => {
+          const ok = await confirm(
+            open
+              ? highImpact({
+                  title: `Limit “${course.title}” to members?`,
+                  happens: 'Only members of your organization can find this course, and an Organization Admin assigns it.',
+                  kept: 'Learners you assigned it to keep it. This is refused if anyone has already joined on their own.',
+                  canUndo: true,
+                  undo: 'You can open it to everyone again.',
+                  confirmLabel: label,
+                  tone: 'default',
+                })
+              : highImpact({
+                  title: `Open “${course.title}” to everyone?`,
+                  happens: 'Anyone can find this course, and anyone signed in can enroll, including people outside your organization.',
+                  kept: 'The lessons and your learners’ progress stay as they are.',
+                  canUndo: true,
+                  undo: 'You can limit it to members again until someone joins on their own.',
+                  confirmLabel: label,
+                  tone: 'default',
+                }),
+          )
+          if (ok) void run.run(!open)
+        }}
+      >
+        {label}
+      </Button>
+    </Card>
+  )
+}
+
 /** L5: an Organization Admin assigns a published organization course to members, with an optional due date. */
 export function AssignPanel({ course }: { course: AuthoringCourse }) {
   const data = useResource(async () => {

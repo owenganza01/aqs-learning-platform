@@ -1095,6 +1095,25 @@ Auth settings changes until Owen separately approves each design and change.
 - **What the redesign replaces.** Concept C of the landing page (10 November 2026), its course mosaic (V1 and V2, 24 December 2026) and the light hero; the separate Teaching Studio workspace for Organization Admins, whose teaching pages (P3) are now in the organization's own menu; the dashboards' cards and charts, replaced by figures and one table.
 - **What stays.** Blue primary buttons, and white ones on dark surfaces (D41); the connected-dots network in the hero (D41); only cleared statements on public pages; no About AQS block and a light organizations section (client requests, 11 November 2026); roles, permissions and publishing rules.
 
+## D47 — Staging names and course times (owner, 26 December 2026)
+
+**Status:** Current owner decision, for staging only.
+
+- **Organization names.** Synthetic organizations on staging have realistic names; their web addresses keep "zz-test-", which marks the data as synthetic. This changes OD15's "ZZ Test" naming for organizations only. ZZ Test Org B is Tembera Ridge Logistics, ZZ Test Org A is Larkfield Foods, and ZZ Test Kestrel Training Ltd is Marlow Bridge Training.
+- **Course times.** The 14 corporate courses show 60 to 75 minutes, worked out from the length of their text (`docs/content-and-names-package.md`, section 1), in place of the stated 2 h 45 min to 4 h 45 min. This settles OD-D for staging. Real learners are timed before production.
+- **Old demo drafts** are archived, except those made by the second developer.
+- **Public and open courses.** The owner wants every account to see and start the 14 courses on staging. The database refuses that change on a published course (`private.courses_guard`, P5). D48 settles how.
+
+## D48 — Opening a published course to everyone (owner, 26 December 2026)
+
+**Status:** Current owner decision ("Add a safe setting"). Migration 0049.
+
+- An Organization Admin may open a published course of their own organization to everyone (public, anyone signed in can enroll), or limit it to members again. Nobody else can: not an instructor, another organization's admin or a Platform Admin (L11). Every change is audited.
+- Only who can find the course and how people join change. Lessons, quizzes, results and assignments stay frozen (P5).
+- The course must meet every publication rule for a public course, so a video or cover image stored for members never becomes public (D39, T8).
+- Limiting it again is refused once somebody has joined on their own, because they would lose the course.
+- One person decides, unlike publication (P22): the content was approved by two people, but not for a public audience. If that matters for production, a second approval can be added.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
@@ -1150,6 +1169,8 @@ The older entries listed here keep their original text. This index records how l
 | D7, D43 (A11) | D44 | Owner decisions of 21–22 December 2026: optional course taglines stored in the database and set only by Organization Admins (migration 0039); the AQS certificate design approved and active for ZZ Test Org B on staging. Earlier entries' text is unchanged. |
 | D34 (P7), D42 | D45 | Independent review decisions of 24 December 2026: Organization Admins also see suspended members, to lift a suspension (P7 showed active members only); reading lessons need content before publication; invitation wording follows D42. Earlier entries' text is unchanged. |
 | D43 (C1), D41 (hero layout) | D46 | Owner decision of 25 December 2026: the platform is redesigned from Figma page 12, replacing C1's "implemented interface is the baseline"; button colours, the dots network and the cleared-statement rule stand. Earlier entries' text is unchanged. |
+| P5, P22 | D48 | One narrow exception: who can find a published organization course and how people join may change, by one Organization Admin. The content stays frozen and publication still needs two people. |
+| OD15 (`CLAUDE.md`) | D47 | Staging organizations have realistic names; "zz-test-" stays in their web addresses. Everything else in OD15 stands. |
 
 ### Owner confirmations — 22 October 2026
 

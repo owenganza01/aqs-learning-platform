@@ -259,6 +259,7 @@ select set_eq(
             ('public.set_course_thumbnail(uuid, text)'),
             ('public.set_course_tagline(uuid, text)'),  -- 0039
             ('public.set_course_facts(uuid, text, text, integer, text[])'),  -- 0046
+            ('public.set_published_course_access(uuid, boolean)'),  -- 0049
             ('public.clear_course_thumbnail(uuid)'),
             ('public.set_lesson_video_upload(uuid, text, text, bigint)'),
             ('public.clear_lesson_video(uuid)'),
@@ -500,6 +501,7 @@ select set_eq(
             ('public.set_course_thumbnail(uuid, text)'),
             ('public.set_course_tagline(uuid, text)'),  -- 0039
             ('public.set_course_facts(uuid, text, text, integer, text[])'),  -- 0046
+            ('public.set_published_course_access(uuid, boolean)'),  -- 0049
             ('public.clear_course_thumbnail(uuid)'),
             ('public.set_lesson_video_upload(uuid, text, text, bigint)'),
             ('public.set_lesson_youtube(uuid, text, boolean)'),

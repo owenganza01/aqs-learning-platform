@@ -428,6 +428,8 @@ export const authoring = {
       p_duration_minutes: f.durationMinutes,
       p_outcomes: f.outcomes,
     }),
+  /** 0049: opens a published organization course to everyone, or limits it to members again. */
+  setPublishedAccess: (courseId: string, isPublic: boolean) => rpc('set_published_course_access', { p_course: courseId, p_public: isPublic }),
   /** 0039: only an admin of the course's owner may; an empty line clears it. */
   setTagline: (courseId: string, tagline: string) => rpc('set_course_tagline', { p_course: courseId, p_tagline: tagline }),
   addModule: (courseId: string, title: string) => rpc<string>('add_course_module', { p_course: courseId, p_title: title }),
