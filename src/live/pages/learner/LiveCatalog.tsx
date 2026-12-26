@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { PublicLayout } from '../../../components/layout/PublicLayout'
-import { EmptyState, Pagination, Select, Skeleton, TextField } from '../../../components/ui'
+import { Button, EmptyState, Pagination, Select, Skeleton, TextField } from '../../../components/ui'
 import { useAuth } from '../../../lib/auth-context'
 import { countOf } from '../../../lib/plural'
 import styles from './Catalog.module.css'
@@ -49,6 +49,14 @@ export default function LiveCatalog() {
   const subjects = useResource(() => listCatalogCategories(), `subjects:${person}`, { keepAs: 'catalog-subjects' })
   const catalog = useResource(() => listCatalogPage(page, { search: term, category, level }), `catalog:${person}:${filter}:${page}`, { keepAs: 'catalog' })
   const filtered = Boolean(term || category || level)
+  /** From a search that found nothing: back to every course, with the cursor in the search box again. */
+  function showAll() {
+    setSearch('')
+    setTerm('')
+    setCategory('')
+    setLevel('')
+    filtersRef.current?.querySelector('input')?.focus()
+  }
   // On a phone the keyboard covers the lower part of the screen, and for visitors the tutorials come first. When a
   // search starts and its results would begin in the lower half, bring the search box to the top, results below it.
   const filtersRef = useRef<HTMLDivElement>(null)
@@ -115,7 +123,7 @@ export default function LiveCatalog() {
           return (
             <>
               {courses.length === 0 ? (
-                <EmptyState illustration="no-results" title="No matching courses" description={category || level ? 'No course fits this search and these filters. Try another subject or level.' : `No course matches "${term}". Try another word.`} />
+                <EmptyState illustration="no-results" title="No matching courses" description={category || level ? 'No course fits this search and these filters. Try another subject or level.' : `No course matches "${term}". Try another word.`} action={<Button variant="secondary" onClick={showAll}>Show all courses</Button>} />
               ) : (
                 <>
                   <ul className={styles.grid} {...(session ? { 'aria-label': 'Courses' } : { 'aria-labelledby': 'catalog-courses-heading' })}>

@@ -33,19 +33,26 @@ Thank you for helping. This takes about an hour. **We are testing the website, n
 **The rule for test data:** staging holds invented data only. Don't enter a tester's name or email address, and write down only "Tester 1", "Tester 2" and so on.
 
 **The day before, for each tester**
-1. Create an account with email and password: the name "ZZ Tester 1" and an address that reaches your own inbox (`yourname+aqs-tester1@...`). Confirm
-   it from the email, then sign out. Don't create them all at once, because sign-up emails are limited per hour.
-2. As the Organization Admin of Larkfield Foods, invite that address as a **Learner**. The invitation works for seven days.
-3. Fill in the card: address, password, the number of a certificate issued to a test account, and the learner for task 7 (another test account in Larkfield
+1. Create an account with email and password: the name "ZZ Tester 1" and an address that reaches your own inbox (`yourname+aqs-tester1@...`). Open
+   the confirmation link, then sign out. If it opens in another browser, the page asks you to sign in: the address is confirmed all the same.
+   Don't create them all at once, because sign-up emails are limited per hour.
+2. As the Organization Admin of Larkfield Foods, invite that address as a **Learner**. The email takes up to five minutes, and the invitation works for seven days.
+3. Fill in the card: address, password, the ID of a certificate issued to ZZ Test Learner (never one with a real name), and the learner for task 7 (another test account in Larkfield
    Foods). Never put passwords in this repository, an email or a shared document.
 
 **On the day**
 
 | Before task | Do this |
 |---|---|
-| 1 | Open the invitation email yourself and paste its link into the tester's browser, which must not be signed in yet |
+| 1 | In the invitation email, copy the link's address (right-click; don't open it) and paste it into the tester's browser. That browser must be signed out. Don't use a private window: closing it in task 3 would sign the tester out |
 | 6 | In Larkfield Foods, open Members and make the tester an Instructor. Ask the tester to reload the page |
 | 7 | Approve the tester's course with your admin account. Then sign in with it on the tester's screen, stay beside them, and sign out afterwards |
+
+**Watch for these.** The rehearsal of 26 December 2026 showed them as the likeliest stumbles:
+- Task 2: searching "scam" finds nothing, because no course uses the word. "Email" and "phishing" work.
+- Task 3: a lesson counts only after "Mark as done". Note anyone who goes on without pressing it.
+- Task 3: the home page shows an example learner. Note anyone who takes it for their own progress.
+- Task 5: note where the tester looks for the certificate check first.
 
 Don't explain, point or name buttons. If the tester is stuck for three minutes, ask what they expected to find. Stop the task if they want to.
 If you can, ask one tester to finish the whole course. Note the time and whether they can find their certificate, which can take 15 minutes to arrive.

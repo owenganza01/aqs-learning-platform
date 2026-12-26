@@ -151,11 +151,14 @@ function LessonContentView({
     )
   }
 
+  // One bright button at a time: record this lesson first, then move on. Rehearsing the tester guide showed that
+  // "Next lesson" alone looked like progress and recorded nothing.
+  const settled = isDone || readOnly
   const footer = (
     <div className={styles.footer}>
       <Button
-        variant="secondary"
-        disabled={isDone || readOnly}
+        variant={settled ? 'secondary' : 'primary'}
+        disabled={settled}
         loading={complete.busy}
         onClick={async () => {
           if ((await complete.run()).ok) onCompleted()
@@ -174,7 +177,7 @@ function LessonContentView({
           </Button>
         )}
         {next ? (
-          <ButtonLink variant="primary" to={lessonHref(course.id, next)} iconEnd="arrowRight">
+          <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, next)} iconEnd="arrowRight">
             {next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
           </ButtonLink>
         ) : data.enrollment.status === 'completed' ? (
@@ -182,7 +185,7 @@ function LessonContentView({
             Finish course
           </ButtonLink>
         ) : unfinished ? (
-          <ButtonLink variant="primary" to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">
+          <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">
             Next unfinished lesson
           </ButtonLink>
         ) : (
