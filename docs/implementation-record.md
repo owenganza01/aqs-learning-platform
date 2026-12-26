@@ -207,6 +207,18 @@ First visit, ms until the page settles, three loads just before and three just a
   `index-wYPPy3l3.js` live by 04:41 UTC. Signed out at 1280 and 390 px: the same results as above, no page errors, axe findings or sideways
   scroll. Signed in: "phishing" finds the one course. No database errors. Seen there, not fixed: the course list ignores the time the sign-in
   state takes to load, so a signed-in person first sees the visitors' version.
+- **Search refinements (26 December 2026, branch `fix/search-refinements`, not released):** the owner asked for three fixes before testers start.
+  1. *Word order:* each word is looked for on its own and all must be found, so every earlier match is still found. Punctuation around a word
+     is ignored; at most eight words are used. No migration or permission change.
+  2. *Results out of sight:* the search box and results sit below the tutorial cards for visitors. The tutorials stay first (client request,
+     11 November); when a search starts and its results would begin in the lower half of the screen, the search box moves to the top. On
+     phones Subject and Level now share a row. At 390 px the first result starts at 304 px of 844; before, 676 px, behind the keyboard.
+  3. *Visitors' version shown to a signed-in person:* it appeared while an expired sign-in was being renewed, on the course list and also on
+     course pages. Both now show the loading placeholder until it is known who is there, and nothing is asked for as a visitor first.
+  Evidence (repository, mocked API): the new tests fail on the old code. Unit 191; full live suite 676 passed, 1 known Windows failure (1 more
+  not run because of it), 126 optional skipped; full preview suite 501; lint, types, build and build check pass. Run locally, signed out,
+  against staging's courses at 1280, 820, 390 and 320 px: "cyber awareness" 1, "awareness, cyber" 1, "health safety" 2, "scam" 0; no errors,
+  axe findings or sideways scroll. Not checked: a real phone with its keyboard, and CI.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means

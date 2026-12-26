@@ -98,9 +98,11 @@ First visit to a page, middle of three loads, one computer and connection:
 5. The stored summary of all 14 courses still starts with the old time. The course pages, cards and home page no longer show it.
 6. Some test names remain on staging: web addresses start with "zz-test-", one test workspace request and two draft courses of the second
    developer are still named "ZZ". Visitors do not see them.
-7. Course search looks in titles, descriptions and lesson titles (since #189). It matches words as typed, side by side, so "cyber awareness" finds
-   nothing; "scam" finds nothing because no course uses the word. On a phone, a visitor's results sit below the tutorial cards, off screen.
-8. A signed-in person who opens the course list directly sees the visitors' version for a moment while the page loads.
+7. Course search looks in titles, descriptions and lesson titles (since #189). "scam" finds nothing because no course uses the word. **On
+  staging** the words must still stand side by side as typed ("cyber awareness" finds nothing), and on a phone a visitor's results start behind
+  the on-screen keyboard. Both are fixed on `fix/search-refinements` (repository evidence only, not released).
+8. **On staging,** a signed-in person who opens the course list or a course page directly can see the visitors' version for a moment while
+  their sign-in is renewed. Fixed on the same branch, not released.
 
 **Limits of the evidence**
 - No person outside the project has tested it. The target of 8 in 10 testers finishing each main task unaided is **unmeasured**.
