@@ -156,6 +156,10 @@ First visit, ms until the page settles, three loads just before and three just a
   before a full stop on the completion page; the home page
   offered "More courses open to you" and cards said "Assigned by your organization" for courses the person had not been given and
   cannot start; the pass mark and attempt limit were not shown before the first answer.
+- Those fixes are on staging: PR #180 into `integration` and #181 into `feature/first-release`, 16 of 16 checks each, review bypassed
+  with the owner's approval for those two only; build live by 01:55 UTC. Checked there as ZZ Test Learner: course cards and home with
+  real data; the quiz's first question and the completion sentence with simulated answers from the server, because this account has
+  finished the course. Nothing saved; no database errors.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -165,7 +169,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Release `redesign/learner-wording` (needs approval). Remaining on staging: an instructor-only account.
+1. Remaining on staging: an account that teaches but is not an Organization Admin.
 2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
 3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
