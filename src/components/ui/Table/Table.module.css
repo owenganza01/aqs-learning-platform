@@ -164,8 +164,28 @@
 
   /* An actions column (no visible header) sits under the values. */
   .td:not([data-label]):not(:first-child) {
-    justify-items: stretch;
     padding-top: var(--space-12);
+  }
+
+  .td:not([data-label]):empty {
+    display: none;
+  }
+
+  /* A row whose actions are one menu: its button sits in the card's corner, beside the title. */
+  .row:has(> .td > [data-menu]) {
+    position: relative;
+  }
+
+  .row:has(> .td > [data-menu]) .td:first-child {
+    padding-right: var(--space-40);
+  }
+
+  .td:not([data-label]):not(:first-child):has(> [data-menu]) {
+    position: absolute;
+    top: var(--space-12);
+    right: var(--space-12);
+    width: auto;
+    padding: 0;
   }
 
   .emptyCell {

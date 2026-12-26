@@ -50,9 +50,12 @@ export function ActionMenu({ label, items, id, className }: { /** Names the butt
       const target = event.target as Node
       if (!list.current?.contains(target) && !button.current?.contains(target)) setOpen(false)
     }
-    // The list keeps its place on the screen, so it closes when the page moves under it.
-    const moved = (event: Event) => {
-      if (event.type === 'resize' || !list.current?.contains(event.target as Node)) setOpen(false)
+    // The list keeps its place on the screen, so it closes when its button moves away from it. The scroll that brought
+    // the button into view can still report itself after the press (on a phone): the button hasn't moved then.
+    const place = button.current?.getBoundingClientRect()
+    const moved = () => {
+      const now = button.current?.getBoundingClientRect()
+      if (!place || !now || Math.abs(now.top - place.top) > 1 || Math.abs(now.left - place.left) > 1) setOpen(false)
     }
     document.addEventListener('pointerdown', outside)
     window.addEventListener('scroll', moved, true)
@@ -87,7 +90,7 @@ export function ActionMenu({ label, items, id, className }: { /** Names the butt
   }
 
   return (
-    <span className={cx(styles.root, className)}>
+    <span data-menu className={cx(styles.root, className)}>
       <button
         ref={button}
         id={id}
