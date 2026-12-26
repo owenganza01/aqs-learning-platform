@@ -82,7 +82,7 @@ test.describe('sign-in demo route (development only)', () => {
     // Phase A (A.1): no toggle to click; the form is already shown
     const form = page.getByRole('form', { name: 'Sign in with email' })
     await expect(form.getByLabel('Email address')).toBeDisabled()
-    await expect(form.getByLabel('Password')).toBeDisabled()
+    await expect(form.getByLabel('Password', { exact: true })).toBeDisabled()
     await expect(form.getByRole('button', { name: 'Sign in (not available yet)' })).toBeDisabled()
     await page.waitForLoadState('networkidle')
     expect(page.url()).toMatch(/\/sign-in$/)

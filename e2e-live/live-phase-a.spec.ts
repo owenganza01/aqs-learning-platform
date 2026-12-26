@@ -110,13 +110,14 @@ test('A.1 keyboard order on sign-in: email form first, then the providers', asyn
   await page.goto('/sign-in')
   await page.getByLabel('Email address').focus()
   const order: string[] = []
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     await page.keyboard.press('Tab')
-    order.push(await page.evaluate(() => (document.activeElement as HTMLElement).innerText || (document.activeElement as HTMLInputElement).name))
+    order.push(await page.evaluate(() => { const el = document.activeElement as HTMLInputElement; return el.innerText || el.name || (el.getAttribute('aria-label') ?? '') }))
   }
   // P7 (#69): "Forgot your password?" belongs to the email form, so it comes before the providers.
   // D42 amendment (15 Dec 2026, changed assertion): LinkedIn removed, so Google is the last provider stop.
-  expect(order).toEqual(['password', 'Sign in', 'Forgot your password?', 'Continue with Google'])
+  // 26 Dec 2026 (changed assertion): the eye button inside the password box is a stop of its own.
+  expect(order).toEqual(['password', 'Show password', 'Sign in', 'Forgot your password?', 'Continue with Google'])
 })
 
 test.describe('A.1 with VITE_AUTH_PROVIDERS=google', () => {

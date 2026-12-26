@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Banner, Button, Icon } from '../../../components/ui'
 import { countOf } from '../../../lib/plural'
+import { AppError } from '../../api'
 import styles from '../shared/Lesson.module.css'
 import { mediaUrl, type LessonContent } from '../../data/learning'
 import { formatBytes } from '../../learner-model'
@@ -39,8 +40,9 @@ export function Attachments({ resources, title = 'Documents and attachments' }: 
                 try {
                   const signed = await mediaUrl('resource', file.id)
                   window.location.assign(signed.url)
-                } catch {
-                  setError('The file could not be downloaded. Please try again.')
+                } catch (e) {
+                  // 'rule': the server checked the file and it is not what its name says; trying again won't help.
+                  setError(e instanceof AppError && e.kind === 'rule' ? e.message : 'The file could not be downloaded. Please try again.')
                 }
               }}
             >

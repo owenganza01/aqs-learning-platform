@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cx } from '../../../lib/cx'
 import { Icon } from '../Icon/Icon'
 import styles from './FormField.module.css'
@@ -60,6 +60,60 @@ export function TextField({ label, hint, error, optional, id, className, ...rest
           aria-describedby={describedBy}
           {...rest}
         />
+      )}
+    </FieldWrapper>
+  )
+}
+
+type PasswordFieldProps = Omit<TextFieldProps, 'type'>
+
+/**
+ * A password box with an eye button that shows or hides what was typed. The password is hidden again when
+ * the form is sent, so it is not left on screen and browsers do not save it as ordinary typed text.
+ */
+export function PasswordField({ label, hint, error, optional, id, className, disabled, ...rest }: PasswordFieldProps) {
+  const autoId = useId()
+  const fieldId = id ?? autoId
+  const [shown, setShown] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const form = input.current?.form
+    if (!form) return
+    const hide = () => setShown(false)
+    form.addEventListener('submit', hide)
+    return () => form.removeEventListener('submit', hide)
+  }, [])
+
+  return (
+    <FieldWrapper id={fieldId} label={label} hint={hint} error={error} optional={optional}>
+      {(describedBy) => (
+        <div className={styles.passwordWrap}>
+          <input
+            ref={input}
+            id={fieldId}
+            className={cx(styles.control, styles.password, className)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={describedBy}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            {...rest}
+            type={shown ? 'text' : 'password'}
+            disabled={disabled}
+          />
+          <button
+            type="button"
+            className={styles.passwordToggle}
+            aria-label={`${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+            aria-controls={fieldId}
+            title={shown ? 'Hide' : 'Show'}
+            disabled={disabled}
+            onClick={() => setShown((now) => !now)}
+          >
+            <Icon name={shown ? 'eyeOff' : 'eye'} size={20} />
+          </button>
+        </div>
       )}
     </FieldWrapper>
   )

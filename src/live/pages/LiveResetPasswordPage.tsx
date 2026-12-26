@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { AuthLayout } from '../../components/layout/AuthLayout'
-import { Banner, Button, TextField } from '../../components/ui'
+import { Banner, Button, PasswordField } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { friendlyAuthError } from '../../lib/auth-errors'
 import { NEW_PASSWORD_HINT, confirmPasswordError, newPasswordError } from '../../lib/auth-validation'
@@ -97,19 +97,17 @@ export default function LiveResetPasswordPage() {
         </p>
         <form className={formStyles.form} onSubmit={submit} noValidate aria-label="Choose a new password">
           <fieldset className={formStyles.fieldset}>
-            <TextField
+            <PasswordField
               autoFocus
               label="New password"
-              type="password"
               name="new-password"
               autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               error={errors.password}
             />
-            <TextField
+            <PasswordField
               label="Confirm new password"
-              type="password"
               name="confirm-password"
               autoComplete="new-password"
               value={confirm}

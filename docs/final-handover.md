@@ -17,10 +17,10 @@ database. *Record*: written in an earlier project document and not checked again
 
 | Baseline | Value |
 |---|---|
-| `integration` | `901fd65`, pull request #191 |
-| `feature/first-release` (deploys staging) | `03780e7`, pull request #192, build `index-CxSGlXm4.js` |
+| `integration` | `49fb78f`, pull request #195 |
+| `feature/first-release` (deploys staging) | `328468c`, pull request #196, build `index-CMITWgfo.js` |
 | Staging database | migrations to 0049 |
-| `production` | `d70ccff`, 22 December; site file dated 22 December 10:19 UTC (checked 26 December) |
+| `production` | `92dc9e1`, pull request #193, 26 December; build `index-CRobJaQz.js` |
 
 ## 2. What was asked for, and what exists now
 
@@ -89,9 +89,10 @@ First visit to a page, middle of three loads, one computer and connection:
 ## 5. Known defects and limits
 
 **Defects**
-1. The database lets an Organization Admin make a removed member active again with the old roles. No page offers it. Needs a decision.
+1. The database lets an Organization Admin make a removed member active again with the old roles. No page offers it. Fixed by migration 0050 on
+   `fix/pre-launch-defects` (tested locally, not released).
 2. The contents of course files are checked in the browser only, so a signed-in author who avoids the page could store a mislabelled file. Workspace-request
-   documents and certificate templates are also checked on the server. Needs a decision on a server check for course files.
+   documents and certificate templates are also checked on the server. Fixed in `media-url` on `fix/pre-launch-defects` (tested locally, not released).
 3. 105 of 276 knowledge-check questions are unfinished sentences, such as "Scope includes:". Rewriting them changes approved course text and
    needs a subject reader.
 4. Course text uses British spelling and the interface American.
