@@ -167,9 +167,14 @@ First visit, ms until the page settles, three loads just before and three just a
   Built "ZZ Test instructor course" through the real pages (reading, one-question quiz, details, facts) and proposed it. Saved as
   entered; locked afterwards on the page and in the database; the instructor can't approve it. No unexpected database errors and no
   failed requests. All eight teaching pages repeated at 390 px with the course present.
-  Not covered: a published course's learner list for this role, files and video as this role, withdrawing the proposal.
+  After approval (02:11 UTC): the Learners page shows the assigned learner by name with progress and no email address; search and
+  "Overdue only" work; dashboard and list figures are right; the published course is locked, with cloning and corrections offered but not
+  assigning or archiving, which the database also refuses. Learners page repeated at 390 px. No failed requests, no page errors.
+  Not covered: files and video as this role, withdrawing the proposal, sending a correction or cloning.
+- Found there and fixed locally on `fix/correction-pointer` (not pushed): a published lesson said corrections were "below"; they are on
+  the Publish tab. New test fails on the old wording; the other 64 tests in the two related files pass.
 - **Temporary, to undo:** "ZZ Test instructor course" was approved and published by the Org A admin (02:09 UTC, organization members
-  only) and assigned to Owen Ganza, a learner there; no email was queued. Archive it once the instructor's learner list is checked.
+  only) and assigned to Owen Ganza, a learner there; no email was queued. The learner list is checked; archive it.
 - **Temporary, to undo:** ZZ Test Learner has the instructor role in ZZ Test Org A since 26 December 2026, 01:57 UTC, given by the
   Org A admin through the Members page for the instructor check. Remove it when that check ends.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
@@ -181,8 +186,8 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Close the instructor check on staging as the Org A admin: approve the ZZ course, check the instructor's learner list, archive it,
-   remove the temporary role.
+1. Close the instructor check on staging as the Org A admin: archive the ZZ course and
+   remove the temporary role. Then release `fix/correction-pointer` (needs approval).
 2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
 3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.
