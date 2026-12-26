@@ -168,7 +168,8 @@ First visit, ms until the page settles, three loads just before and three just a
   entered; locked afterwards on the page and in the database; the instructor can't approve it. No unexpected database errors and no
   failed requests. All eight teaching pages repeated at 390 px with the course present.
   Not covered: a published course's learner list for this role, files and video as this role, withdrawing the proposal.
-- **Temporary, to undo:** "ZZ Test instructor course" is waiting for approval in ZZ Test Org A; approve then archive it, or decline it.
+- **Temporary, to undo:** "ZZ Test instructor course" was approved and published by the Org A admin (02:09 UTC, organization members
+  only) and assigned to Owen Ganza, a learner there; no email was queued. Archive it once the instructor's learner list is checked.
 - **Temporary, to undo:** ZZ Test Learner has the instructor role in ZZ Test Org A since 26 December 2026, 01:57 UTC, given by the
   Org A admin through the Members page for the instructor check. Remove it when that check ends.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
