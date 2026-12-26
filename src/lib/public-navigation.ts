@@ -5,6 +5,7 @@ import {
   LEGAL_PAGES_AVAILABLE,
   REQUEST_WORKSPACE_AVAILABLE,
 } from '../content/public-site'
+import { LIVE_MODE } from '../live/mode'
 
 /*
  * Public header and footer destinations (landing page Concept C, approved 10 November 2026).
@@ -48,6 +49,8 @@ export function publicFooterColumns(options: { signInAvailable?: boolean } = {})
   if (options.signInAvailable !== false) {
     learn.push({ label: 'Get started', to: GET_STARTED_PATH }, { label: 'Sign in', to: '/sign-in' })
   }
+  // The certificate check exists only on the live site; until 26 December 2026 nothing linked to it.
+  if (LIVE_MODE) learn.push({ label: 'Check a certificate', to: '/verify-certificate' })
 
   const organizations: NavItem[] = [{ label: 'For organizations', to: '/#organizations' }]
   if (REQUEST_WORKSPACE_AVAILABLE) organizations.push({ label: 'Request a workspace', to: '/request-workspace' })
