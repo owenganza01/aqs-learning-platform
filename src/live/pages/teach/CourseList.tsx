@@ -49,7 +49,11 @@ export function CourseList<C extends OrgCourse>({ list, columns, label, empty }:
               list.length === 0 ? (
                 empty
               ) : (
-                <EmptyState title="No courses match" description="Try another title, or choose a different tab." />
+                needle ? (
+                  <EmptyState title="No courses match" description="Try another title, or choose a different tab." />
+                ) : (
+                  <EmptyState title="No courses here" description="Choose a different tab to see your other courses." />
+                )
               )
             }
           />

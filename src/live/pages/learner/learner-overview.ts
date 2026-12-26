@@ -10,7 +10,8 @@ import {
 } from '../../data/learning'
 import { progressOf, type Progress } from '../../learner-model'
 
-export type LearningStatus = 'in-progress' | 'not-started' | 'completed'
+/** `closed`: the course was archived before the learner finished it, so it can be read but not completed (L13). */
+export type LearningStatus = 'in-progress' | 'not-started' | 'completed' | 'closed'
 
 export interface EnrolledCourse {
   course: CourseSummary
@@ -54,7 +55,7 @@ export async function loadLearnerOverview(userId: string): Promise<LearnerOvervi
     }
     const progress = progressOf(course.outline, done.get(course.id) ?? new Set())
     const status: LearningStatus =
-      enrollment.status === 'completed' ? 'completed' : progress.done === 0 ? 'not-started' : 'in-progress'
+      enrollment.status === 'completed' ? 'completed' : course.status === 'archived' ? 'closed' : progress.done === 0 ? 'not-started' : 'in-progress'
     enrolled.push({ course, outline: course.outline, enrollment, progress, status })
   }
   const enrolledIds = new Set(enrollments.map((e) => e.courseId))

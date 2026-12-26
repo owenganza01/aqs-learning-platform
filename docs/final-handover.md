@@ -101,11 +101,12 @@ First visit to a page, middle of three loads, one computer and connection:
 7. Course search finds words in titles, descriptions and lesson titles, in any order (#189, #191). "scam" still finds nothing, because no
   course uses the word.
 8. Cosmetic: signed in on a window about 1,024 px wide, the "1 course match" count is squeezed onto three lines beside the filters.
+9. Assigning a course sends the learner no email; they see it when they next sign in. Whether it should is an owner decision.
 
 **Limits of the evidence**
 - No person outside the project has tested it. The target of 8 in 10 testers finishing each main task unaided is **unmeasured**.
 - No full screen-reader pass. Automated checks and one keyboard-only course build are not a substitute.
-- Joining an open course was checked in the database for all accounts, not by pressing Enroll with a real account since the redesign.
+- Joining an open course was checked in the database for all accounts, and once by pressing Enroll (ZZ Tester 1, 26 December).
 - As an instructor only: uploading files and video, withdrawing a proposal, sending a correction and cloning were not repeated.
 - Certificates were issued and downloaded; nobody opened the latest PDF to look at it in this check.
 - One admin alone can open a published course to the public (D48), although publishing needs two people.

@@ -290,7 +290,10 @@ test('Studio course list: search by title, filter by status, and a page at a tim
   await page.getByRole('tab', { name: /Drafts/ }).click()
   await expect(rows).toHaveCount(2)
   await expect(page.getByRole('table')).toContainText('ZZ Course 12')
+  // An empty tab is not a failed search, and says so differently.
   await page.getByRole('tab', { name: /Archived/ }).click()
+  await expect(page.getByText('No courses here')).toBeVisible()
+  await page.getByLabel('Search by title').fill('nothing like this')
   await expect(page.getByText('No courses match')).toBeVisible()
 })
 

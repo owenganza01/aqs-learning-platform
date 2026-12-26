@@ -36,7 +36,7 @@ const SORTS: Array<{ value: Sort; label: string }> = [
 ]
 
 function itemOverdue(item: EnrolledCourse, now: number): boolean {
-  return isOverdue(item.enrollment.dueAt, item.status === 'completed', now)
+  return isOverdue(item.enrollment.dueAt, item.status === 'completed' || item.status === 'closed', now)
 }
 
 function matches(item: EnrolledCourse, filter: Filter, now: number): boolean {

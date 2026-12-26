@@ -8,7 +8,7 @@ import { lessonHref } from '../../learner-model'
 import type { EnrolledCourse, LearningStatus } from './learner-overview'
 
 /** A learner's courses as table rows, the same on Home and My courses. */
-export const ACTION_LABEL: Record<LearningStatus, string> = { 'in-progress': 'Continue', 'not-started': 'Start', completed: 'Review' }
+export const ACTION_LABEL: Record<LearningStatus, string> = { 'in-progress': 'Continue', 'not-started': 'Start', completed: 'Review', closed: 'View' }
 
 export const COURSE_COLUMNS: Array<TableColumn<EnrolledCourse>> = [
   {
@@ -32,6 +32,8 @@ export const COURSE_COLUMNS: Array<TableColumn<EnrolledCourse>> = [
     render: ({ course, progress, status }) =>
       status === 'completed' ? (
         <Badge tone="success">Completed</Badge>
+      ) : status === 'closed' ? (
+        <span className={table.quiet}>Closed</span>
       ) : status === 'not-started' ? (
         <span className={table.quiet}>Not started</span>
       ) : (
@@ -49,7 +51,7 @@ export const COURSE_COLUMNS: Array<TableColumn<EnrolledCourse>> = [
     render: ({ enrollment, status }) =>
       !enrollment.dueAt ? (
         <span className={table.quiet}>No due date</span>
-      ) : isOverdue(enrollment.dueAt, status === 'completed') ? (
+      ) : isOverdue(enrollment.dueAt, status === 'completed' || status === 'closed') ? (
         <Badge tone="danger">Overdue · {formatDate(enrollment.dueAt)}</Badge>
       ) : (
         formatDate(enrollment.dueAt)

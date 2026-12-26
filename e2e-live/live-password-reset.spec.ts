@@ -120,7 +120,7 @@ test.describe('links from emails that cannot be finished here', () => {
     await mockSupabase(page)
     await page.goto('/auth/callback?next=%2Fmy-courses&code=11111111-2222-4333-8444-555555555555')
     await expect(page).toHaveURL(/\/sign-in\?error=other-device&next=%2Fmy-courses$/)
-    await expect(page.getByText('If you opened a confirmation link from your email, your address is now confirmed: sign in below.')).toBeVisible()
+    await expect(page.getByText('If you have just confirmed your email address, it worked. This is a different browser from the one you signed up in, so please sign in below.')).toBeVisible()
     await expect(page.getByText('We couldn’t sign you in. Please try again.')).toHaveCount(0)
   })
 })

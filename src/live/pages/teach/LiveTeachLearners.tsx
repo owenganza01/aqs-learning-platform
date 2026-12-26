@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Card, CardHeader, EmptyState, Pagination, ProgressBar, Select, Table, TextField, usePagination, type TableColumn } from '../../../components/ui'
+import { Badge, ButtonLink, Card, CardHeader, EmptyState, Pagination, ProgressBar, Select, Table, TextField, usePagination, type TableColumn } from '../../../components/ui'
 import { rpc } from '../../api'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
@@ -65,6 +65,8 @@ export default function LiveTeachLearners() {
             return <EmptyState title="No learners yet" description="Learners appear here once a course is published and they enroll." />
           }
           const selected = courseId || published[0].id
+          const isAdmin = org.roles.includes('org_admin')
+          const canAssign = isAdmin && published.some((c) => c.id === selected && c.status === 'published')
           return (
             <>
               <div className={styles.courseSelect}>
@@ -75,8 +77,13 @@ export default function LiveTeachLearners() {
                   onChange={(e) => setCourseId(e.target.value)}
                   options={published.map((c) => ({ value: c.id, label: c.status === 'archived' ? `${c.title} (archived)` : c.title }))}
                 />
+                {canAssign ? (
+                  <ButtonLink variant="primary" to={`/o/${org.slug}/teach/courses/${selected}?tab=details#assign`}>
+                    Assign learners
+                  </ButtonLink>
+                ) : null}
               </div>
-              <CourseLearners key={selected} courseId={selected} />
+              <CourseLearners key={selected} courseId={selected} canAssign={canAssign} />
             </>
           )
         }}
@@ -85,7 +92,7 @@ export default function LiveTeachLearners() {
   )
 }
 
-function CourseLearners({ courseId }: { courseId: string }) {
+function CourseLearners({ courseId, canAssign }: { courseId: string; canAssign: boolean }) {
   const [query, setQuery] = useState('')
   const [overdueOnly, setOverdueOnly] = useState(false)
   const data = useResource(async () => {
@@ -94,6 +101,8 @@ function CourseLearners({ courseId }: { courseId: string }) {
     return { learners, results, now: Date.now() }
   }, courseId)
 
+  // A quiz can be tried before any lesson is done; that is a start too.
+  const tried = new Set(data.state === 'ready' ? data.data.results.flatMap((quiz) => quiz.rows.filter((r) => r.attempts > 0).map((r) => r.user_id)) : [])
   const columns: Array<TableColumn<LearnerRow>> = [
     { key: 'name', header: 'Learner', render: (r) => r.display_name || 'Learner' },
     { key: 'source', header: 'Joined by', render: (r) => (r.source === 'assigned' ? 'Assigned' : 'Self-enrolled') },
@@ -117,8 +126,10 @@ function CourseLearners({ courseId }: { courseId: string }) {
           <Badge tone="success">Completed {formatCompletionDate(r.completed_at)}</Badge>
         ) : data.state === 'ready' && isOverdueRow(r, data.data.now) ? (
           <Badge tone="danger">Overdue</Badge>
-        ) : (
+        ) : r.lessons_completed > 0 || tried.has(r.user_id) ? (
           <Badge>In progress</Badge>
+        ) : (
+          <Badge>Not started</Badge>
         ),
     },
   ]
@@ -164,7 +175,7 @@ function CourseLearners({ courseId }: { courseId: string }) {
               columns={columns}
               empty={
                 learners.length === 0 ? (
-                  <EmptyState title="No one is enrolled yet" description="Learners appear here when they enroll, or when an Organization Admin assigns the course." />
+                  <EmptyState title="No one is enrolled yet" description={canAssign ? 'Use Assign learners to give this course to your members.' : 'Learners appear here when they enroll, or when an Organization Admin assigns the course.'} />
                 ) : (
                   <EmptyState title="No learners match" description="Try another name, or clear Overdue only." />
                 )

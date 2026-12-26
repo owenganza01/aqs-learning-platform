@@ -233,6 +233,19 @@ First visit, ms until the page settles, three loads just before and three just a
   staging's. Sign-ups are off and `production` is protected. Empty and not open. Evidence and open items: `docs/production-results-2026-12-26.md`.
 - **Production sign-in and email set up (26 December 2026, owner with Claude):** Google sign-in, two Platform Admins, Gmail sending, and the email and certificate jobs.
   A sign-in email reached an inbox; AQS's own emails are untested. The request form stays closed until launch. Guide: `docs/runbooks/production-sign-in-setup.md`.
+- **Tester guide rehearsed, tasks 1 to 5 (26 December 2026, staging, test data):** a new account "ZZ Tester 1" was created, confirmed, invited to Larkfield Foods as a
+  Learner (email accepted after about three minutes) and joined; it then enrolled itself in the cybersecurity course, finished module 1 (6 of 24 lessons), came
+  back through a new tab to lesson 7 and saw its progress. No API or database errors. **Task 6 works too:** made an Instructor, the same account created "Tester 1: Tidy desks" (one reading, a two-question
+  quiz) and proposed it at 13:32 UTC; it waits for approval. Fixed there: a new question began with the text "New question" and no answers, and an unsaved question did
+  not say so.
+  **Task 7 works, but a tester would probably have failed it:** as kevin john (Organization Admin) the course was approved, assigned to ZZ Test Learner (due 1 January
+  2027) and looked up. Fixed there: Learners offered no way to assign and told the admin that "an Organization Admin assigns the course"; the form was the last card of
+  the Details tab; a learner who had not begun was shown as "In progress"; on an ordinary laptop (1,280 px) the Members list broke names and addresses every few
+  letters. Assigning sends no email (no change made; a product decision). Cleaned up: the course is archived and ZZ Tester 1 is a Learner only. No errors in the logs. Found, and fixed on `fix/rehearsal-findings`:
+  nothing linked to the certificate check, so task 5 could not be done; "Next lesson" was the bright button although only "Mark as done" records a lesson, so a
+  learner could read a whole course at 0%; Home asked learners to start an archived course; the home page asked signed-in people to sign in; a search without
+  results was a dead end; the message after confirming an address began with what failed; an empty course tab said "No courses match". New tests:
+  `e2e-live/live-rehearsal-findings.spec.ts`. The guide is corrected. Full live browser suite on this computer, repeated after the task 6 and 7 fixes: 690 passed, 126 skipped, and only the known Windows-only one failed (`live-phase-a`, needs CI). Not on staging yet. Left as it is: "scam" finds nothing, and the old times in lesson 1 (course text).
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
