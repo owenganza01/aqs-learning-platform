@@ -144,85 +144,83 @@ test('B.2 the dashboard\'s Create course opens the form on the Courses page', as
   await expect(page.getByRole('form', { name: 'Create a course' })).toBeVisible()
 })
 
-/* ------------------------------------------------------------------ B.3 builder tabs */
+/* ------------------------------------------------------------------ B.3 the four areas of a course */
 
-const TABS = ['Content', 'Details', 'Publish']
+const AREAS = ['Content', 'Course page', 'Access and people', 'Review and publish']
 
 async function builder(page: Page, path: string, heading: RegExp) {
   await page.goto(path)
   await ready(page, heading)
-  const tabs = page.getByRole('tablist', { name: 'Course builder sections' })
-  await expect(tabs.getByRole('tab')).toHaveText(TABS)
+  const tabs = page.getByRole('tablist', { name: 'Course areas' })
+  await expect(tabs.getByRole('tab')).toContainText(AREAS)
   return tabs
 }
 
 for (const who of ['instructor', 'platform admin'] as const) {
-  test(`B.3 the builder has Content, Details and Publish tabs (${who})`, async ({ page }) => {
+  test(`B.3 a course has four areas, each with its own address (${who})`, async ({ page }) => {
     const platform = who === 'platform admin'
     await studio(page, platform ? { admin: true, courses: [PLATFORM] } : {})
     const path = platform ? `/admin/courses/${PLATFORM_ID}` : `/o/abc/teach/courses/${DRAFT_ID}`
     const tabs = await builder(page, path, platform ? /ZZ Platform orientation/ : /ZZ Safety basics/)
     const panel = page.getByRole('tabpanel')
-    // Content: outline and lesson editor, not the details or publication
+    const stages = panel.getByRole('list', { name: 'Where the course is' })
+    // Content: outline and lesson, not the course page or the review
     await expect(panel.getByRole('region', { name: 'Course modules' })).toBeVisible()
-    await expect(panel.getByRole('region', { name: 'Publication' })).toHaveCount(0)
-    await tabs.getByRole('tab', { name: 'Details' }).click()
-    await expect(page).toHaveURL(/[?&]tab=details/)
-    await expect(panel.getByRole('region', { name: 'Course details' })).toBeVisible()
-    await expect(panel.getByRole('region', { name: 'Publication' })).toHaveCount(0)
-    // Arrow keys move between tabs
-    await tabs.getByRole('tab', { name: 'Details' }).focus()
+    await expect(stages).toHaveCount(0)
+    await tabs.getByRole('tab', { name: 'Course page' }).click()
+    await expect(page).toHaveURL(/[?&]tab=page/)
+    await expect(panel.getByRole('region', { name: 'What learners read first' })).toBeVisible()
+    await expect(stages).toHaveCount(0)
+    // Arrow keys move between areas
+    await tabs.getByRole('tab', { name: 'Course page' }).focus()
     await page.keyboard.press('ArrowRight')
-    await expect(tabs.getByRole('tab', { name: 'Publish' })).toHaveAttribute('aria-selected', 'true')
-    await expect(panel.getByRole('region', { name: 'Publication' })).toBeVisible()
-    // The tab is in the address: reloading keeps it
+    await expect(tabs.getByRole('tab', { name: 'Access and people' })).toHaveAttribute('aria-selected', 'true')
+    await expect(panel.getByRole('region', { name: 'Who can take this course' })).toBeVisible()
+    await page.keyboard.press('ArrowRight')
+    await expect(stages).toBeVisible()
+    // The area is in the address: reloading keeps it
     await page.reload()
-    await expect(page.getByRole('tab', { name: 'Publish' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tab', { name: /^Review and publish/ })).toHaveAttribute('aria-selected', 'true')
     // Route paths unchanged
     expect(new URL(page.url()).pathname).toBe(path)
   })
 }
 
-for (const tab of TABS) {
-  test(`B.3/B.7 at 1440 px the ${tab} tab has at most one primary button and no other tab's controls`, async ({ page }) => {
+for (const [area, tab] of [['content', 'Content'], ['page', 'Course page'], ['access', 'Access and people'], ['review', 'Review and publish']] as const) {
+  test(`B.3/B.7 at 1440 px "${tab}" has at most one primary button and no other area's controls`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await studio(page)
-    await page.goto(`/o/abc/teach/courses/${DRAFT_ID}?tab=${tab.toLowerCase()}`)
+    await page.goto(`/o/abc/teach/courses/${DRAFT_ID}?tab=${area}`)
     await ready(page, /ZZ Safety basics/)
     await expect(page.getByRole('tab', { name: tab })).toHaveAttribute('aria-selected', 'true')
     expect(await primaries(page).count()).toBeLessThanOrEqual(1)
-    if (tab !== 'Publish') await expect(page.getByRole('button', { name: 'Propose for publication' })).toHaveCount(0)
-    if (tab !== 'Details') await expect(page.getByRole('region', { name: 'Course details' })).toHaveCount(0)
+    if (area !== 'review') await expect(page.getByRole('button', { name: 'Propose for approval' })).toHaveCount(0)
+    if (area !== 'page') await expect(page.getByRole('region', { name: 'What learners read first' })).toHaveCount(0)
   })
 }
 
 /* ------------------------------------------------------------------ B.4 archive */
 
-test('B.4 archive sits in its own danger area at the end of Publish and asks first; Cancel sends nothing', async ({ page }) => {
+test('B.4 archiving is the last thing in the review area and asks for a reason first; Cancel sends nothing', async ({ page }) => {
   const mock = await studio(page)
-  await page.goto(`/o/abc/teach/courses/${PUBLISHED_ID}?tab=publish`)
+  await page.goto(`/o/abc/teach/courses/${PUBLISHED_ID}?tab=review`)
   await ready(page, /ZZ First aid/)
-  const danger = page.getByRole('region', { name: 'Archive this course' })
-  await expect(danger).toBeVisible()
-  // Last section of the tab, apart from Clone into a new draft
-  const panel = page.getByRole('tabpanel')
-  const last = panel.locator(':scope section').last()
-  await expect(last).toHaveAttribute('aria-label', 'Archive this course')
-  await expect(danger.getByRole('button', { name: 'Clone into a new draft' })).toHaveCount(0)
-  await danger.getByLabel('Reason for archiving').fill('ZZ Replaced by a new version.')
-  const trigger = danger.getByRole('button', { name: 'Archive course' })
+  await expect(page.getByRole('tabpanel').locator(':scope section').last()).toContainText('No longer taught?')
+  const trigger = page.getByRole('button', { name: 'Archive course' })
   await trigger.click()
   const dialog = page.getByRole('dialog', { name: 'Archive “ZZ First aid”?' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
+  await expect(dialog.getByLabel('Reason for archiving')).toBeFocused()
   await expect(dialog).toContainText('read-only')
-  await expect(dialog.locator('[data-undo]')).toHaveAttribute('data-undo', 'no')
+  await expect(dialog).toContainText('This can’t be undone.')
+  await expect(dialog.getByRole('button', { name: 'Archive course' })).toHaveClass(/_danger_/)
+  await expect(dialog.getByRole('button', { name: 'Archive course' })).toBeDisabled()
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await trigger.click()
   await page.keyboard.press('Escape')
   await expect(trigger).toBeFocused()
   expect(mock.calls.filter((c) => c.name === 'archive_course')).toHaveLength(0)
   await trigger.click()
+  await dialog.getByLabel('Reason for archiving').fill('ZZ Replaced by a new version.')
   await dialog.getByRole('button', { name: 'Archive course' }).click()
   await expect.poll(() => mock.calls.filter((c) => c.name === 'archive_course').length).toBe(1)
   expect(mock.calls.find((c) => c.name === 'archive_course')?.body).toEqual({ p_course: PUBLISHED_ID, p_reason: 'ZZ Replaced by a new version.' })
@@ -230,19 +228,23 @@ test('B.4 archive sits in its own danger area at the end of Publish and asks fir
 
 /* ------------------------------------------------------------------ B.5 authoring removals */
 
-for (const [button, title, confirmLabel, rpcName, tab] of [
-  ['Delete lesson', /Delete the lesson “Lecture”\?/, 'Delete lesson', 'delete_lesson', 'content'],
-  ['Delete Week one', /Delete the module “Week one”\?/, 'Delete module', 'delete_course_module', 'content'],
-  ['Remove zz-map.pdf', /Remove zz-map\.pdf\?/, 'Remove file', 'delete_lesson_resource', 'content'],
-  ['Remove video', /Remove the video from “Lecture”\?/, 'Remove video', 'clear_lesson_video', 'content'],
-  ['Remove cover image', /Remove the cover image of “ZZ Safety basics”\?/, 'Remove cover image', 'clear_course_thumbnail', 'details'],
+for (const [button, item, title, confirmLabel, rpcName, tab] of [
+  ['Actions for Lecture', 'Delete lesson…', /Delete the lesson “Lecture”\?/, 'Delete lesson', 'delete_lesson', 'content'],
+  ['Actions for the module Week one', 'Delete module…', /Delete the module “Week one”\?/, 'Delete module', 'delete_course_module', 'content'],
+  ['Actions for zz-map.pdf', 'Remove file…', /Remove zz-map\.pdf\?/, 'Remove file', 'delete_lesson_resource', 'content'],
+  ['Remove video', null, /Remove the video from “Lecture”\?/, 'Remove video', 'clear_lesson_video', 'content'],
+  ['Remove image', null, /Remove the cover image of “ZZ Safety basics”\?/, 'Remove cover image', 'clear_course_thumbnail', 'page'],
 ] as const) {
-  test(`B.5 "${button}" asks through the high-impact pattern; Cancel and Escape send nothing`, async ({ page }) => {
+  test(`B.5 "${item ?? button}" asks through the high-impact pattern; Cancel and Escape send nothing (${rpcName})`, async ({ page }) => {
     const mock = await studio(page)
     await page.goto(`/o/abc/teach/courses/${DRAFT_ID}?tab=${tab}`)
     await ready(page, /ZZ Safety basics/)
-    const trigger = page.getByRole('button', { name: button }).first()
-    await trigger.click()
+    const trigger = page.getByRole('button', { name: button, exact: true }).first()
+    const start = async () => {
+      await trigger.click()
+      if (item) await page.getByRole('menuitem', { name: item }).click()
+    }
+    await start()
     const dialog = page.getByRole('dialog', { name: title })
     await expect(dialog).toBeVisible()
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
@@ -251,7 +253,7 @@ for (const [button, title, confirmLabel, rpcName, tab] of [
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()
     expect(mock.calls.filter((c) => c.name === rpcName)).toHaveLength(0)
-    await trigger.click()
+    await start()
     await dialog.getByRole('button', { name: confirmLabel }).click()
     await expect.poll(() => mock.calls.filter((c) => c.name === rpcName).length).toBe(1)
   })
@@ -259,20 +261,20 @@ for (const [button, title, confirmLabel, rpcName, tab] of [
 
 /* ------------------------------------------------------------------ B.6 learners */
 
-test('B.6 Learners: search by name, an Overdue only filter and paging, over the rows already loaded', async ({ page }) => {
+test('B.6 Learners: search by name, only those overdue, and paging, over the rows already loaded', async ({ page }) => {
   const mock = await studio(page)
   await page.goto('/o/abc/teach/learners')
   await ready(page, 'Learners')
-  const table = page.getByRole('table', { name: 'Enrolled learners' })
-  await expect(table.getByRole('row')).toHaveCount(11) // header + 10 per page
+  const table = page.getByRole('table', { name: 'Learner progress' })
+  await expect(table.getByRole('row')).toHaveCount(21) // header + 20 per page, as on People (was 10 until 26 December 2026)
   const requestsAfterLoad = mock.calls.length
-  await page.getByRole('navigation', { name: 'Enrolled learners pages' }).getByRole('button', { name: /Next/ }).click()
-  await expect(table.getByText('ZZ Learner 11')).toBeVisible()
-  await page.getByLabel('Search learners by name').fill('zola')
+  await page.getByRole('navigation', { name: 'Learner progress pages' }).getByRole('button', { name: /Next/ }).click()
+  await expect(table.getByText('ZZ Learner 21')).toBeVisible()
+  await page.getByLabel('Search by name').fill('zola')
   await expect(table.getByRole('row')).toHaveCount(2)
   await expect(table.getByText('ZZ Zola Learner')).toBeVisible()
-  await page.getByLabel('Search learners by name').fill('')
-  await page.getByLabel('Overdue only').check()
+  await page.getByLabel('Search by name').fill('')
+  await page.getByLabel('Show', { exact: true }).selectOption('overdue')
   const overdue = LEARNERS.filter((r, n) => n % 4 === 1 && r.status !== 'completed').length
   await expect(table.getByRole('row')).toHaveCount(overdue + 1)
   await expect(table.getByText('Overdue')).toHaveCount(overdue)
@@ -307,9 +309,11 @@ for (const width of [1440, 768, 390]) {
       ['dashboard', '/o/abc/teach'],
       ['courses', '/o/abc/teach/courses'],
       ['learners', '/o/abc/teach/learners'],
-      ['builder, Content', `/o/abc/teach/courses/${DRAFT_ID}?tab=content`],
-      ['builder, Details', `/o/abc/teach/courses/${DRAFT_ID}?tab=details`],
-      ['builder, Publish', `/o/abc/teach/courses/${PUBLISHED_ID}?tab=publish`],
+      ['course, content', `/o/abc/teach/courses/${DRAFT_ID}?tab=content`],
+      ['course, lesson', `/o/abc/teach/courses/${DRAFT_ID}?tab=content&lesson=l-${DRAFT_ID}`],
+      ['course, page', `/o/abc/teach/courses/${DRAFT_ID}?tab=page`],
+      ['course, access', `/o/abc/teach/courses/${PUBLISHED_ID}?tab=access`],
+      ['course, review', `/o/abc/teach/courses/${PUBLISHED_ID}?tab=review`],
     ] as const) {
       test(`${name} has no axe violations`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 })
@@ -324,9 +328,8 @@ for (const width of [1440, 768, 390]) {
     test('the archive dialog has no axe violations', async ({ page }) => {
       await page.setViewportSize({ width, height: 900 })
       await studio(page)
-      await page.goto(`/o/abc/teach/courses/${PUBLISHED_ID}?tab=publish`)
+      await page.goto(`/o/abc/teach/courses/${PUBLISHED_ID}?tab=review`)
       await ready(page, /ZZ First aid/)
-      await page.getByLabel('Reason for archiving').fill('ZZ Old.')
       await page.getByRole('button', { name: 'Archive course' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
       await axe(page)

@@ -33,8 +33,8 @@ test.describe('8-1 organization admin dashboard', () => {
     const next = page.getByRole('region', { name: 'Needs your attention' })
     await expect(next.getByText('No instructors yet')).toBeVisible()
     await expect(next.getByText('No learners yet')).toBeVisible()
-    await expect(next.getByRole('link', { name: 'Invite an instructor' })).toHaveAttribute('href', '/o/abc/manage/invitations')
-    await expect(next.getByRole('link', { name: 'Invite learners' })).toHaveAttribute('href', '/o/abc/manage/invitations')
+    await expect(next.getByRole('link', { name: 'Invite an instructor' })).toHaveAttribute('href', '/o/abc/manage/members?invite=instructor')
+    await expect(next.getByRole('link', { name: 'Invite learners' })).toHaveAttribute('href', '/o/abc/manage/members?invite=learner')
   })
 
   test('figures with something to count appear as cards', async ({ page }) => {

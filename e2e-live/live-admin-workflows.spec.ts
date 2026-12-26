@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { chooseAction, invite as sendInvitation } from './admin-steps.js'
 import { mockSupabase, sessionTables, signIn, USER, type Handler } from './mock-supabase.js'
 
 // WP-6: the Organisation and Platform Admin workflows, against a MOCKED Supabase API. Synthetic data only.
@@ -89,17 +90,17 @@ test('support lookup uses plain words, shows an expired invitation as expired, a
   await expect(page.getByText('late@zz-test.example', { exact: true })).toHaveCount(0)
 })
 
-test('organization page: a failed refresh keeps the page and what was typed', async ({ page }) => {
+test('organization page: a failed refresh keeps the page, and says so', async ({ page }) => {
   let down = false
   await platform(page, { tables: { invitations: () => (down ? FAIL : { json: [invite('i1', 'admin.one@zz-test.example', FUTURE)] }) } })
-  await page.goto(`/admin/organizations/${ORG.id}`)
-  await page.getByLabel('Invite an Organization Admin').fill('half.typed@zz-test.example')
+  await page.goto(`/admin/organizations/${ORG.id}?tab=people`)
+  await page.getByLabel('Search by email').fill('admin')
   down = true
-  await page.getByRole('button', { name: 'Revoke admin.one@zz-test.example' }).click()
+  await page.getByRole('button', { name: 'Revoke the invitation for admin.one@zz-test.example' }).click()
   await confirmIn(page, 'Revoke invitation')
   await expect(page.getByText('The invitation for admin.one@zz-test.example was revoked.')).toBeVisible()
   await expect(page.getByRole('status').filter({ hasText: "We couldn't refresh this page" })).toBeVisible()
-  await expect(page.getByLabel('Invite an Organization Admin')).toHaveValue('half.typed@zz-test.example')
+  await expect(page.getByLabel('Search by email')).toHaveValue('admin')
 })
 
 test('organization page: a new invitation replaces the previous message; its one-time link survives saving the profile', async ({ page }) => {
@@ -107,19 +108,30 @@ test('organization page: a new invitation replaces the previous message; its one
     rpc: { set_organization_profile: () => ({ json: null }) },
     functions: { invitations: () => ({ json: { invitationId: 'i2', emailSent: false, link: 'http://localhost/invite#t=abc' } }) },
   })
-  await page.goto(`/admin/organizations/${ORG.id}`)
-  await page.getByRole('button', { name: 'Revoke admin.one@zz-test.example' }).click()
+  await page.goto(`/admin/organizations/${ORG.id}?tab=people`)
+  await page.getByRole('button', { name: 'Revoke the invitation for admin.one@zz-test.example' }).click()
   await confirmIn(page, 'Revoke invitation')
   await expect(page.getByText('The invitation for admin.one@zz-test.example was revoked.')).toBeVisible()
-  await page.getByLabel('Invite an Organization Admin').fill('admin.two@zz-test.example')
-  await page.getByRole('button', { name: 'Send invitation' }).click()
+  await sendInvitation(page, 'admin.two@zz-test.example', 'Invite an admin')
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
-  await expect(page.getByText('The invitation for admin.one@zz-test.example was revoked.')).toHaveCount(0)
-  const profile = page.getByRole('region', { name: 'Profile' })
-  await profile.getByRole('button', { name: /Edit/ }).click()
-  await profile.getByRole('button', { name: 'Save profile' }).click()
+  await page.getByRole('tab', { name: 'Details' }).click()
+  await page.getByLabel('Country').fill('Uganda')
+  await page.getByRole('button', { name: 'Save profile' }).click()
   await expect(page.getByText('The organization profile was saved.')).toBeVisible()
+  await page.getByRole('tab', { name: /^People/ }).click()
   await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
+})
+
+test('organization page: details that are not saved are asked about before another tab opens', async ({ page }) => {
+  await platform(page)
+  await page.goto(`/admin/organizations/${ORG.id}?tab=details`)
+  await page.getByLabel('Country').fill('Uganda')
+  await page.getByRole('tab', { name: 'Overview' }).click()
+  await confirmIn(page, 'Keep editing')
+  await expect(page.getByLabel('Country')).toHaveValue('Uganda')
+  await page.getByRole('tab', { name: 'Overview' }).click()
+  await confirmIn(page, 'Leave without saving')
+  await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 })
 
 test("organization page: a Platform Admin corrects the organization's name", async ({ page }) => {
@@ -128,15 +140,12 @@ test("organization page: a Platform Admin corrects the organization's name", asy
     tables: { organizations: () => ({ json: [{ ...ORG, name, created_at: '2026-10-01T00:00:00Z', activated_at: '2026-10-02T00:00:00Z', suspended_at: null }] }) },
     rpc: { rename_organization: ({ body }) => { name = (body as { p_name: string }).p_name; return { json: null } } },
   })
-  await page.goto(`/admin/organizations/${ORG.id}`)
-  const card = page.getByRole('region', { name: 'Name', exact: true })
-  await expect(card).toContainText('Certificates already issued keep the name printed on them.')
-  await card.getByRole('button', { name: 'Change name' }).click()
-  const field = card.getByLabel('Organization name')
-  await expect(field).toBeFocused()
-  await expect(card.getByRole('button', { name: 'Save name' })).toBeDisabled()
+  await page.goto(`/admin/organizations/${ORG.id}?tab=details`)
+  const field = page.getByLabel('Organization name')
+  await expect(page.getByText('certificates already issued keep the name printed on them.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save name' })).toHaveCount(0)
   await field.fill('  Harbour   Training Ltd ')
-  await card.getByRole('button', { name: 'Save name' }).click()
+  await page.getByRole('button', { name: 'Save name' }).click()
   await expect(page.getByText('The name is now Harbour Training Ltd.')).toBeVisible()
   await expect(page.getByRole('heading', { level: 1, name: /Harbour Training Ltd/ })).toBeVisible()
   expect(mock.calls.filter((c) => c.name === 'rename_organization').map((c) => c.body)).toEqual([{ p_org: ORG.id, p_name: 'Harbour Training Ltd' }])
@@ -154,38 +163,28 @@ test('organization page: an admin who belongs to it sees the new name in the wor
     },
     rpc: { rename_organization: ({ body }) => { name = (body as { p_name: string }).p_name; return { json: null } } },
   })
-  await page.goto(`/admin/organizations/${ORG.id}`)
-  const card = page.getByRole('region', { name: 'Name', exact: true })
-  await card.getByRole('button', { name: 'Change name' }).click()
-  await card.getByLabel('Organization name').fill('Harbour Training Ltd')
-  await card.getByRole('button', { name: 'Save name' }).click()
+  await page.goto(`/admin/organizations/${ORG.id}?tab=details`)
+  await page.getByLabel('Organization name').fill('Harbour Training Ltd')
+  await page.getByRole('button', { name: 'Save name' }).click()
   await expect(page.getByText('The name is now Harbour Training Ltd.')).toBeVisible()
   await page.getByRole('button', { name: /Switch workspace/ }).click()
   await expect(page.getByRole('menuitem', { name: /Harbour Training Ltd/ }).or(page.getByRole('link', { name: /Harbour Training Ltd/ })).first()).toBeVisible()
   await expect(page.getByText('ZZ Training Co')).toHaveCount(0)
 })
 
-test('organization page: cancelled profile edits are gone when the form opens again', async ({ page }) => {
-  await platform(page)
-  await page.goto(`/admin/organizations/${ORG.id}`)
-  const profile = page.getByRole('region', { name: 'Profile' })
-  await profile.getByRole('button', { name: /Edit/ }).click()
-  await profile.getByLabel('Country').fill('Wrong')
-  await profile.getByRole('button', { name: 'Cancel' }).click()
-  await profile.getByRole('button', { name: /Edit/ }).click()
-  await expect(profile.getByLabel('Country')).toHaveValue('Kenya')
-})
-
-test('organization page: cancelled edits are also gone when no profile was saved yet', async ({ page }) => {
-  await platform(page, { rpc: { organization_profile: () => ({ json: [] }) } })
-  await page.goto(`/admin/organizations/${ORG.id}`)
-  const profile = page.getByRole('region', { name: 'Profile' })
-  await profile.getByRole('button', { name: 'Add profile' }).click()
-  await profile.getByLabel('Country').fill('Wrong')
-  await profile.getByRole('button', { name: 'Cancel' }).click()
-  await profile.getByRole('button', { name: 'Add profile' }).click()
-  await expect(profile.getByLabel('Country')).toHaveValue('')
-})
+for (const [name, profile, before] of [
+  ['the saved profile comes back', undefined, 'Kenya'],
+  ['a profile that was never saved is empty again', () => ({ json: [] }), ''],
+] as const) {
+  test(`organization page: discarding edits: ${name}`, async ({ page }) => {
+    await platform(page, profile ? { rpc: { organization_profile: profile } } : {})
+    await page.goto(`/admin/organizations/${ORG.id}?tab=details`)
+    await page.getByLabel('Country').fill('Wrong')
+    await page.getByRole('button', { name: 'Discard' }).click()
+    await expect(page.getByLabel('Country')).toHaveValue(before)
+    await expect(page.getByText('Changes discarded.')).toBeVisible()
+  })
+}
 
 test('one breadcrumb, in the header on desktop and above the title on a phone, back in place after leaving', async ({ page }) => {
   await platform(page)
@@ -209,6 +208,7 @@ test('one breadcrumb, in the header on desktop and above the title on a phone, b
 test('request review: leaving with unsaved notes asks first, and staying keeps them', async ({ page }) => {
   await platform(page)
   await page.goto(`/admin/requests/${REQ_ID}`)
+  await page.getByRole('radio', { name: 'Approve' }).check()
   const note = page.getByRole('form', { name: 'Approve' }).getByLabel('What you checked')
   await note.fill('Registry checked.')
   const back = page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Workspace requests' })
@@ -232,6 +232,7 @@ test('request review: a failed refresh keeps the page and the question being wri
     },
   })
   await page.goto(`/admin/requests/${REQ_ID}`)
+  await page.getByRole('button', { name: 'Ask for more information' }).click()
   const question = page.getByLabel('What you need from the applicant')
   await question.fill('Please send the registration number.')
   await page.getByRole('button', { name: 'Start review' }).click()
@@ -306,8 +307,12 @@ test('Learners: two quizzes with the same title each keep their own results', as
     quiz_results: ({ body }) => ({ json: [{ user_id: 'u1', display_name: `ZZ ${(body as { p_quiz: string }).p_quiz}`, attempts: 1, best_score: 80, passed: true, last_submitted_at: null }] }),
   })
   await page.goto('/o/abc/teach/learners')
+  await page.getByRole('tab', { name: /^Quiz results/ }).click()
   await expect(page.getByText('ZZ qa')).toBeVisible()
+  await expect(page.getByText('ZZ qb')).toHaveCount(0)
+  await page.getByLabel('Quiz', { exact: true }).selectOption({ index: 1 })
   await expect(page.getByText('ZZ qb')).toBeVisible()
+  await expect(page.getByText('ZZ qa')).toHaveCount(0)
   expect(clashes).toEqual([])
 })
 
@@ -322,12 +327,13 @@ test('Members: while one change is being saved, another cannot be sent', async (
     await route.fallback()
   })
   await page.goto('/o/abc/manage/members')
-  const button = page.getByRole('button', { name: 'Make Instructor ZZ Member' })
-  await button.click()
-  await expect(button).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Suspend ZZ Member' })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Remove ZZ Member', exact: true })).toBeDisabled()
-  await expect(page.getByText('Added the Instructor role for ZZ Member.')).toBeVisible()
+  await chooseAction(page, 'Actions for ZZ Member', 'Change role…')
+  const dialog = page.getByRole('dialog', { name: /ZZ Member/ })
+  await dialog.getByRole('checkbox', { name: /^Instructor/ }).check()
+  await dialog.getByRole('button', { name: /^Save/ }).click()
+  await expect(dialog.getByRole('button', { name: /^Save/ })).toBeDisabled()
+  await expect(page.getByText('ZZ Member is now a Learner and an Instructor.')).toBeVisible()
+  await expect(dialog).toHaveCount(0)
 })
 
 /* WP-8 (0044): an admin sees who is suspended and gives access back. */
@@ -348,7 +354,7 @@ test('Members: a suspended member is listed, and lifting the suspension asks fir
   await page.goto('/o/abc/manage/members')
   await expect(page.getByRole('row', { name: /ZZ Member/ })).toBeVisible()
   await expect(page.getByRole('table')).not.toContainText('ZZ Paused')
-  await page.getByRole('tab', { name: /^Suspended/ }).click()
+  await page.getByLabel('Status', { exact: true }).selectOption('suspended')
   const row = page.getByRole('row').filter({ hasText: 'u3@zz-test.example' })
   const admin = page.getByRole('row').filter({ hasText: 'u4@zz-test.example' })
   await expect(row).toContainText('1 Dec 2026')
@@ -365,7 +371,7 @@ test('Members: a suspended member is listed, and lifting the suspension asks fir
   await expect(page.getByText('ZZ Paused is a member again.')).toBeVisible()
   expect(mock.calls.filter((c) => c.name === 'set_membership_status').map((c) => c.body)).toEqual([{ p_org: ORG.id, p_user: 'u3', p_status: 'active' }])
   await expect(row).toHaveCount(0)
-  await page.getByRole('tab', { name: /^All/ }).click()
+  await page.getByLabel('Status', { exact: true }).selectOption('active')
   await expect(row).toBeVisible()
 })
 
@@ -376,13 +382,13 @@ test('Members: suspending says where to undo it; before the database has the lis
     organization_suspended_members: () => (present ? { json: [] } : { status: 404, json: { code: 'PGRST202', message: 'Could not find the function' } }),
   })
   await page.goto('/o/abc/manage/members')
-  await page.getByRole('tab', { name: /^Suspended/ }).click()
+  await page.getByLabel('Status', { exact: true }).selectOption('suspended')
   await expect(page.getByText('Nobody is suspended')).toBeVisible()
-  await page.getByRole('tab', { name: /^All/ }).click()
-  await page.getByRole('button', { name: 'Suspend ZZ Member' }).click()
-  await expect(page.getByRole('dialog')).toContainText('You can lift the suspension later, under Suspended on this page.')
+  await page.getByLabel('Status', { exact: true }).selectOption('active')
+  await chooseAction(page, 'Actions for ZZ Member', 'Suspend…')
+  await expect(page.getByRole('dialog')).toContainText('You can lift the suspension later: choose Suspended in the list of members.')
   present = false
   await page.reload()
   await expect(page.getByRole('row', { name: /ZZ Member/ })).toBeVisible()
-  await expect(page.getByRole('tab', { name: /^Suspended/ })).toHaveCount(0)
+  await expect(page.getByLabel('Status', { exact: true })).toHaveCount(0)
 })

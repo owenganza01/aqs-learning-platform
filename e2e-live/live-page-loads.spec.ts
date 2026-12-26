@@ -42,7 +42,8 @@ test('Learners asks for the quizzes of a course, never for its lesson text', asy
   })
   await page.goto('/o/abc/teach/learners')
   await expect(page.getByText('Test Learner').first()).toBeVisible()
-  await expect(page.getByRole('heading', { name: /quiz/i }).filter({ hasText: /First|Last/ })).toHaveText([/First quiz/, /Last quiz/])
+  await page.getByRole('tab', { name: /^Quiz results/ }).click()
+  await expect(page.getByLabel('Quiz', { exact: true }).getByRole('option')).toHaveText(['First quiz', 'Last quiz'])
   expect(mock.calls.filter((c) => c.url.includes('lesson_contents'))).toEqual([])
 })
 

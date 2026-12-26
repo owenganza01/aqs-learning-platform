@@ -26,6 +26,8 @@ export function useDraft<T extends object>(server: T) {
     base,
     dirty: !same(draft, base),
     edit: (changes: Partial<T>) => setDraft((current) => ({ ...current, ...changes })),
+    /** Gives up what was typed and shows the saved values again. */
+    discard: () => setDraft(base),
     markSaved: (values: Partial<T>) => setBase((current) => ({ ...current, ...values })),
   }
 }

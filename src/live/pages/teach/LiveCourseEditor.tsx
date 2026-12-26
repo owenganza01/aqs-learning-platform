@@ -1,48 +1,48 @@
 import { useState } from 'react'
-import { useParams, useSearchParams } from 'react-router'
+import { useLocation, useParams, useSearchParams } from 'react-router'
 import { PageTrail } from '../../../components/layout/PageTrail'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Banner, Button, ButtonLink, Card, CardHeader, Tabs } from '../../../components/ui'
-import base from '../shared/Course.module.css'
+import { Badge, Banner, ButtonLink, Card, Tabs } from '../../../components/ui'
+import { formatDate } from '../../../lib/format-date'
 import { NotFound } from '../../../pages/NotFound'
-import { ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
-import { LiveShell } from '../../components/LiveShell'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
+import { LiveShell } from '../../components/LiveShell'
+import { ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { getAuthoringCourse, lastDecline, publicationChecklist, type AuthoringCourse } from '../../data/authoring'
 import { captionStatus } from '../../data/video'
-import { formatDate } from '../../../lib/format-date'
 import { instructorShell, platformShell } from '../../navigation'
 import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
-import { CorrectionsPanel } from './CorrectionsPanel'
-import { CaptionConfirmationPanel } from './CaptionConfirmationPanel'
-import { CourseFactsPanel } from './CourseFactsPanel'
-import { AccessPanel, ArchivePanel, AssignPanel, DetailsPanel, PublicationPanel, StaffPanel, type Decision } from './CoursePanels'
-import { CourseDocumentsPanel } from './CourseDocumentsPanel'
-import styles from './CourseEditor.module.css'
-import { LessonPanel } from './LessonPanel'
-import { OutlinePanel } from './OutlinePanel'
-import { lessonStatus, type FixTarget } from './publication-checklist'
+import { AccessArea } from './AccessArea'
+import { CoursePageArea } from './CoursePageArea'
+import { LessonView, type LessonPlace } from './LessonView'
+import { FirstSteps, Outline } from './Outline'
+import { lessonItems, lessonStatus, type FixTarget } from './publication-checklist'
+import { ReviewArea, type Decision } from './ReviewArea'
 import { courseStatus } from './teach-data'
+import styles from './Workspace.module.css'
 
 /*
- * Course page at /o/:orgSlug/teach/courses/:courseId (and /admin/courses/:courseId for
- * platform courses), from the approved "Instructor [Pending backend]" course builder. Who may
- * do what is decided by the database; the page only hides controls that would be refused:
+ * The course workspace at /o/:orgSlug/teach/courses/:courseId (and /admin/courses/:courseId for platform
+ * courses). Design and research: docs/redesign/course-workspace.md; Figma page 12, screens J1 to J12.
+ * Four areas, in any order: Content, Course page, Access and people, Review and publish. The area is in ?tab=
+ * and the open lesson in ?lesson= (WP-1), so a refresh or Back returns to it, and unsaved text is protected by
+ * <UnsavedChanges>. The menu folds away, so the work has the whole width (shell-for.ts, isWide).
+ *
+ * Who may do what is decided by the database; the page only leaves out what would be refused:
  *   - course staff edit a draft that is not waiting for approval (P3, Q-07-3);
- *   - approvers (L2, P1, P22) decide publication and previews, never their own proposal;
- *   - published courses take corrections (P4) or are cloned (P5).
- * B.3 (Revision 2 Phase 4): the builder is in three tabs, so each set of controls stands alone:
- * Content (outline, lesson editor with video, captions), Details (details, staff, assignment) and
- * Publish (publication, corrections, clone, then archive set apart). The selected tab is in ?tab=.
- * The selected lesson is in ?lesson= (WP-1), so a refresh or Back returns to it, and unsaved text is
- * protected by <UnsavedChanges>.
- * The same panels, props and calls as before; the same tabs for Platform Admins on platform courses.
+ *   - approvers (L2, P1, P22) decide publication and free samples, never their own proposal;
+ *   - published courses take corrections (P4) or are copied into a new draft (P5).
  */
-const TAB_IDS = ['content', 'details', 'publish'] as const
-type TabId = (typeof TAB_IDS)[number]
+const AREAS = ['content', 'page', 'access', 'review'] as const
+type Area = (typeof AREAS)[number]
+/** The names used before the workspace: links in emails, bookmarks and older pages still arrive. */
+const OLD_AREAS: Record<string, Area> = { details: 'page', publish: 'review' }
+const areaOf = (tab: string | null, hash: string): Area => (hash === '#assign' && tab === 'details' ? 'access' : AREAS.includes(tab as Area) ? (tab as Area) : (OLD_AREAS[tab ?? ''] ?? 'content'))
+const onPhone = () => window.matchMedia('(max-width: 767px)').matches
+
 export default function LiveCourseEditor() {
   const { courseId = '' } = useParams()
   const org = useCurrentOrgOptional()
@@ -55,26 +55,29 @@ export default function LiveCourseEditor() {
 
   return (
     <LiveShell shell={shell}>
-      {data.state === 'loading' ? <LoadingBlock label="Loading course" shape="editor" /> : null}
-      {data.state === 'error' ? <ErrorBanner error={data.error} onRetry={data.reload} /> : null}
-      {data.state === 'ready' && !data.data ? (
-        decided?.courseId === courseId ? <Decided title={decided.title} decision={decided.decision} coursesPath={org ? `/o/${org.slug}/teach/courses` : '/admin/courses'} /> : <NotFound />
-      ) : null}
       {data.state === 'ready' && data.data && person ? (
         <UnsavedChanges key={courseId} message="You have changes or files that aren't saved yet. If you leave now, they're lost.">
-          {data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
-          <Editor
+          <Workspace
             course={data.data}
+            reloadError={data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
             userId={userId ?? ''}
             isOrgAdmin={!!org?.roles.includes('org_admin')}
-            orgId={org?.id ?? null}
+            org={org ? { id: org.id, name: org.name } : null}
             isPlatformAdmin={person.isPlatformAdmin}
             teachBase={org ? `/o/${org.slug}/teach` : '/admin'}
             onChanged={data.reload}
             onDecided={(decision) => setDecided({ courseId, title: data.data!.title, decision })}
           />
         </UnsavedChanges>
-      ) : null}
+      ) : (
+        <div className={styles.apart}>
+          {data.state === 'loading' ? <LoadingBlock label="Loading course" shape="editor" /> : null}
+          {data.state === 'error' ? <ErrorBanner error={data.error} onRetry={data.reload} /> : null}
+          {data.state === 'ready' && !data.data ? (
+            decided?.courseId === courseId ? <Decided title={decided.title} decision={decided.decision} coursesPath={org ? `/o/${org.slug}/teach/courses` : '/admin/courses'} /> : <NotFound />
+          ) : null}
+        </div>
+      )}
     </LiveShell>
   )
 }
@@ -86,17 +89,19 @@ function Decided({ title, decision, coursesPath }: { title: string; decision: De
       <PageHeader title={title} />
       <Card as="section" padding="lg" aria-labelledby="decided-heading">
         <div className={styles.stack}>
-        <h2 id="decided-heading" tabIndex={-1} className="text-card-md">
-          {decision === 'approved' ? 'Course published' : 'Request declined'}
-        </h2>
-        <p className={styles.muted}>
-          {decision === 'approved'
-            ? 'The course is now published in its organization. You could open it only while it waited for a decision.'
-            : 'The course is a draft again, and its course staff can edit it. You could open it only while it waited for a decision.'}
-        </p>
-        <ButtonLink to={coursesPath} variant="neutral">
-          Back to courses
-        </ButtonLink>
+          <h2 id="decided-heading" tabIndex={-1} className="text-card-md">
+            {decision === 'approved' ? 'Course published' : 'Request declined'}
+          </h2>
+          <p className={styles.quiet}>
+            {decision === 'approved'
+              ? 'The course is now published in its organization. You could open it only while it waited for a decision.'
+              : 'The course is a draft again, and its course staff can edit it. You could open it only while it waited for a decision.'}
+          </p>
+          <div>
+            <ButtonLink to={coursesPath} variant="neutral">
+              Back to courses
+            </ButtonLink>
+          </div>
         </div>
       </Card>
       <FocusOnOpen target="decided-heading" />
@@ -104,20 +109,32 @@ function Decided({ title, decision, coursesPath }: { title: string; decision: De
   )
 }
 
-function Editor({
+/** Why the outline can't be changed, or null. */
+function lockedReason(course: AuthoringCourse, editable: boolean, isStaff: boolean, readable: boolean): string | null {
+  if (editable) return null
+  if (!readable) return "You can see this course's outline, but not its lesson text or files."
+  if (course.status === 'published') return 'The outline is fixed because this course is published.'
+  if (course.status === 'archived') return 'The outline is fixed because this course is archived.'
+  if (!isStaff) return 'You can’t edit this course because you aren’t one of its course staff.'
+  return 'The outline is locked while the course waits for approval.'
+}
+
+function Workspace({
   course,
+  reloadError,
   userId,
   isOrgAdmin,
-  orgId,
+  org,
   isPlatformAdmin,
   teachBase,
   onChanged: reloadCourse,
   onDecided,
 }: {
   course: AuthoringCourse
+  reloadError: React.ReactNode
   userId: string
   isOrgAdmin: boolean
-  orgId: string | null
+  org: { id: string; name: string } | null
   isPlatformAdmin: boolean
   teachBase: string
   onChanged: () => void
@@ -125,6 +142,7 @@ function Editor({
 }) {
   const lessons = course.modules.flatMap((m) => m.lessons)
   const [params, setParams] = useSearchParams()
+  const { hash } = useLocation()
   const selectedId = params.get('lesson')
   // Without a (valid) lesson in the address the first one opens, and stays open by ID: reordering or adding
   // lessons must not swap the lesson someone is typing in.
@@ -134,18 +152,28 @@ function Editor({
   const selected = lessons.find((l) => l.id === selectedId) ?? opened
   const [adding, setAdding] = useState<string | null>(null)
   const [justAdded, setJustAdded] = useState<string | null>(null)
+
+  const platform = course.ownerType === 'platform'
   const isStaff = course.staff.some((s) => s.userId === userId)
   const editable = isStaff && course.status === 'draft' && course.publicationRequestedAt === null
-  const platform = course.ownerType === 'platform'
-  // WP-4: what is left before the course can be proposed; asked again after every change and when a tab opens.
+  // L2, P1, P22: who may approve publication of this course.
+  const canApprove = platform ? isPlatformAdmin : isOrgAdmin || isPlatformAdmin
+  // Q-P4-1: who may decide corrections (never Platform Admins for organization courses, L11 P3).
+  const canDecideCorrections = platform ? isPlatformAdmin : isOrgAdmin
+  // Q-07-10: organization courses are archived only by an Organization Admin of the owning organization. A
+  // Platform Admin qualifies only if they independently hold that role there. Platform courses are archived by
+  // Platform Admins. The same people may read the lessons and change a published course's facts and access.
+  const ownerAdmin = platform ? isPlatformAdmin : isOrgAdmin && org !== null && org.id === course.orgId
+  const readable = isStaff || ownerAdmin
+  // D39 #7: the owning organization's admins confirm the captions of organization-only videos.
+  const confirmsCaptions = !platform && ownerAdmin && course.visibility === 'organization' && course.status === 'draft'
+
+  // What is left before the course can be proposed (WP-4); asked again after every change and when an area opens.
   const checklist = useResource(() => (editable ? publicationChecklist(course.id) : Promise.resolve(null)), `${course.id}:${editable}`)
   // A failure here only leaves the notice out.
   const declined = useResource(() => (editable ? lastDecline(course.id).catch(() => null) : Promise.resolve(null)), `${course.id}:${editable}`)
   const unmet = editable && checklist.state === 'ready' ? (checklist.data ?? []) : []
-  // Shared by the lesson's caption status and the confirmation panel, so neither shows an older answer than the
-  // other. Read only where it is shown, and only once a video is stored: captions belong to one.
-  // D39 #7: the owning organization's admins confirm the captions of organization-only videos.
-  const confirmsCaptions = !platform && isOrgAdmin && orgId === course.orgId && course.visibility === 'organization' && course.status === 'draft'
+  // One answer for the lesson's steps, the outline and the review area. Read only once a video is stored.
   const showsCaptions = course.visibility === 'organization' && (confirmsCaptions ? lessons.some((l) => l.videoPath) : Boolean(selected?.videoPath))
   const captions = useResource(() => (showsCaptions ? captionStatus(course.id) : Promise.resolve([])), `${course.id}:${showsCaptions}`, { keepOnReloadError: true })
   const onChanged = () => {
@@ -153,96 +181,100 @@ function Editor({
     checklist.reload()
     captions.reload()
   }
-  // L2, P1, P22: who may approve publication of this course.
-  const canApprove = platform ? isPlatformAdmin : isOrgAdmin || isPlatformAdmin
-  // Q-P4-1: who may decide corrections (never Platform Admins for organization courses, L11 P3).
-  const canDecideCorrections = platform ? isPlatformAdmin : isOrgAdmin
-  // Q-07-10: organization courses are archived only by an Organization Admin of the owning
-  // organization. A Platform Admin does not qualify merely by being a Platform Admin; they
-  // qualify only if they independently hold Organization Admin there. Platform courses are
-  // archived by Platform Admins.
-  const canArchive = platform ? isPlatformAdmin : isOrgAdmin && orgId !== null && orgId === course.orgId
+
   const status = courseStatus(course)
-  const coursesPath = platform ? '/admin/courses' : `${teachBase}/courses`
-  const requested = params.get('tab')
-  const tab: TabId = TAB_IDS.includes(requested as TabId) ? (requested as TabId) : 'content'
+  const coursesPath = `${teachBase}/courses`
+  const coursePath = `${coursesPath}/${course.id}`
+  const area = areaOf(params.get('tab'), hash)
   // A copy, never the current object: a navigation that is held must leave the address as it was.
-  const setParam = (changes: { tab?: TabId; lesson?: string }) =>
+  const setAddress = (changes: { tab?: Area; lesson?: string | null }, replace = true) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current)
-        for (const [name, value] of Object.entries(changes)) next.set(name, value)
+        for (const [name, value] of Object.entries(changes)) {
+          if (value === null) next.delete(name)
+          else next.set(name, value)
+        }
         return next
       },
-      { replace: true },
+      { replace },
     )
-  // WP-4: from a checklist item to the place that settles it, with focus there.
+  // On a phone the outline and the lesson are two views, so Back returns to the outline and focus follows.
   const [focusOn, setFocusOn] = useState<string | null>(null)
+  const openLesson = (id: string) => {
+    setJustAdded(null)
+    if (onPhone()) setFocusOn('lesson-place')
+    if (id !== selectedId || area !== 'content') setAddress({ tab: 'content', lesson: id }, !(onPhone() && !selectedId))
+  }
+  // WP-4: from a checklist item to the place that settles it, with focus there.
   const goToFix = (target: FixTarget) => {
     switch (target.to) {
       case 'first-lesson':
       case 'module': {
         const moduleId = target.to === 'module' ? target.moduleId : (course.modules[0]?.id ?? null)
-        // The module's "Add lesson" form takes the focus itself when it opens.
+        // The "Add a lesson" dialog takes the focus itself.
         setAdding(moduleId)
         setFocusOn(moduleId ? null : 'new-module')
-        setParam({ tab: 'content' })
+        setAddress({ tab: 'content' })
         break
       }
       case 'lesson':
         setJustAdded(null)
         setFocusOn(`${target.part}-${target.lessonId}`)
-        setParam({ tab: 'content', lesson: target.lessonId })
+        setAddress({ tab: 'content', lesson: target.lessonId })
         break
-      case 'details':
-        setFocusOn({ cover: 'cover-image-heading', visibility: 'course-visibility', documents: `course-documents-${course.id}`, summary: 'course-summary' }[target.field])
-        setParam({ tab: 'details' })
+      case 'page':
+        setFocusOn({ cover: 'cover-image-heading', documents: `course-documents-${course.id}`, summary: 'course-summary' }[target.field])
+        setAddress({ tab: 'page' })
         break
-      case 'quiz':
-        break // A link: the quiz builder is a page of its own.
+      case 'access':
+        setFocusOn('course-access')
+        setAddress({ tab: 'access' })
+        break
     }
   }
   const focusHere = focusOn ? <FocusOnOpen target={focusOn} onDone={() => setFocusOn(null)} /> : null
 
-  return (
-    <>
-      <PageTrail
-        trail={[
-          { label: 'Courses', to: coursesPath },
-          { label: course.title },
-        ]}
-      />
+  const placeOf = (id: string): LessonPlace => {
+    const at = lessons.findIndex((l) => l.id === id)
+    const moduleIndex = course.modules.findIndex((m) => m.lessons.some((l) => l.id === id))
+    return { module: course.modules[moduleIndex], moduleNumber: moduleIndex + 1, number: at + 1, total: lessons.length, previous: lessons[at - 1] ?? null, next: lessons[at + 1] ?? null }
+  }
+  const toConfirm = (id: string) => confirmsCaptions && captions.state === 'ready' && captions.data.some((t) => t.lessonId === id && !t.confirmed)
+  const left = unmet.length + (editable && platform && course.enrollmentPolicy === 'assigned' ? 1 : 0)
 
-      <PageHeader
-        title={
-          <>
+  return (
+    <div className={styles.workspace}>
+      <header className={styles.top}>
+        <div className={styles.titleRow}>
+          <PageTrail trail={[{ label: 'Courses', to: coursesPath }, { label: course.title }]} />
+          <h1 className={styles.title}>
             {course.title} <Badge tone={status.tone}>{status.label}</Badge>
-          </>
-        }
-        description="Course builder"
-        actions={
-          isStaff ? (
+          </h1>
+          {readable ? (
             // CM3-3 (G13): see the course as a learner does; nothing is recorded.
-            <ButtonLink to={`${coursesPath}/${course.id}/preview`} variant="secondary" size="sm">
+            <ButtonLink to={`${coursePath}/preview`} variant="secondary" size="sm">
               Preview as learner
             </ButtonLink>
-          ) : undefined
-        }
-      />
-
-      {declined.data ? (
-        <Banner tone="warning" icon="alert" live={false}>
-          <strong>Not approved on {formatDate(declined.data.declinedAt)}.</strong> The approver wrote: “{declined.data.reason}” Make the changes, then propose the course again.
-        </Banner>
-      ) : null}
+          ) : null}
+        </div>
+        {reloadError}
+        {declined.data ? (
+          <Banner tone="warning" icon="alert" live={false}>
+            <strong>Not approved on {formatDate(declined.data.declinedAt)}.</strong> The approver wrote: “{declined.data.reason}” Make the changes, then propose the course again.
+          </Banner>
+        ) : null}
+      </header>
 
       <Tabs
-        label="Course builder sections"
-        value={tab}
+        label="Course areas"
+        listClassName={styles.areas}
+        panelClassName={styles.area}
+        value={area}
         onChange={(id) => {
-          if (id === tab) return
+          if (id === area) return
           setFocusOn(null)
-          setParam({ tab: id as TabId })
+          setAddress({ tab: id as Area })
           checklist.reload()
         }}
         items={[
@@ -250,109 +282,99 @@ function Editor({
             id: 'content',
             label: 'Content',
             content: (
-              <div className={styles.tabBody}>
-                {course.modules.length > 0 || editable ? (
-                  <div className={base.layout}>
-                    <OutlinePanel course={course} editable={editable} isStaff={isStaff} outlineOnly={!isStaff && !canArchive} selectedId={selected?.id ?? null} statusOf={(id) => lessonStatus(unmet, id, course.visibility === 'public')} adding={adding} onAdding={setAdding} onSelect={(id) => {
-                      setJustAdded(null)
-                      if (id !== selected?.id) setParam({ lesson: id })
-                    }} onLessonAdded={(id) => {
-                      setJustAdded(id)
-                      setParam({ lesson: id })
-                    }} onChanged={onChanged} />
-                    {selected ? (
-                      <LessonPanel
-                        key={selected.id}
-                        course={course}
-                        lesson={selected}
-                        captions={captions}
-                        editable={editable}
-                        quizPath={`${platform ? '/admin/courses' : `${teachBase}/courses`}/${course.id}/quizzes/${selected.id}`}
-                        justAdded={selected.id === justAdded}
-                        onOpened={() => setJustAdded(null)}
-                        onChanged={onChanged}
-                      />
-                    ) : editable ? (
-                      <FirstSteps firstModule={course.modules[0] ?? null} onAddLesson={setAdding} />
-                    ) : (
-                      <p className={styles.muted}>This course has no lessons.</p>
-                    )}
-                  </div>
-                ) : (
-                  <p className={styles.muted}>This course has no lessons.</p>
-                )}
-                {confirmsCaptions ? (
-                  <CaptionConfirmationPanel course={course} tracks={captions} onConfirmed={onChanged} />
-                ) : null}
-                {focusHere}
-              </div>
-            ),
-          },
-          {
-            id: 'details',
-            label: 'Details',
-            content: (
-              <div className={styles.panelGrid}>
-                <DetailsPanel course={course} editable={editable} onChanged={onChanged} />
-                <CourseFactsPanel course={course} canEdit={editable || (course.status === 'published' && canArchive)} isOwnerAdmin={canArchive} onChanged={onChanged} />
-                {course.status === 'published' && !platform && canArchive ? <AccessPanel course={course} onChanged={reloadCourse} /> : null}
-                {isStaff ? <CourseDocumentsPanel course={course} editable={editable} /> : null}
-                {!platform ? <StaffPanel course={course} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
-                {course.status === 'published' && !platform && isOrgAdmin ? <AssignPanel course={course} /> : null}
-                {focusHere}
-              </div>
-            ),
-          },
-          {
-            id: 'publish',
-            label: 'Publish',
-            count: unmet.length || undefined,
-            countLabel: 'left to do',
-            content: (
-              <div className={styles.panelGrid}>
-                <PublicationPanel course={course} userId={userId} isStaff={isStaff} canApprove={canApprove} canPreview={isStaff || canArchive} canAssign={!platform && isOrgAdmin} checklist={checklist} onFix={goToFix} teachBase={teachBase} onChanged={onChanged} onDecided={onDecided} />
-                {course.status === 'published' && (isStaff || canDecideCorrections) ? (
-                  <CorrectionsPanel
-                    key={selected?.id ?? 'course'}
+              <div className={styles.content} data-view={selectedId && selected ? 'lesson' : 'outline'}>
+                <Outline
+                  course={course}
+                  editable={editable}
+                  lockedReason={lockedReason(course, editable, isStaff, readable)}
+                  selectedId={selected?.id ?? null}
+                  statusOf={(id) => lessonStatus(unmet, id, course.visibility === 'public') ?? (toConfirm(id) ? 'Captions to check' : null)}
+                  adding={adding}
+                  onAdding={setAdding}
+                  onSelect={openLesson}
+                  onLessonAdded={(id) => {
+                    setJustAdded(id)
+                    setAddress({ lesson: id })
+                  }}
+                  onChanged={onChanged}
+                />
+                {selected ? (
+                  <LessonView
+                    key={selected.id}
                     course={course}
                     lesson={selected}
-                    canDecide={canDecideCorrections}
-                    canPropose={isStaff || canDecideCorrections}
+                    place={placeOf(selected.id)}
+                    captions={captions}
+                    editable={editable}
+                    readable={readable}
+                    confirmsCaptions={confirmsCaptions}
+                    items={lessonItems(unmet, selected.id)}
+                    justAdded={selected.id === justAdded}
+                    onOpened={() => setJustAdded(null)}
+                    onOpen={openLesson}
+                    onOutline={() => setAddress({ lesson: null })}
+                    onChanged={onChanged}
                   />
-                ) : null}
-                {(course.status === 'published' || (course.status === 'draft' && !course.publicationRequestedAt)) && canArchive ? <ArchivePanel course={course} onChanged={reloadCourse} /> : null}
+                ) : (
+                  <div className={styles.empty}>
+                    {editable ? <FirstSteps course={course} onAdding={setAdding} onChanged={onChanged} /> : <p className={styles.quiet}>This course has no lessons.</p>}
+                  </div>
+                )}
+                {focusHere}
               </div>
+            ),
+          },
+          {
+            id: 'page',
+            label: 'Course page',
+            content: (
+              <>
+                <CoursePageArea course={course} editable={editable} canEditFacts={editable || (course.status === 'published' && ownerAdmin)} isOwnerAdmin={ownerAdmin} isStaff={isStaff} onChanged={onChanged} />
+                {focusHere}
+              </>
+            ),
+          },
+          {
+            id: 'access',
+            label: 'Access and people',
+            content: (
+              <>
+                <AccessArea course={course} orgName={org && org.id === course.orgId ? org.name : null} userId={userId} editable={editable} isOrgAdmin={isOrgAdmin} canOpen={course.status === 'published' && !platform && ownerAdmin} onChanged={onChanged} onReload={reloadCourse} />
+                {focusHere}
+              </>
+            ),
+          },
+          {
+            id: 'review',
+            label: 'Review and publish',
+            count: left > 0 ? `${left} left` : undefined,
+            countLabel: 'to do',
+            countTone: 'warning',
+            content: (
+              <ReviewArea
+                course={course}
+                userId={userId}
+                isStaff={isStaff}
+                canApprove={canApprove}
+                canPreview={readable}
+                canAssign={!platform && isOrgAdmin}
+                canArchive={ownerAdmin}
+                canDecideCorrections={canDecideCorrections}
+                confirmsCaptions={confirmsCaptions}
+                captions={captions}
+                checklist={checklist}
+                lesson={selectedId ? selected : null}
+                coursePath={coursePath}
+                onFix={goToFix}
+                onOpenLesson={openLesson}
+                onChanged={onChanged}
+                onReload={reloadCourse}
+                onDecided={onDecided}
+              />
             ),
           },
         ]}
       />
-    </>
-  )
-}
-
-/** WP-4: what to do next in a draft that has no lessons yet. The new lesson then opens by itself. */
-function FirstSteps({ firstModule, onAddLesson }: { firstModule: { id: string; title: string } | null; onAddLesson: (moduleId: string) => void }) {
-  return (
-    <Card as="section" padding="md" aria-label="First steps" className={base.editor}>
-      <CardHeader title={firstModule ? 'Add your first lesson' : 'Add your first module'} subtitle={firstModule ? 'Step 2 of 2' : 'Step 1 of 2'} headingLevel="h2" size="md" />
-      <div className={styles.stack}>
-        <p>
-          {firstModule
-            ? 'A lesson is something to read, a video or a quiz. It goes inside a module, and opens here as soon as you add it.'
-            : 'A module is a group of lessons, such as a topic or a week. Every lesson belongs to one.'}
-        </p>
-        <div>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              if (firstModule) onAddLesson(firstModule.id)
-              else document.getElementById('new-module')?.focus()
-            }}
-          >
-            {firstModule ? `Add a lesson to ${firstModule.title}` : 'Name your first module'}
-          </Button>
-        </div>
-      </div>
-    </Card>
+    </div>
   )
 }

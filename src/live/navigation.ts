@@ -61,11 +61,10 @@ export function orgAdminShell(orgSlug: string, orgName: string): ShellDefinition
       { label: 'Courses', to: `${teach}/courses`, icon: 'bookOpen', section: 'Training' },
       { label: 'Learners', to: `${teach}/learners`, icon: 'barChart' },
       { label: 'Certificates', to: `${manage}/certificates`, icon: 'award' },
-      { label: 'Members', to: `${manage}/members`, icon: 'users', section: 'People' },
-      // Task 4-6 (P4): the page also holds the organization's company email domains.
-      { label: 'Invitations and domains', to: `${manage}/invitations`, icon: 'mail' },
+      // One page for members, invitations and company email domains (Figma page 12, K1 to K3).
+      { label: 'People', to: `${manage}/members`, icon: 'users', section: 'Organization' },
       // Assignment 2.7: the page is read-only for most fields, so it is "details", not "settings".
-      { label: 'Organization details', to: `${manage}/settings`, icon: 'building', section: 'Organization' },
+      { label: 'Organization details', to: `${manage}/settings`, icon: 'building' },
     ],
     // Phase 2: the Organization Workspace is named after the organization, with its initials as a badge.
     workspace: { title: orgName, subtitle: 'Organization workspace', mark: workspaceInitials(orgName) },

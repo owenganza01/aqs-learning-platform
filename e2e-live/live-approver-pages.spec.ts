@@ -63,16 +63,19 @@ test('a course waiting for approval opens from the Platform Admin list, on the d
   const waiting = page.getByRole('region', { name: 'Needs your attention' })
   await expect(waiting).toContainText('Organization course awaiting approval')
   await waiting.getByRole('link', { name: 'Review course Fire safety' }).click()
-  await expect(page).toHaveURL(`/admin/courses/${COURSE}?tab=publish`)
+  await expect(page).toHaveURL(`/admin/courses/${COURSE}?tab=review`)
   await expect(page.getByRole('button', { name: 'Approve and publish' })).toBeVisible()
 })
 
 for (const decision of ['declined', 'approved'] as const) {
   test(`the page still says a course was ${decision} once the Platform Admin can no longer open it`, async ({ page }) => {
-    const state = await open(page, `/admin/courses/${COURSE}?tab=publish`)
+    const state = await open(page, `/admin/courses/${COURSE}?tab=review`)
     if (decision === 'declined') {
-      await page.getByLabel('Reason for declining').fill('Needs a clearer summary.')
-      await page.getByRole('button', { name: 'Decline', exact: true }).click()
+      await page.getByRole('button', { name: 'Decline with a reason' }).click()
+      const dialog = page.getByRole('dialog', { name: 'Decline this course?' })
+      await expect(dialog.getByRole('button', { name: 'Decline' })).toBeDisabled()
+      await dialog.getByLabel('What must change').fill('Needs a clearer summary.')
+      await dialog.getByRole('button', { name: 'Decline' }).click()
     } else {
       await page.getByRole('button', { name: 'Approve and publish' }).click()
     }
@@ -89,10 +92,10 @@ for (const decision of ['declined', 'approved'] as const) {
 }
 
 test('an approver who can still open the course stays on it after deciding', async ({ page }) => {
-  await open(page, `/admin/courses/${COURSE}?tab=publish`, { keepsAccess: true })
+  await open(page, `/admin/courses/${COURSE}?tab=review`, { keepsAccess: true })
   await page.getByRole('button', { name: 'Approve and publish' }).click()
   await expect(page.getByText('Course published.')).toBeVisible()
-  await expect(page.getByText('Published and open to learners.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Learners can take this course' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Back to courses' })).toHaveCount(0)
 })
 

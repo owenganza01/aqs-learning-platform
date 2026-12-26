@@ -103,6 +103,11 @@
   color: var(--color-white);
 }
 
+.underline .tab .count[data-tone='warning'] {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
 .panel {
   padding-top: var(--space-24);
 }

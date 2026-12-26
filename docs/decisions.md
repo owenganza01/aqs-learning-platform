@@ -1114,6 +1114,16 @@ Auth settings changes until Owen separately approves each design and change.
 - Limiting it again is refused once somebody has joined on their own, because they would lose the course.
 - One person decides, unlike publication (P22): the content was approved by two people, but not for a public audience. If that matters for production, a second approval can be added.
 
+## D49 — Complicated pages are redesigned, not only simplified (owner, 26 December 2026)
+
+**Status:** Current owner instruction. It applies to all remaining pages and needs no approval for each page.
+
+- A page that is hard to use is rethought from what people do on it: layout, navigation and steps. Shortening, removing information or rearranging what is there is not enough.
+- Research comes first: established learning platforms, professional products, design systems and open-source projects. Approaches are compared, and nothing is copied blindly or added as a dependency without need.
+- Necessary information, functions, permissions and workflows are kept. Each redesign lists where every function went.
+- Figma is the reference, and the built pages are compared with it. Journeys, screen sizes, accessibility and regressions are tested.
+- Applied so far: course building (`docs/redesign/course-workspace.md`) and administration (`docs/redesign/administration.md`). In the organization menu, "Members" and "Invitations and domains" became one page, "People"; the old address `/manage/invitations` still leads there.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
@@ -1170,6 +1180,7 @@ The older entries listed here keep their original text. This index records how l
 | D34 (P7), D42 | D45 | Independent review decisions of 24 December 2026: Organization Admins also see suspended members, to lift a suspension (P7 showed active members only); reading lessons need content before publication; invitation wording follows D42. Earlier entries' text is unchanged. |
 | D43 (C1), D41 (hero layout) | D46 | Owner decision of 25 December 2026: the platform is redesigned from Figma page 12, replacing C1's "implemented interface is the baseline"; button colours, the dots network and the cleared-statement rule stand. Earlier entries' text is unchanged. |
 | D45 (corporate courses) | D47, D48 | The owner decided otherwise for staging: the 14 corporate courses are public and open there. The public course list no longer says they are not listed. Production is a separate decision. |
+| D27 (route map), D46 | D49 | `/o/:orgSlug/manage/members` is now People, and `/manage/invitations` leads to its Invitations view. D46's redesign from Figma page 12 continues; D49 says how far it goes for complicated pages. |
 | P5, P22 | D48 | One narrow exception: who can find a published organization course and how people join may change, by one Organization Admin. The content stays frozen and publication still needs two people. |
 | OD15 (`CLAUDE.md`) | D47 | Staging organizations have realistic names; "zz-test-" stays in their web addresses. Everything else in OD15 stands. |
 

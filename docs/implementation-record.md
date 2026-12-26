@@ -253,7 +253,7 @@ First visit, ms until the page settles, three loads just before and three just a
   1,280 px): "Assign learners" on the Learners page and the Publish tab opens the form with "Member" focused (nobody was assigned); an archived course shows "Closed" and isn't
   counted as unfinished; "Mark as done" is the bright button, then "Next lesson" (0% to 4%); "Create quiz" is the bright button, a new question starts blank with two answers,
   shows "Not saved yet." and what is missing, and is still there after a reload. No 4xx, 5xx or database errors; no email sent.
-- **Three fixes the owner asked for (26 December 2026), on `fix/pre-launch-defects`; local and sandbox evidence only, not released:**
+- **Three fixes the owner asked for (26 December 2026); live on staging (PRs #198, #199, migration 0050, `media-url`), not on production:**
   - *Show password.* Every password box (sign-in, sign-up twice, new password twice) has an eye button. Hidden by default, one per box, hidden again when the form is
     sent. It was missing by oversight, not by a decision. `PasswordField`; `e2e-live/live-show-password.spec.ts`.
   - *Removed members (C2).* Migration 0050: `set_membership_status` refuses to change a removed membership, for Organization Admins and Platform Admins, including to
@@ -264,7 +264,28 @@ First visit, ms until the page settles, three loads just before and three just a
     stored, but nobody gets a link to it here (course staff can still read their own course's objects through Storage). It checks the kind of file; it is not a virus scan. The rules are shared by page and server (`supabase/functions/_shared/file-types.ts`). The three files on staging are text files with matching types; production has none.
   - *Evidence on this computer:* previews 501 passed; live browser suite 703 passed, 126 skipped, two failures: the sign-in keyboard order (the eye button is a new stop; the test now
     expects it and passes) and the known Windows-only one in `live-phase-a`. Functions 252, unit 191. Database: 2,345 checks passed; three files that cannot run fully on Windows wait for CI, as before.
-  - *To release:* web app, migration 0050, and the `media-url` function, in any order. Then on staging: open a real file (this confirms Storage answers the partial read).
+  - *CI evidence:* 16 of 16 checks on both pull requests; database 2,428 checks, with the 0050 rollback; functions 252, unit 191.
+  - *Staging evidence (26 December 2026, 16:50 to 17:05 UTC).* 0050 applied in one transaction with its history row; only `set_membership_status` changed and its privileges did not.
+    Calls as a Platform Admin and as an Organization Admin to make the one removed member active or suspended were refused, and the row stayed "removed". `media-url` version 18, sent
+    from files identical to the repository. As course staff: a real 20 KB PDF opened (so Storage answers the partial read); a file stored as `.pdf` with a program's first bytes, sent
+    around the page's own check, was refused (409, no link) for preview and download, with the reason on the page. Password button: `/sign-in` and both boxes on `/sign-up`
+    seen at 390 and 1,280 px, 44 by 44 px, no page errors. No failed requests or database errors in the logs after the release, apart from the refusals above.
+  - *Not seen on staging:* the button on the new-password page (it needs a reset link) and the refusal as a learner sees it. CI covers both with simulated data.
+  - *Left on staging:* `zz-real.pdf` and `zz-disguised.pdf` (harmless bytes) in the draft course "ZZ Quiz form check".
+  - *Way back:* the 0050 rollback file and its history row; `media-url` from `03df1ec`; the web app from `328468c`.
+- **Course building and administration are redesigned (D49; 26 December 2026): on this computer only, branch `redesign/course-workspace`.** The owner asked for complicated pages to
+  be redesigned from research, not only simplified. Research, comparison, design and a "nothing may be lost" table for each: `docs/redesign/course-workspace.md`,
+  `docs/redesign/administration.md`. Every page and what is left: `docs/redesign/pages.md`.
+  - *Course building (phase 4).* One full-width workspace with Content, Course page, Access and people, Review and publish; quizzes edited in place; one save bar; lessons can be
+    dragged or moved by menu, also to another module (migration 0051, with rollback; needed before the page is released).
+  - *Administration (phase 5).* People (members, invitations and email domains in one place), Certificates with a page for each design, the AQS organization page, workspace
+    requests and video reviews with the decision beside the evidence, and Learners. No database change.
+  - *Faults found on the way and fixed:* a row's menu closed at once on phones; a one-time invitation link disappeared when another action ran; a question typed to an applicant was
+    lost when the review started; the course areas could not all be reached on a phone.
+  - *Evidence on this computer, with simulated data:* live browser suite 774 passed, 144 skipped (picture scripts), 4 failed: three were old wording or a tab choice, corrected and passing;
+    the fourth is the known Windows-only one in `live-phase-a`. Previews 501 of 501 (two needed a repeat: another test run had cleared their temporary files). Unit 204, functions 252. 0051: 20 of 20 checks in the sandbox. Every administration page checked
+    for accessibility and sideways scrolling at 1,440, 820 and 390 px. Production build and its boundary check pass.
+  - *Not verified:* CI, staging, a screen reader, a real phone, and people who did not build it. Compared with Figma by eye; there is no automatic picture comparison.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -274,6 +295,8 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
+First: release course building and administration to staging (0051 before the page), then redesign the pages still marked "To redesign" in `docs/redesign/pages.md`.
+
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
 1. Owner: protect the `production` branch, two tutorial videos, a support address, the three backup schemas on staging.
 2. Owner: testing by people who did not build it (`docs/tester-guide.md`); then fix what they find.

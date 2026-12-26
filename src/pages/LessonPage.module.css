@@ -244,9 +244,14 @@
   margin-top: 0;
 }
 
-.lessonBody ul {
+.lessonBody ul,
+.lessonBody ol {
   padding-left: var(--space-24);
   list-style: disc;
+}
+
+.lessonBody ol {
+  list-style: decimal;
 }
 
 .lessonBody li + li {

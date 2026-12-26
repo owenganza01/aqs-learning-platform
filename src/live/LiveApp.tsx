@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
-import { Route, Routes, useLocation } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { useAuth } from '../lib/auth-context'
 import { AuthErrorRedirect } from './AuthErrorRedirect'
 import { LandingPage } from '../pages/LandingPage'
@@ -38,31 +38,30 @@ const LiveCompletion = page(['/learn/courses/:courseId/complete'], () => import(
 const LiveProfile = page(['/profile'], () => import('./pages/learner/LiveProfile'))
 // A11 (0026, 23 November 2026): certificates for learners and Organization Admins, and the public check.
 const LiveMyCertificates = page(['/certificates', '/certificates/:certificateId'], () => import('./pages/learner/LiveMyCertificates'))
-const LiveOrgCertificates = page(['/o/:orgSlug/manage/certificates'], () => import('./pages/manage/LiveOrgCertificates'))
+const LiveOrgCertificates = page(['/o/:orgSlug/manage/certificates', '/o/:orgSlug/manage/certificates/:designId'], () => import('./pages/manage/certificates/LiveOrgCertificates'))
 const LiveVerifyCertificatePage = lazy(() => import('./pages/LiveVerifyCertificatePage'))
 const LiveInstructorDashboard = page(['/o/:orgSlug/teach'], () => import('./pages/teach/LiveInstructorDashboard'))
 const LiveInstructorCourses = page(['/o/:orgSlug/teach/courses'], () => import('./pages/teach/LiveInstructorCourses'))
 const LiveCourseEditor = page(['/o/:orgSlug/teach/courses/:courseId', '/admin/courses/:courseId'], () => import('./pages/teach/LiveCourseEditor'))
 const LiveQuizBuilder = page(['/o/:orgSlug/teach/courses/:courseId/quizzes/:quizId', '/admin/courses/:courseId/quizzes/:quizId'], () => import('./pages/teach/LiveQuizBuilder'))
-const LiveTeachLearners = page(['/o/:orgSlug/teach/learners'], () => import('./pages/teach/LiveTeachLearners'))
+const LiveTeachLearners = page(['/o/:orgSlug/teach/learners'], () => import('./pages/teach/learners/LiveTeachLearners'))
 const LiveOrgAdminDashboard = page(['/o/:orgSlug/manage'], () => import('./pages/manage/LiveOrgAdminDashboard'))
-const LiveOrgMembers = page(['/o/:orgSlug/manage/members'], () => import('./pages/manage/LiveOrgMembers'))
-const LiveOrgInvitations = page(['/o/:orgSlug/manage/invitations'], () => import('./pages/manage/LiveOrgInvitations'))
+const LiveOrgPeople = page(['/o/:orgSlug/manage/members'], () => import('./pages/manage/people/LiveOrgPeople'))
 const LiveOrgSettings = page(['/o/:orgSlug/manage/settings'], () => import('./pages/manage/LiveOrgSettings'))
 const LivePlatformOrganizations = page(['/admin/organizations'], () => import('./pages/admin/LivePlatformOrganizations'))
 const LivePlatformOverview = page(['/admin'], () => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LivePlatformOverview })))
 const LiveOrganizationCreate = page(['/admin/organizations/new'], () => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LiveOrganizationCreate })))
 const LivePlatformReports = page(['/admin/reports'], () => import('./pages/admin/LivePlatformOrganizations').then((m) => ({ default: m.LivePlatformReports })))
-const LivePlatformOrganizationDetail = page(['/admin/organizations/:orgId', '/admin/organizations/:orgId/review'], () => import('./pages/admin/LivePlatformOrganizationDetail'))
+const LivePlatformOrganizationDetail = page(['/admin/organizations/:orgId', '/admin/organizations/:orgId/review'], () => import('./pages/admin/organization/LivePlatformOrganizationDetail'))
 const LivePlatformCourses = page(['/admin/courses'], () => import('./pages/admin/LivePlatformCourses'))
 const LivePlatformUsers = page(['/admin/users'], () => import('./pages/admin/LivePlatformUsers'))
 const LiveVideoReviews = page(['/admin/video-reviews'], () => import('./pages/admin/LiveVideoReviews'))
 const LiveVideoStorage = page(['/admin/youtube'], () => import('./pages/admin/LiveVideoStorage'))
 const LiveLessonPreview = page(['/o/:orgSlug/teach/courses/:courseId/preview', '/o/:orgSlug/teach/courses/:courseId/preview/:lessonId', '/admin/courses/:courseId/preview', '/admin/courses/:courseId/preview/:lessonId'], () => import('./pages/teach/LiveLessonPreview'))
-const LiveVideoReviewDetail = page(['/admin/video-reviews/:submissionId'], () => import('./pages/admin/LiveVideoReviewDetail'))
+const LiveVideoReviewDetail = page(['/admin/video-reviews/:submissionId'], () => import('./pages/admin/video-review/LiveVideoReviewDetail'))
 // WP3 and WP2 (10 November 2026): workspace requests, their review, and the Get Started chooser.
 const LiveOrganizationRequests = page(['/admin/requests'], () => import('./pages/admin/LiveOrganizationRequests'))
-const LiveOrganizationRequestDetail = page(['/admin/requests/:requestId'], () => import('./pages/admin/LiveOrganizationRequestDetail'))
+const LiveOrganizationRequestDetail = page(['/admin/requests/:requestId'], () => import('./pages/admin/request/LiveOrganizationRequestDetail'))
 const GetStartedPage = lazy(() => import('../pages/GetStartedPage'))
 const LiveRequestWorkspacePage = lazy(() => import('./pages/LiveRequestWorkspacePage'))
 // About AQS and Contact (Concept C, approved 10 November 2026): registered only in development builds
@@ -163,10 +162,12 @@ export function LiveApp({ extraRoutes }: { extraRoutes?: ReactNode }) {
             </Route>
             <Route path="/o/:orgSlug/manage" element={<RequireOrgRole roles={['org_admin']} />}>
               <Route index element={<Page><LiveOrgAdminDashboard /></Page>} />
-              <Route path="members" element={<Page><LiveOrgMembers /></Page>} />
-              <Route path="invitations" element={<Page><LiveOrgInvitations /></Page>} />
+              <Route path="members" element={<Page><LiveOrgPeople /></Page>} />
+              {/* Invitations are a view of People; links sent or saved before still arrive. */}
+              <Route path="invitations" element={<Navigate to="../members?tab=invitations" replace />} />
               <Route path="settings" element={<Page><LiveOrgSettings /></Page>} />
               <Route path="certificates" element={<Page><LiveOrgCertificates /></Page>} />
+              <Route path="certificates/:designId" element={<Page><LiveOrgCertificates /></Page>} />
             </Route>
             <Route path="/admin" element={<RequirePlatformAdmin />}>
               <Route index element={<Page><LivePlatformOverview /></Page>} />

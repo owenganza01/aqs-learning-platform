@@ -1,0 +1,33 @@
+.panel {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+}
+
+.toolbar {
+  display: grid;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* On a phone the search takes a line, and the choices share the next one. */
+@media (min-width: 340px) and (max-width: 767px) {
+  .toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .toolbar > :first-child,
+  .toolbar > :last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 768px) {
+  .toolbar {
+    grid-template-columns: minmax(220px, 320px) repeat(auto-fit, minmax(160px, 260px));
+    align-items: end;
+    padding: var(--space-16) var(--space-24);
+  }
+}

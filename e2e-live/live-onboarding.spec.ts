@@ -439,7 +439,21 @@ test.describe('workspace requests (Platform Admin)', () => {
     await page.getByRole('link', { name: 'Open ZZ Test Training Co' }).click()
     await expect(page).toHaveURL(`/admin/requests/${REQ_ID}`)
     await expect(page.getByRole('heading', { level: 1 })).toContainText('ZZ Test Training Co')
-    await expect(page.getByTestId('domain-signal')).toHaveText('The work email is on the same domain as the website. A signal to check, not proof.')
+    await expect(page.getByTestId('domain-signal')).toHaveText('The work email and the website share a domain. This is a sign, not proof.')
+  })
+
+  test('a question typed before the review starts is still there afterwards; once sent, the form closes', async ({ page }) => {
+    const state: State = { status: 'new', orgId: null }
+    await asPlatformAdmin(page, state)
+    await page.goto(`/admin/requests/${REQ_ID}`)
+    await page.getByRole('button', { name: 'Ask for more information' }).click()
+    await page.getByLabel('What you need from the applicant').fill('ZZ Which country is the head office in?')
+    await page.getByRole('button', { name: 'Start review' }).click()
+    await expect(page.getByText('Review started. You can now approve or decline the request.')).toBeVisible()
+    await expect(page.getByLabel('What you need from the applicant')).toHaveValue('ZZ Which country is the head office in?')
+    await page.getByRole('button', { name: 'Send the question' }).click()
+    await expect(page.getByRole('button', { name: 'Resume review' })).toBeVisible()
+    await expect(page.getByLabel('What you need from the applicant')).toHaveCount(0)
   })
 
   // 0025 (C2): CHANGED ASSERTIONS. Approval activates the workspace and invites the administrators
@@ -459,16 +473,17 @@ test.describe('workspace requests (Platform Admin)', () => {
       },
     })
     await page.goto(`/admin/requests/${REQ_ID}`)
-    await expect(page.getByRole('form', { name: 'Approve' })).toHaveCount(0)
+    await expect(page.getByRole('radio', { name: 'Approve' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Start review' }).click()
     await expect(page.getByText('Review started. You can now approve or decline the request.')).toBeVisible()
     expect(mock.calls.find((c) => c.name === 'start_organization_request_review')?.body).toEqual({ p_id: REQ_ID })
 
+    await page.getByRole('radio', { name: 'Approve' }).check()
     const approve = page.getByRole('form', { name: 'Approve' })
     await expect(approve.getByLabel('Workspace name')).toHaveValue('ZZ Test Training Co')
     await expect(approve.getByLabel('Web address')).toHaveValue('zz-test-training-co')
     // What was checked is required.
-    await expect(approve).toContainText('Approving activates the workspace and invites admin.one@zz-test.example, admin.two@zz-test.example as Organization Admin.')
+    await expect(approve).toContainText('Creates an active workspace and invites admin.one@zz-test.example, admin.two@zz-test.example as Organization Admin.')
     await approve.getByRole('button', { name: 'Approve and activate' }).click()
     await expect(approve.getByText('Record what you checked before approving.')).toBeVisible()
     expect(mock.calls.filter((c) => c.name === 'approve_organization_request')).toHaveLength(0)
@@ -481,7 +496,7 @@ test.describe('workspace requests (Platform Admin)', () => {
     await dialog.getByRole('button', { name: 'Approve and activate' }).click()
 
     await expect(page).toHaveURL(`/admin/organizations/${NEW_ORG_ID}`)
-    await expect(page.getByText('Workspace activated from the request. Its Organization Admin invitations are listed below; each person becomes an Organization Admin by accepting with Google.')).toBeVisible()
+    await expect(page.getByText('The workspace is active. Its Organization Admin invitations are under People; each person becomes an admin by accepting with Google.')).toBeVisible()
     const approvals = mock.calls.filter((c) => c.name === 'approve_organization_request')
     expect(approvals).toHaveLength(1)
     expect(approvals[0].body).toEqual({ p_id: REQ_ID, p_name: 'ZZ Test Training Co', p_slug: 'zz-test-training-co', p_note: 'Website and phone call checked.' })
@@ -497,13 +512,14 @@ test.describe('workspace requests (Platform Admin)', () => {
     const state: State = { status: 'in_review', orgId: null }
     const mock = await asPlatformAdmin(page, state)
     await page.goto(`/admin/requests/${REQ_ID}`)
+    await page.getByRole('radio', { name: 'Decline' }).check()
     const decline = page.getByRole('form', { name: 'Decline' })
     await decline.getByRole('button', { name: 'Decline request' }).click()
     await expect(decline.getByText('Write the reason the applicant will receive.')).toBeVisible()
     await expect(decline.getByText('Record why the request is declined, for AQS.')).toBeVisible()
     expect(mock.calls.filter((c) => c.name === 'decline_organization_request')).toHaveLength(0)
     await decline.getByLabel('Reason sent to the applicant').fill('We could not confirm the organization is registered.')
-    await decline.getByLabel('Internal note (seen only by AQS)').fill('Could not confirm the organization.')
+    await decline.getByLabel('Internal note').fill('Could not confirm the organization.')
     await decline.getByRole('button', { name: 'Decline request' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText('with the reason you wrote for them. Your internal note is not included.')
@@ -525,6 +541,7 @@ test.describe('workspace requests (Platform Admin)', () => {
       rpc: { approve_organization_request: () => ({ status: 409, json: { code: '23505', message: 'duplicate key value violates unique constraint "organizations_slug_key"' } }) },
     })
     await page.goto(`/admin/requests/${REQ_ID}`)
+    await page.getByRole('radio', { name: 'Approve' }).check()
     const approve = page.getByRole('form', { name: 'Approve' })
     await approve.getByLabel('What you checked').fill('Website checked.')
     await approve.getByRole('button', { name: 'Approve and activate' }).click()
@@ -545,7 +562,7 @@ test.describe('workspace requests (Platform Admin)', () => {
     const mock = await asPlatformAdmin(page, { status: 'in_review', orgId: null })
     mock.functions['organisation-request'] = () => ({ json: { url: 'https://signed.example.test/doc', expiresAt: '2099-01-01T00:00:00Z' } })
     await page.goto(`/admin/requests/${REQ_ID}`)
-    const docs = page.getByRole('region', { name: 'Supporting documents' })
+    const docs = page.getByRole('region', { name: 'Documents' })
     await expect(docs).toContainText('registration.pdf')
     await expect(docs.getByRole('listitem').filter({ hasText: 'logo.png' })).toContainText('Not received')
     await docs.getByRole('button', { name: 'View registration.pdf' }).click()
@@ -560,17 +577,18 @@ test.describe('workspace requests (Platform Admin)', () => {
     const state: State = { status: 'in_review', orgId: null }
     const mock = await asPlatformAdmin(page, state)
     await page.goto(`/admin/requests/${REQ_ID}`)
-    const ask = page.getByRole('form', { name: 'Request more information' })
-    await ask.getByRole('button', { name: 'Request more information' }).click()
+    await page.getByRole('radio', { name: 'Ask for more information' }).check()
+    const ask = page.getByRole('form', { name: 'Ask for more information' })
+    await ask.getByRole('button', { name: 'Send the question' }).click()
     await expect(ask.getByText('Write what you need from the applicant.')).toBeVisible()
     await ask.getByLabel('What you need from the applicant').fill('Please send a registration certificate.')
-    await ask.getByRole('button', { name: 'Request more information' }).click()
+    await ask.getByRole('button', { name: 'Send the question' }).click()
     await expect(page.getByText('Your question was saved and emailed to the applicant. The request now waits for their reply.')).toBeVisible()
     expect(mock.calls.find((c) => c.name === 'request_more_information')?.body).toEqual({ p_id: REQ_ID, p_message: 'Please send a registration certificate.' })
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Waiting for information')
-    await expect(page.getByRole('form', { name: 'Approve' })).toHaveCount(0)
+    await expect(page.getByRole('radio', { name: 'Approve' })).toHaveCount(0)
     await page.getByRole('button', { name: 'Resume review' }).click()
-    await expect(page.getByRole('form', { name: 'Approve' })).toBeVisible()
+    await expect(page.getByRole('radio', { name: 'Approve' })).toBeVisible()
   })
 
   test('someone who is not a Platform Admin cannot open the queue or a request', async ({ page }) => {
@@ -593,6 +611,7 @@ test.describe('workspace requests (Platform Admin)', () => {
       await page.screenshot({ path: `test-results/wp3-screens/admin-requests-${width}.png`, fullPage: true })
       await axe(page)
       await page.goto(`/admin/requests/${REQ_ID}`)
+      await page.getByRole('radio', { name: 'Approve' }).check()
       await expect(page.getByRole('form', { name: 'Approve' })).toBeVisible()
       await page.screenshot({ path: `test-results/wp3-screens/admin-request-detail-${width}.png`, fullPage: true })
       await axe(page)
@@ -618,32 +637,32 @@ async function openNewOrganization(page: Page, invitations: unknown[] = []) {
 }
 
 test.describe('the draft organization after approval', () => {
-  test('proposed administrators fill the invitation form; nothing is sent until Send invitation', async ({ page }) => {
+  test('people named in the request can be invited in one step; nothing is sent until Send invitation', async ({ page }) => {
     const mock = await openNewOrganization(page, [
       { id: 'i1', email: 'admin.two@zz-test.example', role: 'org_admin', status: 'pending', created_at: '2026-11-10T10:05:00Z', expires_at: '2099-01-01T00:00:00Z', accepted_at: null },
     ])
-    await page.goto(`/admin/organizations/${NEW_ORG_ID}`)
-    const proposed = page.getByRole('region', { name: 'Proposed administrators' })
-    await expect(proposed).toContainText('Named in request REQ-F001AB')
+    await page.goto(`/admin/organizations/${NEW_ORG_ID}?tab=people`)
+    const proposed = page.getByRole('region', { name: 'Named in the request' })
+    await expect(proposed).toContainText('Request REQ-F001AB')
     await expect(proposed.getByRole('listitem').filter({ hasText: 'admin.two@zz-test.example' })).toContainText('Invitation exists')
-    await proposed.getByRole('button', { name: 'Invite as Organization Admin admin.one@zz-test.example' }).click()
-    await expect(page.getByLabel('Invite an Organization Admin')).toHaveValue('admin.one@zz-test.example')
-    await expect(page.getByLabel('Invite an Organization Admin')).toBeFocused()
-    await page.evaluate(() => window.scrollTo(0, 0))
+    await proposed.getByRole('button', { name: 'Invite admin.one@zz-test.example as Organization Admin' }).click()
+    const field = page.getByRole('dialog', { name: 'Invite Organization Admins' }).getByLabel('Email addresses')
+    await expect(field).toHaveValue('admin.one@zz-test.example')
+    await expect(field).toBeFocused()
     await page.screenshot({ path: 'test-results/wp3-screens/organization-after-approval-1440.png', fullPage: true })
     // Reading the invitation list is fine; creating one (the invitations function) is not.
-    expect(mock.calls.filter((c) => c.kind === 'functions' || (c.method !== 'GET' && /invitation/.test(c.name)))).toEqual([])
+    expect(mock.calls.filter((c) => c.kind === 'functions' || (c.method !== 'GET' && /invitation/.test(c.name) && c.name !== 'invitation_email_status'))).toEqual([])
   })
 
   test('the profile prefilled from the request is shown and can be edited', async ({ page }) => {
     const mock = await openNewOrganization(page)
-    await page.goto(`/admin/organizations/${NEW_ORG_ID}`)
-    const profile = page.getByRole('region', { name: 'Profile' })
-    await expect(profile).toContainText('Company')
-    await expect(profile).toContainText('Test Contact · contact@zz-test.example')
-    await profile.getByRole('button', { name: 'Edit profile' }).click()
+    await page.goto(`/admin/organizations/${NEW_ORG_ID}?tab=details`)
+    const profile = page.getByRole('form', { name: 'Profile' })
+    await expect(profile.getByLabel('Type of organization')).toHaveValue('company')
+    await expect(profile.getByLabel('Primary contact name')).toHaveValue('Test Contact')
+    await expect(profile.getByLabel('Primary contact email')).toHaveValue('contact@zz-test.example')
     await profile.getByLabel('Country').fill('Uganda')
-    await profile.getByRole('button', { name: 'Save profile' }).click()
+    await page.getByRole('button', { name: 'Save profile' }).click()
     await expect(page.getByText('The organization profile was saved.')).toBeVisible()
     expect(mock.calls.find((c) => c.name === 'set_organization_profile')?.body).toEqual({
       p_org: NEW_ORG_ID,

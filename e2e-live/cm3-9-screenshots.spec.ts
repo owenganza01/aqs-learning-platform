@@ -96,13 +96,16 @@ const SCREENS: { who: 'public' | 'signed-in' | 'platform admin'; routes: string[
       '/o/abc/teach/courses',
       `/o/abc/teach/courses/${COURSE.id}`,
       '/o/abc/teach/learners',
+      '/o/abc/teach/learners?tab=results',
       '/o/abc/manage',
       '/o/abc/manage/members',
-      '/o/abc/manage/invitations',
+      '/o/abc/manage/members?tab=invitations',
+      '/o/abc/manage/members?tab=domains',
+      '/o/abc/manage/certificates',
       '/o/abc/manage/settings',
     ],
   },
-  { who: 'platform admin', routes: ['/admin', '/admin/organizations', `/admin/organizations/${ORG.id}`, '/admin/reports', '/admin/users', '/admin/courses'] },
+  { who: 'platform admin', routes: ['/admin', '/admin/organizations', `/admin/organizations/${ORG.id}`, `/admin/organizations/${ORG.id}?tab=people`, `/admin/organizations/${ORG.id}?tab=domains`, `/admin/organizations/${ORG.id}?tab=details`, '/admin/reports', '/admin/users', '/admin/courses'] },
 ]
 
 // The CM2/CM3 screens that are not in the accessibility list, added for the review.

@@ -10,6 +10,9 @@ Single source for "where are we and what is next". Update at every task boundary
 the public cybersecurity course), the archived course "Tester 1: Tidy desks", and its assignment to ZZ Test Learner. The fixes are live on staging (#195, #196) and seen working there.
 Left by that check: the draft course "ZZ Quiz form check" (Tembera Ridge Logistics) and Owen Ganza's enrollment in the workplace incident course (1 of 24 lessons).
 
+**Show password, removed members (0050) and the course file check are live on staging (26 December 2026, PRs #198, #199, `media-url` version 18).** Two test files,
+`zz-real.pdf` and `zz-disguised.pdf`, are in the draft "ZZ Quiz form check". Production has none of this yet: it needs the web app, 0050 and `media-url`.
+
 Updated 21 December 2026 (finalisation phase closed by the owner) by Claude.
 
 - **Finalisation scope (owner brief, 21 Dec) closed on staging.** Record: project doc `AQS_Finalisation_Record_2026-12-21.md`.

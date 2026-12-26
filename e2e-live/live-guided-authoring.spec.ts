@@ -99,29 +99,37 @@ async function setup(page: Page, s: Db, path = URL) {
 const labels = (s: Db) => s.questions[0].options.map((o) => o.label)
 const count = (mock: Awaited<ReturnType<typeof setup>>, name: string) => mock.calls.filter((c) => c.name === name).length
 
+const addLesson = async (page: Page, title: string, kind = 'Reading') => {
+  const dialog = page.getByRole('dialog', { name: 'Add a lesson to “Week one”' })
+  await dialog.getByRole('radio', { name: kind }).check()
+  await dialog.getByLabel('Lesson title').fill(title)
+  await dialog.getByRole('button', { name: 'Add lesson' }).click()
+}
+const card = (page: Page) => page.getByRole('region', { name: 'Questions' }).locator('ol > li').first()
+const openFirst = (page: Page) => card(page).getByRole('heading').getByRole('button').click()
+const answer = (page: Page, letter: string) => card(page).getByLabel(`Answer ${letter}`, { exact: true })
+
 test('an empty draft leads to a first module, a first lesson, and then its text', async ({ page }) => {
   const s = db()
   await setup(page, s)
   const steps = page.getByRole('region', { name: 'First steps' })
-  await expect(steps.getByRole('heading', { name: 'Add your first module' })).toBeVisible()
-  await steps.getByRole('button', { name: 'Name your first module' }).click()
-  await expect(page.getByLabel('New module title')).toBeFocused()
-  await page.keyboard.type('Week one')
+  await expect(steps.getByRole('heading', { name: 'Start with a module' })).toBeVisible()
+  await steps.getByLabel('Module title').fill('Week one')
   await page.keyboard.press('Enter')
-  // The lesson form opens by itself, ready to type in.
-  await expect(steps.getByRole('heading', { name: 'Add your first lesson' })).toBeVisible()
-  await expect(page.getByLabel('Lesson title')).toBeFocused()
-  await page.keyboard.type('Fire exits')
+  // The lesson dialog opens by itself, on the kind of lesson.
+  const dialog = page.getByRole('dialog', { name: 'Add a lesson to “Week one”' })
+  await expect(dialog.getByRole('radio', { name: 'Reading' })).toBeFocused()
+  await dialog.getByLabel('Lesson title').fill('Fire exits')
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Lesson text')).toBeFocused()
   await expect(page.getByRole('region', { name: 'Lesson editor' }).getByLabel('Lesson title')).toHaveValue('Fire exits')
   await expect(steps).toHaveCount(0)
 })
 
-test('the first-lesson button opens the form of the first module', async ({ page }) => {
+test('the first-lesson button opens the dialog of the first module', async ({ page }) => {
   await setup(page, db({ modules: [{ id: 'm1', title: 'Week one', lessons: [] }] }))
-  await page.getByRole('button', { name: 'Add a lesson to Week one' }).click()
-  await expect(page.getByLabel('Lesson title')).toBeFocused()
+  await page.getByRole('region', { name: 'First steps' }).getByRole('button', { name: 'Add a lesson' }).click()
+  await expect(page.getByRole('dialog', { name: 'Add a lesson to “Week one”' })).toBeVisible()
 })
 
 test('someone who may not edit an empty draft gets no steps', async ({ page }) => {
@@ -130,14 +138,11 @@ test('someone who may not edit an empty draft gets no steps', async ({ page }) =
   await expect(page.getByRole('region', { name: 'First steps' })).toHaveCount(0)
 })
 
-test('a new lesson opens at once; a new quiz lesson leads to the quiz builder', async ({ page }) => {
+test('a new lesson opens at once; a new quiz lesson opens on its questions', async ({ page }) => {
   await setup(page, db({ modules: [{ id: 'm1', title: 'Week one', lessons: [{ id: 'l1', title: 'Fire exits', type: 'reading' }] }] }))
   await page.getByRole('button', { name: 'Add lesson to Week one' }).click()
-  const form = page.getByRole('region', { name: 'Course modules' })
-  await form.getByLabel('Lesson title').fill('Final check')
-  await form.getByLabel('Lesson type').selectOption('quiz')
-  await form.getByRole('button', { name: 'Add lesson', exact: true }).click()
-  await expect(page.getByRole('link', { name: 'Open quiz builder for Final check' })).toBeFocused()
+  await addLesson(page, 'Final check', 'Quiz')
+  await expect(page.getByRole('heading', { name: 'Questions' })).toBeFocused()
   await expect(page).toHaveURL(/lesson=n1/)
 })
 
@@ -146,53 +151,57 @@ test('adding a lesson never discards unsaved text in the open one', async ({ pag
   await setup(page, s)
   await page.getByLabel('Lesson text').fill('Not saved yet.')
   await page.getByRole('button', { name: 'Add lesson to Week one' }).click()
-  const form = page.getByRole('region', { name: 'Course modules' })
-  await form.getByLabel('Lesson title').fill('Second')
-  await form.getByRole('button', { name: 'Add lesson', exact: true }).click()
+  await addLesson(page, 'Second')
   await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Keep editing' }).click()
   await expect(page.getByLabel('Lesson text')).toHaveValue('Not saved yet.')
   // The lesson was still added, once.
-  await expect(form.getByRole('button', { name: /^Second/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Course modules' }).getByRole('button', { name: /^Second/ })).toBeVisible()
   expect(s.modules[0].lessons).toHaveLength(2)
 })
 
 test('deleting a question asks first', async ({ page }) => {
   const s = db({ modules: quizModule(), questions: [question()] })
-  const mock = await setup(page, s, `${URL}/quizzes/l3`)
+  const mock = await setup(page, s, `${URL}?lesson=l3`)
   const dialog = page.getByRole('dialog', { name: 'Delete question 1?' })
-  await page.getByRole('button', { name: 'Delete Question 1' }).click()
+  const choose = async () => {
+    await page.getByRole('button', { name: 'Actions for question 1' }).click()
+    await page.getByRole('menuitem', { name: 'Delete question…' }).click()
+  }
+  await choose()
   await expect(dialog).toContainText('Which way?')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
   expect(count(mock, 'delete_quiz_question')).toBe(0)
-  await page.getByRole('button', { name: 'Delete Question 1' }).click()
+  await choose()
   await dialog.getByRole('button', { name: 'Delete question' }).click()
-  await expect(page.getByText('0 questions')).toBeVisible()
+  await expect(card(page)).toHaveCount(0)
   expect(count(mock, 'delete_quiz_question')).toBe(1)
 })
 
 for (const loseAnswer of [false, true]) {
   test(`saving a question again after a part-way failure adds nothing twice (${loseAnswer ? 'saved, but the answer was lost' : 'refused'})`, async ({ page }) => {
     const s = db({ modules: quizModule(), questions: [question()], failAt: 'Down', loseAnswer })
-    const mock = await setup(page, s, `${URL}/quizzes/l3`)
-    // Remove "Right", then add two options; adding the second one fails.
-    await page.getByRole('button', { name: 'Remove option B' }).click()
-    await page.getByRole('button', { name: 'Add option' }).click()
-    await page.getByRole('textbox', { name: 'Option B for Question 1' }).fill('Up')
-    await page.getByRole('button', { name: 'Add option' }).click()
-    await page.getByRole('textbox', { name: 'Option C for Question 1' }).fill('Down')
+    const mock = await setup(page, s, `${URL}?lesson=l3`)
+    await openFirst(page)
+    // Remove "Right", then add two answers; adding the second one fails.
+    await card(page).getByRole('button', { name: 'Remove answer B' }).click()
+    await card(page).getByRole('button', { name: 'Add an answer' }).click()
+    await answer(page, 'B').fill('Up')
+    await page.keyboard.press('Enter') // Enter after the last answer adds the next one
+    await expect(answer(page, 'C')).toBeFocused()
+    await answer(page, 'C').fill('Down')
     const save = page.getByRole('button', { name: 'Save question 1' })
     await save.click()
     await expect(page.getByRole('alert')).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'Option C for Question 1' })).toHaveValue('Down')
+    await expect(answer(page, 'C')).toHaveValue('Down')
     s.failAt = null
     await save.click()
     await expect(page.getByText('Question 1 saved.')).toBeVisible()
     expect(labels(s)).toEqual(['Left', 'Up', 'Down'])
     expect(count(mock, 'delete_quiz_option')).toBe(1)
     // The next ordinary save works from the refreshed question.
-    await expect(save).toBeEnabled()
-    await page.getByRole('textbox', { name: 'Option C for Question 1' }).fill('Downstairs')
+    await expect(answer(page, 'C')).toBeEnabled()
+    await answer(page, 'C').fill('Downstairs')
     await save.click()
     await expect.poll(() => labels(s)).toEqual(['Left', 'Up', 'Downstairs'])
   })
@@ -201,33 +210,35 @@ for (const loseAnswer of [false, true]) {
 /* Found while rehearsing the tester guide, task 6 (26 December 2026). */
 test('a new question starts empty with two answers to fill in, and says what is missing and what is not saved', async ({ page }) => {
   const s = db({ modules: quizModule(), questions: [{ id: 'qq1', prompt: 'New question', explanation: '', options: [] }] })
-  await setup(page, s, `${URL}/quizzes/l3`)
-  const text = page.getByLabel('Question 1 text')
+  await setup(page, s, `${URL}?lesson=l3`)
+  // The first question that needs something is open.
+  const text = card(page).getByLabel('Question', { exact: true })
   const save = page.getByRole('button', { name: 'Save question 1' })
-  const card = page.getByRole('listitem').filter({ has: text })
   await expect(text).toHaveValue('')
-  await expect(card).toContainText('Write the question.')
-  await expect(card).not.toContainText('Not saved yet')
+  await expect(card(page)).toContainText('Write the question.')
+  await expect(page.getByText('Unsaved changes')).toHaveCount(0)
   await text.fill('Which way out?')
-  await expect(card).toContainText('Not saved yet')
-  await expect(card).toContainText('Write every answer option, or remove the empty ones.')
-  await expect(save).toBeDisabled()
-  await page.getByRole('textbox', { name: 'Option A for Question 1' }).fill('The nearest exit')
-  await page.getByRole('textbox', { name: 'Option B for Question 1' }).fill('The lift')
-  await expect(card).toContainText('Mark exactly one correct answer.')
-  await page.getByRole('radio', { name: 'Correct answer: option A for Question 1' }).check()
+  await expect(page.getByText('Unsaved changes')).toBeVisible()
+  await expect(card(page)).toContainText('Write every answer, or remove the empty ones.')
+  await save.click()
+  await expect(page.getByRole('alert')).toContainText('Question 1: Write every answer, or remove the empty ones.')
+  expect(s.questions[0].prompt).toBe('New question')
+  await answer(page, 'A').fill('The nearest exit')
+  await answer(page, 'B').fill('The lift')
+  await expect(card(page)).toContainText('Mark exactly one correct answer.')
+  await card(page).getByRole('radio', { name: 'Answer A is correct' }).check()
   await save.click()
   await expect(page.getByText('Question 1 saved.')).toBeVisible()
-  await expect(card).not.toContainText('Not saved yet')
+  await expect(page.getByText('Unsaved changes')).toHaveCount(0)
   expect(s.questions[0].prompt).toBe('Which way out?')
   expect(labels(s)).toEqual(['The nearest exit', 'The lift'])
 })
 
 test('leaving a new question untouched is not an unsaved change', async ({ page }) => {
   const s = db({ modules: quizModule(), questions: [{ id: 'qq1', prompt: 'New question', explanation: '', options: [] }] })
-  await setup(page, s, `${URL}/quizzes/l3`)
-  await expect(page.getByLabel('Question 1 text')).toHaveValue('')
-  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Safety basics' }).click()
+  await setup(page, s, `${URL}?lesson=l3`)
+  await expect(card(page).getByLabel('Question', { exact: true })).toHaveValue('')
+  await page.getByRole('tab', { name: 'Course page' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Safety basics' })).toBeVisible()
+  await expect(page.getByLabel('Summary')).toBeVisible()
 })

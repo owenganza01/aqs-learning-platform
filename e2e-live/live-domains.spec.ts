@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { chooseAction } from './admin-steps.js'
 import { COURSE, mockSupabase, sessionTables, signIn, USER, type Mock } from './mock-supabase.js'
 import { settleAnimations } from '../e2e/settle-animations.js'
 
@@ -145,55 +146,55 @@ test('WP-3: a person admitted just now gets the new membership, not the earlier 
 // 4-5 ------------------------------------------------------------------------------------------------
 test('4-5: Platform Admins add, verify, turn admission on and off, and remove domains', async ({ page }) => {
   const mock = await asPlatformAdmin(page)
-  await page.goto(`/admin/organizations/${ORG.id}`)
+  await page.goto(`/admin/organizations/${ORG.id}?tab=domains`)
   const card = page.getByRole('region', { name: 'Email domains' })
   await expect(card).toBeVisible()
   await expect(card.getByText('_aqs-verification.zz-new.example.test')).toBeVisible()
   // Add
   await card.getByRole('textbox', { name: 'Domain' }).fill('ZZ-Added.example.test')
   await card.getByRole('button', { name: 'Add domain' }).click()
-  await expect(card.getByText('zz-added.example.test was added.')).toBeVisible()
+  await expect(card.getByText('zz-added.example.test was added.', { exact: false })).toBeVisible()
   expect(mock.calls.find((c) => c.name === 'add_organization_domain')?.body).toEqual({ p_org: ORG.id, p_domain: 'zz-added.example.test' })
   // Verify (no enable)
-  await card.getByRole('button', { name: 'Verify zz-new.example.test' }).click()
-  await expect(card.getByText('zz-new.example.test is verified.')).toBeVisible()
+  await card.getByRole('button', { name: 'Check the record for zz-new.example.test' }).click()
+  await expect(card.getByText('zz-new.example.test is confirmed.')).toBeVisible()
   expect(mock.calls.filter((c) => c.name === 'domain-verify').map((c) => c.body)).toContainEqual({ domainId: 'd1', enable: false })
   // Turn off admission: confirmed through the high-impact pattern
-  await card.getByRole('button', { name: 'Turn off admission for zz-on.example.test' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Turn off admission' }).click()
+  await card.getByRole('button', { name: 'Turn off joining with zz-on.example.test' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Turn off joining' }).click()
   await expect.poll(() => mock.calls.filter((c) => c.name === 'disable_domain_admission').map((c) => c.body)).toEqual([{ p_domain_id: 'd2' }])
   // Remove: confirmed
-  await card.getByRole('button', { name: 'Remove zz-new.example.test' }).click()
+  await chooseAction(page, 'More actions for zz-new.example.test', 'Remove the domain…')
   await page.getByRole('dialog').getByRole('button', { name: 'Remove domain' }).click()
   await expect.poll(() => mock.calls.filter((c) => c.name === 'remove_organization_domain').map((c) => c.body)).toEqual([{ p_domain_id: 'd1' }])
 })
 
 // 4-6 ------------------------------------------------------------------------------------------------
-test('4-6: Org Admins see their domains with pause and resume only, and the "Invitations and domains" menu', async ({ page }) => {
+test('4-6: Org Admins see their domains with pause and resume only, and one menu entry for all of it', async ({ page }) => {
   const mock = await asMember(page, 'org_admin')
-  await page.goto('/o/abc/manage/invitations')
+  await page.goto('/o/abc/manage/members?tab=domains')
   const card = page.getByRole('region', { name: 'Email domains' })
   await expect(card).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Invitations and domains' }).first()).toBeVisible()
-  for (const name of [/^Add domain/, /^Verify/, /^Remove/, /^Turn on admission/, /^Turn off admission/]) {
+  await expect(page.getByRole('link', { name: 'People' }).first()).toBeVisible()
+  for (const name of [/^Add domain/, /^Check the record/, /^More actions/, /^Turn on joining/, /^Turn off joining/]) {
     await expect(card.getByRole('button', { name })).toHaveCount(0)
   }
   await expect(card.getByText('_aqs-verification', { exact: false })).toHaveCount(0)
-  await card.getByRole('button', { name: 'Pause admission for zz-on.example.test' }).click()
-  await card.getByRole('button', { name: 'Resume admission for zz-paused.example.test' }).click()
+  await card.getByRole('button', { name: 'Pause joining with zz-on.example.test' }).click()
+  await card.getByRole('button', { name: 'Resume joining with zz-paused.example.test' }).click()
   await expect.poll(() => mock.calls.filter((c) => c.name === 'set_domain_admission_paused').map((c) => c.body)).toEqual([
     { p_domain_id: 'd2', p_paused: true },
     { p_domain_id: 'd3', p_paused: false },
   ])
   // An unverified domain offers nothing to the Org Admin.
-  await expect(card.getByRole('row').filter({ hasText: 'zz-new.example.test' }).getByRole('button')).toHaveCount(0)
+  await expect(card.getByRole('listitem').filter({ hasText: 'zz-new.example.test' }).getByRole('button')).toHaveCount(0)
 })
 
 // 4-7 ------------------------------------------------------------------------------------------------
 for (const role of ['instructor', 'learner'] as const) {
   test(`4-7: a ${role} sees no domain controls and is refused the Org Admin page`, async ({ page }) => {
     const mock = await asMember(page, role)
-    await page.goto('/o/abc/manage/invitations')
+    await page.goto('/o/abc/manage/members?tab=domains')
     await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Email domains' })).toHaveCount(0)
     expect(mock.calls.filter((c) => c.name === 'organization_domains')).toEqual([])
@@ -202,7 +203,7 @@ for (const role of ['instructor', 'learner'] as const) {
 
 test('4-7: an Org Admin is refused another organization\'s page', async ({ page }) => {
   const mock = await asMember(page, 'org_admin')
-  await page.goto('/o/other/manage/invitations')
+  await page.goto('/o/other/manage/members?tab=domains')
   await expect(page.getByRole('heading', { name: "You don't have access to this page" })).toBeVisible()
   expect(mock.calls.filter((c) => c.name === 'organization_domains')).toEqual([])
 })
@@ -211,7 +212,7 @@ for (const width of [1440, 768, 390]) {
   test(`4-7: domain views at ${width} px: role-correct controls, no axe violations, no horizontal scroll`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
     await asPlatformAdmin(page)
-    await page.goto(`/admin/organizations/${ORG.id}`)
+    await page.goto(`/admin/organizations/${ORG.id}?tab=domains`)
     const card = page.getByRole('region', { name: 'Email domains' })
     await expect(card.getByRole('button', { name: 'Add domain' })).toBeVisible()
     await page.waitForLoadState('networkidle')
@@ -224,9 +225,9 @@ for (const width of [1440, 768, 390]) {
     const other = await page.context().newPage()
     await other.setViewportSize({ width, height: 900 })
     await asMember(other, 'org_admin')
-    await other.goto('/o/abc/manage/invitations')
+    await other.goto('/o/abc/manage/members?tab=domains')
     const orgCard = other.getByRole('region', { name: 'Email domains' })
-    await expect(orgCard.getByRole('button', { name: /^Pause admission/ })).toBeVisible()
+    await expect(orgCard.getByRole('button', { name: /^Pause joining/ })).toBeVisible()
     await expect(orgCard.getByRole('button', { name: 'Add domain' })).toHaveCount(0)
     await other.waitForLoadState('networkidle')
     await settleAnimations(other)
@@ -249,24 +250,24 @@ test('4-5: a failed check refreshes "Last checked" and clears the earlier succes
     checked = true
     return route.fulfill({ json: { domainId: 'd1', outcome: 'not_found', verified: false, admissionEnabled: false } })
   })
-  await page.goto(`/admin/organizations/${ORG.id}`)
+  await page.goto(`/admin/organizations/${ORG.id}?tab=domains`)
   const card = page.getByRole('region', { name: 'Email domains' })
-  const row = card.getByRole('row').filter({ hasText: 'zz-new.example.test' })
-  await expect(row.getByText('Not yet')).toBeVisible()
+  const row = card.getByRole('listitem').filter({ hasText: 'zz-new.example.test' })
+  await expect(row.getByText('Not checked yet')).toBeVisible()
   await card.getByRole('textbox', { name: 'Domain' }).fill('zz-added.example.test')
   await card.getByRole('button', { name: 'Add domain' }).click()
-  await expect(card.getByText('zz-added.example.test was added.')).toBeVisible()
-  await card.getByRole('button', { name: 'Verify zz-new.example.test' }).click()
+  await expect(card.getByText('zz-added.example.test was added.', { exact: false })).toBeVisible()
+  await card.getByRole('button', { name: 'Check the record for zz-new.example.test' }).click()
   await expect(card.getByText('The DNS record for zz-new.example.test was not found.', { exact: false })).toBeVisible()
-  await expect(card.getByText('zz-added.example.test was added.')).toHaveCount(0)
-  await expect(row.getByText('Not yet')).toHaveCount(0)
+  await expect(card.getByText('zz-added.example.test was added.', { exact: false })).toHaveCount(0)
+  await expect(row.getByText('Not checked yet')).toHaveCount(0)
 })
 
 test('4-5: after removing a domain, keyboard focus stays in the Email domains card', async ({ page }) => {
   await asPlatformAdmin(page)
-  await page.goto(`/admin/organizations/${ORG.id}`)
+  await page.goto(`/admin/organizations/${ORG.id}?tab=domains`)
   const card = page.getByRole('region', { name: 'Email domains' })
-  await card.getByRole('button', { name: 'Remove zz-new.example.test' }).click()
+  await chooseAction(page, 'More actions for zz-new.example.test', 'Remove the domain…')
   await page.getByRole('dialog').getByRole('button', { name: 'Remove domain' }).click()
   await expect(card.getByText('zz-new.example.test was removed.')).toBeVisible()
   await expect(card.getByRole('textbox', { name: 'Domain' })).toBeFocused()
