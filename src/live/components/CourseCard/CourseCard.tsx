@@ -35,6 +35,6 @@ export function CourseCard({ course, headingLevel: Heading = 'h3' }: { course: C
 }
 
 function joinLine(course: CourseSummary): string {
-  if (course.visibility === 'organization') return 'Assigned by your organization'
+  if (course.visibility === 'organization') return 'Your organization assigns this course'
   return course.enrollmentPolicy === 'open' ? 'Open to everyone' : 'Arranged by its organization'
 }

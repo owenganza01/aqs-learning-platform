@@ -108,7 +108,7 @@ function DashboardBody({ enrolled, others }: { enrolled: EnrolledCourse[]; other
         <section className={home.more} aria-labelledby="explore-heading">
           <SectionHeading
             id="explore-heading"
-            title="More courses open to you"
+            title="More courses"
             action={
               <ButtonLink variant="text" size="sm" to="/catalog">
                 Find courses

@@ -65,6 +65,10 @@ certificates keep the name printed on them. If approved, OD15 changes to: synthe
 All 14 published courses are for members of one organization, so other accounts see none of them. Recommendation: make them public
 **on staging**, so every test account and visitor sees the same catalog. For production this stays a separate decision.
 
+**Two settings, not one (found on staging, 26 December 2026).** All 14 are also "assigned" courses. Public but assigned means everyone
+sees a course and nobody can start it: `enrol_in_course` needs public **and** open. To let people start them, set the enrollment policy
+to open as well. Assigning by an Organization Admin keeps working either way.
+
 ## 6. Old demo courses
 11 drafts, none with learners, still fill the lists: 7 in Org B, 3 in Org A, 1 platform course. With 0046 they can be archived
 (not deleted). The one draft made by the second developer, "ZZ UAT Audit Course", is left alone unless that person agrees.

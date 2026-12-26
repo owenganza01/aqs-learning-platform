@@ -114,6 +114,50 @@ Follow-ups on `redesign/follow-ups` (local; 495 affected live tests pass; each n
 ask who proposed each course, which removes one trip; the page no longer jumps 48 px while loading; the course outline stays inside
 its card at 1024 px.
 
+**Follow-ups on staging, 26 December 2026 (UTC):** PR #178 into `integration` and #179 into `feature/first-release`, 16 of 16 checks
+each, review bypassed with the owner's approval for those two only; build live by 00:35 UTC; no database change.
+
+First visit, ms until the page settles, three loads just before and three just after, same account:
+
+| Page | Before | After | Middle value |
+|---|---|---|---|
+| Organization courses | 2,265 / 1,139 / 1,201 | 741 / 652 / 642 | 1,201 to 652 |
+| Organization overview | 909 / 1,223 / 806 | 1,884 / 675 / 515 | 909 to 675 |
+| Learners | 1,204 / 1,230 / 1,230 | 1,246 / 920 / 909 | 1,230 to 920 |
+| Learner home | 920 / 996 / 1,342 | 1,861 / 921 / 916 | 996 to 921 |
+| Platform courses (unchanged by this work) | 743 / 657 / 634 | 1,366 / 632 / 655 | 657 to 655 |
+| Platform overview (unchanged by this work) | 346 / 378 / 440 | 464 / 531 / 339 | 378 to 464 |
+
+- Courses, overview and Learners each make one request less. Every middle value is now under 1 s; single loads still go over, mostly
+  in the first round after the deploy.
+- **Method corrected:** the script now waits 1.8 s, not 0.7 s, before calling a page settled. The old wait could stop early on a slow
+  response, so the 25 December table may understate some pages; do not compare the two tables. One Learners load after the release
+  took longer than even 1.8 s to answer; it was repeated with a 4 s wait (the 909 above).
+- Public pages, main content, 4 loads each: home 0.7 to 1.7 s, courses 1.0 to 1.5 s, on desktop and phone. Sign-in 1.0 to 5.5 s over
+  17 loads, 6 of them over 2 s: in the slow loads examined, several code files arrive late together (1.8 to 2.7 s instead of about 0.4 s),
+  so the wait is in delivery. Whether that is this connection or the host is not known.
+- Movement while loading is 0 on all three pages (was 0.067 on desktop and 0.114 on phones for courses and sign-in).
+- Course outline at 1024 px stays inside its card with the long status. No database errors since 00:00 UTC.
+
+**Learner-only account on staging, 26 December 2026 (ZZ Test Learner, real data):**
+- 11 learner pages at 1280 and 390 px, and the quiz at 1280 px: no page errors, failed requests or sideways scroll. Teaching (Org B), members (Org A) and
+  platform administration refused.
+- All four module knowledge checks of one course: 16 suggested answers closed at first, each opens on request; nothing is saved.
+- One lesson marked as done: saved, kept after a reload, shown as Completed in the outline, and "Continue" moves to lesson 2. This
+  stays on the test account.
+- Final quiz: submitting with blanks and leaving with answers both ask first; the answer is kept on "Stay". No attempt used.
+- Course finished with the owner's approval, all through the pages: 27 of 27 lessons, quiz 100% on the first attempt, enrollment
+  completed at 01:22 UTC. Certificate issued by the 01:30 run and its email accepted for delivery two seconds later (arrival in the
+  inbox not checked). The Download button returns a PDF (95,722 bytes; its pages were not opened); the public checker accepts the
+  real ID and refuses a made-up one. The answers came from the test database's answer key.
+- Certificates are prepared every 15 minutes and emails sent every 5, so a certificate can take up to about 15 minutes.
+- No database errors from the pages.
+- Found and fixed locally on `redesign/learner-wording` (110 learner tests pass; the new checks fail on the old code): a gap
+  before a full stop on the completion page; the home page
+  offered "More courses open to you" and cards said "Assigned by your organization" for courses the person had not been given and
+  cannot start; the pass mark and attempt limit were not shown before the first answer.
+- Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
+
 ## 7. Complete means
 All agreed work integrated; critical functions regression-tested; key journeys pass for each role; performance,
 accessibility, security and responsive behaviour checked; staging evidence for every claim; defects and risks disclosed;
@@ -121,8 +165,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-1. Release `redesign/follow-ups` to staging (needs approval).
-2. Remaining staging checks with a learner and an instructor signed in (section 6).
-3. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
-4. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
+1. Release `redesign/learner-wording` (needs approval). Remaining on staging: an instructor-only account.
+2. Owner decisions in `docs/content-and-names-package.md`; apply what is approved.
+3. Final handover and production-readiness assessment. Owner-side items: protect the `production` branch, two tutorial videos,
    the three backup schemas on staging, testing by people who did not build it.

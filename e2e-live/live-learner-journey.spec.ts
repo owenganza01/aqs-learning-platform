@@ -85,6 +85,15 @@ test('a new learner goes from the course page to the certificate', async ({ page
   await expect(page.getByRole('button', { name: 'Download certificate' })).toBeVisible()
 })
 
+// Found on staging, 26 December 2026: someone who answered everything learned of the limit only from the result.
+test('the pass mark and the attempts left are shown before the first answer', async ({ page }) => {
+  await setup(page, state({ attempts: [50] }), QUIZ)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText('Pass mark 70% · 2 attempts left')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText('Pass mark')).toHaveCount(0)
+})
+
 test('unanswered questions are pointed out before an attempt is used', async ({ page }) => {
   const s = state()
   const mock = await setup(page, s, QUIZ)
@@ -175,6 +184,14 @@ test('a failed refresh after submitting keeps the result on screen', async ({ pa
   await answerAll(page)
   await expect(page.getByText(/couldn.t refresh/i)).toBeVisible({ timeout: 20_000 })
   await expect(page.getByRole('heading', { name: 'Passed', exact: true })).toBeVisible()
+})
+
+test('the link to a certificate being prepared reads as part of its sentence', async ({ page }) => {
+  await setup(page, state({ done: [READING.id, QUIZ_LESSON.id], certificate: 'pending' }), COMPLETE)
+  const link = page.getByText(/being prepared/).getByRole('link', { name: 'Certificates' })
+  await expect(link).toHaveAttribute('href', '/certificates/c1')
+  // Found on staging, 26 December 2026: button padding left a gap before the full stop.
+  expect(await link.evaluate((a) => parseFloat(getComputedStyle(a).paddingRight))).toBe(0)
 })
 
 test('a certificate that could not be created is not called "being prepared"', async ({ page }) => {
