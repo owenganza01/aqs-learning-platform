@@ -273,7 +273,7 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Not seen on staging:* the button on the new-password page (it needs a reset link) and the refusal as a learner sees it. CI covers both with simulated data.
   - *Left on staging:* `zz-real.pdf` and `zz-disguised.pdf` (harmless bytes) in the draft course "ZZ Quiz form check".
   - *Way back:* the 0050 rollback file and its history row; `media-url` from `03df1ec`; the web app from `328468c`.
-- **Course building and administration are redesigned (D49; 26 December 2026): on this computer only, branch `redesign/course-workspace`.** The owner asked for complicated pages to
+- **Course building and administration are redesigned (D49; 26 December 2026) and live on staging (PRs #201, #202, migration 0051), not on production.** The owner asked for complicated pages to
   be redesigned from research, not only simplified. Research, comparison, design and a "nothing may be lost" table for each: `docs/redesign/course-workspace.md`,
   `docs/redesign/administration.md`. Every page and what is left: `docs/redesign/pages.md`.
   - *Course building (phase 4).* One full-width workspace with Content, Course page, Access and people, Review and publish; quizzes edited in place; one save bar; lessons can be
@@ -285,7 +285,18 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Evidence on this computer, with simulated data:* live browser suite 774 passed, 144 skipped (picture scripts), 4 failed: three were old wording or a tab choice, corrected and passing;
     the fourth is the known Windows-only one in `live-phase-a`. Previews 501 of 501 (two needed a repeat: another test run had cleared their temporary files). Unit 204, functions 252. 0051: 20 of 20 checks in the sandbox. Every administration page checked
     for accessibility and sideways scrolling at 1,440, 820 and 390 px. Production build and its boundary check pass.
-  - *Not verified:* CI, staging, a screen reader, a real phone, and people who did not build it. Compared with Figma by eye; there is no automatic picture comparison.
+  - *CI evidence:* 16 of 16 checks on both pull requests, including the full browser suites and the database tests.
+  - *Staging evidence (26 December 2026, 22:24 to 22:43 UTC).* 0051 applied in one transaction with its history row, before the page; only `move_lesson` was added, and every other function,
+    policy, column and lesson position was unchanged. In a rolled-back test, course staff could move a lesson; a learner, an Organization Admin who is not on the course, a Platform Admin
+    and an outsider were refused, as was a module of another course. Signed in as an Organization Admin: a module and a reading lesson were added, written, saved with Ctrl+S and moved to
+    another module, and the database agreed. A published course, People, Certificates, a certificate design, Learners and Organization details opened without errors at 1,440 and 390 px,
+    with nothing off the side; the phone row menu stayed open. That account was still refused the AQS admin pages and another organization's pages. No email, invitation or enrollment was created.
+  - *Not seen on staging yet:* the AQS admin pages (organization, workspace requests, video reviews), which need a Platform Admin's sign-in; and these actions, not tried there: sending
+    invitations, changing roles, saving a certificate design, assigning, and deciding on a request or video.
+  - *Small defects found there:* after a lesson is moved, the bar still says "Lesson saved."; a screen reader hears "1 quizzes" on the Learners page's Quiz results tab.
+  - *Left on staging:* "ZZ Second module" and "ZZ Reading to move" in the draft course "ZZ Quiz form check".
+  - *Way back:* the web app from `86b5493`; then `supabase/rollbacks/0051_move_lesson.rollback.sql` and its history row.
+  - *Not verified:* a screen reader, a real phone, and people who did not build it. Compared with Figma by eye; there is no automatic picture comparison.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -295,7 +306,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-First: release course building and administration to staging (0051 before the page), then redesign the pages still marked "To redesign" in `docs/redesign/pages.md`.
+First: check the AQS admin pages on staging as a Platform Admin and fix the two small defects above, then redesign the pages still marked "To redesign" in `docs/redesign/pages.md`.
 
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
 1. Owner: protect the `production` branch, two tutorial videos, a support address, the three backup schemas on staging.

@@ -6,6 +6,9 @@ Single source for "where are we and what is next". Update at every task boundary
 **26 December 2026 (Claude): platform redesign (D46) is live on staging with 0046 to 0048 (PRs #176, #177).** Read
 `docs/implementation-record.md` first. Follow-ups live too (PRs #178, #179). A learner-only account went from first lesson to certificate; its fixes are live (PRs #180, #181). An instructor without admin rights built and proposed a course. That check passed and its set-up is undone. Names changed and four drafts archived on staging (D47). 0049 (open a published course, D48) is live. The 14 courses are public and open with corrected times, and nine old drafts are archived. The public-page fixes are live (PRs #186, #187). **Next: read `docs/final-handover.md`**; what remains is owner-side.
 
+**Course building and administration are redesigned and live on staging (26 December 2026, PRs #201, #202, migration 0051).** Staging evidence, what is still unseen and two small
+defects: `docs/implementation-record.md`, section 6. Left there: "ZZ Second module" and "ZZ Reading to move" in the draft "ZZ Quiz form check". Production has none of this.
+
 **Tester guide rehearsed on staging (26 December 2026), tasks 1 to 7.** Test data left there: account "ZZ Tester 1" (Learner in Larkfield Foods; 6 of 24 lessons done in
 the public cybersecurity course), the archived course "Tester 1: Tidy desks", and its assignment to ZZ Test Learner. The fixes are live on staging (#195, #196) and seen working there.
 Left by that check: the draft course "ZZ Quiz form check" (Tembera Ridge Logistics) and Owen Ganza's enrollment in the workplace incident course (1 of 24 lessons).
