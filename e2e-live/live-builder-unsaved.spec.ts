@@ -300,6 +300,15 @@ test('corrections: unsent text is protected, a proposal is not, and declining us
   expect(native).toBe(0)
 })
 
+test('a published lesson says where its corrections are, and they are there', async ({ page }) => {
+  const s = state()
+  s.status = 'published'
+  await setup(page, s, URL, ['instructor', 'org_admin'])
+  await expect(page.getByText('Fix typos, formatting or broken links with a correction, on the Publish tab.')).toBeVisible()
+  await page.getByRole('tab', { name: /^Publish/ }).click()
+  await expect(page.getByRole('heading', { name: 'Corrections', exact: true })).toBeVisible()
+})
+
 test('reordering lessons keeps the open lesson and its unsaved text', async ({ page }) => {
   await openWithEdit(page)
   await page.getByRole('button', { name: 'Move Fire exits down' }).click()
