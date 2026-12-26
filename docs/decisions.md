@@ -1169,6 +1169,7 @@ The older entries listed here keep their original text. This index records how l
 | D7, D43 (A11) | D44 | Owner decisions of 21–22 December 2026: optional course taglines stored in the database and set only by Organization Admins (migration 0039); the AQS certificate design approved and active for ZZ Test Org B on staging. Earlier entries' text is unchanged. |
 | D34 (P7), D42 | D45 | Independent review decisions of 24 December 2026: Organization Admins also see suspended members, to lift a suspension (P7 showed active members only); reading lessons need content before publication; invitation wording follows D42. Earlier entries' text is unchanged. |
 | D43 (C1), D41 (hero layout) | D46 | Owner decision of 25 December 2026: the platform is redesigned from Figma page 12, replacing C1's "implemented interface is the baseline"; button colours, the dots network and the cleared-statement rule stand. Earlier entries' text is unchanged. |
+| D45 (corporate courses) | D47, D48 | The owner decided otherwise for staging: the 14 corporate courses are public and open there. The public course list no longer says they are not listed. Production is a separate decision. |
 | P5, P22 | D48 | One narrow exception: who can find a published organization course and how people join may change, by one Organization Admin. The content stays frozen and publication still needs two people. |
 | OD15 (`CLAUDE.md`) | D47 | Staging organizations have realistic names; "zz-test-" stays in their web addresses. Everything else in OD15 stands. |
 
