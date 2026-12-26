@@ -132,7 +132,7 @@ Updated on 26 December to the version on staging (`docs/production-results-2026-
 |---|---|---|
 | 1 | Section 6, items 2 to 4 | Owner |
 | 2 | Legal and privacy approval before any real personal data | Owner and legal adviser |
-| 3 | One real email from production, and the request form's value at launch. The rest of the sign-in and email set-up was done on 26 December | Owner with Claude |
+| 3 | One of AQS's own emails from production (a sign-in email arrived on 26 December), and the request form's value at launch. The rest of the sign-in and email set-up was done on 26 December | Owner with Claude |
 | 4 | Backups: the free plan has no automatic daily backups and pauses after about a week without use. No restore has been rehearsed | Owner decides the plan; it costs money |
 | 5 | Independent security review by a person outside the project (Q-7) | Owner |
 | 6 | Every role's journey on production, with invented data; only signed-out checks were possible so far | Claude with the owner, after 3 and 7 |

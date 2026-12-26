@@ -35,12 +35,13 @@ Following `docs/runbooks/production-sign-in-setup.md`. The owner entered every s
 | Google sign-in | by 10:49 | On, with its own Google client; Google accepts the return address |
 | Two accounts | 10:54 and 10:55 | Both through Google, with verified addresses in the form the database expects. Sign-ups were on from 10:50 to 10:56 and are off again |
 | Two Platform Admins | 11:03 | Granted by the owner in the SQL editor; both grants are in the audit record |
-| Sign-in emails | by 11:17 | Custom SMTP through Gmail saved; limit 5 an hour. **No email has been sent through it yet** |
+| Sign-in emails | by 11:17 | Custom SMTP through Gmail saved; limit 5 an hour. One password-reset email requested through the live page at 11:23 was accepted by Gmail, and the owner confirmed it reached the inbox |
 | Three function secrets | 11:16 | Present. The two shared with the database match it, compared by checksum. The four email settings of 22 December are right |
 | `aqs-email-send` and `aqs-certificate-generate` | on since 11:18 | Both answer 200 with nothing to do. `aqs-youtube-upload` stays off |
 
 ## Still open
-1. **A real email.** The jobs answer, but nothing has been queued, so neither copy of the Gmail app password has been used.
+1. **AQS's own emails** (invitations, certificates). The job answers, but nothing has been queued, so `GMAIL_SMTP_APP_PASSWORD` has not been used. It can be tested once
+   production has an organization.
 2. "Request a workspace" opens, but sending answers "Requests can't be sent right now": `AQS_REQUEST_HASH_SALT` was left out on purpose until launch.
 3. Public pages still invite people to create an account. With sign-ups off the form answers "Creating an account this way is not available right now. Try another option".
 4. The rest of Part B of the package: rows 1 and 6 to 13.
