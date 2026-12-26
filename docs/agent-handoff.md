@@ -4,7 +4,7 @@ Single source for "where are we and what is next". Update at every task boundary
 
 ## Current position (update at every task boundary)
 **26 December 2026 (Claude): platform redesign (D46) is live on staging with 0046 to 0048 (PRs #176, #177).** Read
-`docs/implementation-record.md` first. Follow-ups live too (PRs #178, #179). A learner-only account went from first lesson to certificate; its fixes are live (PRs #180, #181). An instructor without admin rights built and proposed a course. That check passed and its set-up is undone. Names changed and four drafts archived on staging (D47). Next: how to make the 14 courses public, their times, two local fixes, final handover.
+`docs/implementation-record.md` first. Follow-ups live too (PRs #178, #179). A learner-only account went from first lesson to certificate; its fixes are live (PRs #180, #181). An instructor without admin rights built and proposed a course. That check passed and its set-up is undone. Names changed and four drafts archived on staging (D47). 0049 (open a published course, D48) is live. Next, as the admin of Tembera Ridge Logistics: open the 14 courses, set their times, archive five drafts; then the final handover.
 
 Updated 21 December 2026 (finalisation phase closed by the owner) by Claude.
 
