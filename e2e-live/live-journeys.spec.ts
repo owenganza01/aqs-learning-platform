@@ -258,15 +258,19 @@ for (const width of WIDTHS) {
       await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
       await noSidewaysScroll(page)
 
-      await page.getByLabel('New module title').fill('Week two')
       await tap(page, page.getByRole('button', { name: 'Add module' }))
+      const dialog = page.getByRole('dialog', { name: 'Add a module' })
+      await dialog.getByLabel('Module title').fill('Week two')
+      await tap(page, dialog.getByRole('button', { name: 'Add module' }))
       await expect.poll(() => mock.calls.some((c) => c.name === 'add_course_module')).toBe(true)
+      // On a phone the outline and the lesson are two views: open the lesson first.
+      if (width < 768) await tap(page, page.getByRole('region', { name: 'Course modules' }).getByRole('button', { name: /Fire exits/ }).first())
       await page.getByLabel('Lesson text').fill('Know your exits and assembly points.')
       await tap(page, page.getByRole('button', { name: 'Save lesson' }))
       await expect(page.getByText('Lesson saved.')).toBeVisible()
-      await tap(page, page.getByRole('tab', { name: 'Publish' })) // Phase B (B.3): publication is on the Publish tab
-      await tap(page, page.getByRole('button', { name: 'Propose for publication' }))
-      await expect(page.getByText('Awaiting approval', { exact: true })).toBeVisible()
+      await tap(page, page.getByRole('tab', { name: 'Review and publish' }))
+      await tap(page, page.getByRole('button', { name: 'Propose for approval' }))
+      await expect(page.getByRole('heading', { level: 1 }).getByText('Awaiting approval', { exact: true })).toBeVisible()
       await noSidewaysScroll(page)
     })
 

@@ -98,7 +98,7 @@ test('submission: resumable upload to the issued path with the person’s token,
       },
     },
   })
-  await expect(page.getByRole('heading', { name: 'Video' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Video', exact: true })).toBeVisible()
   await expect(page.getByLabel(/unlisted YouTube video/i)).toHaveCount(0) // the instructor's YouTube field is gone (D39 #2)
   const form = await fillSubmission(page)
   await form.getByRole('button', { name: 'Submit for review' }).click()
@@ -444,7 +444,7 @@ test('organization-only: the Organization Admin opens the video with its caption
       'media-url': ({ body }) => ({ json: { url: `https://storage.test/signed/${(body as { kind: string }).kind}`, expiresAt: new Date(Date.now() + 9e5).toISOString() } }),
     },
   })
-  const panel = page.getByRole('region', { name: 'Caption confirmation' })
+  const panel = page.getByRole('group', { name: 'Caption confirmation' })
   await expect(panel.getByText(/the system does not check caption quality/)).toBeVisible()
   const confirm = panel.getByRole('button', { name: 'Confirm captions present and suitable' })
   await panel.getByLabel('What you checked').fill('ZZ watched it through with captions shown; timing and accuracy checked')
@@ -458,7 +458,7 @@ test('organization-only: the Organization Admin opens the video with its caption
   expect(mock.calls.find((c) => c.name === 'confirm_lesson_captions')?.body).toEqual({ p_lesson: LESSON, p_note: 'ZZ watched it through with captions shown; timing and accuracy checked' })
 })
 
-test('organization-only: an upload and a confirmation show at once in both the lesson and the confirmation panel', async ({ page }) => {
+test('organization-only: an upload and a confirmation show at once in both the caption step and the confirmation step', async ({ page }) => {
   let state: 'none' | 'uploaded' | 'confirmed' = 'none'
   await openEditor(page, {
     visibility: 'organization',
@@ -484,19 +484,20 @@ test('organization-only: an upload and a confirmation show at once in both the l
     },
   })
   const status = page.getByRole('group', { name: 'Caption status' })
-  const panel = page.getByRole('region', { name: 'Caption confirmation' })
-  await expect(panel.getByText('No caption file')).toBeVisible()
+  const panel = page.getByRole('group', { name: 'Caption confirmation' })
+  await expect(panel.getByText('Course staff must upload the caption file first.')).toBeVisible()
   await page.getByLabel('Caption language').fill('rw')
   await page.getByRole('region', { name: 'Video' }).locator('input[type=file][accept*=".vtt"]').setInputFiles({ name: 'org.vtt', mimeType: 'text/vtt', buffer: Buffer.from('WEBVTT\n\n00:01.000 --> 00:02.000\nMuraho\n') })
-  await expect(status.getByText('Uploaded, awaiting confirmation')).toBeVisible()
-  await expect(panel.getByText('Awaiting confirmation')).toBeVisible()
-  await expect(panel.getByText('No caption file')).toHaveCount(0)
+  await expect(status.getByText('Uploaded', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Checked by an Organization Admin To do now' })).toBeVisible()
+  await expect(panel.getByRole('button', { name: /Open the video with its captions/ })).toBeVisible()
+  await expect(panel.getByText('Course staff must upload the caption file first.')).toHaveCount(0)
 
   await panel.getByRole('button', { name: /Open the video with its captions/ }).click()
   await panel.getByLabel('What you checked').fill('ZZ watched it through')
   await panel.getByRole('button', { name: 'Confirm captions present and suitable' }).click()
   await expect(panel.getByText('Confirmed by you')).toBeVisible()
-  await expect(status.getByText('Confirmed', { exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Checked by an Organization Admin Done' })).toBeVisible()
 })
 
 // ---- Accessibility of every new screen ------------------------------------------------------------
@@ -531,8 +532,14 @@ for (const width of [1440, 390]) {
       expect(wide).toEqual([])
     }
 
+    // On a phone the outline and the lesson are two views: open the lesson first.
+    const openLesson = async (page: Page) => {
+      if (width < 768) await page.getByRole('region', { name: 'Course modules' }).getByRole('button', { name: /Lecture one/ }).first().click()
+    }
+
     test('lesson editor submission form has no axe violations', async ({ page }) => {
       await openEditor(page, { visibility: 'public', rpc: { my_video_submissions: () => ({ json: [] }) } })
+      await openLesson(page)
       await expect(page.getByRole('form', { name: 'Submit a video for review' })).toBeVisible()
       await scan(page, 'lesson-editor-submission')
     })
@@ -561,7 +568,8 @@ for (const width of [1440, 390]) {
           organization_members: () => ({ json: [] }),
         },
       })
-      await expect(page.getByRole('region', { name: 'Caption confirmation' })).toBeVisible()
+      await openLesson(page)
+      await expect(page.getByRole('group', { name: 'Caption confirmation' })).toBeVisible()
       await scan(page, 'caption-confirmation')
     })
   })

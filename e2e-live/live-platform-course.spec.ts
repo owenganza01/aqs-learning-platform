@@ -41,18 +41,18 @@ async function open(page: import('@playwright/test').Page, policy: 'assigned' | 
     },
     rpc: { course_people: () => ({ json: [] }) },
   })
-  await page.goto(`/admin/courses/${COURSE}?tab=publish`) // Phase B: publication is on the Publish tab
+  await page.goto(`/admin/courses/${COURSE}?tab=review`)
   await expect(page.getByRole('heading', { level: 1, name: /Data literacy/ })).toBeVisible()
 }
 
 test('a platform draft that only allows assignment cannot be proposed, and says why', async ({ page }) => {
   await open(page, 'assigned')
-  await expect(page.getByText("Platform courses can't be assigned to learners")).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Propose for publication' })).toBeDisabled()
+  await expect(page.getByText('Platform courses can’t be assigned, so nobody could take this one.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Propose for approval' })).toBeDisabled()
 })
 
 test('a platform draft with open enrollment can be proposed', async ({ page }) => {
   await open(page, 'open')
-  await expect(page.getByText("Platform courses can't be assigned to learners")).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Propose for publication' })).toBeEnabled()
+  await expect(page.getByText('Platform courses can’t be assigned, so nobody could take this one.')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Propose for approval' })).toBeEnabled()
 })

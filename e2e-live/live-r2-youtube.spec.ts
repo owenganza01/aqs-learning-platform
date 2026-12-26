@@ -109,7 +109,7 @@ test('a chosen video that is not submitted asks before leaving', async ({ page }
   await openEditor(page, { my_video_submissions: () => ({ json: [] }), my_video_transfers: () => ({ json: [] }) })
   const form = page.getByRole('form', { name: 'Submit a video for review' })
   await form.locator('input[type=file]').first().setInputFiles(video)
-  await page.getByRole('tab', { name: 'Details' }).click()
+  await page.getByRole('tab', { name: 'Course page' }).click()
   await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Keep editing' }).click()
   await expect(form.getByText(/^Selected: /)).toBeVisible()
 })

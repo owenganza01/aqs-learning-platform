@@ -100,40 +100,64 @@ async function builder(page: Page, tab: string, course: object, roles = ['org_ad
   return mock
 }
 
-test('the builder saves the facts, checks them first, and says how long the text takes to read', async ({ page }) => {
-  const mock = await builder(page, 'details', authoring({}), ['instructor'], { set_course_facts: () => ({ json: null }) })
-  const facts = page.getByRole('region', { name: 'Course facts' })
-  await expect(facts.getByLabel('Subject')).toHaveValue('Occupational Health & Safety')
-  await expect(facts).toContainText('takes about 2 minutes to read')
+const save = (page: Page) => page.getByRole('group', { name: 'Save changes' })
+test('the course page is saved once for all its parts, checked first, and says how long the text takes to read', async ({ page }) => {
+  // The address of the old Details tab still arrives.
+  const mock = await builder(page, 'details', authoring({}), ['instructor'], { set_course_facts: () => ({ json: null }), update_course_details: () => ({ json: null }) })
+  await expect(page.getByRole('tab', { name: 'Course page' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByLabel('Subject')).toHaveValue('Occupational Health & Safety')
+  await expect(page.getByText('takes about 2 minutes to read')).toBeVisible()
   // The labels once typed into the summary are not offered for editing twice.
   await expect(page.getByLabel('Summary')).toHaveValue('Work safely.')
-  await facts.getByLabel('Time to complete').fill('1.5')
-  await expect(facts.getByText('Enter whole minutes, from 1 to 6000.')).toBeVisible()
-  await expect(facts.getByRole('button', { name: 'Save facts' })).toBeDisabled()
-  await facts.getByLabel('Time to complete').fill('30')
-  await facts.getByLabel('Level').selectOption('Intermediate')
-  await facts.getByLabel('What learners will be able to do').fill('  First thing. \n\nSecond thing.')
+  await expect(save(page).getByRole('button')).toHaveCount(0)
+  await page.getByLabel('Time in minutes').fill('1.5')
+  await expect(page.getByText('Enter whole minutes, from 1 to 6000.')).toBeVisible()
+  await save(page).getByRole('button', { name: 'Save course page' }).click()
+  await expect(save(page).getByRole('alert')).toContainText('Enter whole minutes, from 1 to 6000.')
+  expect(mock.calls.some((c) => c.name === 'set_course_facts')).toBe(false)
+  await page.getByLabel('Time in minutes').fill('30')
+  await page.getByLabel('Level').selectOption('Intermediate')
+  await page.getByLabel('Outcome 1', { exact: true }).fill('  First thing. ')
+  await page.getByLabel('Outcome 2', { exact: true }).fill('Second thing.')
+  // Enter after the last outcome adds the next field; one left empty is not saved.
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Outcome 3', { exact: true })).toBeFocused()
+  await page.getByLabel('Title', { exact: true }).fill('Safety at work, every day')
+  // The card beside the form follows what is typed.
+  await expect(page.getByRole('complementary', { name: 'Course card and cover image' })).toContainText('Safety at work, every day')
   await noA11yIssues(page)
-  await facts.getByRole('button', { name: 'Save facts' }).click()
-  await expect(facts.getByText('Facts saved.')).toBeVisible()
+  await page.keyboard.press('Control+s')
+  await expect(page.getByText('Course page saved.')).toBeVisible()
   expect(mock.calls.find((c) => c.name === 'set_course_facts')?.body).toEqual({ p_course: COURSE.id, p_category: 'Occupational Health & Safety', p_level: 'Intermediate', p_duration_minutes: 30, p_outcomes: ['First thing.', 'Second thing.'] })
+  expect(mock.calls.find((c) => c.name === 'update_course_details')?.body).toMatchObject({ p_title: 'Safety at work, every day', p_summary: 'Work safely.' })
 })
 
-test('an admin writes the one line shown on the card; an instructor sees who sets it', async ({ page }) => {
-  const mock = await builder(page, 'details', authoring({ tagline: 'Old line' }), ['org_admin'], { set_course_facts: () => ({ json: null }), set_course_tagline: () => ({ json: null }) })
-  const facts = page.getByRole('region', { name: 'Course facts' })
-  await facts.getByLabel('One line about the course').fill('  Work safely every day.  ')
-  await facts.getByRole('button', { name: 'Save facts' }).click()
-  await expect(facts.getByText('Facts saved.')).toBeVisible()
-  expect(mock.calls.filter((c) => c.name === 'set_course_tagline').map((c) => c.body)).toEqual([{ p_course: COURSE.id, p_tagline: 'Work safely every day.' }])
+test('a pasted list becomes one outcome for each line', async ({ page }) => {
+  await builder(page, 'page', authoring({ outcomes: [] }), ['instructor'])
+  await page.getByLabel('Outcome 1', { exact: true }).evaluate((field) => {
+    const data = new DataTransfer()
+    data.setData('text', '1. Spot a hazard\n- Report it\n\nCall for help')
+    field.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }))
+  })
+  for (const [i, text] of ['Spot a hazard', 'Report it', 'Call for help'].entries()) await expect(page.getByLabel(`Outcome ${i + 1}`, { exact: true })).toHaveValue(text)
 })
-test('an instructor can save the facts of a draft, but not the line an admin sets', async ({ page }) => {
-  const mock = await builder(page, 'details', authoring({ tagline: 'Old line' }), ['instructor'], { set_course_facts: () => ({ json: null }) })
-  const facts = page.getByRole('region', { name: 'Course facts' })
-  await expect(facts.getByLabel('One line about the course')).toBeDisabled()
-  await expect(facts).toContainText('An admin sets it.')
-  await facts.getByRole('button', { name: 'Save facts' }).click()
-  await expect(facts.getByText('Facts saved.')).toBeVisible()
+
+test('an admin writes the one line shown on the card', async ({ page }) => {
+  const mock = await builder(page, 'page', authoring({ tagline: 'Old line' }), ['org_admin'], { set_course_tagline: () => ({ json: null }) })
+  await page.getByLabel('Short line').fill('  Work safely every day.  ')
+  await save(page).getByRole('button', { name: 'Save course page' }).click()
+  await expect(page.getByText('Course page saved.')).toBeVisible()
+  expect(mock.calls.filter((c) => c.name === 'set_course_tagline').map((c) => c.body)).toEqual([{ p_course: COURSE.id, p_tagline: 'Work safely every day.' }])
+  // Only what changed is sent.
+  expect(mock.calls.some((c) => c.name === 'set_course_facts' || c.name === 'update_course_details')).toBe(false)
+})
+test('an instructor can save the facts of a draft, but not the line an admin writes', async ({ page }) => {
+  const mock = await builder(page, 'page', authoring({ tagline: 'Old line' }), ['instructor'], { set_course_facts: () => ({ json: null }) })
+  await expect(page.getByLabel('Short line')).toBeDisabled()
+  await expect(page.getByText('Shown under the title. An admin writes it.')).toBeVisible()
+  await page.getByLabel('Level').selectOption('Advanced')
+  await save(page).getByRole('button', { name: 'Save course page' }).click()
+  await expect(page.getByText('Course page saved.')).toBeVisible()
   expect(mock.calls.filter((c) => c.name === 'set_course_tagline')).toEqual([])
 })
 
@@ -154,23 +178,27 @@ test('after a decline the people who edit the course read why, until they propos
 })
 
 test('a published course: an Organization Admin corrects the facts while the rest stays locked; an instructor cannot', async ({ page }) => {
-  await builder(page, 'details', authoring({ status: 'published' }))
+  const mock = await builder(page, 'page', authoring({ status: 'published' }), ['org_admin'], { set_course_facts: () => ({ json: null }) })
   await expect(page.getByLabel('Title', { exact: true })).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Save facts' })).toBeVisible()
+  await expect(page.getByLabel('Summary')).toBeDisabled()
+  await page.getByLabel('Level').selectOption('Advanced')
+  await save(page).getByRole('button', { name: 'Save course page' }).click()
+  await expect.poll(() => mock.calls.some((c) => c.name === 'set_course_facts')).toBe(true)
 })
 test('a published course: an instructor sees the facts but cannot change them', async ({ page }) => {
-  await builder(page, 'details', authoring({ status: 'published' }), ['instructor'])
-  await expect(page.getByRole('region', { name: 'Course facts' }).getByLabel('Level')).toBeDisabled()
-  await expect(page.getByRole('button', { name: 'Save facts' })).toHaveCount(0)
+  await builder(page, 'page', authoring({ status: 'published' }), ['instructor'])
+  await expect(page.getByLabel('Level')).toBeDisabled()
+  await expect(page.getByLabel('Outcome 1', { exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Add an outcome' })).toHaveCount(0)
 })
 
-test('an Organization Admin archives a draft after a confirmation that says what happens', async ({ page }) => {
-  const mock = await builder(page, 'publish', authoring({}), ['org_admin'], { archive_course: () => ({ json: null }) })
-  const zone = page.getByRole('region', { name: 'Archive this draft' })
-  await zone.getByLabel('Reason for archiving').fill('Not needed')
-  await zone.getByRole('button', { name: 'Archive draft' }).click()
-  const dialog = page.getByRole('dialog')
+test('an Organization Admin archives a draft after a dialog that says what happens', async ({ page }) => {
+  const mock = await builder(page, 'review', authoring({}), ['org_admin'], { archive_course: () => ({ json: null }) })
+  await page.getByRole('button', { name: 'Archive draft' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Archive “Safety at work”?' })
   await expect(dialog).toContainText('can no longer be edited or published')
+  await expect(dialog.getByRole('button', { name: 'Archive draft' })).toBeDisabled()
+  await dialog.getByLabel('Reason for archiving').fill('Not needed')
   const checklists = () => mock.calls.filter((c) => c.name === 'course_publication_checklist').length
   const before = checklists()
   await dialog.getByRole('button', { name: 'Archive draft' }).click()
@@ -185,9 +213,9 @@ for (const [who, roles, changes] of [
   ['anyone while the draft awaits approval', ['org_admin'], { publication_requested_at: '2026-12-25T08:00:00Z' }],
 ] as const)
   test(`archiving a draft is not offered to ${who}`, async ({ page }) => {
-    await builder(page, 'publish', authoring(changes), [...roles])
-    await expect(page.getByRole('region', { name: 'Publication', exact: true })).toBeVisible()
-    await expect(page.getByLabel('Reason for archiving')).toHaveCount(0)
+    await builder(page, 'review', authoring(changes), [...roles])
+    await expect(page.getByRole('list', { name: 'Where the course is' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Archive/ })).toHaveCount(0)
   })
 
 test('a knowledge check keeps each answer until the learner asks for it', async ({ page }) => {
@@ -234,13 +262,13 @@ const access = (page: Page) => page.getByRole('region', { name: 'Who can take th
 test('an Organization Admin opens a published course to everyone, after a confirmation that says what happens', async ({ page }) => {
   let open = false
   const course = () => authoring({ status: 'published', ...(open ? { visibility: 'public', enrollment_policy: 'open' } : {}) })
-  const mock = await builder(page, 'details', authoring({ status: 'published' }), ['org_admin'], {
+  const mock = await builder(page, 'access', authoring({ status: 'published' }), ['org_admin'], {
     set_published_course_access: ({ body }) => {
       open = (body as { p_public: boolean }).p_public
       return { json: null }
     },
   }, course)
-  await expect(access(page)).toContainText('Only members of your organization can find it')
+  await expect(access(page)).toContainText('Only members of the organization can find it')
   await noA11yIssues(page)
   await access(page).getByRole('button', { name: 'Open to everyone' }).click()
   const dialog = page.getByRole('dialog')
@@ -253,19 +281,17 @@ test('an Organization Admin opens a published course to everyone, after a confir
   await expect.poll(() => mock.calls.find((c) => c.name === 'set_published_course_access')?.body).toEqual({ p_course: COURSE.id, p_public: true })
   await expect(access(page).getByRole('status')).toHaveText('Everyone can find this course now.')
   await expect(access(page).getByRole('button', { name: 'Limit to members' })).toBeVisible()
-  // The locked details above follow the change.
-  await expect(page.getByLabel('Who can find it')).toHaveValue('public')
-  await expect(page.getByLabel('How learners join')).toHaveValue('open')
+  await expect(access(page)).toContainText('Anyone signed in can enroll.')
 })
 test('a refusal to limit the course again is shown, and nothing changes', async ({ page }) => {
   const message = 'AQS: people have joined this course on their own and would lose it; it stays public'
-  await builder(page, 'details', authoring({ status: 'published', visibility: 'public', enrollment_policy: 'open' }), ['org_admin'], {
+  await builder(page, 'access', authoring({ status: 'published', visibility: 'public', enrollment_policy: 'open' }), ['org_admin'], {
     set_published_course_access: () => ({ status: 400, json: { code: '22023', message } }),
   })
   await access(page).getByRole('button', { name: 'Limit to members' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Limit to members' }).click()
   await expect(access(page).getByRole('alert')).toContainText('People have joined this course on their own')
-  await expect(access(page)).toContainText('Anyone can find it')
+  await expect(access(page)).toContainText('It appears in the public catalog')
 })
 for (const [who, roles, changes] of [
   ['an instructor', ['instructor'], { status: 'published' }],
@@ -273,7 +299,7 @@ for (const [who, roles, changes] of [
   ['anyone for an archived course', ['org_admin'], { status: 'archived' }],
 ] as const)
   test(`opening a course is not offered to ${who}`, async ({ page }) => {
-    await builder(page, 'details', authoring(changes), [...roles])
-    await expect(page.getByRole('region', { name: 'Course details' })).toBeVisible()
-    await expect(access(page)).toHaveCount(0)
+    await builder(page, 'access', authoring(changes), [...roles])
+    await expect(access(page)).toBeVisible()
+    await expect(access(page).getByRole('button')).toHaveCount(0)
   })
