@@ -1,6 +1,8 @@
 # Production release package
 
-Prepared 26 December 2026 by Claude. **Nothing here has been run.** With the owner's approval, production was read on 26 December at about 10:13 UTC (read-only
+**Part A was run on 26 December 2026: `docs/production-results-2026-12-26.md`. Part B has not started.** The text below is the plan as approved.
+
+Prepared 26 December 2026 by Claude. With the owner's approval, production was read on 26 December at about 10:13 UTC (read-only
 queries and the public site; nothing changed). Results are in section 4. Each part needs its own written approval from the owner.
 
 **Two separate decisions**
@@ -135,7 +137,7 @@ from staging on `public.profiles` (record of 22 December). The 22 December count
 | # | Needed | Who | State |
 |---|---|---|---|
 | 1 | Legal and privacy approval of the published texts | Owner, legal adviser | Open |
-| 2 | **New accounts on the public site.** It is public and email sign-up is on; nobody has used it yet. The rule is no real personal data before go-live. Recommendation: turn off "Allow new users to sign up" in Supabase Auth now, and on again briefly when the two admin accounts are created | Owner | **Decide first** |
+| 2 | **New accounts on the public site.** It is public and email sign-up is on; nobody has used it yet. The rule is no real personal data before go-live. Recommendation: turn off "Allow new users to sign up" in Supabase Auth now, and on again briefly when the two admin accounts are created | Owner | Off since 26 December |
 | 3 | Email: Gmail set-up for sign-in emails; the secrets `GMAIL_SMTP_APP_PASSWORD`, `EMAIL_SEND_SECRET`, `CERT_GENERATE_SECRET`, `AQS_REQUEST_HASH_SALT`; then the three jobs switched on | Owner enters the values, Claude checks | The three jobs are off (26 December). Whether the values are entered was not checked |
 | 4 | Google sign-in for production. Without it, instructors and organization admins cannot accept invitations | Owner | Off on 26 December |
 | 5 | Two Platform Admins (`docs/runbooks/production-setup.md`, section 7) | Owner | None on 26 December |

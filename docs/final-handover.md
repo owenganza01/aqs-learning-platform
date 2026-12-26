@@ -114,9 +114,7 @@ First visit to a page, middle of three loads, one computer and connection:
 
 ## 6. What only the owner can do
 
-1. **Protect `production`.** Today every push to it goes live at once, unchecked. GitHub, Settings > Rules > Rulesets > Release branches: add
-   `production` to the target branches, turn on "Require status checks to pass" and add `Lint, build and unit tests`,
-   `Database tests (simulated PostgreSQL, not Supabase)` and `Browser tests (design previews and live mode with a mocked API)`.
+1. **Protect `production`:** done on 26 December. The "Release branches" rule covers it and requires the three checks.
 2. **Two tutorial videos.** The clips in use were accepted as temporary on 21 December; neither shows AQS. One is needed for learners and one for
    Organization Admins.
 3. **Testers.** Five to eight people who did not build it. The tasks, preparation and pass mark are in `docs/tester-guide.md`.
@@ -128,20 +126,19 @@ First visit to a page, middle of three loads, one computer and connection:
 ## 7. Production readiness: not ready
 
 Production exists since 22 December, on free plans.
-Read on 26 December: it is empty (no accounts, organizations or courses), and email sign-up is on for anyone.
+Updated on 26 December to the version on staging (`docs/production-results-2026-12-26.md`). It is empty, and sign-ups are off.
 
 | # | Blocker | Who |
 |---|---|---|
-| 1 | Section 6, items 1 to 4 | Owner |
+| 1 | Section 6, items 2 to 4 | Owner |
 | 2 | Legal and privacy approval before any real personal data | Owner and legal adviser |
 | 3 | Email and sign-in set-up listed as unfinished on 22 December (`docs/production-results-2026-12-22.md`): confirm each step | Owner |
 | 4 | Backups: the free plan has no automatic daily backups and pauses after about a week without use. No restore has been rehearsed | Owner decides the plan; it costs money |
 | 5 | Independent security review by a person outside the project (Q-7) | Owner |
-| 6 | Database 10 migrations behind (0040 to 0049), web app of 22 December, two server functions changed since (`organisation-request`, `email-send`) | Claude, with approval |
+| 6 | Every role's journey on production, with invented data; only signed-out checks were possible so far | Claude with the owner, after 3 and 7 |
 | 7 | The 14 courses, their times and who may see them in production | Owner decides; then Claude |
 
-**The release itself** is prepared step by step in `docs/production-release-package.md`: the update (row 6) and opening to real people are two
-separate decisions there. The upgrade and its undo were rehearsed on a local database on 26 December. Nothing has been run on production.
+**Opening it** is Part B of `docs/production-release-package.md` and needs its own written approval. Part A, the update, is done.
 
 ## 8. Picking the work up
 
