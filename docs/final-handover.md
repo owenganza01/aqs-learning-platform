@@ -17,8 +17,8 @@ database. *Record*: written in an earlier project document and not checked again
 
 | Baseline | Value |
 |---|---|
-| `integration` | `372994b`, pull request #189 |
-| `feature/first-release` (deploys staging) | `f8c0d0a`, pull request #190, build `index-wYPPy3l3.js` |
+| `integration` | `901fd65`, pull request #191 |
+| `feature/first-release` (deploys staging) | `03780e7`, pull request #192, build `index-CxSGlXm4.js` |
 | Staging database | migrations to 0049 |
 | `production` | `d70ccff`, 22 December; site file dated 22 December 10:19 UTC (checked 26 December) |
 
@@ -98,11 +98,9 @@ First visit to a page, middle of three loads, one computer and connection:
 5. The stored summary of all 14 courses still starts with the old time. The course pages, cards and home page no longer show it.
 6. Some test names remain on staging: web addresses start with "zz-test-", one test workspace request and two draft courses of the second
    developer are still named "ZZ". Visitors do not see them.
-7. Course search looks in titles, descriptions and lesson titles (since #189). "scam" finds nothing because no course uses the word. **On
-  staging** the words must still stand side by side as typed ("cyber awareness" finds nothing), and on a phone a visitor's results start behind
-  the on-screen keyboard. Both are fixed on `fix/search-refinements` (repository evidence only, not released).
-8. **On staging,** a signed-in person who opens the course list or a course page directly can see the visitors' version for a moment while
-  their sign-in is renewed. Fixed on the same branch, not released.
+7. Course search finds words in titles, descriptions and lesson titles, in any order (#189, #191). "scam" still finds nothing, because no
+  course uses the word.
+8. Cosmetic: signed in on a window about 1,024 px wide, the "1 course match" count is squeezed onto three lines beside the filters.
 
 **Limits of the evidence**
 - No person outside the project has tested it. The target of 8 in 10 testers finishing each main task unaided is **unmeasured**.
