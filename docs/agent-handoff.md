@@ -4,7 +4,7 @@ Single source for "where are we and what is next". Update at every task boundary
 
 ## Current position (update at every task boundary)
 **26 December 2026 (Claude): platform redesign (D46) is live on staging with 0046 to 0048 (PRs #176, #177).** Read
-`docs/implementation-record.md` first. Next: release `redesign/follow-ups`, then the learner and instructor checks.
+`docs/implementation-record.md` first. Follow-ups live too (PRs #178, #179). Next: the learner and instructor checks on staging.
 
 Updated 21 December 2026 (finalisation phase closed by the owner) by Claude.
 
