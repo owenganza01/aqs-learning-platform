@@ -45,7 +45,7 @@ Thank you for helping. This takes about an hour. **We are testing the website, n
 | Before task | Do this |
 |---|---|
 | 1 | In the invitation email, copy the link's address (right-click; don't open it) and paste it into the tester's browser. That browser must be signed out. Don't use a private window: closing it in task 3 would sign the tester out |
-| 6 | In Larkfield Foods, open Members and make the tester an Instructor. Ask the tester to reload the page |
+| 6 | In Larkfield Foods, open People. Beside the tester, open the menu "…", choose "Change role…" and add Instructor. Ask the tester to reload the page |
 | 7 | Approve the tester's course with your admin account. Then sign in with it on the tester's screen, stay beside them, and sign out afterwards |
 
 **Likely stumbles, from the rehearsal on 26 December 2026.** Write down anyone who:

@@ -1,7 +1,7 @@
 # Course workspace: research, decision and design (phase 4)
 
 Started 26 December 2026. The owner asked for a proper redesign of complicated pages, based on research, that keeps every function; not a shorter
-version of the old page. Design: Figma file "AQS — Complete Platform Redesign", page 12, screens J1 to J11.
+version of the old page. Design: Figma file "AQS — Complete Platform Redesign", page 12, screens J1 to J12.
 
 ## 1. What was wrong
 | Problem | Where it showed |
