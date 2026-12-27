@@ -319,8 +319,13 @@ First visit, ms until the page settles, three loads just before and three just a
     no accessibility violation. The link to a real certificate checked itself. Signed in as a Platform Admin: an open course, "Expand all", an archived finished course, its completion page,
     an empty certificates page, My courses, and the result and review of an old quiz; the course and the result also at 390 px. The logs show no errors, and the numbers of enrollments,
     finished lessons, attempts, emails, invitations and accounts did not change.
-  - *Not tried on staging, needs a learner:* starting and submitting a quiz, the page of a course in progress, a learner's own certificate and its copy buttons. *Not tried, sends email or changes an
-    account:* signing up, sending the confirmation again, saving a new password, accepting an invitation.
+  - *Staging evidence as a learner (27 December 2026, 02:19 to 02:22 UTC, Owen Ganza, one quiz attempt approved by the owner).* The course in progress opened on its "Up next" lesson. One final quiz of 16
+    questions was taken through the real pages: each question moved the focus to its heading, going back kept the answers, the check page marked the one left blank, the warning led to it, and
+    leaving asked first and lost nothing. One answer was wrong on purpose. The page said 94% and "You passed"; the database holds one attempt, 94, passed, and one more finished lesson. No email was
+    sent. The review showed all 16 or only the wrong one. Two certificates, one certificate's page, what "Copy link" and "Copy ID" copy, and the completion page of a finished course were right. Five of
+    these pages at 390 px: nothing off the side. No errors in the page or the logs.
+  - *Two small things seen there, not changed:* the header reads "Quiz complete · 100%" beside a score of 94%, and the review can list a question's options in another order than the quiz did.
+  - *Not tried on staging:* a failed attempt, downloading a certificate from the new pages. *Not tried, sends email or changes an account:* signing up, sending the confirmation again, saving a new password, accepting an invitation.
   - *Small defect found there, not fixed:* a course joined and finished just after midnight can read "Enrolled 3 Nov" and "Completed 2 Nov", because completion dates follow the certificate (UTC) and
     enrollment dates the viewer's own time zone.
   - *Way back:* the web app from `b0cfc25`.
@@ -334,7 +339,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-First, on staging with a learner account: take a quiz through the new steps, and see a course in progress and a certificate. Then a sign-up with the confirmation email sent again.
+First, five to eight people who did not build AQS follow the tester guide on staging. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
