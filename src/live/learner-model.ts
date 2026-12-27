@@ -49,4 +49,4 @@ export function formatBytes(bytes: number): string {
 }
 
 // One date format everywhere (WP1 task 1-5): see src/lib/format-date.ts.
-export { formatCompletionDate, formatDate } from '../lib/format-date'
+export { formatCompletionDate, formatDate, formatEnrollmentDate } from '../lib/format-date'

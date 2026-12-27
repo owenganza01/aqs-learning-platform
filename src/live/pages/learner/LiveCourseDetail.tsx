@@ -25,7 +25,7 @@ import {
   type LessonContent,
   type Enrollment,
 } from '../../data/learning'
-import { formatCompletionDate, formatDate, lessonHref, progressOf } from '../../learner-model'
+import { formatCompletionDate, formatDate, formatEnrollmentDate, lessonHref, progressOf } from '../../learner-model'
 import { isOverdue } from '../../../lib/format-date'
 import { useAction, useResource } from '../../useResource'
 import { Attachments } from './Attachments'
@@ -224,7 +224,7 @@ function MyCourse({ data, enrollment }: { data: DetailData; enrollment: Enrollme
         </h1>
         {course.tagline ? <p className={styles.tagline}>{course.tagline}</p> : null}
         <ul className={styles.terms} aria-label="Your enrollment">
-          <li>{enrollment.source === 'assigned' ? 'Assigned by your organization' : `Enrolled ${formatDate(enrollment.enrolledAt)}`}</li>
+          <li>{enrollment.source === 'assigned' ? 'Assigned by your organization' : `Enrolled ${formatEnrollmentDate(enrollment.enrolledAt, enrollment.completedAt)}`}</li>
           {enrollment.dueAt && !completed && course.status !== 'archived' ? (
             <li>
               {overdue ? 'Was due' : 'Due'} {formatDate(enrollment.dueAt)}

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { API, COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
+import { API, COURSE, USER, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
 
 /*
  * Redesign of the learner and sign-in pages, 27 December 2026 (docs/redesign/learner-and-sign-in.md, Figma page
@@ -33,6 +33,7 @@ async function learner(page: Page, changes: { done?: string[]; due?: string | nu
       enrollments: () => ({ json: [{ id: 'en1', course_id: COURSE.id, status: completed ? 'completed' : 'active', source, enrolled_at: '2026-12-01T00:00:00Z', due_at: due, completed_at: completed ? CERT.completed_at : null }] }),
       lesson_progress: () => ({ json: done.map((id) => ({ course_id: COURSE.id, lesson_id: id })) }),
       lesson_resources: () => ({ json: [] }),
+      quiz_attempts: () => ({ json: [{ idempotency_key: 'attempt-saved-earlier' }] }),
       quizzes: () => ({ json: [{
         id: 'q1', lesson_id: 'l4', pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: reveal,
         quiz_questions: [
@@ -130,6 +131,85 @@ test('the review counts what was right and can show only the questions to look a
   await expect(main(page)).toContainText('Trained people come with the right equipment.')
   await page.getByRole('button', { name: 'Back to result' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Not passed', exact: true })).toBeFocused()
+})
+
+test('the review lists each question’s answers in the order of the attempt it shows, also after a reload', async ({ page }) => {
+  const mock = await learner(page)
+  const labels = ['Alarm', 'Bell', 'Door', 'Exit', 'Floor', 'Gate']
+  mock.tables.quizzes = () => ({ json: [{
+    id: 'q1', lesson_id: 'l4', pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: 'after_final_attempt',
+    quiz_questions: ['qa', 'qb'].map((id, position) => ({ id, prompt: `Prompt ${id}`, type: 'single', position, quiz_options: labels.map((label, at) => ({ id: `${id}-${at}`, label, position: at })) })),
+  }] })
+  const attempts: Array<{ key: string; score: number }> = []
+  mock.rpc.submit_quiz_attempt = ({ body }) => {
+    const { p_idempotency_key: key } = body as { p_idempotency_key: string }
+    attempts.push({ key, score: attempts.length === 0 ? 50 : 0 })
+    return { json: { attempt_id: 'a1', attempt_number: attempts.length, score: attempts.at(-1)!.score, passed: false, replay: false } }
+  }
+  mock.rpc.my_quiz_status = () => ({ json: [{ attempts_used: attempts.length ? 3 : 0, attempts_left: attempts.length ? 0 : 3, best_score: attempts.length ? 50 : null, passed: false, answers_revealed: attempts.length > 0 }] })
+  mock.rpc.quiz_review = () => ({ json: ['qa', 'qb'].flatMap((id) => labels.map((_, at) => ({ question_id: id, option_id: `${id}-${at}`, selected_in_best_attempt: at === 0, is_correct: at === (id === 'qa' ? 0 : 1), explanation: null }))) })
+  let asked = ''
+  mock.tables.quiz_attempts = ({ url }) => {
+    asked = decodeURIComponent(url.search)
+    return { json: [{ idempotency_key: attempts[0].key }] }
+  }
+
+  await page.goto(QUIZ)
+  await page.getByRole('button', { name: 'Start quiz' }).click()
+  const seen: string[][] = []
+  for (const last of [false, true]) {
+    seen.push(await main(page).locator('label').allInnerTexts())
+    await page.getByRole('radio', { name: 'Alarm' }).check()
+    await page.getByRole('button', { name: last ? 'Check your answers' : 'Next' }).click()
+  }
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  await page.getByRole('button', { name: 'Review answers' }).click()
+  const listed = async () => {
+    const cards = main(page).locator('ol > li')
+    await expect(cards).toHaveCount(2)
+    return Promise.all([0, 1].map(async (at) => (await cards.nth(at).locator('ul > li').allInnerTexts()).map((text) => text.split('\n')[0].trim())))
+  }
+  expect(await listed()).toEqual(seen)
+  // The attempt the database reviews: the learner's own best one, and the latest of equals.
+  expect(asked).toContain('quiz_id=eq.q1')
+  expect(asked).toContain(`user_id=eq.${USER.id}`)
+  expect(asked).toContain('order=score.desc,attempt_number.desc')
+  expect(asked).toContain('limit=1')
+  await page.reload()
+  await page.getByRole('button', { name: 'Review answers' }).click()
+  expect(await listed()).toEqual(seen)
+})
+
+for (const width of [1280, 390]) {
+  test(`a passed quiz says it is complete without a percentage beside the score at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    const mock = await learner(page)
+    mock.rpc.my_quiz_status = () => ({ json: [{ attempts_used: 1, attempts_left: 2, best_score: 94, passed: true, answers_revealed: true }] })
+    await page.goto(QUIZ)
+    await expect(main(page)).toContainText('You scored 94%.')
+    const header = page.getByRole('banner')
+    await expect(header.getByText('Quiz complete')).toBeVisible()
+    await expect(header).not.toContainText('%')
+    // Nor does a screen reader hear one: it is a statement, not a measure.
+    await expect(header.getByRole('progressbar')).toHaveCount(0)
+  })
+}
+
+test.describe('just after midnight in Kigali', () => {
+  test.use({ timezoneId: 'Africa/Kigali' })
+  test('a course joined and finished then names one day for both', async ({ page }) => {
+    const mock = await learner(page, { done: ['l1', 'l2', 'l3', 'l4'] })
+    const row = { id: 'en1', course_id: COURSE.id, source: 'self', due_at: null, enrolled_at: '2026-11-02T22:26:17Z' }
+    mock.tables.enrollments = () => ({ json: [{ ...row, status: 'completed', completed_at: '2026-11-02T22:26:54Z' }] })
+    await page.goto(`/courses/${COURSE.id}`)
+    await expect(main(page)).toContainText('Completed 2 Nov 2026')
+    await expect(main(page)).toContainText('Enrolled 2 Nov 2026')
+    // Until then, the day is the reader's own.
+    mock.tables.lesson_progress = () => ({ json: [] })
+    mock.tables.enrollments = () => ({ json: [{ ...row, status: 'active', completed_at: null }] })
+    await page.reload()
+    await expect(main(page)).toContainText('Enrolled 3 Nov 2026')
+  })
 })
 
 test('when the correct answers are not shown, a sentence says so and there is no button', async ({ page }) => {
