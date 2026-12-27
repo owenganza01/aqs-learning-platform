@@ -302,7 +302,7 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Left on staging:* "ZZ Second module" and "ZZ Reading to move" in the draft course "ZZ Quiz form check".
   - *Way back:* the web app from `86b5493`; then `supabase/rollbacks/0051_move_lesson.rollback.sql` and its history row.
   - *Not verified:* a screen reader, a real phone, and people who did not build it. Compared with Figma by eye; there is no automatic picture comparison.
-- **Learner and sign-in pages are redesigned (D49; 27 December 2026), on this computer only (branch `redesign/learner-pages`).** Not on staging, not on production, no pull request.
+- **Learner and sign-in pages are redesigned (D49; 27 December 2026) and live on staging (PRs #203, #204; web app only), not on production.**
   Research, comparison, design and the "nothing may be lost" table: `docs/redesign/learner-and-sign-in.md`. Figma page 12, L1 to L8, M1 to M4, N1 to N6.
   - *Course details:* a view for deciding and a view for continuing at one address. *Quiz:* start, one question at a time, check your answers, result, review. *Completion:* what the
     learner can now do, the certificate and what is next. *Certificates:* shown as sheets, shared by a link that checks itself. *Sign-in, sign-up, passwords, invitations:* titles that say what
@@ -313,7 +313,18 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Evidence on this computer, with simulated data:* live browser suite 790 passed, 144 skipped (picture scripts), 4 failed, 1 not run: three looked for the course picture in its old frame, corrected and passing; the fourth, which also stops the one after it, is the known Windows-only one in `live-phase-a`. Small fixes made after that run were tested with the suites they touch, not with another full run. Two tests in `live-legal` that open many pages take about 20 seconds here, their limit, and time out when the computer is busy; they pass alone. Previews 500 of 501; the last still expected the old sign-in title, corrected and passing. Unit 205, functions 252, lint and the production build with its boundary check pass. Pictures of 38 states at 1,440, 820 and 390 px, with nothing off the side; accessibility checks on the new pages at 1,440 and 390 px.
   - *Tests changed because the design changed* (dated notes beside them where the reason is not plain): quiz steps and headings, sign-in title and keyboard order, one password box, certificate page
     headings, course facts. New: `e2e-live/live-learner-redesign.spec.ts`.
-  - *Not verified:* staging; a confirmation email really sent a second time by the mail service; a screen reader; a real phone; people who did not build it. Compared with Figma by eye.
+  - *CI evidence:* 16 of 16 checks on both pull requests, including the test that cannot run on Windows.
+  - *Staging evidence (27 December 2026, 01:57 to 01:59 UTC), looking only.* Signed out, at 1,440 and 390 px: course details, sign-in, sign-up, forgotten password, a password page without a
+    link, an invitation page without a link, the certificate check (empty, a real certificate by link, an unknown ID), get started and home. All opened with no error, nothing off the side and
+    no accessibility violation. The link to a real certificate checked itself. Signed in as a Platform Admin: an open course, "Expand all", an archived finished course, its completion page,
+    an empty certificates page, My courses, and the result and review of an old quiz; the course and the result also at 390 px. The logs show no errors, and the numbers of enrollments,
+    finished lessons, attempts, emails, invitations and accounts did not change.
+  - *Not tried on staging, needs a learner:* starting and submitting a quiz, the page of a course in progress, a learner's own certificate and its copy buttons. *Not tried, sends email or changes an
+    account:* signing up, sending the confirmation again, saving a new password, accepting an invitation.
+  - *Small defect found there, not fixed:* a course joined and finished just after midnight can read "Enrolled 3 Nov" and "Completed 2 Nov", because completion dates follow the certificate (UTC) and
+    enrollment dates the viewer's own time zone.
+  - *Way back:* the web app from `b0cfc25`.
+  - *Not verified:* a screen reader, a real phone, and people who did not build it. Compared with Figma by eye.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -323,7 +334,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-First, with the owner's approval: release the learner and sign-in pages (`redesign/learner-pages`, web app only) to staging and check them there, including a confirmation email sent again.
+First, on staging with a learner account: take a quiz through the new steps, and see a course in progress and a certificate. Then a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
