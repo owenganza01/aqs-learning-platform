@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, useConfirm } from '../../../components/ui'
@@ -18,7 +18,7 @@ import {
   type QuizStatus,
 } from '../../data/quizzes'
 import { orderedLessons } from '../../learner-model'
-import { seededShuffle } from '../../shuffle'
+import { inAttemptOrder } from '../../shuffle'
 import { useSession } from '../../session-context'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
@@ -99,14 +99,15 @@ function QuizFlow({
   onFinished: () => void
   reloadFailed: ReactNode
 }) {
-  const { detail, quiz, status } = data
-  const lesson = orderedLessons(detail.outline).find((l) => l.id === quiz.lessonId)
-  const total = quiz.questions.length
-  const finished = status.attemptsLeft === 0 || (status.passed && !quiz.retakeAfterPass)
+  const { detail, status } = data
+  const lesson = orderedLessons(detail.outline).find((l) => l.id === data.quiz.lessonId)
+  const finished = status.attemptsLeft === 0 || (status.passed && !data.quiz.retakeAfterPass)
   const [view, setView] = useState<View>(finished || status.attemptsUsed > 0 ? { kind: 'result', result: null } : { kind: 'start' })
   const [current, setCurrent] = useState(0)
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
   const [key, setKey] = useState(newSubmissionKey)
+  const quiz = useMemo(() => inAttemptOrder(data.quiz, key), [data.quiz, key])
+  const total = quiz.questions.length
   const submit = useAction(() => submitAttempt(quiz.id, Object.values(chosen).flat(), key))
   const back = { label: 'course', to: `/courses/${detail.course.id}` }
   const archived = detail.course.status === 'archived'
@@ -126,7 +127,7 @@ function QuizFlow({
     window.scrollTo(0, 0)
   }, [step])
 
-  const frame = (children: ReactNode, progress?: { label: string; value: number }) => (
+  const frame = (children: ReactNode, progress?: { label: string; value?: number }) => (
     <FocusLayout back={back} eyebrow={lesson?.title} title={detail.course.title} titleLevel="h2" progress={progress} user={user}>
       <div className={styles.content}>{children}</div>
     </FocusLayout>
@@ -152,7 +153,7 @@ function QuizFlow({
     )
   }
 
-  if (view.kind === 'review') return frame(<QuizReview quiz={quiz} headingRef={headingRef} onBack={() => setView({ kind: 'result', result: null })} />)
+  if (view.kind === 'review') return frame(<QuizReview quiz={data.quiz} headingRef={headingRef} onBack={() => setView({ kind: 'result', result: null })} />)
 
   if (view.kind === 'result') {
     const passed = status.passed || (view.result?.passed ?? false)
@@ -173,7 +174,8 @@ function QuizFlow({
         />
       </>,
       // A.8 (verification finding 3): "Quiz complete" is only on the result screen, and only once it is passed.
-      passed ? { label: 'Quiz complete', value: 100 } : undefined,
+      // No percentage: beside the score it would read as a second one.
+      passed ? { label: 'Quiz complete' } : undefined,
     )
   }
 
@@ -248,7 +250,7 @@ function QuizFlow({
         </legend>
         <p className={styles.hint}>{question.type === 'single' ? 'Choose one answer.' : 'Choose every answer that is right.'}</p>
         <div className={styles.options}>
-          {seededShuffle(question.options, `${key}:${question.id}`).map((option) => {
+          {question.options.map((option) => {
             const isSelected = selected.includes(option.id)
             return (
               <label key={option.id} className={cx(styles.option, isSelected && styles.optionSelected)}>

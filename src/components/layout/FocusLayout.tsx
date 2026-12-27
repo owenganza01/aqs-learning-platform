@@ -11,8 +11,8 @@ type FocusLayoutProps = {
   title: string
   /** Heading level of the title. Use h2 when the page already has its own h1 (e.g. the completion page). */
   titleLevel?: 'h1' | 'h2'
-  /** Overall progress shown on the right ("Your progress 42%"). */
-  progress?: { label: string; value: number }
+  /** Overall progress shown on the right ("Your progress 42%"). Without a value it only says that something is done. */
+  progress?: { label: string; value?: number }
   user: CurrentUser
   /** Sticky action bar at the bottom (e.g. "Mark as done", "Next lesson"). */
   footer?: ReactNode
@@ -50,9 +50,7 @@ export function FocusLayout({
           <TitleTag className={styles.title}>{title}</TitleTag>
         </div>
         <div className={styles.end}>
-          {progress ? (
-            <ProgressRing label={progress.label} value={progress.value} />
-          ) : null}
+          {progress ? <ProgressRing label={progress.label} value={progress.value} /> : null}
           <span className={styles.divider} aria-hidden="true" />
           <span className={styles.avatar}>
             <Avatar name={user.name} />
@@ -73,14 +71,15 @@ export function FocusLayout({
  * Redesign phase 2 (Figma "Progress arc"): a small ring that fills clockwise from the top, with
  * "Your progress · 42%" beside it. Same progressbar semantics as ProgressBar.
  */
-function ProgressRing({ label, value }: { label: string; value: number }): ReactNode {
+function ProgressRing({ label, value }: { label: string; value?: number }): ReactNode {
   const id = useId()
-  const clamped = Math.min(100, Math.max(0, Math.round(value)))
+  const measured = value !== undefined
+  const clamped = Math.min(100, Math.max(0, Math.round(value ?? 100)))
   const r = 9
   const length = 2 * Math.PI * r
   return (
     <div className={styles.progress} data-complete={clamped === 100 ? 'true' : undefined}>
-      <span role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={clamped} aria-labelledby={id} className={styles.ring}>
+      <span {...(measured ? { role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': clamped, 'aria-labelledby': id } : {})} className={styles.ring}>
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r={r} className={styles.ringTrack} />
           {clamped > 0 ? (
@@ -90,7 +89,7 @@ function ProgressRing({ label, value }: { label: string; value: number }): React
       </span>
       <span className={styles.progressText}>
         <span id={id}>{label}</span>
-        <span aria-hidden="true"> · {clamped}%</span>
+        {measured ? <span aria-hidden="true"> · {clamped}%</span> : null}
       </span>
     </div>
   )

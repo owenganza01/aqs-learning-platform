@@ -27,3 +27,13 @@ for (const zone of ['Africa/Kigali', 'America/New_York', 'UTC']) {
 
 test('every other date stays in the reader\'s own time zone', () =>
   inZone('Africa/Kigali', ({ formatDate }) => assert.equal(formatDate('2026-12-24T23:19:06Z'), '25 Dec 2026')))
+
+for (const [zone, own] of [['Africa/Kigali', '3 Nov 2026'], ['America/New_York', '2 Nov 2026']]) {
+  test(`an enrollment date never falls on another day than a completion seconds later in ${zone}`, () =>
+    inZone(zone, ({ formatCompletionDate, formatEnrollmentDate }) => {
+      const joined = '2026-11-02T22:26:17Z'
+      const finished = '2026-11-02T22:26:54Z'
+      assert.equal(formatEnrollmentDate(joined, finished), formatCompletionDate(finished))
+      assert.equal(formatEnrollmentDate(joined, null), own, 'until then it is the reader\'s own day')
+    }))
+}
