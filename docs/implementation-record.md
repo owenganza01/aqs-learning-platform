@@ -324,10 +324,15 @@ First visit, ms until the page settles, three loads just before and three just a
     leaving asked first and lost nothing. One answer was wrong on purpose. The page said 94% and "You passed"; the database holds one attempt, 94, passed, and one more finished lesson. No email was
     sent. The review showed all 16 or only the wrong one. Two certificates, one certificate's page, what "Copy link" and "Copy ID" copy, and the completion page of a finished course were right. Five of
     these pages at 390 px: nothing off the side. No errors in the page or the logs.
-  - *Two small things seen there, not changed:* the header reads "Quiz complete · 100%" beside a score of 94%, and the review can list a question's options in another order than the quiz did.
+  - *Two small things seen there (fixed below):* the header read "Quiz complete · 100%" beside a score of 94%, and the review could list a question's options in another order than the quiz did.
   - *Not tried on staging:* a failed attempt, downloading a certificate from the new pages. *Not tried, sends email or changes an account:* signing up, sending the confirmation again, saving a new password, accepting an invitation.
-  - *Small defect found there, not fixed:* a course joined and finished just after midnight can read "Enrolled 3 Nov" and "Completed 2 Nov", because completion dates follow the certificate (UTC) and
+  - *Small defect found there (fixed below):* a course joined and finished just after midnight could read "Enrolled 3 Nov" and "Completed 2 Nov", because completion dates follow the certificate (UTC) and
     enrollment dates the viewer's own time zone.
+  - *The three small defects are fixed, on this computer only (27 December 2026, branch `fix/small-display-defects`; web app only).* The result header says "Quiz complete" without a percentage. The review
+    orders the answers with the key stored with the learner's best attempt, which their own access already lets them read: no database change. Beside a completion date, the enrollment date
+    follows the certificate's calendar (UTC); before that it is the reader's own day. *Local evidence:* the four new browser tests failed before and pass now; 208 unit tests; the related live
+    browser tests 434 passed, 1 failed (it cannot run on Windows) and 1 after it did not run; previews 246 passed; lint and the production build check pass. For two questions, the key stored on staging gives the order seen there. *Not
+    verified:* CI, staging.
   - *Way back:* the web app from `b0cfc25`.
   - *Not verified:* a screen reader, a real phone, and people who did not build it. Compared with Figma by eye.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
