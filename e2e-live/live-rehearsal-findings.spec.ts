@@ -93,6 +93,33 @@ test('a search that finds nothing offers a way back to all courses', async ({ pa
   await expect(page.getByLabel('Search courses')).toBeFocused()
 })
 
+test('a search with one unknown word shows the closest courses and says so', async ({ page }) => {
+  const other = { ...COURSE, id: '00000000-0000-4000-8000-0000000000c9', title: 'A course on phishing emails at work', slug: 'phishing' }
+  const asked: string[] = []
+  await signIn(page)
+  await mockSupabase(page, {
+    tables: {
+      ...sessionTables(),
+      courses: ({ url }) => {
+        const query = decodeURIComponent(url.search.replace(/\+/g, ' '))
+        if (!query.includes('ilike')) return { json: [COURSE] }
+        asked.push(query)
+        // Every word has its own or=(…); the closest courses are asked for with all words in one.
+        return { json: (query.match(/[?&]or=/g) ?? []).length > 1 ? [] : [{ ...COURSE, title: 'A course on work' }, other] }
+      },
+      enrollments: () => ({ json: [] }),
+    },
+  })
+  await page.goto('/catalog')
+  await page.getByLabel('Search courses').fill('scam emails at work')
+  await expect(page.getByText('No course has all of these words. These are the closest.')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: '2 close matches' })).toBeVisible()
+  // The course with more of the words comes first, whatever the alphabet says.
+  await expect(page.getByRole('list', { name: 'Courses' }).getByRole('heading')).toHaveText([other.title, 'A course on work'])
+  // Small words such as "at" would match everything.
+  expect(asked.at(-1)).not.toContain('%at%')
+})
+
 /* Task 7: an Organization Admin assigns a course and asks whether the learner has started. */
 const ORG = { id: '00000000-0000-4000-8000-0000000000b1', name: 'Larkfield Foods', slug: 'larkfield', status: 'active' }
 const TAUGHT = {

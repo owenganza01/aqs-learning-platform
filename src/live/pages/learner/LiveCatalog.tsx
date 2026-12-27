@@ -104,7 +104,7 @@ export default function LiveCatalog() {
             </>
           ) : null}
           <p className={styles.count} role="status">
-            {catalog.state === 'ready' ? (filtered ? `${countOf(catalog.data.total, 'course')} match` : countOf(catalog.data.total, 'course')) : ''}
+            {catalog.state === 'ready' ? (catalog.data.closest ? `${catalog.data.total} close ${catalog.data.total === 1 ? 'match' : 'matches'}` : filtered ? `${countOf(catalog.data.total, 'course')} match` : countOf(catalog.data.total, 'course')) : ''}
           </p>
         </div>
       ) : null}
@@ -114,7 +114,7 @@ export default function LiveCatalog() {
         <CatalogSkeleton />
       ) : (
       <Loaded resource={catalog} label="Loading courses">
-        {({ courses, total }) => {
+        {({ courses, total, closest }) => {
           if (total === 0 && !filtered) {
             return <EmptyState illustration="no-courses" title={session ? 'No courses yet' : 'No public courses yet'} description="New courses will appear here when they are published." />
           }
@@ -126,6 +126,7 @@ export default function LiveCatalog() {
                 <EmptyState illustration="no-results" title="No matching courses" description={category || level ? 'No course fits this search and these filters. Try another subject or level.' : `No course matches "${term}". Try another word.`} action={<Button variant="secondary" onClick={showAll}>Show all courses</Button>} />
               ) : (
                 <>
+                  {closest ? <p className={styles.closest}>No course has all of these words. These are the closest.</p> : null}
                   <ul className={styles.grid} {...(session ? { 'aria-label': 'Courses' } : { 'aria-labelledby': 'catalog-courses-heading' })}>
                     {courses.map((course) => (
                       <li key={course.id}>

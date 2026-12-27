@@ -79,14 +79,18 @@ test('search also finds words in descriptions and lesson titles', async ({ page 
   }
   // Only columns a signed-out visitor may read: an empty or wider embed is refused by the database.
   expect(courseRequests(mock).at(-1)?.get('select')).toContain('found0:course_modules(id,lessons!inner(id))')
-  // Words may come in any order and from different places, but every one of them must be there.
+  // Words may come in any order and from different places. A course with every one of them is a match.
   for (const words of ['cyber awareness', 'awareness, cyber', 'devices phishing']) {
     await page.getByLabel('Search courses').fill(words)
     await expect(cards, words).toHaveCount(1)
     await expect(cards.getByRole('heading', { name: cyber.title })).toBeVisible()
   }
   await page.getByLabel('Search courses').fill('phishing recruitment')
-  await expect(page.getByText('No course matches "phishing recruitment". Try another word.')).toBeVisible()
+  // No course has both: each has one, and the page says that these are not full matches.
+  await expect(page.getByText('No course has all of these words. These are the closest.')).toBeVisible()
+  await expect(cards).toHaveCount(2)
+  await page.getByLabel('Search courses').fill('scam robbery')
+  await expect(page.getByText('No course matches "scam robbery". Try another word.')).toBeVisible()
   await page.getByLabel('Search courses').fill('scam')
   await expect(page.getByText('No course matches "scam". Try another word.')).toBeVisible()
   // Without a search the extra part is not asked for.

@@ -236,22 +236,21 @@ interface SearchableCourse {
 }
 
 /**
- * The course search as the database answers it: one `or` condition per word, and all of them must hold. A word may be
- * in a course's title, short line or summary, or in a lesson title (the `found…` part that its `or` names).
+ * The course search as the database answers it: every `or` condition must hold, and one holds when any of its parts
+ * does. A part names a word in a course's title, short line or summary, or (`found…`) in a lesson title.
  */
 export function searchedCourses<T extends SearchableCourse>(url: URL, all: T[]): T[] {
   const plain = (text: string) => text.replace(/\\(.)/g, '$1')
   const has = (text: string | null | undefined, term: string) => (text ?? '').toLowerCase().includes(term.toLowerCase())
   const conditions = url.searchParams.getAll('or').map((or) => {
-    const quoted = /title\.ilike\."%((?:[^"\\]|\\.)*)%"/.exec(or)?.[1] ?? ''
-    const term = plain(plain(quoted)) // once for the quotes, once for LIKE
-    const found = /(found\d*)\.not\.is\.null/.exec(or)?.[1]
-    const inLessons = found ? plain((url.searchParams.get(`${found}.lessons.title`) ?? '').replace(/^ilike\.%|%$/g, '')) : ''
+    const inColumns = [...or.matchAll(/(title|tagline|summary)\.ilike\."%((?:[^"\\]|\\.)*)%"/g)].map(([, column, quoted]) => ({
+      column: column as 'title' | 'tagline' | 'summary',
+      term: plain(plain(quoted)), // once for the quotes, once for LIKE
+    }))
+    const inLessons = [...or.matchAll(/(found\d*)\.not\.is\.null/g)].map(([, found]) => plain((url.searchParams.get(`${found}.lessons.title`) ?? '').replace(/^ilike\.%|%$/g, ''))).filter(Boolean)
     return (c: T) =>
-      has(c.title, term) ||
-      (or.includes('tagline.ilike.') && has(c.tagline, term)) ||
-      (or.includes('summary.ilike.') && has(c.summary, term)) ||
-      (inLessons !== '' && (c.course_modules ?? []).some((m) => m.lessons.some((l) => has(l.title, inLessons))))
+      inColumns.some(({ column, term }) => has(c[column], term)) ||
+      inLessons.some((term) => (c.course_modules ?? []).some((m) => m.lessons.some((l) => has(l.title, term))))
   })
   return all.filter((c) => conditions.every((holds) => holds(c)))
 }

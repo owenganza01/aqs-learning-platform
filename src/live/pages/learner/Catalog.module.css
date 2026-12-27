@@ -42,6 +42,11 @@
   scroll-margin-top: calc(72px + var(--space-16)); /* below the sticky header */
 }
 
+.closest {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
 .count {
   grid-column: -2 / -1;
   margin: 0;
