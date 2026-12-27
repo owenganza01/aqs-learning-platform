@@ -12,12 +12,31 @@ type Shown = { label: string; dirty: boolean; problem: string | null }
  * something to save. Ctrl+S (Cmd+S) saves too. When one form fails, the others are still saved, what was typed
  * stays, and the bar says why.
  */
-export function SaveArea({ children, onSaved, className, barClassName }: { children: ReactNode; /** Reads the page's data again after a save. */ onSaved: () => void; className?: string; barClassName?: string }) {
+export function SaveArea({
+  children,
+  onSaved,
+  about,
+  className,
+  barClassName,
+}: {
+  children: ReactNode
+  /** Reads the page's data again after a save. */
+  onSaved: () => void
+  /** Whatever else the person can change beside the text, such as the outline's order. When it changes, "Lesson saved." would seem to be about that, so it goes. */
+  about?: string
+  className?: string
+  barClassName?: string
+}) {
   const entries = useRef(new Map<string, { current: SaveEntry }>())
   const [shown, setShown] = useState<Record<string, Shown>>({})
   const [busy, setBusy] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
   const [message, setMessage] = useState<string | null>(null)
+  const [shownAbout, setShownAbout] = useState(about)
+  if (about !== shownAbout) {
+    setShownAbout(about)
+    setMessage(null)
+  }
   const saving = useRef(false)
   const after = useRef(onSaved)
   useEffect(() => {

@@ -110,7 +110,7 @@ export function Tabs({ label, items, variant = 'underline', value, onChange, def
               onClick={() => select(item.id)}
               onKeyDown={(event) => onKeyDown(event, index)}
             >
-              {item.label}
+              {item.label}{' '}
               {item.count !== undefined ? (
                 <span className={styles.count} data-tone={item.countTone}>
                   {item.count}

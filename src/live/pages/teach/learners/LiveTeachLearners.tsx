@@ -141,7 +141,7 @@ function CourseLearners({ courseId, canAssign, picker }: { courseId: string; can
             }}
             items={[
               { id: 'progress', label: 'Progress', count: rows.length, content: <Progress people={rows} canAssign={canAssign} /> },
-              { id: 'results', label: 'Quiz results', count: results.length, countLabel: 'quizzes', content: <Results quizzes={results} /> },
+              { id: 'results', label: 'Quiz results', count: results.length, countLabel: results.length === 1 ? 'quiz' : 'quizzes', content: <Results quizzes={results} /> },
             ]}
           />
         )}

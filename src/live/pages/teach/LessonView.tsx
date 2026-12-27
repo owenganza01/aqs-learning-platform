@@ -75,7 +75,7 @@ export function LessonView({
     <section aria-label="Lesson editor" className={styles.lesson}>
       {justAdded ? <FocusOnOpen target={`${lesson.type === 'reading' ? 'body' : lesson.type}-${lesson.id}`} onDone={onOpened} /> : null}
       <div className={styles.center}>
-        <SaveArea className={styles.canvas} onSaved={onChanged}>
+        <SaveArea className={styles.canvas} onSaved={onChanged} about={course.modules.map((m) => `${m.id}:${m.lessons.map((l) => l.id).join()}`).join(' ')}>
           <div className={styles.place}>
             <button type="button" className={styles.backToOutline} onClick={onOutline}>
               <Icon name="arrowLeft" size={18} /> Outline
