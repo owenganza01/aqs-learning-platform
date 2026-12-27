@@ -1,12 +1,11 @@
-import { useId, useState, type CSSProperties } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { PublicLayout } from '../../../components/layout/PublicLayout'
-import { Banner, Button, ButtonLink, Card, Icon } from '../../../components/ui'
+import { Badge, Banner, Button, ButtonLink, Icon, ProgressBar, type IconName } from '../../../components/ui'
 import { useAuth } from '../../../lib/auth-context'
 import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
 import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
-import { CourseLabels, CourseTagline } from '../../components/CourseMeta/CourseMeta'
 import { courseFacts, courseStructure, objectivesFrom } from '../../course-presentation'
 import { myCertificates } from '../../data/certificates'
 import styles from './CourseDetail.module.css'
@@ -15,7 +14,6 @@ import { query } from '../../api'
 import { LiveShell } from '../../components/LiveShell'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
 import { learnerShell } from '../../navigation'
-import { LessonText } from '../../components/LessonText'
 import {
   enrol,
   getCourseDetail,
@@ -26,18 +24,20 @@ import {
   type CourseDetail,
   type LessonContent,
   type Enrollment,
-  type OutlineModule,
 } from '../../data/learning'
-import { LESSON_TYPE_LABEL, lessonHref, progressOf } from '../../learner-model'
+import { formatCompletionDate, formatDate, lessonHref, progressOf } from '../../learner-model'
+import { isOverdue } from '../../../lib/format-date'
 import { useAction, useResource } from '../../useResource'
 import { Attachments } from './Attachments'
+import { CourseOutline } from './CourseOutline'
 
 /*
- * Course detail at /courses/:courseId, from frame 1 of the course detail design
- * (CourseDetailPage.tsx; the design is still "Needs review"). The design's outcomes,
- * requirements, level and instructor biography are not part of the approved data model, so
- * those blocks are not shown. Enrolment follows F1, L5 and L8: self-enrolment only where a
- * public course allows it; organization courses are assigned by an Organization Admin.
+ * Course details at /courses/:courseId (Figma page 12, L1 and L2; docs/redesign/learner-and-sign-in.md).
+ * One address, two jobs. Before joining, the page helps a person decide: what the course is, what they
+ * will be able to do, how long it takes, and one button. After joining it is the course's home: what is
+ * next, how far they are, and every lesson with its state.
+ * Enrolment follows F1, L5 and L8: self-enrolment only where a public course allows it; organization
+ * courses are assigned by an Organization Admin.
  */
 
 type DetailData = {
@@ -119,295 +119,264 @@ export default function LiveCourseDetail() {
   return session ? <LiveShell shell={learnerShell()}><div className={styles.inFrame}>{page}</div></LiveShell> : <PublicLayout>{page}</PublicLayout>
 }
 
-function DetailContent({ data, signedIn, onChanged }: { data: DetailData; signedIn: boolean; onChanged: () => void }) {
-  const { course, outline, instructors } = data.detail
-  const structure = courseStructure(course)
-  const about = courseFacts(course).about
+type ContentProps = { data: DetailData; signedIn: boolean; onChanged: () => void }
+
+function DetailContent(props: ContentProps) {
+  return props.data.enrollment ? <MyCourse data={props.data} enrollment={props.data.enrollment} /> : <Deciding {...props} />
+}
+
+/* ------------------------------------------------------------ Before joining */
+
+function Deciding({ data, signedIn, onChanged }: ContentProps) {
+  const { course, outline } = data.detail
+  const facts = courseFacts(course)
   const thumbnail = publicThumbnailUrl(course.thumbnailPath)
-  const enrolled = data.enrollment !== null
-
   return (
-    <>
-      {/* Phase 3 (W17, Phase 2 section D): title → tagline → labels (shown once) → action. */}
-      <section className={cx(styles.hero, 'on-dark')} aria-labelledby="course-title">
-        <div className={cx(styles.container, styles.heroInner)}>
-          <div className={styles.heroText}>
-            <h1 className={styles.heroTitle} id="course-title">
-              {course.title}
-            </h1>
-            <CourseTagline course={course} onDark className={styles.heroSummary} />
-            <CourseLabels course={course} onDark className={styles.heroLabels} />
-            <ul className={styles.heroMeta} aria-label="Course details">
-              {instructors.length > 0 ? (
-                <li>
-                  <span className="visually-hidden">Instructor: </span>
-                  {instructors.join(', ')}
-                </li>
-              ) : null}
-              <li>{structure}</li>
-              {course.status === 'archived' ? <li>Archived</li> : null}
-            </ul>
-            <EnrolControl data={data} signedIn={signedIn} onChanged={onChanged} />
-          </div>
+    <div className={cx(styles.container, styles.deciding)}>
+      <header className={styles.intro}>
+        {facts.category ? <p className={styles.category}>{facts.category}</p> : null}
+        <h1 className={styles.title} id="course-title">
+          {course.title}
+        </h1>
+        {course.tagline ? <p className={styles.tagline}>{course.tagline}</p> : null}
+      </header>
 
-          <figure className={styles.imageCard}>
-            {thumbnail ? (
-              <img src={thumbnail} alt="" className={styles.imagePlaceholder} style={{ objectFit: 'cover' }} />
-            ) : (
-              <div className={styles.imagePlaceholder} aria-hidden="true" style={{ border: 0, padding: 0 }}>
-                <CourseArtwork title={course.title} summary={course.summary} category={course.category} />
-              </div>
-            )}
-          </figure>
+      <section className={styles.panel} aria-label="Join this course">
+        <div className={styles.cover} aria-hidden="true">
+          {thumbnail ? <img src={thumbnail} alt="" /> : <CourseArtwork title={course.title} summary={course.summary} category={course.category} />}
+        </div>
+        <div className={styles.panelBody}>
+          <JoinControl data={data} signedIn={signedIn} onChanged={onChanged} />
+          <CourseFactList data={data} structure />
         </div>
       </section>
 
-      {about || data.objectives.length > 0 ? (
-        <section className={styles.learn} aria-label="About this course">
-          <div className={styles.container}>
-            {about ? (
-              <>
-                <h2 className={cx('text-section', styles.sectionTitle)} id="about-heading">
-                  About this course
-                </h2>
-                <p className={styles.aboutCourse}>{about}</p>
-              </>
-            ) : null}
-            {data.objectives.length > 0 ? (
-              <>
-                <h2 className={cx('text-section', styles.sectionTitle, about && styles.learnSecond)} id="learn-heading">
-                  What you will be able to do
-                </h2>
-                <ul
-                  className={cx(styles.outcomes, styles.outcomesLive)}
-                  style={{ '--outcome-rows': Math.ceil(data.objectives.length / 2) } as CSSProperties}
-                >
-                  {data.objectives.map((objective) => (
-                    <li key={objective} className={styles.outcome}>
-                      <span className={styles.checkCircle} aria-hidden="true">
-                        <Icon name="check" size={14} strokeWidth={2.5} />
-                      </span>
-                      {objective}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
-
-      <div className={styles.lower}>
-        <div className={cx(styles.container, styles.lowerInner)}>
-          <section aria-labelledby="content-heading">
-            <h2 className={cx('text-section', styles.sectionTitle)} id="content-heading">
-              Course content
-            </h2>
-            <ModuleList
-              courseId={course.id}
-              modules={outline}
-              linkLessons={enrolled}
-              done={data.done}
-              previews={data.previews}
-            />
-            {enrolled ? <Attachments resources={data.documents} title="Course documents" /> : null}
-          </section>
-
-          <aside className={styles.sidebar} aria-label="Instructors">
-            {instructors.length > 0 ? (
-              <Card as="section" padding="md" className={styles.sideCard} aria-labelledby="instructor-heading">
-                <h2 className={styles.sideTitle} id="instructor-heading">
-                  {instructors.length > 1 ? 'Instructors' : 'Instructor'}
-                </h2>
-                {instructors.map((name) => (
-                  <div className={styles.instructor} key={name}>
-                    <span className={styles.instructorPhoto} aria-hidden="true">
-                      {name
-                        .split(' ')
-                        .map((part) => part[0])
-                        .slice(0, 2)
-                        .join('')}
-                    </span>
-                    <div>
-                      <p className={styles.instructorName}>{name}</p>
-                    </div>
-                  </div>
-                ))}
-              </Card>
-            ) : null}
-          </aside>
-        </div>
+      <div className={styles.body}>
+        <Outcomes items={data.objectives} />
+        <About text={facts.about} />
+        <CourseOutline modules={outline} courseId={course.id} previews={data.previews} />
       </div>
-    </>
+    </div>
   )
 }
 
-function EnrolControl({ data, signedIn, onChanged }: { data: DetailData; signedIn: boolean; onChanged: () => void }) {
-  const { course, outline } = data.detail
+function JoinControl({ data, signedIn, onChanged }: ContentProps) {
+  const { course } = data.detail
   const action = useAction(() => enrol(course.id))
 
-  if (data.enrollment) {
-    const progress = progressOf(outline, data.done)
+  if (course.status !== 'published') return <p className={styles.note}>This course is no longer open for new learners.</p>
+
+  if (course.visibility !== 'public' || course.enrollmentPolicy !== 'open') {
     return (
-      <div className={styles.accessBlock}>
-        <p className={styles.accessNote}>
-          {data.enrollment.status === 'completed'
-            ? 'You completed this course.'
-            : `${progress.done} of ${countOf(progress.total, 'lesson')} completed.`}
+      <p className={styles.note}>
+        {course.visibility === 'organization'
+          ? 'Your organization assigns this course. Ask your organization administrator if you need it.'
+          : 'Enrollment in this course is arranged by its organization.'}
+      </p>
+    )
+  }
+
+  if (!signedIn) {
+    const next = encodeURIComponent(`/courses/${course.id}`)
+    return (
+      <div className={styles.join}>
+        <ButtonLink to={`/sign-in?next=${next}`} fullWidth>
+          Sign in to enroll
+        </ButtonLink>
+        <p className={styles.note}>
+          New to AQS? <Link to={`/sign-up?next=${next}`}>Create a free account</Link>
         </p>
-        {/* Phase 3 (W19): a completed course offers its next steps. */}
-        {data.enrollment.status === 'completed' ? (
-          <div className={styles.completedActions}>
+      </div>
+    )
+  }
+
+  return (
+    <div className={styles.join}>
+      {action.error ? <Banner tone="danger">{action.error.message}</Banner> : null}
+      <Button
+        fullWidth
+        loading={action.busy}
+        onClick={async () => {
+          if ((await action.run()).ok) onChanged()
+        }}
+      >
+        Enroll
+      </Button>
+      <p className={styles.note}>You can start straight away, and leave and come back whenever you like.</p>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------- After joining */
+
+function MyCourse({ data, enrollment }: { data: DetailData; enrollment: Enrollment }) {
+  const { course, outline } = data.detail
+  const facts = courseFacts(course)
+  const completed = enrollment.status === 'completed'
+  const progress = progressOf(outline, data.done)
+  const next = completed || course.status === 'archived' ? null : (progress.next?.lesson ?? null)
+  const overdue = isOverdue(enrollment.dueAt, completed)
+  return (
+    <div className={styles.container}>
+      <header className={styles.intro}>
+        <h1 className={styles.title} id="course-title">
+          {course.title}
+        </h1>
+        {course.tagline ? <p className={styles.tagline}>{course.tagline}</p> : null}
+        <ul className={styles.terms} aria-label="Your enrollment">
+          <li>{enrollment.source === 'assigned' ? 'Assigned by your organization' : `Enrolled ${formatDate(enrollment.enrolledAt)}`}</li>
+          {enrollment.dueAt && !completed ? (
+            <li>
+              {overdue ? 'Was due' : 'Due'} {formatDate(enrollment.dueAt)}
+              {overdue ? <Badge tone="danger">Overdue</Badge> : null}
+            </li>
+          ) : null}
+          {course.status === 'archived' ? (
+            <li>
+              <Badge tone="neutral">Archived</Badge>
+            </li>
+          ) : null}
+        </ul>
+      </header>
+
+      {completed ? (
+        <Band heading="You completed this course" label="Your result" done>
+          <p className={styles.bandText}>
+            {enrollment.completedAt ? `Completed ${formatCompletionDate(enrollment.completedAt)}. ` : ''}You can look back at any lesson.
+          </p>
+          <div className={styles.bandActions}>
+            {data.certificateId ? <ButtonLink to={`/certificates/${data.certificateId}`}>View certificate</ButtonLink> : null}
             {outline[0]?.lessons[0] ? (
               <ButtonLink to={lessonHref(course.id, outline[0].lessons[0])} variant={data.certificateId ? 'secondary' : 'primary'}>
                 Review course
               </ButtonLink>
             ) : null}
-            {data.certificateId ? <ButtonLink to={`/certificates/${data.certificateId}`}>View certificate</ButtonLink> : null}
           </div>
-        ) : progress.next ? (
-          <ButtonLink to={lessonHref(course.id, progress.next.lesson)} className={styles.enroll}>
-            {progress.done === 0 ? 'Start course' : 'Continue course'}
-          </ButtonLink>
-        ) : null}
-      </div>
-    )
-  }
-
-  if (course.status !== 'published') {
-    return <p className={styles.accessNote}>This course is no longer open for new learners.</p>
-  }
-
-  if (course.visibility === 'public' && course.enrollmentPolicy === 'open') {
-    if (!signedIn) {
-      return (
-        <div className={styles.accessBlock}>
-          <p className={styles.accessNote}>Sign in or create a free account to enroll.</p>
-          <ButtonLink to={`/sign-in?next=${encodeURIComponent(`/courses/${course.id}`)}`} className={styles.enroll}>
-            Sign in to enroll
-          </ButtonLink>
-        </div>
-      )
-    }
-    return (
-      <div className={styles.accessBlock}>
-        {action.error ? <Banner tone="danger">{action.error.message}</Banner> : null}
-        <Button
-          className={styles.enroll}
-          loading={action.busy}
-          onClick={async () => {
-            if ((await action.run()).ok) onChanged()
-          }}
+        </Band>
+      ) : course.status === 'archived' ? (
+        <Band heading="This course is archived" label="Your progress">
+          <p className={styles.bandText}>
+            You can still read it, but new progress isn't recorded. You finished {progress.done} of {countOf(progress.total, 'lesson')}.
+          </p>
+          {outline[0]?.lessons[0] ? (
+            <div className={styles.bandActions}>
+              <ButtonLink to={lessonHref(course.id, outline[0].lessons[0])} variant="secondary">
+                Review course
+              </ButtonLink>
+            </div>
+          ) : null}
+        </Band>
+      ) : (
+        <Band
+          label="Your next step"
+          eyebrow={next ? (progress.done === 0 ? 'Start here' : `Up next · Module ${outline.findIndex((m) => m.lessons.some((l) => l.id === next.id)) + 1}`) : undefined}
+          heading={next?.title ?? 'Every lesson is done'}
         >
-          Enroll
-        </Button>
-      </div>
-    )
-  }
+          <div className={styles.bandProgress}>
+            <ProgressBar label="Course progress" hideLabel value={progress.percent} />
+            <span>
+              {progress.done} of {countOf(progress.total, 'lesson')} done
+            </span>
+          </div>
+          {next ? (
+            <div className={styles.bandActions}>
+              <ButtonLink to={lessonHref(course.id, next)}>{progress.done === 0 ? 'Start course' : 'Continue course'}</ButtonLink>
+            </div>
+          ) : null}
+        </Band>
+      )}
 
-  return (
-    <div className={styles.accessBlock}>
-      <p className={styles.accessNote}>
-        {course.visibility === 'organization'
-          ? 'Your organization assigns this course. Ask your organization administrator if you need it.'
-          : 'Enrollment in this course is arranged by its organization.'}
-      </p>
+      <div className={styles.columns}>
+        <div className={styles.body}>
+          <CourseOutline modules={outline} courseId={course.id} mine={{ done: data.done, nextId: next?.id ?? null }} />
+          <Outcomes items={data.objectives} />
+          <About text={facts.about} />
+        </div>
+        <aside className={styles.side} aria-label="About the course">
+          <section className={styles.sideCard} aria-labelledby="facts-heading">
+            <h2 className={styles.sideTitle} id="facts-heading">
+              About the course
+            </h2>
+            <CourseFactList data={data} category structure />
+          </section>
+          <Attachments resources={data.documents} title="Course documents" narrow />
+        </aside>
+      </div>
     </div>
   )
 }
 
-function ModuleList({
-  courseId,
-  modules,
-  linkLessons,
-  done,
-  previews,
-}: {
-  courseId: string
-  modules: OutlineModule[]
-  linkLessons: boolean
-  done: ReadonlySet<string>
-  previews: Map<string, string>
-}) {
-  const baseId = useId()
-  const [openIds, setOpenIds] = useState<string[]>(modules[0] ? [modules[0].id] : [])
-  const [openPreview, setOpenPreview] = useState<string | null>(null)
-  const toggle = (id: string) =>
-    setOpenIds((current) => (current.includes(id) ? current.filter((openId) => openId !== id) : [...current, id]))
-
+function Band({ label, eyebrow, heading, done = false, children }: { label: string; eyebrow?: string; heading: string; done?: boolean; children: ReactNode }) {
   return (
-    <ol className={styles.modules}>
-      {modules.map((module, index) => {
-        const isOpen = openIds.includes(module.id)
-        const panelId = `${baseId}-${module.id}`
-        return (
-          <li key={module.id} className={cx(styles.module, isOpen && styles.moduleOpen)}>
-            <h3 className={styles.moduleHeading}>
-              <button
-                type="button"
-                className={styles.moduleButton}
-                aria-expanded={isOpen}
-                aria-controls={panelId}
-                onClick={() => toggle(module.id)}
-              >
-                <span className={styles.moduleNumber} aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span className={styles.moduleText}>
-                  <span className={styles.moduleTitle}>
-                    <span className="visually-hidden">Module {index + 1}: </span>
-                    {module.title}
-                  </span>
-                  <span className={styles.moduleMeta}>{countOf(module.lessons.length, 'lesson')}</span>
-                </span>
-                <Icon name={isOpen ? 'chevronUp' : 'chevronDown'} size={20} className={styles.chevron} />
-              </button>
-            </h3>
-            <ul id={panelId} className={styles.lessons} hidden={!isOpen}>
-              {module.lessons.map((lesson) => {
-                const preview = previews.get(lesson.id)
-                return (
-                  <li key={lesson.id} className={styles.lesson}>
-                    <span className={styles.lessonTitle}>
-                      {linkLessons ? (
-                        <Link to={lessonHref(courseId, lesson)} className={styles.lessonLink}>
-                          {lesson.title}
-                        </Link>
-                      ) : (
-                        lesson.title
-                      )}
-                      {done.has(lesson.id) ? (
-                        <>
-                          {' '}
-                          <Icon name="check" size={14} label="Completed" />
-                        </>
-                      ) : null}
-                    </span>
-                    <span className={styles.lessonType}>{LESSON_TYPE_LABEL[lesson.type]}</span>
-                    <span className={styles.lessonDuration}>
-                      {preview !== undefined && !linkLessons ? (
-                        <Button
-                          variant="text"
-                          size="sm"
-                          aria-expanded={openPreview === lesson.id}
-                          onClick={() => setOpenPreview(openPreview === lesson.id ? null : lesson.id)}
-                        >
-                          Preview
-                        </Button>
-                      ) : null}
-                    </span>
-                    {openPreview === lesson.id && preview !== undefined ? (
-                      <div style={{ gridColumn: '1 / -1', paddingTop: 'var(--space-8)' }}>
-                        <LessonText body={preview} />
-                      </div>
-                    ) : null}
-                  </li>
-                )
-              })}
-            </ul>
+    <section className={cx(styles.band, done && styles.bandDone)} aria-label={label}>
+      <div className={styles.bandHead}>
+        {eyebrow ? <p className={styles.eyebrow}>{eyebrow}</p> : null}
+        <h2 className={styles.bandTitle}>
+          {done ? <Icon name="checkCircle" size={24} /> : null}
+          {heading}
+        </h2>
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/* ------------------------------------------------------------------- Shared */
+
+function CourseFactList({ data, category = false, structure = false }: { data: DetailData; category?: boolean; structure?: boolean }) {
+  const { course, instructors } = data.detail
+  const facts = courseFacts(course)
+  const rows: Array<[IconName, string, string | null]> = [
+    ['bookOpen', 'Subject', category ? facts.category : null],
+    ['clock', 'Time', facts.duration],
+    ['barChart', 'Level', facts.level],
+    ['fileText', 'Content', structure ? courseStructure(course) : null],
+    ['user', instructors.length > 1 ? 'Instructors' : 'Instructor', instructors.join(', ') || null],
+  ]
+  return (
+    <dl className={styles.facts}>
+      {rows.map(([icon, label, value]) =>
+        value ? (
+          <div key={label}>
+            <dt>
+              <Icon name={icon} size={18} />
+              {label}
+            </dt>
+            <dd>{value}</dd>
+          </div>
+        ) : null,
+      )}
+    </dl>
+  )
+}
+
+function Outcomes({ items }: { items: string[] }) {
+  if (items.length === 0) return null
+  return (
+    <section aria-labelledby="learn-heading">
+      <h2 className={styles.sectionTitle} id="learn-heading">
+        What you will be able to do
+      </h2>
+      <ul className={styles.outcomes}>
+        {items.map((item) => (
+          <li key={item}>
+            <Icon name="check" size={18} strokeWidth={2.5} />
+            {item}
           </li>
-        )
-      })}
-    </ol>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function About({ text }: { text: string }) {
+  if (!text) return null
+  return (
+    <section aria-labelledby="about-heading">
+      <h2 className={styles.sectionTitle} id="about-heading">
+        About this course
+      </h2>
+      <p className={styles.about}>{text}</p>
+    </section>
   )
 }
