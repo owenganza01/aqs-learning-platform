@@ -84,6 +84,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error) return { error: error.message, code: error.code ?? null, confirmationSent: false }
         return { error: null, code: null, confirmationSent: data.session === null }
       },
+      resendConfirmation: async ({ email, redirectTo }) => {
+        if (!supabase) return { error: NOT_CONFIGURED_MESSAGE }
+        const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: redirectTo } })
+        return { error: error ? error.message : null, code: error?.code ?? null }
+      },
       requestPasswordReset: async ({ email, redirectTo }) => {
         if (!supabase) return { error: NOT_CONFIGURED_MESSAGE }
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo })

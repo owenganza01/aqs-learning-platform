@@ -63,11 +63,15 @@ async function setup(page: Page, s: State, path: string) {
   return mock
 }
 
+// Redesign of the learner pages (27 December 2026): a quiz opens with what to expect, and ends with a page to
+// check every answer before one attempt is used.
+const begin = (page: Page) => page.getByRole('button', { name: 'Start quiz' }).click()
 const answer = (page: Page, text: string) => page.getByText(text, { exact: true }).click()
 async function answerAll(page: Page, second = 'Fire service') {
   await answer(page, 'Assembly point')
   await page.getByRole('button', { name: 'Next' }).click()
   await answer(page, second)
+  await page.getByRole('button', { name: 'Check your answers' }).click()
   await page.getByRole('button', { name: 'Submit answers' }).click()
 }
 
@@ -77,9 +81,10 @@ test('a new learner goes from the course page to the certificate', async ({ page
   await page.getByRole('link', { name: 'Start course' }).click()
   await page.getByRole('button', { name: 'Mark as done' }).click()
   await page.getByRole('link', { name: 'Go to quiz' }).click()
+  await begin(page)
   await answerAll(page)
-  await expect(page.getByRole('heading', { name: 'Passed', exact: true })).toBeVisible()
-  await page.getByRole('link', { name: 'Continue' }).click()
+  await expect(page.getByRole('heading', { name: 'You passed', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Finish course' }).click()
   await expect(page).toHaveURL(COMPLETE)
   await expect(page.getByText('Congratulations!')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Download certificate' })).toBeVisible()
@@ -87,26 +92,45 @@ test('a new learner goes from the course page to the certificate', async ({ page
 
 // Found on staging, 26 December 2026: someone who answered everything learned of the limit only from the result.
 test('the pass mark and the attempts left are shown before the first answer', async ({ page }) => {
+  await setup(page, state(), QUIZ)
+  await expect(page.getByRole('heading', { level: 1, name: QUIZ_LESSON.title })).toBeVisible()
+  const terms = page.getByRole('main').locator('dl')
+  await expect(terms.getByRole('term')).toHaveText(['Questions', 'To pass', 'Attempts left'])
+  await expect(terms.getByRole('definition')).toHaveText(['2', '70%', '3 of 3'])
+  await expect(page.getByText('You see the correct answers once you pass or use your last attempt.')).toBeVisible()
+  await expect(page.getByText('Where do you meet?')).toHaveCount(0)
+})
+
+test('before a second try, the result and the check page say what is left', async ({ page }) => {
   await setup(page, state({ attempts: [50] }), QUIZ)
+  await expect(page.getByText('You scored 50%. You need 70% to pass. You have 2 attempts left.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Worth another look first' }).getByRole('link', { name: READING.title })).toHaveAttribute('href', LESSON)
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByText('Pass mark 70% · 2 attempts left')).toBeVisible()
+  await answer(page, 'Assembly point')
   await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.getByText('Pass mark')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Check your answers' }).click()
+  await expect(page.getByText('Submitting uses 1 of your 2 attempts.')).toBeVisible()
 })
 
 test('unanswered questions are pointed out before an attempt is used', async ({ page }) => {
   const s = state()
   const mock = await setup(page, s, QUIZ)
+  await begin(page)
   await page.getByRole('button', { name: 'Next' }).click()
   await answer(page, 'Fire service')
+  await page.getByRole('button', { name: 'Check your answers' }).click()
+  await expect(page.getByText('1 question has no answer, and would count as wrong.')).toBeVisible()
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Where do you meet?' })).toContainText('Not answered')
   await page.getByRole('button', { name: 'Submit answers' }).click()
   const dialog = page.getByRole('dialog', { name: 'Submit with 1 unanswered question?' })
   await expect(dialog).toContainText('3 left')
   await dialog.getByRole('button', { name: 'Go to the question' }).click()
   await expect(page.getByText('Where do you meet?')).toBeVisible()
   expect(mock.calls.some((c) => c.name === 'submit_quiz_attempt')).toBe(false)
-  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Back to your answers' }).click()
+  await page.getByRole('button', { name: 'Change question 2' }).click()
   await expect(page.getByRole('radio', { name: 'Fire service' })).toBeChecked()
+  await page.getByRole('button', { name: 'Back to your answers' }).click()
   await page.getByRole('button', { name: 'Submit answers' }).click()
   await dialog.getByRole('button', { name: 'Submit anyway' }).click()
   await expect(page.getByRole('heading', { name: 'Not passed' })).toBeVisible()
@@ -116,6 +140,7 @@ test('unanswered questions are pointed out before an attempt is used', async ({ 
 test('leaving a quiz with answers chosen asks first; without any, or after submitting, it does not', async ({ page }) => {
   await setup(page, state(), QUIZ)
   const dialog = page.getByRole('dialog', { name: 'Leave this quiz?' })
+  await begin(page)
   await answer(page, 'Assembly point')
   await page.getByRole('link', { name: 'Back to course' }).click()
   await dialog.getByRole('button', { name: 'Stay' }).click()
@@ -124,27 +149,31 @@ test('leaving a quiz with answers chosen asks first; without any, or after submi
   await dialog.getByRole('button', { name: 'Leave quiz' }).click()
   await expect(page).toHaveURL(`/courses/${COURSE.id}`)
   await page.goto(QUIZ)
+  await begin(page)
   await expect(page.getByText('Where do you meet?')).toBeVisible()
   await page.getByRole('link', { name: 'Back to course' }).click()
   await expect(page).toHaveURL(`/courses/${COURSE.id}`)
   await page.goto(QUIZ)
+  await begin(page)
   await answerAll(page, 'Nobody')
   await expect(page.getByRole('heading', { name: 'Not passed' })).toBeVisible()
-  await page.getByRole('link', { name: 'Back to course' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Back to course' }).click()
   await expect(page).toHaveURL(`/courses/${COURSE.id}`)
 })
 
 test('passing the final quiz first leads to the lesson still to finish', async ({ page }) => {
   await setup(page, state(), QUIZ)
+  await begin(page)
   await answerAll(page)
   await expect(page.getByText('You still have other lessons to finish in this course.')).toBeVisible()
-  await page.getByRole('link', { name: 'Continue' }).click()
+  await page.getByRole('link', { name: `Continue with ${READING.title}` }).click()
   await expect(page).toHaveURL(LESSON)
 })
 
 test('the completion page of an unfinished course says what is left and leads there', async ({ page }) => {
   await setup(page, state({ attempts: [100], done: [QUIZ_LESSON.id] }), COMPLETE)
   await expect(page.getByText('You have 1 lesson left to finish.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Still to finish' }).getByRole('link')).toHaveText([READING.title])
   await page.getByRole('link', { name: `Continue with ${READING.title}` }).click()
   await expect(page).toHaveURL(LESSON)
 })
@@ -167,23 +196,24 @@ test('failing a retake after passing still lets the learner continue', async ({ 
   await page.getByRole('button', { name: 'Try again' }).click()
   await answerAll(page, 'Nobody')
   await expect(page.getByText('You passed this quiz earlier, so it still counts as completed.')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Continue' })).toHaveAttribute('href', COMPLETE)
+  await expect(page.getByRole('link', { name: 'Finish course' })).toHaveAttribute('href', COMPLETE)
 })
 
 test('an archived course does not offer a quiz that would be refused', async ({ page }) => {
   await setup(page, state({ courseStatus: 'archived' }), QUIZ)
   await expect(page.getByText('Its quizzes can no longer be taken.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Submit answers' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Start quiz|Submit answers/ })).toHaveCount(0)
 })
 
 test('a failed refresh after submitting keeps the result on screen', async ({ page }) => {
   const s = state()
   await setup(page, s, QUIZ)
+  await begin(page)
   await expect(page.getByText('Where do you meet?')).toBeVisible()
   s.down = true
   await answerAll(page)
   await expect(page.getByText(/couldn.t refresh/i)).toBeVisible({ timeout: 20_000 })
-  await expect(page.getByRole('heading', { name: 'Passed', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'You passed', exact: true })).toBeVisible()
 })
 
 test('the link to a certificate being prepared reads as part of its sentence', async ({ page }) => {

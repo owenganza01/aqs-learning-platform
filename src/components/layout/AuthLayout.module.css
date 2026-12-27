@@ -1,73 +1,135 @@
 /*
- * Sign-in screens: white half with a centred card, navy half with the
- * "Learn at your pace, anywhere." message. On small screens only the card shows
- * (matches the mobile sign-in design).
+ * Signing in, signing up, passwords and invitations (Figma page 12, N1 to N6): the task on white, with the
+ * way to the other page beside the logo; on the ink side, what the page leads to and the AQS orbit.
  */
 .page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 760fr) minmax(0, 680fr);
   min-height: 100vh;
   background: var(--color-white);
 }
 
 .formSide {
   display: flex;
+  flex-direction: column;
+  gap: var(--space-32);
+  min-width: 0;
+  padding: 28px 40px var(--space-32);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-48) var(--space-24);
+  justify-content: space-between;
+  gap: var(--space-8) var(--space-16);
 }
 
-.card {
+.top {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.top a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--color-blue);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.top a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.column {
   width: 100%;
-  max-width: 480px;
-  padding: var(--space-48) 44px;
-  border: 1px solid var(--color-border);
-  border-radius: 24px;
-  background: var(--color-white);
-  box-shadow: var(--shadow-2);
+  max-width: 400px;
+  margin: auto;
 }
 
-.brandMark {
-  margin-bottom: var(--space-32);
+/* Every page here has one title; declared on the element so the pages' own heading classes agree. */
+.column h1 {
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+}
+
+/* The title takes focus when a step replaces the page's content; the change itself is visible enough. */
+.column h1:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.foot {
+  max-width: 480px;
+  margin: 0 auto;
 }
 
 .brandSide {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: 72px 72px 0;
+  gap: var(--space-24);
+  min-width: 0;
+  padding: 88px 96px 0;
   overflow: hidden;
   background: var(--aqs-surface-inverse); /* ink, as the approved Figma sign-in panel */
   color: var(--color-white);
 }
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  font-size: var(--text-label);
-  line-height: var(--leading-label);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-blue-100);
-}
-
-.eyebrow::before {
-  content: '';
-  width: 28px;
-  height: 2px;
-  background: var(--color-orange); /* decorative accent — no text on it */
-}
-
 .headline {
   max-width: 440px;
-  font-family: var(--font-serif); /* redesign phase 2: Figma Display style */
-  font-size: var(--text-display);
-  line-height: 56px;
+  margin: 0;
+  color: var(--color-white);
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+}
+
+.points {
+  display: grid;
+  gap: var(--space-16);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-body);
+  line-height: 24px;
+  list-style: none;
+}
+
+.points li {
+  display: flex;
+  gap: 14px;
+}
+
+.points svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.steps {
+  counter-reset: step;
+}
+
+.steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -2px;
+  border: 1px solid var(--color-white);
+  border-radius: var(--radius-full);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
 }
 
 .illustration {
@@ -75,10 +137,10 @@
   flex: 1;
   min-height: 320px;
   /* The artwork starts where the words end and fills the rest of the ink side. */
-  margin: var(--space-32) -72px 0;
+  margin: 0 -96px;
 }
 
-/* The orbit artwork (AuthOrbit): centred in the space below the headline, never cropped. */
+/* The orbit artwork (AuthOrbit): centred in the space below the words, never cropped. */
 .orbit {
   position: absolute;
   inset: var(--space-24) 72px var(--space-48);
@@ -88,23 +150,45 @@
 @media (max-width: 899px) {
   .page {
     grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .formSide {
+    min-height: 100vh;
+    padding: 20px var(--space-16) var(--space-24);
+  }
+
+  .column {
+    margin-top: var(--space-16);
   }
 
   .brandSide {
     display: none;
   }
 
-  .card {
-    padding: var(--space-40) var(--space-24);
+  /* In line with the form above it, and down to the bottom of the screen. */
+  .onPhones {
+    display: flex;
+    gap: 20px;
+    padding: var(--space-32) max(var(--space-16), calc((100% - 400px) / 2)) var(--space-40);
   }
-}
 
-/* Redesign phase 2: every auth card title (Welcome, Reset your password, an invitation) is the Figma
-   serif 32/40. Declared here so it applies to the shared heading classes the cards use. */
-.card h1 {
-  font-family: var(--font-serif);
-  font-size: var(--text-title);
-  line-height: 40px;
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.01em;
+  .page:has(.onPhones) {
+    grid-template-rows: auto 1fr;
+    align-content: stretch;
+  }
+
+  .onPhones .illustration {
+    display: none;
+  }
+
+  /* The page's own words follow at once instead of a screen further down. */
+  .page:has(.onPhones) .formSide {
+    min-height: 0;
+  }
+
+  .headline {
+    font-size: var(--text-h3);
+    line-height: 2rem;
+  }
 }

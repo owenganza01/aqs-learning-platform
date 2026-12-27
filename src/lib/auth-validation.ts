@@ -8,8 +8,14 @@
 export const PASSWORD_MIN_LENGTH = 8
 /** bcrypt, used by Supabase Auth, reads at most 72 bytes; longer passwords are refused up front. */
 export const PASSWORD_MAX_LENGTH = 72
-/** The rule in one sentence, shown under every new-password field (sign-up and reset). */
-export const NEW_PASSWORD_HINT = `At least ${PASSWORD_MIN_LENGTH} characters, with upper-case and lower-case letters and a number.`
+/** The rules for a new password, each with whether it is met so far (sign-up and reset show them while typing). */
+export function passwordRules(value: string): { label: string; met: boolean }[] {
+  return [
+    { label: `${PASSWORD_MIN_LENGTH} characters or more`, met: value.length >= PASSWORD_MIN_LENGTH },
+    { label: 'Upper-case and lower-case letters', met: /[a-z]/.test(value) && /[A-Z]/.test(value) },
+    { label: 'A number', met: /[0-9]/.test(value) },
+  ]
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -30,11 +36,6 @@ export function newPasswordError(value: string): string | null {
     return 'Use upper-case and lower-case letters and at least one number.'
   }
   return null
-}
-
-export function confirmPasswordError(password: string, confirmation: string): string | null {
-  if (!confirmation) return 'Enter the password again.'
-  return confirmation === password ? null : 'The passwords do not match.'
 }
 
 export function fullNameError(value: string): string | null {

@@ -1,13 +1,8 @@
-/* The existing-account link on the sign-up screen: a real link to /sign-in. */
-
 .footer {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-8);
-  margin-top: var(--space-32);
-  padding-top: var(--space-24);
-  border-top: 1px solid var(--color-border);
 }
 
 .footerRow {
@@ -30,7 +25,7 @@
 
 /* Sign-in notice with the Terms and Privacy links (live cards, 15 November 2026). */
 .legalNotice {
-  max-width: 360px;
+  max-width: 440px;
   margin: 0;
   color: var(--color-text-subtle);
   font-size: var(--text-caption);

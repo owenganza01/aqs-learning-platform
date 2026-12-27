@@ -46,6 +46,11 @@ export interface AuthContextValue {
   /** D42: email and password sign-up; `fullName` fills the learner profile (migration 0002). */
   signUpWithEmail: (details: { email: string; password: string; fullName: string; redirectTo?: string }) => Promise<EmailSignUpResult>
   /**
+   * Sends the sign-up confirmation email again. Like sign-up, the result never says whether the address has
+   * an account or is already confirmed.
+   */
+  resendConfirmation: (details: { email: string; redirectTo: string }) => Promise<AuthActionResult>
+  /**
    * WP-C (P7): sends a password-reset link. The link returns to `redirectTo` (/auth/callback with
    * next=/reset-password), where the one-time code becomes a short recovery session. The result never
    * says whether the address has an account.

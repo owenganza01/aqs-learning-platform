@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { AUTH_METHOD_ORDER, OAUTH_PROVIDER_LABELS, isOAuthProvider, parseAuthMethods } from '../../src/lib/auth-methods.ts'
-import { confirmPasswordError, emailError, existingPasswordError, fullNameError, newPasswordError } from '../../src/lib/auth-validation.ts'
+import { passwordRules, emailError, existingPasswordError, fullNameError, newPasswordError } from '../../src/lib/auth-validation.ts'
 import { friendlyAuthError } from '../../src/lib/auth-errors.ts'
 
 // D42: which sign-in methods a deployment offers, the form checks and the plain error messages.
@@ -60,10 +60,18 @@ test('new passwords: 8 to 72 bytes', () => {
   assert.equal(newPasswordError('Aa1' + 'é'.repeat(35)), 'Use at most 72 characters.')
 })
 
-test('confirmation, name and sign-in password', () => {
-  assert.equal(confirmPasswordError('secret-1', ''), 'Enter the password again.')
-  assert.equal(confirmPasswordError('secret-1', 'secret-2'), 'The passwords do not match.')
-  assert.equal(confirmPasswordError('secret-1', 'secret-1'), null)
+test('the password rules shown while typing agree with what is accepted', () => {
+  const met = (value) => passwordRules(value).map((rule) => rule.met)
+  assert.deepEqual(met(''), [false, false, false])
+  assert.deepEqual(met('abcdefgh'), [true, false, false])
+  assert.deepEqual(met('Bluelamps'), [true, true, false])
+  assert.deepEqual(met('Aa1'), [false, true, true])
+  for (const value of ['Abcdefg1', 'Bluelamps', 'abcdefgh', 'ABCDEFG1', 'Aa1']) {
+    assert.equal(met(value).every(Boolean), newPasswordError(value) === null, value)
+  }
+})
+
+test('name and sign-in password', () => {
   assert.equal(fullNameError('   '), 'Enter your full name.')
   assert.equal(fullNameError('Ada Learner'), null)
   // Signing in reveals no password rule: any non-empty value is sent

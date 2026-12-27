@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { AuthLayout } from '../../components/layout/AuthLayout'
-import { Banner, Button, ButtonLink } from '../../components/ui'
+import { AuthLayout, type AuthAside } from '../../components/layout/AuthLayout'
+import { Banner, Button, ButtonLink, Icon } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { parseAuthMethods } from '../../lib/auth-methods'
 import styles from './Notices.module.css'
@@ -13,7 +13,7 @@ import { useAction, useResource } from '../useResource'
 import { formatDate } from '../../lib/format-date'
 
 /*
- * Invitation acceptance at /invite (states from the accept-invitation draft, InvitePage.tsx).
+ * Invitation acceptance at /invite (Figma page 12, N4 and N5; states from the accept-invitation draft).
  * The link carries the token in the URL fragment (#t=...), which browsers never send to a
  * server, so it stays out of hosting logs. It is kept in this tab's session storage while the
  * person signs in, and removed from the address bar at once.
@@ -26,7 +26,38 @@ import { formatDate } from '../../lib/format-date'
 
 const STORAGE_KEY = 'aqs.invite-token'
 const OFFERS_EMAIL = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,email').includes('email')
-const ROLE_LABEL: Record<string, string> = { org_admin: 'an Organization Admin', instructor: 'an Instructor', learner: 'a Learner' }
+const HOW_JOINING_WORKS: AuthAside = {
+  title: 'How joining works',
+  points: ['Sign in, or create an account, with the invited address', 'See which organization invited you, and your role', "Accept, and your organization's workspace appears"],
+  ordered: true,
+}
+/** Each role in words, with what it lets the person do. */
+const ROLES: Record<string, { label: string; lead: string; aside: AuthAside }> = {
+  learner: {
+    label: 'Learner',
+    lead: 'They have invited you to learn with them on AQS.',
+    aside: {
+      title: 'As a learner you can',
+      points: ['Take the courses your organization assigns to you', 'Find the courses it has opened to its members', 'Keep your certificates in your own account'],
+    },
+  },
+  instructor: {
+    label: 'Instructor',
+    lead: 'They have invited you to teach with them on AQS.',
+    aside: {
+      title: 'As an instructor you can',
+      points: ['Build courses for your organization', 'Ask for a course to be approved and published', 'See how the learners in your courses are doing'],
+    },
+  },
+  org_admin: {
+    label: 'Organization Admin',
+    lead: 'They have invited you to run their workspace on AQS.',
+    aside: {
+      title: 'As an Organization Admin you can',
+      points: ['Invite people and choose their roles', 'Assign courses and set due dates', 'Follow progress and certificates'],
+    },
+  },
+}
 
 function readStored(): string | null {
   try {
@@ -92,13 +123,23 @@ function InviteFlow({ token }: { token: string | null }) {
     `${session?.user.id ?? 'anon'}:${token ?? ''}`,
   )
   const accept = useAction(() => rpc<string>('accept_invitation', { p_token: token }))
-  const [joined, setJoined] = useState<string | null>(null)
+  const [joined, setJoined] = useState<{ organization: string; role: string } | null>(null)
   const [openedAt] = useState(() => Date.now())
+  const joinedRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (joined) joinedRef.current?.focus()
+  }, [joined])
   const email = me.state === 'ready' && me.data ? me.data.email : session?.user.email ?? ''
 
   const signIn = () => signInWithGoogle({ redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent('/invite')}`, selectAccount: true })
 
   let content: ReactNode
+  let aside = HOW_JOINING_WORKS
+  const differentAccount = (label: string, variant: 'primary' | 'text') => (
+    <Button needsConnection variant={variant} onClick={() => void signOut()}>
+      {label}
+    </Button>
+  )
   if (!token) {
     content = (
       <>
@@ -115,24 +156,30 @@ function InviteFlow({ token }: { token: string | null }) {
     content = (
       <>
         <h1 id="invite-heading" className={styles.heading}>You've been invited to AQS E-Learning</h1>
-        <p>Sign in with the email address this invitation was sent to.</p>
-        <Button onClick={signIn}>Continue with Google</Button>
+        <p className={styles.muted}>Sign in with the email address this invitation was sent to.</p>
+        <Button fullWidth onClick={signIn}>Continue with Google</Button>
         {OFFERS_EMAIL ? (
           <>
-            <ButtonLink to={`/sign-in?next=${encodeURIComponent('/invite')}`} variant="secondary">
+            <ButtonLink to={`/sign-in?next=${encodeURIComponent('/invite')}`} variant="secondary" fullWidth>
               Use an email and password
             </ButtonLink>
-            <p className={styles.muted}>Learners can use either. Instructors and Organization Admins need to use Google.</p>
+            <p className={styles.small}>Learners can use either. Instructors and Organization Admins need to use Google.</p>
           </>
         ) : null}
       </>
     )
   } else if (joined) {
+    aside = ROLES[joined.role]?.aside ?? aside
     content = (
       <>
-        <h1 id="invite-heading" className={styles.heading}>You've joined {joined}</h1>
-        <p>This invitation is accepted.</p>
-        <Button onClick={() => navigate('/home', { replace: true })}>Go to my dashboard</Button>
+        <span className={styles.mark} aria-hidden="true">
+          <Icon name="check" size={26} />
+        </span>
+        <h1 id="invite-heading" className={styles.heading} tabIndex={-1} ref={joinedRef}>
+          You've joined {joined.organization}
+        </h1>
+        <p className={styles.muted}>The invitation is accepted. Your organization is now in your workspace menu.</p>
+        <Button fullWidth onClick={() => navigate('/home', { replace: true })}>Go to my dashboard</Button>
       </>
     )
   } else if (preview.state === 'error') {
@@ -140,7 +187,7 @@ function InviteFlow({ token }: { token: string | null }) {
       <>
         <h1 id="invite-heading" className={styles.heading}>We couldn't check the invitation</h1>
         <p>{preview.error.message}</p>
-        <Button variant="neutral" onClick={preview.reload}>Try again</Button>
+        <Button variant="secondary" onClick={preview.reload}>Try again</Button>
       </>
     )
   } else if (preview.state === 'ready' && preview.data.length === 0) {
@@ -152,14 +199,14 @@ function InviteFlow({ token }: { token: string | null }) {
           You're signed in as <strong>{email}</strong>. Sign in with the address the invitation was sent to; instructors and
           Organization Admins need to use Google. If the invitation has expired or was cancelled, ask the person who invited you for a new one.
         </p>
-        <Button needsConnection onClick={() => void signOut()}>
-          Use a different account
-        </Button>
+        {differentAccount('Use a different account', 'primary')}
       </>
     )
   } else if (preview.state === 'ready') {
     const invite = preview.data[0]
     const expired = new Date(invite.expires_at).getTime() <= openedAt
+    const role = ROLES[invite.role]
+    if (!expired && role) aside = role.aside
     content = expired ? (
       <>
         <h1 id="invite-heading" className={styles.heading}>This invitation has expired</h1>
@@ -168,36 +215,48 @@ function InviteFlow({ token }: { token: string | null }) {
     ) : (
       <>
         <h1 id="invite-heading" className={styles.heading}>Join {invite.organization_name}</h1>
-        <p>
-          You're invited as {ROLE_LABEL[invite.role] ?? invite.role}. Accepting connects your account{' '}
-          <strong>{email}</strong> to {invite.organization_name}. No second account is created.
-        </p>
-        <p className={styles.muted}>Expires {formatDate(invite.expires_at)}.</p>
+        {role ? <p className={styles.muted}>{role.lead}</p> : null}
+        <dl className={styles.facts}>
+          <div>
+            <dt>Your role</dt>
+            <dd>{role?.label ?? invite.role}</dd>
+          </div>
+          <div>
+            <dt>Your account</dt>
+            <dd>{email}</dd>
+          </div>
+          <div>
+            <dt>Accept by</dt>
+            <dd>{formatDate(invite.expires_at)}</dd>
+          </div>
+        </dl>
         {accept.error ? <Banner tone="danger">{accept.error.message}</Banner> : null}
         <Button
+          fullWidth
           loading={accept.busy}
           onClick={async () => {
             if ((await accept.run()).ok) {
               store(null)
-              setJoined(invite.organization_name)
+              setJoined({ organization: invite.organization_name, role: invite.role })
               me.reload()
             }
           }}
         >
           Accept invitation
         </Button>
+        <p className={styles.small}>Accepting connects this account to {invite.organization_name}. No second account is created.</p>
+        <div className={styles.textAction}>{differentAccount('Not your account? Use a different one', 'text')}</div>
       </>
     )
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout aside={aside} asideOnPhones={Boolean(token)} footer={<LegalFooter />}>
       <div className={styles.inviteStack}>
         <section className={styles.inviteBody} aria-labelledby="invite-heading">
           {content}
         </section>
       </div>
-      <LegalFooter />
     </AuthLayout>
   )
 }

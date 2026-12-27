@@ -5,17 +5,14 @@
   margin-bottom: var(--space-24);
 }
 
-/* Slightly tighter tracking than the shared h2 (-0.02em), so "We couldn't sign you" fits on
- * the first line of the 390px-wide card content, as in the reference. Local to mock auth. */
 .heading {
   margin-top: 0;
   margin-bottom: var(--space-8);
   color: var(--color-text);
-  letter-spacing: -0.03em;
 }
 
 .lead {
-  margin: 0 0 var(--space-32);
+  margin: 0 0 var(--space-24);
   color: var(--color-text-muted);
 }
 
@@ -33,7 +30,7 @@
 
 /* The existing-account link on the sign-up screen: a real link to /sign-in. */
 .textLink {
-  color: var(--color-navy);
+  color: var(--color-blue);
   text-decoration: underline;
   text-underline-offset: 3px;
 }

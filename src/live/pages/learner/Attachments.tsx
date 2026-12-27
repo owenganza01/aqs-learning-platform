@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Banner, Button, Icon } from '../../../components/ui'
+import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
 import { AppError } from '../../api'
 import styles from '../shared/Lesson.module.css'
@@ -11,15 +12,15 @@ import { formatBytes } from '../../learner-model'
  * course documents on the course page with the title "Course documents". Files that are not
  * downloadable are not listed, as on the lesson page (L7a); the database refuses them anyway.
  */
-export function Attachments({ resources, title = 'Documents and attachments' }: { resources: LessonContent['resources']; title?: string }) {
+export function Attachments({ resources, title = 'Documents and attachments', narrow = false }: { resources: LessonContent['resources']; title?: string; /** In a side column: one file per row under a small heading. */ narrow?: boolean }) {
   const [error, setError] = useState<string | null>(null)
   // CM3-4: rendered on the page and in the mobile sheet, so the heading ID must be unique.
   const headingId = useId()
   const downloadable = resources.filter((r) => r.downloadable)
   if (downloadable.length === 0) return null
   return (
-    <section className={styles.section} aria-labelledby={headingId}>
-      <h2 className="text-section" id={headingId}>
+    <section className={cx(styles.section, narrow && styles.sectionNarrow)} aria-labelledby={headingId}>
+      <h2 className={narrow ? styles.titleNarrow : 'text-section'} id={headingId}>
         {title} <span className={styles.count}>{countOf(downloadable.length, 'file')}</span>
       </h2>
       {error ? <Banner tone="danger">{error}</Banner> : null}

@@ -117,7 +117,9 @@ test('A.1 keyboard order on sign-in: email form first, then the providers', asyn
   // P7 (#69): "Forgot your password?" belongs to the email form, so it comes before the providers.
   // D42 amendment (15 Dec 2026, changed assertion): LinkedIn removed, so Google is the last provider stop.
   // 26 Dec 2026 (changed assertion): the eye button inside the password box is a stop of its own.
-  expect(order).toEqual(['password', 'Show password', 'Sign in', 'Forgot your password?', 'Continue with Google'])
+  // 27 Dec 2026 (changed assertion): "Forgot your password?" now sits beside the password it is about, so it
+  // comes before the button.
+  expect(order).toEqual(['password', 'Show password', 'Forgot your password?', 'Sign in', 'Continue with Google'])
 })
 
 test.describe('A.1 with VITE_AUTH_PROVIDERS=google', () => {
@@ -160,7 +162,7 @@ test.describe('A.1 with VITE_AUTH_PROVIDERS=google', () => {
 test('A.2 exactly one h1 on sign-in, sign-up, invitation and Not found (signed out)', async ({ page }) => {
   await mockSupabase(page, learner())
   for (const [path, name] of [
-    ['/sign-in', /Welcome/],
+    ['/sign-in', /^Sign in$/],
     ['/sign-up', /./],
     [`/invite#t=${'z'.repeat(43)}`, /invited/],
     ['/zz-no-such-page', /couldn't find/i],
@@ -316,6 +318,7 @@ test('A.8 the quiz header says "Question N of M" while answering, and "complete"
   await asLearner(page)
   await page.goto(QUIZ_URL)
   const header = page.getByRole('banner')
+  await page.getByRole('button', { name: 'Start quiz' }).click()
   await expect(header).toContainText('Question 1 of 2')
   await expect(header).not.toContainText(/complete/i)
   await page.getByText('y rises 2.5 per unit of x').click()
@@ -323,8 +326,10 @@ test('A.8 the quiz header says "Question N of M" while answering, and "complete"
   await expect(header).toContainText('Question 2 of 2')
   await expect(header).not.toContainText(/complete/i)
   await page.getByText('y is 3 when x is 0').click()
+  await page.getByRole('button', { name: 'Check your answers' }).click()
+  await expect(header).toContainText('2 of 2 answered')
   await page.getByRole('button', { name: 'Submit answers' }).click()
-  await expect(page.getByRole('heading', { name: 'Passed' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'You passed' })).toBeVisible()
   await expect(header).toContainText(/Quiz complete/)
 })
 
