@@ -78,12 +78,19 @@ test('a learner’s course page opens at the next lesson, with when it is due an
 })
 
 test('an archived course can be read but does not ask for progress that would not count', async ({ page }) => {
-  await learner(page, { done: ['l1'], status: 'archived' })
+  await learner(page, { done: ['l1'], status: 'archived', due: '2026-12-10T00:00:00Z', source: 'assigned', attempts: 1 })
   await page.goto(`/courses/${COURSE.id}`)
   await expect(main(page)).toContainText("You can still read it, but new progress isn't recorded. You finished 1 of 4 lessons.")
   await expect(page.getByRole('link', { name: 'Review course' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Continue course' })).toHaveCount(0)
-  await expect(main(page).getByText('Overdue')).toHaveCount(0)
+  await expect(main(page)).toContainText('Assigned by your organization')
+  await expect(main(page).getByText(/Overdue|due 10 Dec/)).toHaveCount(0)
+  // Its quiz promises no further attempts either.
+  await page.goto(QUIZ)
+  await expect(page.getByRole('heading', { level: 1, name: 'Not passed', exact: true })).toBeVisible()
+  await expect(page.getByText('This course is archived, so its quizzes can no longer be taken.')).toBeVisible()
+  await expect(page.getByText(/attempts? left/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
 })
 
 /* ------------------------------------------------------------------------------------------------- quiz */
@@ -164,6 +171,9 @@ test('a certificate’s link can be copied, and whoever opens it sees the answer
   await expect(page.getByText('Name withheld (this account has been closed)')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Certificate ID' })).toHaveValue('K7QM-3XPA-9RTD-W2HF')
   expect([...new Set(checks)]).toEqual(['K7QM-3XPA-9RTD-W2HF'])
+  // The answer goes as soon as another ID is typed: it was never about that one.
+  await page.getByRole('textbox', { name: 'Certificate ID' }).fill('AAAA-BBBB-CCCC-DDDD')
+  await expect(page.getByRole('heading', { name: 'This certificate is valid' })).toHaveCount(0)
 })
 
 /* ------------------------------------------------------------------------------------------- signing in */

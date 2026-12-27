@@ -225,7 +225,7 @@ function MyCourse({ data, enrollment }: { data: DetailData; enrollment: Enrollme
         {course.tagline ? <p className={styles.tagline}>{course.tagline}</p> : null}
         <ul className={styles.terms} aria-label="Your enrollment">
           <li>{enrollment.source === 'assigned' ? 'Assigned by your organization' : `Enrolled ${formatDate(enrollment.enrolledAt)}`}</li>
-          {enrollment.dueAt && !completed ? (
+          {enrollment.dueAt && !completed && course.status !== 'archived' ? (
             <li>
               {overdue ? 'Was due' : 'Due'} {formatDate(enrollment.dueAt)}
               {overdue ? <Badge tone="danger">Overdue</Badge> : null}

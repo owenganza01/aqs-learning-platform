@@ -184,7 +184,7 @@ export function QuizResult({
           <Icon name={passed ? 'check' : 'info'} size={26} />
         </span>
         <h1 className={styles.heading} tabIndex={-1} ref={headingRef}>
-          {passed ? 'You passed' : passedEver ? 'Not passed this time' : attemptsLeft > 0 ? 'Not passed yet' : 'Not passed'}
+          {passed ? 'You passed' : passedEver ? 'Not passed this time' : canRetake ? 'Not passed yet' : 'Not passed'}
         </h1>
         <p className={styles.message}>
           {scored} {passed ? `You needed ${quiz.passMark}%.` : `You need ${quiz.passMark}% to pass.`}{' '}
@@ -196,9 +196,11 @@ export function QuizResult({
                 : 'That was the last lesson of the course.'
             : passedEver
               ? 'You passed this quiz earlier, so it still counts as completed.'
-              : attemptsLeft > 0
+              : canRetake
                 ? `You have ${countOf(attemptsLeft, 'attempt')} left.`
-                : 'You have used all your attempts. Contact your instructor if you need help.'}
+                : archived
+                  ? 'This course is archived, so its quizzes can no longer be taken.'
+                  : 'You have used all your attempts. Contact your instructor if you need help.'}
         </p>
       </div>
 

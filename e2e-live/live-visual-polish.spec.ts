@@ -71,7 +71,7 @@ test.describe('8-2 course picture fallback', () => {
   test('a public course without a thumbnail shows its artwork in AQS colours, not an empty box', async ({ page }) => {
     await mockSupabase(page, courseTables(COURSE))
     await page.goto(`/courses/${COURSE.id}`)
-    const artwork = page.locator('figure [class*="artwork"]')
+    const artwork = page.locator('main [class*="artwork"]')
     await expect(artwork).toBeVisible()
     // Visual Excellence Direction A (24 December 2026): the colour comes from the course category. This
     // course's summary has no category, so it gets the ink cover with the ring and clay dot and no mark.
@@ -96,7 +96,7 @@ test.describe('8-2 course picture fallback', () => {
     }
     await mockSupabase(page, courseTables(course))
     await page.goto(`/courses/${COURSE.id}`)
-    const artwork = page.locator('figure [class*="artwork"]')
+    const artwork = page.locator('main [class*="artwork"]')
     await expect(artwork).toHaveAttribute('data-cover-theme', 'blue')
     await expect(artwork).toHaveAttribute('data-cover-glyph', 'cybersecurity')
     await expect(artwork).toHaveCSS('background-color', 'rgb(239, 244, 255)') // --aqs-blue-50
@@ -109,8 +109,8 @@ test.describe('8-2 course picture fallback', () => {
   test('an uploaded thumbnail always comes before the artwork', async ({ page }) => {
     await mockSupabase(page, courseTables({ ...COURSE, thumbnail_path: 'course-thumbnails/zz/cover.png' }))
     await page.goto(`/courses/${COURSE.id}`)
-    await expect(page.locator('figure img')).toHaveAttribute('src', /zz\/cover\.png/)
-    await expect(page.locator('figure [class*="artwork"]')).toHaveCount(0)
+    await expect(page.locator('main img')).toHaveAttribute('src', /zz\/cover\.png/)
+    await expect(page.locator('main [class*="artwork"]')).toHaveCount(0)
   })
 })
 

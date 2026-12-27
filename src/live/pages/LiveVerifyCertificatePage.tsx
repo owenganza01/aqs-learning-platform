@@ -66,11 +66,16 @@ export default function LiveVerifyCertificatePage() {
               label="Certificate ID"
               value={code}
               maxLength={64}
+              readOnly={busy}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
               hint="16 letters and numbers, for example K7QM-3XPA-9RTD-W2HF. Dashes and capitals don't matter."
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => {
+                setCode(e.target.value)
+                // The answer belongs to the ID that was checked, never to the one being typed.
+                setResult(null)
+              }}
             />
             <div>
               <Button type="submit" loading={busy} disabled={code.trim() === ''}>
