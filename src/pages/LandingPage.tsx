@@ -138,29 +138,26 @@ export function LandingPage() {
       {/* ---------------------------------------------------------------- Hero */}
       <section className={cx(styles.hero, 'on-dark')} aria-labelledby={heroHeadingId}>
         <HeroNetwork />
-        <div className={cx(styles.container, styles.heroInner)}>
+        <div className={cx(styles.container, styles.heroInner, signedIn && styles.heroAlone)}>
           <h1 className={styles.heroHeading} id={heroHeadingId}>
             {HERO_COPY.heading}
           </h1>
           <p className={styles.heroLead}>{HERO_COPY.lead}</p>
           <div className={styles.heroActions}>
-            <ButtonLink to="/#organizations">Set up training</ButtonLink>
+            {signedIn ? <ButtonLink to="/home">Go to my workspace</ButtonLink> : <ButtonLink to="/#organizations">Set up training</ButtonLink>}
             <ButtonLink to="/catalog" variant="secondary">
               Find a course
             </ButtonLink>
           </div>
-          <p className={styles.invited}>
-            {signedIn ? (
-              <>
-                You're signed in. <Link to="/home">Go to my workspace</Link>
-              </>
-            ) : (
-              <>
+          {/* Someone signed in would take the example for their own progress (rehearsal, 27 December 2026). */}
+          {signedIn ? null : (
+            <>
+              <p className={styles.invited}>
                 Invited by your organization? <Link to="/sign-in">Sign in</Link> with the email address the invitation was sent to.
-              </>
-            )}
-          </p>
-          <ProductPreview />
+              </p>
+              <ProductPreview />
+            </>
+          )}
         </div>
       </section>
 

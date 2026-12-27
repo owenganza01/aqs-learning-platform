@@ -30,6 +30,11 @@
   text-align: center;
 }
 
+/* Without the example below it, the text needs its own room. */
+.heroInner.heroAlone {
+  padding-bottom: clamp(var(--space-48), 8vw, 88px);
+}
+
 .heroHeading {
   max-width: 880px;
   margin: 0 auto;

@@ -79,6 +79,20 @@ test('the home page sends a signed-in person to their own courses instead of ask
   const main = page.getByRole('main')
   await expect(main.getByRole('link', { name: 'Go to my workspace' })).toHaveAttribute('href', '/home')
   await expect(main.getByText('Invited by your organization?')).toHaveCount(0)
+  // The example of a learner's home page would look like their own progress.
+  await expect(main.getByText('Continue learning')).toHaveCount(0)
+  await expect(page.locator('figure[data-product-preview]')).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const hero = (await main.locator('section').first().boundingBox())!
+  const button = (await main.getByRole('link', { name: 'Go to my workspace' }).boundingBox())!
+  expect(hero.y + hero.height - (button.y + button.height), 'room under the buttons on a phone').toBeGreaterThanOrEqual(40)
+})
+
+test('someone who has no course yet is welcomed, not welcomed back', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, { tables: { ...sessionTables(), courses: () => ({ json: [COURSE] }), enrollments: () => ({ json: [] }), lesson_progress: () => ({ json: [] }) } })
+  await page.goto('/learn')
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome, Ada' })).toBeVisible()
 })
 
 test('a search that finds nothing offers a way back to all courses', async ({ page }) => {

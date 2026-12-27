@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { AuthLayout, type AuthAside } from '../../components/layout/AuthLayout'
 import { Banner, Button, ButtonLink, Icon } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { parseAuthMethods } from '../../lib/auth-methods'
+import { GoogleMark } from '../../pages/auth/GoogleMark'
 import styles from './Notices.module.css'
 import { rpc } from '../api'
 import { LoadingBlock } from '../components/States'
@@ -156,13 +157,20 @@ function InviteFlow({ token }: { token: string | null }) {
     content = (
       <>
         <h1 id="invite-heading" className={styles.heading}>You've been invited to AQS E-Learning</h1>
-        <p className={styles.muted}>Sign in with the email address this invitation was sent to.</p>
-        <Button fullWidth onClick={signIn}>Continue with Google</Button>
+        <p className={styles.muted}>Use the email address this invitation was sent to. Another address can't accept it.</p>
+        {/* Neither way is the bright one: which is right depends on the invited address (rehearsal, 27 December 2026). */}
+        <Button variant={OFFERS_EMAIL ? 'secondary' : 'primary'} fullWidth onClick={signIn}>
+          <GoogleMark />
+          Continue with Google
+        </Button>
         {OFFERS_EMAIL ? (
           <>
-            <ButtonLink to={`/sign-in?next=${encodeURIComponent('/invite')}`} variant="secondary" fullWidth>
-              Use an email and password
+            <ButtonLink to={`/sign-up?next=${encodeURIComponent('/invite')}`} variant="secondary" fullWidth>
+              Create an account with email
             </ButtonLink>
+            <p>
+              Already have a password on AQS? <Link to={`/sign-in?next=${encodeURIComponent('/invite')}`}>Sign in</Link>
+            </p>
             <p className={styles.small}>Learners can use either. Instructors and Organization Admins need to use Google.</p>
           </>
         ) : null}
