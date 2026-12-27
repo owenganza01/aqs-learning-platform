@@ -67,3 +67,8 @@
   font-weight: var(--weight-semibold);
   overflow-wrap: anywhere;
 }
+
+/* A text button's own padding would push its words out of line with the text above. */
+.textAction {
+  margin-left: calc(-1 * var(--space-12));
+}

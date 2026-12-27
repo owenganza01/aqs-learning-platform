@@ -245,7 +245,7 @@ function InviteFlow({ token }: { token: string | null }) {
           Accept invitation
         </Button>
         <p className={styles.small}>Accepting connects this account to {invite.organization_name}. No second account is created.</p>
-        <div>{differentAccount('Not your account? Use a different one', 'text')}</div>
+        <div className={styles.textAction}>{differentAccount('Not your account? Use a different one', 'text')}</div>
       </>
     )
   }

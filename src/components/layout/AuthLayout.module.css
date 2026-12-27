@@ -166,10 +166,16 @@
     display: none;
   }
 
+  /* In line with the form above it, and down to the bottom of the screen. */
   .onPhones {
     display: flex;
     gap: 20px;
-    padding: var(--space-32) var(--space-16) var(--space-40);
+    padding: var(--space-32) max(var(--space-16), calc((100% - 400px) / 2)) var(--space-40);
+  }
+
+  .page:has(.onPhones) {
+    grid-template-rows: auto 1fr;
+    align-content: stretch;
   }
 
   .onPhones .illustration {
