@@ -1123,6 +1123,7 @@ Auth settings changes until Owen separately approves each design and change.
 - Necessary information, functions, permissions and workflows are kept. Each redesign lists where every function went.
 - Figma is the reference, and the built pages are compared with it. Journeys, screen sizes, accessibility and regressions are tested.
 - Applied so far: course building (`docs/redesign/course-workspace.md`) and administration (`docs/redesign/administration.md`). In the organization menu, "Members" and "Invitations and domains" became one page, "People"; the old address `/manage/invitations` still leads there.
+- Learner and sign-in pages (`docs/redesign/learner-and-sign-in.md`, 27 December 2026), chosen by Claude under this instruction and for the owner to confirm on staging: a new password is typed once, not twice (the eye button of 26 December shows it, and the rules are ticked while typing); a quiz ends with a page to check every answer before an attempt is used; a certificate can be shared as a link that checks itself. The sign-in methods of D42, the completion rules of D30 and the certificate design of D44 are unchanged.
 
 ## Amendment index
 

@@ -9,6 +9,9 @@ Single source for "where are we and what is next". Update at every task boundary
 **Course building and administration are redesigned and live on staging (26 December 2026, PRs #201, #202, migration 0051).** Staging evidence, what is still unseen and two small
 defects: `docs/implementation-record.md`, section 6. Left there: "ZZ Second module" and "ZZ Reading to move" in the draft "ZZ Quiz form check". Production has none of this.
 
+**The learner and sign-in pages are redesigned, on this computer only (27 December 2026, branch `redesign/learner-pages`).** Not pushed. It is a web app change only. Next: ask the owner to
+release it to staging. Read `docs/redesign/learner-and-sign-in.md` and the last entry of `docs/implementation-record.md`, section 6.
+
 **Tester guide rehearsed on staging (26 December 2026), tasks 1 to 7.** Test data left there: account "ZZ Tester 1" (Learner in Larkfield Foods; 6 of 24 lessons done in
 the public cybersecurity course), the archived course "Tester 1: Tidy desks", and its assignment to ZZ Test Learner. The fixes are live on staging (#195, #196) and seen working there.
 Left by that check: the draft course "ZZ Quiz form check" (Tembera Ridge Logistics) and Owen Ganza's enrollment in the workplace incident course (1 of 24 lessons).

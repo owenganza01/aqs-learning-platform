@@ -21,6 +21,6 @@ test.describe('learner dashboard route (development only)', () => {
     await page.goto('/does-not-exist')
     await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND_HEADING })).toBeVisible()
     await page.goto('/sign-in')
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
   })
 })
