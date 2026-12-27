@@ -328,11 +328,14 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Not tried on staging:* a failed attempt, downloading a certificate from the new pages. *Not tried, sends email or changes an account:* signing up, sending the confirmation again, saving a new password, accepting an invitation.
   - *Small defect found there (fixed below):* a course joined and finished just after midnight could read "Enrolled 3 Nov" and "Completed 2 Nov", because completion dates follow the certificate (UTC) and
     enrollment dates the viewer's own time zone.
-  - *The three small defects are fixed, on this computer only (27 December 2026, branch `fix/small-display-defects`; web app only).* The result header says "Quiz complete" without a percentage. The review
+  - *The three small defects are fixed and live on staging (27 December 2026, PRs #205 `8cc0665` and #206 `4ad9090`; web app only).* The result header says "Quiz complete" without a percentage. The review
     orders the answers with the key stored with the learner's best attempt, which their own access already lets them read: no database change. Beside a completion date, the enrollment date
     follows the certificate's calendar (UTC); before that it is the reader's own day. *Local evidence:* the four new browser tests failed before and pass now; 208 unit tests; the related live
-    browser tests 434 passed, 1 failed (it cannot run on Windows) and 1 after it did not run; previews 246 passed; lint and the production build check pass. For two questions, the key stored on staging gives the order seen there. *Not
-    verified:* CI, staging.
+    browser tests 434 passed, 1 failed (it cannot run on Windows) and 1 after it did not run; previews 246 passed; lint and the production build check pass. For two questions, the key stored on staging gives the order seen there.
+    *CI:* 16 of 16 checks on each PR. *Staging evidence (03:18 to 03:21 UTC, Owen Ganza, looking only; build `index-B7yZ0V0k.js`):* "Quiz complete" without a percentage beside 94%, at 1440 and 390 px. The
+    review of two quizzes gives the order that follows from the stored key, 16 of 16 questions each; one has two attempts and follows the better, second one. Two questions were also compared with the order noted
+    while taking the quiz. Record counts unchanged; no errors in the logs. *Not seen on staging:* an enrollment date beside a completion date around midnight, because both finished courses of that account were
+    assigned and show no enrollment date; a browser test covers it. *Way back:* `f7a2cdb`.
   - *Way back:* the web app from `b0cfc25`.
   - *Not verified:* a screen reader, a real phone, and people who did not build it. Compared with Figma by eye.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
