@@ -1,80 +1,200 @@
-.wrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-16);
-  box-sizing: border-box;
-  max-width: 560px;
+/* Course completed (Figma page 12, M1), and the same address before the course is finished. */
+.page,
+.unfinished {
   margin: 0 auto;
-  padding-inline: var(--space-16);
+  padding: var(--space-64) var(--space-24);
 }
 
-/* On desktop the card is centred in the space below the header and banner. Phones keep natural flow. */
-@media (min-width: 1024px) {
-  .wrap {
-    min-height: calc(100vh - 160px);
-  }
+.page {
+  max-width: 1200px;
 }
 
-.card {
+.unfinished {
   display: grid;
-  justify-items: center;
+  gap: var(--space-24);
+  max-width: 728px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  align-items: start;
+  gap: var(--space-64);
+}
+
+.done {
+  display: grid;
+  gap: var(--space-24);
+  min-width: 0;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.congratulations {
+  margin: 0 0 var(--space-8);
+  color: var(--color-success);
+  font-size: var(--text-card-sm);
+  line-height: var(--leading-card-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-h2);
+  line-height: var(--leading-h2);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.unfinished .title {
+  font-size: var(--text-title);
+  line-height: var(--leading-title);
+}
+
+.meta {
+  margin: var(--space-12) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.subheading {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-card-sm);
+  line-height: var(--leading-card-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.outcomes {
+  display: grid;
   gap: var(--space-12);
-  margin-block: auto;
-  padding: var(--space-40) var(--space-24);
+  margin: var(--space-12) 0 0;
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  list-style: none;
+}
+
+.outcomes li {
+  display: flex;
+  gap: var(--space-12);
+}
+
+.outcomes svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--color-success);
+}
+
+.certificate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: var(--space-24);
+  border-radius: var(--radius);
+  background: var(--color-canvas);
+}
+
+.certificate p {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.certificate p a {
+  color: var(--color-blue);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-24);
+  margin-top: var(--space-48);
+  padding-top: var(--space-24);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
+}
+
+.next a {
+  padding-block: var(--space-4);
+  color: var(--color-blue);
+  font-weight: var(--weight-medium);
+}
+
+.left {
+  margin: var(--space-12) 0 0;
+  padding: 0;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  background: var(--color-white);
-  text-align: center;
+  list-style: none;
 }
 
-.illustration {
-  display: block;
-  width: 160px;
-  height: 120px;
+.left li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  min-height: 48px;
+  padding: var(--space-8) 20px;
+  color: var(--color-text-muted);
+  font-size: var(--text-meta);
 }
 
-.heading {
-  margin: 0;
-  font-family: var(--font-serif); /* redesign phase 2: Figma "Congratulations!" serif 40 */
-  font-size: var(--text-h2);
-  font-weight: var(--weight-semibold);
-  line-height: 48px;
-  letter-spacing: -0.01em;
-  color: var(--color-text);
+.left li + li {
+  border-top: 1px solid var(--color-border);
 }
 
-@media (min-width: 768px) {
-  .heading {
-    font-size: var(--text-h2);
+.left a {
+  padding-block: var(--space-4);
+  color: var(--color-blue);
+  font-size: var(--text-body-sm);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-32);
   }
 }
 
-.courseTitle {
-  margin: 0;
-  font-size: var(--text-card-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--color-text);
-}
+@media (max-width: 767px) {
+  .page,
+  .unfinished {
+    padding: var(--space-32) var(--space-16) var(--space-40);
+  }
 
-.lead {
-  margin: 0;
-  color: var(--color-text-muted);
-}
+  .title {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+  }
 
-.summary {
-  width: 100%;
-  margin-top: var(--space-8);
-  text-align: left;
-}
-
-/* The sample value is the progress bar's visible value, shown in the design's blue. */
-.summary span[aria-hidden='true'] {
-  color: var(--color-blue);
-  font-weight: var(--weight-bold);
-}
-
-/* Dark, bold text without an arrow, as in the reference. Focus styles from the shared button stay in place. */
-.card .backLink {
-  color: var(--color-text);
-  font-weight: var(--weight-bold);
+  .next {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: var(--space-32);
+  }
 }

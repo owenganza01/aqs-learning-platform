@@ -1,8 +1,9 @@
 import { Link, useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
-import { Banner, Button, ButtonLink, ProgressBar, SpotIllustration } from '../../../components/ui'
+import { Button, ButtonLink, Icon, ProgressBar } from '../../../components/ui'
 import { isIssued } from '../../certificate-model'
-import { formatCompletionDate, lessonHref, progressOf } from '../../learner-model'
+import { CertificateSheet } from '../../components/CertificateSheet/CertificateSheet'
+import { LESSON_TYPE_LABEL, formatCompletionDate, lessonHref, orderedLessons, progressOf } from '../../learner-model'
 import styles from './CourseCompletion.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
@@ -13,12 +14,11 @@ import { useAction, useResource } from '../../useResource'
 import { countOf } from '../../../lib/plural'
 
 /*
- * Course completion at /learn/courses/:courseId/complete (D30): the Congratulations layout. Shown only
- * when the server has recorded the completion. A11 (0026, 23 November 2026) supersedes D30's and P21's
- * certificate exclusion: when the course's organisation issued a certificate, a Download button (or
- * "being prepared") appears; without a certificate the page shows no certificate wording.
- * A.9: a short summary from what the page already loads (course title, "Completed" with the date the
- * enrolment holds, Back to dashboard). A.2: the course title is the one h1 in both states.
+ * Course completion at /learn/courses/:courseId/complete (D30; Figma page 12, M1). Shown only when the
+ * server has recorded the completion: what was finished, what the learner can now do, the certificate, and
+ * where to go next. A11 (0026, 23 November 2026) supersedes D30's and P21's certificate exclusion; a course
+ * without a certificate shows no certificate wording.
+ * A.2: the course title is the one h1 in both states. An unfinished course lists what is left.
  */
 export default function LiveCompletion() {
   const { courseId = '' } = useParams()
@@ -39,6 +39,10 @@ export default function LiveCompletion() {
       const progress = done ? progressOf(detail.outline, done.get(courseId) ?? new Set()) : null
       return {
         title: detail.course.title,
+        outcomes: detail.course.outcomes,
+        lessons: orderedLessons(detail.outline).length,
+        remaining: done ? orderedLessons(detail.outline).filter((l) => !done.get(courseId)?.has(l.id)) : [],
+        percent: progress?.percent ?? 0,
         enrollment,
         certificate,
         next: progress?.next ?? null,
@@ -58,65 +62,124 @@ export default function LiveCompletion() {
     )
   }
   if (!data.data) return <NotFound />
-  const completed = data.data.enrollment?.status === 'completed'
-  const completedAt = data.data.enrollment?.completedAt ?? null
+  const { title, enrollment, certificate, outcomes, lessons, next, left, remaining, percent } = data.data
+
+  if (enrollment?.status !== 'completed') {
+    return (
+      <FocusLayout back={{ label: 'the course', to: `/courses/${courseId}` }} title={title} titleLevel="h2" user={user}>
+        <div className={styles.unfinished}>
+          <div>
+            <h1 className={styles.title}>{title}</h1>
+            <p className={styles.meta}>
+              This course isn't complete yet. {next ? `You have ${countOf(left, 'lesson')} left to finish.` : 'Finish every lesson and quiz to complete it.'}
+            </p>
+          </div>
+          {next ? (
+            <>
+              <ProgressBar label={`${lessons - left} of ${countOf(lessons, 'lesson')} done`} value={percent} />
+              <div className={styles.actions}>
+                <ButtonLink to={lessonHref(courseId, next.lesson)} iconEnd="arrowRight">
+                  Continue with {next.lesson.title}
+                </ButtonLink>
+                <ButtonLink variant="secondary" to={`/courses/${courseId}`}>
+                  Back to the course
+                </ButtonLink>
+              </div>
+              <section aria-labelledby="left-heading">
+                <h2 className={styles.subheading} id="left-heading">
+                  Still to finish
+                </h2>
+                <ul className={styles.left}>
+                  {remaining.map((lesson) => (
+                    <li key={lesson.id}>
+                      <Link to={lessonHref(courseId, lesson)}>{lesson.title}</Link>
+                      <span>{LESSON_TYPE_LABEL[lesson.type]}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </>
+          ) : (
+            <div className={styles.actions}>
+              <ButtonLink variant="secondary" to={`/courses/${courseId}`}>
+                Back to the course
+              </ButtonLink>
+            </div>
+          )}
+        </div>
+      </FocusLayout>
+    )
+  }
 
   return (
-    <FocusLayout back={{ label: 'My courses', to: '/my-courses' }} title={data.data.title} titleLevel="h2" user={user}>
-      <div className={styles.wrap}>
-        {completed ? (
-          <section className={styles.card} aria-labelledby="completion-heading">
-            <SpotIllustration name="course-complete" className={styles.illustration} />
-            <p className={styles.lead}>Congratulations!</p>
-            <h1 id="completion-heading" className={styles.heading}>
-              {data.data.title}
-            </h1>
-            <p className={styles.courseTitle}>
-              {completedAt ? `Completed ${formatCompletionDate(completedAt)}` : 'Completed'}
-            </p>
-            <p className={styles.lead}>You completed every lesson in this course.</p>
-            <div className={styles.summary}>
-              <ProgressBar label="Course completed" value={100} />
+    <FocusLayout back={{ label: 'My courses', to: '/my-courses' }} title={title} titleLevel="h2" user={user}>
+      <div className={styles.page}>
+        <div className={certificate ? styles.columns : undefined}>
+          <section className={styles.done} aria-labelledby="completion-heading">
+            <span className={styles.mark} aria-hidden="true">
+              <Icon name="check" size={30} />
+            </span>
+            <div>
+              <p className={styles.congratulations}>Congratulations! You completed</p>
+              <h1 id="completion-heading" className={styles.title}>
+                {title}
+              </h1>
+              <p className={styles.meta}>
+                {enrollment.completedAt ? `Completed ${formatCompletionDate(enrollment.completedAt)}` : 'Completed'} · {countOf(lessons, 'lesson')}
+              </p>
             </div>
-            {data.data.certificate ? (
-              isIssued(data.data.certificate.status) ? (
-                <>
-                  <Button iconStart="download" loading={download.busy} onClick={() => void download.run(data.data!.certificate!.id)}>
-                    Download certificate
-                  </Button>
-                  <ActionFeedback error={download.error} />
-                </>
-              ) : data.data.certificate.status === 'failed' ? (
-                <p className={styles.lead}>Your certificate could not be created. Ask your organization admin for help.</p>
-              ) : (
-                <p className={styles.lead}>
-                  Your certificate is being prepared. We'll email it to you, and it will be in{' '}
-                  <Link to={`/certificates/${data.data.certificate.id}`}>Certificates</Link>.
-                </p>
-              )
+            {outcomes.length > 0 ? (
+              <div>
+                <h2 className={styles.subheading}>You can now</h2>
+                <ul className={styles.outcomes}>
+                  {outcomes.map((outcome) => (
+                    <li key={outcome}>
+                      <Icon name="check" size={18} strokeWidth={2.5} />
+                      {outcome}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ) : null}
-            <ButtonLink variant="text" to="/learn" className={styles.backLink}>
-              Back to dashboard
-            </ButtonLink>
           </section>
-        ) : (
-          <>
-            <h1 className={styles.heading} style={{ marginTop: 'var(--space-32)' }}>{data.data.title}</h1>
-            <Banner tone="info">
-              {data.data.next
-                ? `This course isn't complete yet. You have ${countOf(data.data.left, 'lesson')} left to finish.`
-                : "This course isn't complete yet. Finish every lesson and quiz to complete it."}
-            </Banner>
-            {data.data.next ? (
-              <ButtonLink to={lessonHref(courseId, data.data.next.lesson)} iconEnd="arrowRight">
-                Continue with {data.data.next.lesson.title}
-              </ButtonLink>
-            ) : null}
-            <ButtonLink variant="text" to={`/courses/${courseId}`} className={styles.backLink}>
-              Back to the course
-            </ButtonLink>
-          </>
-        )}
+
+          {certificate ? (
+            <section className={styles.certificate} aria-labelledby="certificate-heading">
+              <h2 className={styles.subheading} id="certificate-heading">
+                Your certificate
+              </h2>
+              {isIssued(certificate.status) ? (
+                <>
+                  <CertificateSheet certificate={certificate} name={user.name} small />
+                  <div className={styles.actions}>
+                    <Button iconStart="download" loading={download.busy} onClick={() => void download.run(certificate.id)}>
+                      Download certificate
+                    </Button>
+                    <ButtonLink variant="secondary" to={`/certificates/${certificate.id}`}>
+                      View
+                    </ButtonLink>
+                  </div>
+                  <ActionFeedback error={download.error} />
+                  <p>Anyone you give its ID to can check that it is genuine.</p>
+                </>
+              ) : certificate.status === 'failed' ? (
+                <p>Your certificate could not be created. Ask your organization admin for help.</p>
+              ) : (
+                <p>
+                  Your certificate is being prepared. We'll email it to you, and it will be in{' '}
+                  <Link to={`/certificates/${certificate.id}`}>Certificates</Link>.
+                </p>
+              )}
+            </section>
+          ) : null}
+        </div>
+
+        <nav className={styles.next} aria-label="What next">
+          <span>What next?</span>
+          <Link to="/learn">Back to dashboard</Link>
+          <Link to="/catalog">Find another course</Link>
+          <Link to={`/courses/${courseId}`}>Look back at this course</Link>
+        </nav>
       </div>
     </FocusLayout>
   )
