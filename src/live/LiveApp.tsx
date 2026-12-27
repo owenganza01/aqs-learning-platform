@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react'
+import { Suspense, useEffect, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { useAuth } from '../lib/auth-context'
 import { AuthErrorRedirect } from './AuthErrorRedirect'
@@ -8,7 +8,7 @@ import { LoadingBlock } from './components/States'
 import { HomeRedirect, RequireOrgRole, RequirePlatformAdmin, RequireSignedIn } from './guards'
 import { useInFrame } from './frame/frame-context'
 import { WorkspaceFrame } from './frame/WorkspaceFrame'
-import { page, pageKey, preloadPage } from './page-code'
+import { lazyPage, page, pageKey, preloadPage } from './page-code'
 import { useSession } from './session-context'
 import { SessionProvider } from './SessionProvider'
 import { ConnectionProvider } from './components/Connection'
@@ -22,12 +22,12 @@ import { PageErrorBoundary } from './components/PageErrorBoundary'
  * access on every request (D21).
  */
 
-const LiveSignInPage = lazy(() => import('./pages/LiveSignInPage'))
-const LiveSignUpPage = lazy(() => import('./pages/LiveSignUpPage'))
-const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
-const LiveForgotPasswordPage = lazy(() => import('./pages/LiveForgotPasswordPage'))
-const LiveResetPasswordPage = lazy(() => import('./pages/LiveResetPasswordPage'))
-const LiveInvitePage = lazy(() => import('./pages/LiveInvitePage'))
+const LiveSignInPage = lazyPage(() => import('./pages/LiveSignInPage'))
+const LiveSignUpPage = lazyPage(() => import('./pages/LiveSignUpPage'))
+const AuthCallbackPage = lazyPage(() => import('./pages/AuthCallbackPage'))
+const LiveForgotPasswordPage = lazyPage(() => import('./pages/LiveForgotPasswordPage'))
+const LiveResetPasswordPage = lazyPage(() => import('./pages/LiveResetPasswordPage'))
+const LiveInvitePage = lazyPage(() => import('./pages/LiveInvitePage'))
 const LiveLearnerDashboard = page(['/learn'], () => import('./pages/learner/LiveLearnerDashboard'))
 const LiveCatalog = page(['/catalog'], () => import('./pages/learner/LiveCatalog'))
 const LiveCourseDetail = page(['/courses/:courseId'], () => import('./pages/learner/LiveCourseDetail'))
@@ -39,7 +39,7 @@ const LiveProfile = page(['/profile'], () => import('./pages/learner/LiveProfile
 // A11 (0026, 23 November 2026): certificates for learners and Organization Admins, and the public check.
 const LiveMyCertificates = page(['/certificates', '/certificates/:certificateId'], () => import('./pages/learner/LiveMyCertificates'))
 const LiveOrgCertificates = page(['/o/:orgSlug/manage/certificates', '/o/:orgSlug/manage/certificates/:designId'], () => import('./pages/manage/certificates/LiveOrgCertificates'))
-const LiveVerifyCertificatePage = lazy(() => import('./pages/LiveVerifyCertificatePage'))
+const LiveVerifyCertificatePage = lazyPage(() => import('./pages/LiveVerifyCertificatePage'))
 const LiveInstructorDashboard = page(['/o/:orgSlug/teach'], () => import('./pages/teach/LiveInstructorDashboard'))
 const LiveInstructorCourses = page(['/o/:orgSlug/teach/courses'], () => import('./pages/teach/LiveInstructorCourses'))
 const LiveCourseEditor = page(['/o/:orgSlug/teach/courses/:courseId', '/admin/courses/:courseId'], () => import('./pages/teach/LiveCourseEditor'))
@@ -62,8 +62,8 @@ const LiveVideoReviewDetail = page(['/admin/video-reviews/:submissionId'], () =>
 // WP3 and WP2 (10 November 2026): workspace requests, their review, and the Get Started chooser.
 const LiveOrganizationRequests = page(['/admin/requests'], () => import('./pages/admin/LiveOrganizationRequests'))
 const LiveOrganizationRequestDetail = page(['/admin/requests/:requestId'], () => import('./pages/admin/request/LiveOrganizationRequestDetail'))
-const GetStartedPage = lazy(() => import('../pages/GetStartedPage'))
-const LiveRequestWorkspacePage = lazy(() => import('./pages/LiveRequestWorkspacePage'))
+const GetStartedPage = lazyPage(() => import('../pages/GetStartedPage'))
+const LiveRequestWorkspacePage = lazyPage(() => import('./pages/LiveRequestWorkspacePage'))
 // About AQS and Contact (Concept C, approved 10 November 2026): registered only in development builds
 // (marked placeholders) until the owner approves their content (content/public-site.ts).
 // The condition must be a build-time constant so production builds leave the pages out entirely
@@ -71,10 +71,10 @@ const LiveRequestWorkspacePage = lazy(() => import('./pages/LiveRequestWorkspace
 // ABOUT_AND_CONTACT_APPROVED in content/public-site.ts and change `import.meta.env.DEV` here to `true`.
 // Terms of Use, Privacy Policy and Cookie Policy (tasks 5-3 and 5-5, 15 November 2026): the owner's
 // documents, word for word. Their content is provisional until the owner replaces it (content/legal).
-const LegalPage = lazy(() => import('../pages/legal/LegalPage'))
-const HelpPage = lazy(() => import('../pages/HelpPage'))
-const AboutPage = lazy(() => import('../pages/AboutPage'))
-const ContactPage = lazy(() => import('../pages/ContactPage'))
+const LegalPage = lazyPage(() => import('../pages/legal/LegalPage'))
+const HelpPage = lazyPage(() => import('../pages/HelpPage'))
+const AboutPage = lazyPage(() => import('../pages/AboutPage'))
+const ContactPage = lazyPage(() => import('../pages/ContactPage'))
 
 /**
  * `whenKnown`: the page is for visitors and for signed-in people, and looks different for each. It waits until it is

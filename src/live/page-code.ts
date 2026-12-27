@@ -1,5 +1,6 @@
 import { lazy, useEffect, useState, type ComponentType } from 'react'
 import { matchPath } from 'react-router'
+import { withStyles } from '../lib/failed-styles'
 
 /*
  * WP-3: the code of a signed-in page is fetched while the person's profile loads, not after it.
@@ -16,9 +17,15 @@ const pages: Array<{ paths: string[]; load: () => Promise<unknown> }> = []
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function page<T extends ComponentType<any>>(paths: string[], load: () => Promise<{ default: T }>) {
   let loaded: { default: T } | undefined
-  const fetchCode = () => load().then((code) => (loaded = code))
+  const fetchCode = () => withStyles(load).then((code) => (loaded = code))
   pages.push({ paths, load: fetchCode })
   return lazy(() => (loaded ? alreadyHere(loaded) : fetchCode()))
+}
+
+/** A page outside the signed-in workspace, whose code is fetched when it is opened. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function lazyPage<T extends ComponentType<any>>(load: () => Promise<{ default: T }>) {
+  return lazy(() => withStyles(load))
 }
 
 /** A promise-like value that answers during then(), which lazy() accepts and reads at once. */
