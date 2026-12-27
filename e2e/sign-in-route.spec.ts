@@ -24,7 +24,7 @@ async function tabThrough(page: Page, count: number) {
 test.describe('sign-in demo route (development only)', () => {
   test('renders the heading, every sign-in option and the demo notice', async ({ page }) => {
     await page.goto('/sign-in')
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
     const options = page.getByRole('list', { name: 'Sign-in options' }).getByRole('button')
     await expect(options).toHaveText([
       'Continue with Google (not available yet)',
@@ -142,10 +142,11 @@ test.describe('sign-in demo route (development only)', () => {
 test.describe('sign-in demo route at mobile width', () => {
   test.use({ viewport: { width: 390, height: 844 } })
 
-  test('uses the narrow-screen heading "Welcome back" from the mobile design', async ({ page }) => {
+  // 27 December 2026 (changed assertion): one title at every width, saying what the page is for.
+  test('uses the same heading as on a wide screen', async ({ page }) => {
     await page.goto('/sign-in')
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome back' })).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
   })
 
   test('has no horizontal overflow at 390px', async ({ page }) => {

@@ -95,6 +95,15 @@ test('a lesson moves to another module from its menu, and by dragging within the
   expect(mock.calls.filter((c) => c.name === 'move_lesson').map((c) => c.body)).toEqual([{ p_lesson: 'l1', p_module: 'm3' }])
   await expect(editor(page).getByLabel('Lesson title'), 'the moved lesson stays open').toHaveValue('How attackers think')
 
+  // Found on staging, 26 December 2026: after a save and then a move, the bar still said "Lesson saved.".
+  await editor(page).getByLabel('Lesson title').fill('How attackers really think')
+  await bar(page).getByRole('button', { name: 'Save lesson' }).click()
+  await expect(bar(page)).toContainText('Lesson saved.')
+  await outline(page).getByRole('button', { name: 'Actions for How attackers really think' }).click()
+  await page.getByRole('menuitem', { name: /^Move up/ }).click()
+  await expect.poll(() => titles(s)[2]).toEqual(['Who to tell, and how fast', 'How attackers really think', 'Final quiz'])
+  await expect(bar(page)).not.toContainText('Lesson saved.')
+
   await outline(page).getByRole('button', { name: /^A phishing attempt/ }).dragTo(outline(page).getByRole('button', { name: /^Spotting suspicious/ }), { targetPosition: { x: 20, y: 2 } })
   await expect.poll(() => titles(s)[0]).toEqual(['A phishing attempt, step by step', 'Spotting suspicious messages', 'Check your knowledge: threats'])
 })

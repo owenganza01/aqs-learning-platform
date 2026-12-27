@@ -164,21 +164,21 @@ test.describe('sign-up page', () => {
     expect(new URL(url.searchParams.get('redirect_to') ?? '').searchParams.get('next')).toBe('/catalog')
   })
 
-  test('the email form checks name, address, password length and confirmation before sending', async ({ page }) => {
+  test('the email form checks name, address and password before sending, and shows the password rules', async ({ page }) => {
     await mockSupabase(page)
     const calls = await answerAuth(page, 'signup', () => ({ status: 200, json: {} }))
     await page.goto('/sign-up')
     const form = page.getByRole('form', { name: 'Sign up with email' })
     await expect(form.getByLabel('Full name')).toBeFocused()
     // The hint states the whole password rule before anyone submits (PR #67 audit).
-    await expect(form.getByText('At least 8 characters, with upper-case and lower-case letters and a number.')).toBeVisible()
+    for (const rule of ['8 characters or more', 'Upper-case and lower-case letters', 'A number']) await expect(form.getByText(rule, { exact: true }).first()).toBeVisible()
     await form.getByLabel('Email address').fill('zz-test@example.test')
     await form.getByLabel('Password', { exact: true }).fill('short')
-    await form.getByLabel('Confirm password', { exact: true }).fill('different')
+    // 27 December 2026 (changed assertion): the password is asked for once; the eye button shows what was typed.
+    await expect(form.getByLabel('Confirm password')).toHaveCount(0)
     await form.getByRole('button', { name: 'Create account' }).click()
     await expect(form.getByText('Enter your full name.')).toBeVisible()
     await expect(form.getByText('Use at least 8 characters.')).toBeVisible()
-    await expect(form.getByText('The passwords do not match.')).toBeVisible()
     expect(calls).toHaveLength(0)
   })
 
@@ -194,11 +194,10 @@ test.describe('sign-up page', () => {
     await form.getByLabel('Full name').fill('ZZ Test Learner')
     await form.getByLabel('Email address').fill('zz-test-learner@example.test')
     await form.getByLabel('Password', { exact: true }).fill('A-long-test-Passw0rd')
-    await form.getByLabel('Confirm password', { exact: true }).fill('A-long-test-Passw0rd')
     await form.getByRole('button', { name: 'Create account' }).click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeFocused()
-    await expect(page.getByRole('status')).toContainText('We sent a link to zz-test-learner@example.test.')
+    await expect(page.getByRole('main')).toContainText('We sent a link to zz-test-learner@example.test.')
     expect(calls).toHaveLength(1)
     expect(calls[0].body).toMatchObject({ email: 'zz-test-learner@example.test', password: 'A-long-test-Passw0rd', data: { full_name: 'ZZ Test Learner' } })
     const back = new URL(new URL(calls[0].url).searchParams.get('redirect_to') ?? '')
@@ -217,7 +216,6 @@ test.describe('sign-up page', () => {
     await form.getByLabel('Full name').fill('ZZ Test Learner')
     await form.getByLabel('Email address').fill('zz-test-learner@example.test')
     await form.getByLabel('Password', { exact: true }).fill('A-long-test-Passw0rd')
-    await form.getByLabel('Confirm password', { exact: true }).fill('A-long-test-Passw0rd')
     await form.getByRole('button', { name: 'Create account' }).click()
     await expect(page.getByRole('alert')).toHaveText('Too many attempts. Wait a few minutes and try again.')
     await expect(page.getByRole('heading', { level: 1, name: 'Create your learner account' })).toBeVisible()

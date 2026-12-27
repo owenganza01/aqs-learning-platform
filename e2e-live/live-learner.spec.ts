@@ -39,7 +39,7 @@ test.describe('live mode, signed out', () => {
     await expect(page.getByRole('heading', { level: 1, name: COURSE.title })).toBeVisible()
     await expect(page.getByText('Dr. Amara N.').first()).toBeVisible()
     await expect(page.getByRole('link', { name: 'Sign in to enroll' })).toHaveAttribute('href', `/sign-in?next=%2Fcourses%2F${COURSE.id}`)
-    await page.getByRole('button', { name: 'Preview' }).click()
+    await page.getByRole('button', { name: /^Preview/ }).click()
     await expect(page.getByText('Regression predicts one value from another.')).toBeVisible()
     await expect(page.getByRole('link', { name: 'https://example.org/regression' })).toHaveAttribute('rel', 'noopener noreferrer')
   })
@@ -197,10 +197,12 @@ test.describe('live mode, signed-in learner', () => {
     await page.goto(`/learn/courses/${COURSE.id}/quizzes/${QUIZ_LESSON.id}`)
     // Phase 4 staging check (22 Dec 2026): the quiz heading is styled in capitals; the tab title keeps its own words.
     await expect(page).toHaveTitle(`${QUIZ_LESSON.title} · AQS E-Learning`)
+    await page.getByRole('button', { name: 'Start quiz' }).click()
     await page.getByText('y rises 2.5 per unit of x').click()
+    await page.getByRole('button', { name: 'Check your answers' }).click()
     await page.getByRole('button', { name: 'Submit answers' }).click()
     await expect(page.locator('#main-content').getByText('100%')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Passed' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'You passed' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0) // G5: no retake after passing
     expect(mock.calls.filter((c) => c.name === 'submit_quiz_attempt')).toHaveLength(1)
   })
