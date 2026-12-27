@@ -3,7 +3,7 @@
  * browser's default format, which gives "10/25/2026" on a US-English device and "25/10/2026" on others.
  * Dates are now always written as "25 Oct 2026", and date-times as "25 Oct 2026, 14:05" (24-hour clock),
  * whatever the device language. The time zone is the viewer's own, as before,
- * except for a completion date, which is the certificate's.
+ * except for a completion date, which is the certificate's, and an enrollment date shown beside one.
  */
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -29,6 +29,15 @@ export function formatDate(value: string | number | Date | null | undefined): st
 export function formatCompletionDate(value: string | number | Date | null | undefined): string {
   const date = toDate(value)
   return date ? UTC_DATE.format(date) : '—'
+}
+
+/**
+ * The day someone enrolled: the reader's own, until the course is completed. Beside a completion date it follows
+ * the certificate's calendar too, or a course joined and finished just after midnight would read "Enrolled 3 Nov,
+ * completed 2 Nov".
+ */
+export function formatEnrollmentDate(enrolledAt: string, completedAt: string | null): string {
+  return completedAt ? formatCompletionDate(enrolledAt) : formatDate(enrolledAt)
 }
 
 /** "25 Oct 2026, 14:05"; "—" when there is no date. */

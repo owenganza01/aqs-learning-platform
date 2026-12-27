@@ -6,6 +6,8 @@ import { countOf } from '../../../lib/plural'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
 import { getQuizReview, type AttemptResult, type LearnerQuiz } from '../../data/quizzes'
 import { LESSON_TYPE_LABEL, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
+import { useSession } from '../../session-context'
+import { inAttemptOrder } from '../../shuffle'
 import { useResource } from '../../useResource'
 import type { QuizData } from './LiveQuizPage'
 import styles from './Quiz.module.css'
@@ -259,10 +261,13 @@ export function QuizResult({
 }
 
 export function QuizReview({ quiz, headingRef, onBack }: Heading & { quiz: LearnerQuiz; onBack: () => void }) {
-  const review = useResource(() => getQuizReview(quiz.id), quiz.id)
+  const { userId } = useSession()
+  const review = useResource(() => getQuizReview(quiz.id, userId ?? ''), `${quiz.id}:${userId}`)
   const [onlyWrong, setOnlyWrong] = useState(false)
-  const rows = review.state === 'ready' ? new Map(review.data.map((row) => [row.optionId, row])) : new Map<string, never>()
-  const questions = quiz.questions.map((question, index) => {
+  const rows = review.state === 'ready' ? new Map(review.data.rows.map((row) => [row.optionId, row])) : new Map<string, never>()
+  // The answers stand where they stood when the learner answered.
+  const shown = review.state === 'ready' && review.data.key ? inAttemptOrder(quiz, review.data.key) : quiz
+  const questions = shown.questions.map((question, index) => {
     const options = question.options.map((option) => ({ ...option, chosen: rows.get(option.id)?.selected ?? false, right: rows.get(option.id)?.isCorrect ?? false }))
     return {
       ...question,
@@ -271,7 +276,7 @@ export function QuizReview({ quiz, headingRef, onBack }: Heading & { quiz: Learn
       answered: options.some((o) => o.chosen),
       // The database's own rule: every right answer chosen, and nothing else.
       right: options.every((o) => o.chosen === o.right),
-      explanation: review.state === 'ready' ? review.data.find((row) => row.questionId === question.id && row.explanation)?.explanation : null,
+      explanation: review.state === 'ready' ? review.data.rows.find((row) => row.questionId === question.id && row.explanation)?.explanation : null,
     }
   })
   const wrong = questions.filter((q) => !q.right)

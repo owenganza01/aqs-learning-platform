@@ -302,7 +302,7 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Left on staging:* "ZZ Second module" and "ZZ Reading to move" in the draft course "ZZ Quiz form check".
   - *Way back:* the web app from `86b5493`; then `supabase/rollbacks/0051_move_lesson.rollback.sql` and its history row.
   - *Not verified:* a screen reader, a real phone, and people who did not build it. Compared with Figma by eye; there is no automatic picture comparison.
-- **Learner and sign-in pages are redesigned (D49; 27 December 2026), on this computer only (branch `redesign/learner-pages`).** Not on staging, not on production, no pull request.
+- **Learner and sign-in pages are redesigned (D49; 27 December 2026) and live on staging (PRs #203, #204; web app only), not on production.**
   Research, comparison, design and the "nothing may be lost" table: `docs/redesign/learner-and-sign-in.md`. Figma page 12, L1 to L8, M1 to M4, N1 to N6.
   - *Course details:* a view for deciding and a view for continuing at one address. *Quiz:* start, one question at a time, check your answers, result, review. *Completion:* what the
     learner can now do, the certificate and what is next. *Certificates:* shown as sheets, shared by a link that checks itself. *Sign-in, sign-up, passwords, invitations:* titles that say what
@@ -313,7 +313,28 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Evidence on this computer, with simulated data:* live browser suite 790 passed, 144 skipped (picture scripts), 4 failed, 1 not run: three looked for the course picture in its old frame, corrected and passing; the fourth, which also stops the one after it, is the known Windows-only one in `live-phase-a`. Small fixes made after that run were tested with the suites they touch, not with another full run. Two tests in `live-legal` that open many pages take about 20 seconds here, their limit, and time out when the computer is busy; they pass alone. Previews 500 of 501; the last still expected the old sign-in title, corrected and passing. Unit 205, functions 252, lint and the production build with its boundary check pass. Pictures of 38 states at 1,440, 820 and 390 px, with nothing off the side; accessibility checks on the new pages at 1,440 and 390 px.
   - *Tests changed because the design changed* (dated notes beside them where the reason is not plain): quiz steps and headings, sign-in title and keyboard order, one password box, certificate page
     headings, course facts. New: `e2e-live/live-learner-redesign.spec.ts`.
-  - *Not verified:* staging; a confirmation email really sent a second time by the mail service; a screen reader; a real phone; people who did not build it. Compared with Figma by eye.
+  - *CI evidence:* 16 of 16 checks on both pull requests, including the test that cannot run on Windows.
+  - *Staging evidence (27 December 2026, 01:57 to 01:59 UTC), looking only.* Signed out, at 1,440 and 390 px: course details, sign-in, sign-up, forgotten password, a password page without a
+    link, an invitation page without a link, the certificate check (empty, a real certificate by link, an unknown ID), get started and home. All opened with no error, nothing off the side and
+    no accessibility violation. The link to a real certificate checked itself. Signed in as a Platform Admin: an open course, "Expand all", an archived finished course, its completion page,
+    an empty certificates page, My courses, and the result and review of an old quiz; the course and the result also at 390 px. The logs show no errors, and the numbers of enrollments,
+    finished lessons, attempts, emails, invitations and accounts did not change.
+  - *Staging evidence as a learner (27 December 2026, 02:19 to 02:22 UTC, Owen Ganza, one quiz attempt approved by the owner).* The course in progress opened on its "Up next" lesson. One final quiz of 16
+    questions was taken through the real pages: each question moved the focus to its heading, going back kept the answers, the check page marked the one left blank, the warning led to it, and
+    leaving asked first and lost nothing. One answer was wrong on purpose. The page said 94% and "You passed"; the database holds one attempt, 94, passed, and one more finished lesson. No email was
+    sent. The review showed all 16 or only the wrong one. Two certificates, one certificate's page, what "Copy link" and "Copy ID" copy, and the completion page of a finished course were right. Five of
+    these pages at 390 px: nothing off the side. No errors in the page or the logs.
+  - *Two small things seen there (fixed below):* the header read "Quiz complete · 100%" beside a score of 94%, and the review could list a question's options in another order than the quiz did.
+  - *Not tried on staging:* a failed attempt, downloading a certificate from the new pages. *Not tried, sends email or changes an account:* signing up, sending the confirmation again, saving a new password, accepting an invitation.
+  - *Small defect found there (fixed below):* a course joined and finished just after midnight could read "Enrolled 3 Nov" and "Completed 2 Nov", because completion dates follow the certificate (UTC) and
+    enrollment dates the viewer's own time zone.
+  - *The three small defects are fixed, on this computer only (27 December 2026, branch `fix/small-display-defects`; web app only).* The result header says "Quiz complete" without a percentage. The review
+    orders the answers with the key stored with the learner's best attempt, which their own access already lets them read: no database change. Beside a completion date, the enrollment date
+    follows the certificate's calendar (UTC); before that it is the reader's own day. *Local evidence:* the four new browser tests failed before and pass now; 208 unit tests; the related live
+    browser tests 434 passed, 1 failed (it cannot run on Windows) and 1 after it did not run; previews 246 passed; lint and the production build check pass. For two questions, the key stored on staging gives the order seen there. *Not
+    verified:* CI, staging.
+  - *Way back:* the web app from `b0cfc25`.
+  - *Not verified:* a screen reader, a real phone, and people who did not build it. Compared with Figma by eye.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -323,7 +344,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-First, with the owner's approval: release the learner and sign-in pages (`redesign/learner-pages`, web app only) to staging and check them there, including a confirmation email sent again.
+First, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:

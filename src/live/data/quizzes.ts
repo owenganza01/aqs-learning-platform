@@ -120,7 +120,28 @@ export async function submitAttempt(quizId: string, optionIds: string[], key: st
   return { attemptId: r.attempt_id, attemptNumber: r.attempt_number, score: r.score, passed: r.passed, replay: r.replay }
 }
 
-export async function getQuizReview(quizId: string): Promise<ReviewRow[]> {
+/** The review of the learner's best attempt, and the key that ordered its answers (null when it cannot be found). */
+export async function getQuizReview(quizId: string, userId: string): Promise<{ rows: ReviewRow[]; key: string | null }> {
+  const [rows, attempt] = await Promise.all([getReviewRows(quizId), getBestAttemptKey(quizId, userId)])
+  return { rows, key: attempt?.idempotency_key ?? null }
+}
+
+/** The attempt `quiz_review` shows, chosen by its rule: the highest score, then the latest. */
+function getBestAttemptKey(quizId: string, userId: string) {
+  return query<{ idempotency_key: string } | null>((db) =>
+    db
+      .from('quiz_attempts')
+      .select('idempotency_key')
+      .eq('quiz_id', quizId)
+      .eq('user_id', userId)
+      .order('score', { ascending: false })
+      .order('attempt_number', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  )
+}
+
+async function getReviewRows(quizId: string): Promise<ReviewRow[]> {
   const rows = await rpc<Array<{ question_id: string; option_id: string; is_correct: boolean; selected_in_best_attempt: boolean; explanation: string | null }>>(
     'quiz_review',
     { p_quiz: quizId },

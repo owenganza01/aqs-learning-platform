@@ -10,20 +10,20 @@ Written 26 December 2026, updated 27 December, from the routes in `src/live/Live
 |---|---|---|---|---|
 | Landing | `/` | Everyone | Redesigned (D) | Staging |
 | Find courses | `/catalog` | Everyone | Redesigned (E) | Staging |
-| Course details | `/courses/:id` | Everyone | Redesigned (L1, L2) | Local |
-| Sign in, sign up, check your email | `/sign-in`, `/sign-up` | Everyone | Redesigned (N1 to N3) | Local |
-| Forgotten and new password, invitation | `/forgot-password`, `/reset-password`, `/invite` | Everyone | Redesigned (N4 to N6) | Local |
+| Course details | `/courses/:id` | Everyone | Redesigned (L1, L2) | Staging |
+| Sign in, sign up, check your email | `/sign-in`, `/sign-up` | Everyone | Redesigned (N1 to N3) | Staging |
+| Forgotten and new password, invitation | `/forgot-password`, `/reset-password`, `/invite` | Everyone | Redesigned (N4 to N6) | Staging |
 | Get started | `/get-started` | Everyone | Keep | Already two clear choices |
 | Request a workspace | `/request-workspace` | Organizations | Keep | Steps already; opens at launch |
-| Check a certificate | `/verify-certificate` | Everyone | Redesigned (M4) | Local |
+| Check a certificate | `/verify-certificate` | Everyone | Redesigned (M4) | Staging |
 | Help, About, Contact | `/help`, `/about`, `/contact` | Everyone | Keep | Staging |
 | Terms, Privacy, Cookies | `/terms`, `/privacy`, `/cookies` | Everyone | Outside this work | Legal text is excluded |
 | Learner home, My courses | `/learn`, `/my-courses` | Learner | Redesigned (C) | Staging |
 | Lesson | `/learn/…/lessons/:id` | Learner | Redesigned (G) | Staging |
 | Knowledge check | `/learn/…/quizzes/:id` | Learner | Redesigned (G) | Staging |
-| Final quiz | `/learn/…/quizzes/:id` | Learner | Redesigned (L3 to L8) | Local. Knowledge checks use the same pages |
-| Completion | `/learn/…/complete` | Learner | Redesigned (M1) | Local |
-| My certificates | `/certificates` | Learner | Redesigned (M2, M3) | Local |
+| Final quiz | `/learn/…/quizzes/:id` | Learner | Redesigned (L3 to L8) | Staging. Knowledge checks use the same pages |
+| Completion | `/learn/…/complete` | Learner | Redesigned (M1) | Staging |
+| My certificates | `/certificates` | Learner | Redesigned (M2, M3) | Staging |
 | Profile | `/profile` | Everyone signed in | Keep | One short form |
 | Teaching overview, courses | `/o/…/teach`, `/teach/courses` | Instructor | Redesigned (H) | Staging |
 | Course workspace, with lessons, quizzes and video | `/o/…/teach/courses/:id` | Instructor, admins | Redesigned (J1 to J12) | Staging |

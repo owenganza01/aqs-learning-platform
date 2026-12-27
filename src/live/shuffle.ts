@@ -1,7 +1,7 @@
 /*
  * I1: per-attempt option order. A deterministic shuffle seeded by the attempt's submission key
  * and the question, so the order is stable while the learner moves between questions and changes
- * with every new attempt. Grading uses option IDs on the server, so order never affects marks.
+ * with every new attempt. The key is stored with the attempt, so its review lists the answers in the same order. Grading uses option IDs on the server, so order never affects marks.
  */
 
 /** 32-bit FNV-1a hash of a string. */
@@ -23,6 +23,11 @@ function generator(seed: number): () => number {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+}
+
+/** The quiz with every question's answers in the order the attempt with this key shows them. */
+export function inAttemptOrder<O, Q extends { id: string; options: O[] }, T extends { questions: Q[] }>(quiz: T, key: string): T {
+  return { ...quiz, questions: quiz.questions.map((question) => ({ ...question, options: seededShuffle(question.options, `${key}:${question.id}`) })) }
 }
 
 /** A new array with the items in an order fixed by `seed` (Fisher-Yates). The input is not changed. */
