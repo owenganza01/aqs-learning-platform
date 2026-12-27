@@ -18,11 +18,12 @@ const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,
  * Every new account is a learner with no organization and no privileged role (F1).
  */
 export default function LiveSignUpPage() {
-  const { session, signInWithProvider, signUpWithEmail, authAvailable } = useAuth()
+  const { session, signInWithProvider, signUpWithEmail, resendConfirmation, authAvailable } = useAuth()
   const [params] = useSearchParams()
   const next = safeNext(params.get('next'))
   const [busy, setBusy] = useState<AuthMethodId | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [entered, setEntered] = useState<{ fullName: string; email: string }>()
   const [confirmationSentTo, setConfirmationSentTo] = useState<string | null>(null)
 
   if (session) return <Navigate to={next} replace />
@@ -35,6 +36,12 @@ export default function LiveSignUpPage() {
       methods={METHODS}
       busy={busy}
       confirmationSentTo={confirmationSentTo}
+      initial={entered}
+      onChangeAddress={() => setConfirmationSentTo(null)}
+      onResend={async () => {
+        const result = await resendConfirmation({ email: confirmationSentTo ?? '', redirectTo: callback })
+        return result.error ? friendlyAuthError(result.code, 'email') : null
+      }}
       signInTo={`/sign-in${query}`}
       notice={
         !authAvailable ? (
@@ -56,6 +63,7 @@ export default function LiveSignUpPage() {
       onEmailSignUp={async ({ fullName, email, password }) => {
         setBusy('email')
         setError(null)
+        setEntered({ fullName, email })
         const result = await signUpWithEmail({ fullName, email, password, redirectTo: callback })
         if (result.error) setError(friendlyAuthError(result.code, 'sign-up'))
         else if (result.confirmationSent) setConfirmationSentTo(email)

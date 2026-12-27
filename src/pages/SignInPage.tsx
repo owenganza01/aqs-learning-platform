@@ -44,6 +44,8 @@ type SignInViewProps = {
   footer?: ReactNode
   /** Where "Forgot your password?" leads (live only, when email sign-in is offered). */
   forgotPasswordTo?: string
+  /** Under the heading: what signing in leads to. */
+  lead?: string
 }
 
 /** The approved sign-in layout, shared by the demo page and the live page. */
@@ -57,6 +59,7 @@ export function SignInView({
   signUpTo = '/sign-up',
   footer,
   forgotPasswordTo,
+  lead = "Sign in to your training and your organization's workspace.",
 }: SignInViewProps) {
   const noticeId = useId()
   const emailFormId = useId()
@@ -72,56 +75,50 @@ export function SignInView({
   )
 
   return (
-    <AuthLayout>
+    <AuthLayout
+      top={
+        <>
+          New here? <Link to={signUpTo}>Create an account</Link>
+        </>
+      }
+      footer={
+        footer ?? (
+          <div className={styles.footer}>
+            <p className={styles.footerRow}>
+              <UnavailableItem>Privacy Policy</UnavailableItem>
+              <UnavailableItem>Terms</UnavailableItem>
+            </p>
+            <p className={cx('text-caption', styles.footerRow)}>
+              Want to teach? <UnavailableItem>Learn about teaching.</UnavailableItem>
+            </p>
+          </div>
+        )
+      }
+    >
       {notice ? (
         <div className={styles.notice} id={noticeId}>
           {notice}
         </div>
       ) : null}
 
-      {/* The narrow-screen design uses "Welcome back" (mobile frame, 390 px); desktop keeps "Welcome". */}
-      <h1 className={cx('text-h2', styles.heading)}>
-        <span className={styles.headingDesktop}>Welcome</span>
-        <span className={styles.headingMobile}>Welcome back</span>
-      </h1>
-      <p className={cx('text-body', styles.lead)}>
-        Sign in to your training and your organization's workspace.
-      </p>
+      <h1 className={styles.heading}>Sign in</h1>
+      <p className={cx('text-body', styles.lead)}>{lead}</p>
 
       {/* A.1: one email entry point. The form is the email option; the providers follow in one group. */}
       {offersEmail ? (
         <>
-          <EmailSignInForm id={emailFormId} inert={inert} busy={busy === 'email'} autoFocus onSubmit={onEmailSignIn} />
-          {forgotPasswordTo && !inert ? (
-            <p className={cx('text-caption', styles.forgot)}>
-              <Link to={forgotPasswordTo} className={styles.textLink}>
-                Forgot your password?
-              </Link>
-            </p>
-          ) : null}
+          <EmailSignInForm
+            id={emailFormId}
+            inert={inert}
+            busy={busy === 'email'}
+            autoFocus
+            forgotPasswordTo={inert ? undefined : forgotPasswordTo}
+            onSubmit={onEmailSignIn}
+          />
           <ProviderGroup>{providers}</ProviderGroup>
         </>
       ) : (
         providers
-      )}
-
-      <p className={cx('text-caption', styles.note)}>
-        New here?{' '}
-        <Link to={signUpTo} className={styles.textLink}>
-          Create an account
-        </Link>
-      </p>
-
-      {footer ?? (
-        <div className={styles.footer}>
-          <p className={styles.footerRow}>
-            <UnavailableItem>Privacy Policy</UnavailableItem>
-            <UnavailableItem>Terms</UnavailableItem>
-          </p>
-          <p className={cx('text-caption', styles.footerRow)}>
-            Want to teach? <UnavailableItem>Learn about teaching.</UnavailableItem>
-          </p>
-        </div>
       )}
     </AuthLayout>
   )

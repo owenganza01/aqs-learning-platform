@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
-import { AuthLayout } from '../../components/layout/AuthLayout'
-import { Banner, Button, PasswordField } from '../../components/ui'
+import { useLocation, useSearchParams } from 'react-router'
+import { AuthLayout, type AuthAside } from '../../components/layout/AuthLayout'
+import { Banner, Button, ButtonLink } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { friendlyAuthError } from '../../lib/auth-errors'
-import { NEW_PASSWORD_HINT, confirmPasswordError, newPasswordError } from '../../lib/auth-validation'
+import { newPasswordError } from '../../lib/auth-validation'
 import { cx } from '../../lib/cx'
+import { NewPasswordField } from '../../pages/auth/NewPasswordField'
 import { LoadingBlock } from '../components/States'
 import formStyles from './AuthOptions.module.css'
 import styles from './SignIn.module.css'
 import { LegalFooter } from '../components/LegalFooter'
 import { safeNext } from '../safe-next'
 
+const ASIDE: AuthAside = {
+  title: 'Keeping your account safe',
+  points: ['Every other device is signed out when you save', 'Use a password you do not use anywhere else'],
+}
+
 /*
- * Choose a new password (WP-C, P7: CFI-8). Reached from the reset link: /auth/callback has turned the
+ * Choose a new password (WP-C, P7: CFI-8; Figma page 12, N6). Reached from the reset link: /auth/callback has turned the
  * link's one-time code into a recovery session and sent the person here. Without a session (the link
  * expired, was used, or was opened in another browser) the page offers a new link instead.
  *
@@ -27,8 +33,7 @@ export default function LiveResetPasswordPage() {
   // Set by /auth/callback: the link did not work, so the form must not open for whoever is signed in here.
   const linkFailed = (useLocation().state as { linkFailed?: boolean } | null)?.linkFailed === true
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [errors, setErrors] = useState<{ password?: string; confirm?: string }>({})
+  const [fieldError, setFieldError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
@@ -42,12 +47,9 @@ export default function LiveResetPasswordPage() {
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (busy) return
-    const nextErrors = {
-      password: newPasswordError(password) ?? undefined,
-      confirm: confirmPasswordError(password, confirm) ?? undefined,
-    }
-    setErrors(nextErrors)
-    if (nextErrors.password || nextErrors.confirm) return
+    const problem = newPasswordError(password) ?? undefined
+    setFieldError(problem)
+    if (problem) return
     setBusy(true)
     setError(null)
     const result = await updatePassword(password)
@@ -65,55 +67,41 @@ export default function LiveResetPasswordPage() {
   } else if ((!session || linkFailed) && !done) {
     body = (
       <>
-        <h1 className={cx('text-h2', styles.heading)}>This link no longer works</h1>
+        <h1 className={styles.heading}>This link no longer works</h1>
         <p className={cx('text-body', styles.lead)}>
           Password links work once and expire soon. They also only work in the browser where you asked for them.
         </p>
-        <Link to={`/forgot-password${query}`} className={styles.textLink}>
+        <ButtonLink to={`/forgot-password${query}`} fullWidth>
           Send a new link
-        </Link>
+        </ButtonLink>
       </>
     )
   } else if (done) {
     body = (
       <div role="status">
-        <h1 className={cx('text-h2', styles.heading)} tabIndex={-1} ref={doneRef}>
+        <h1 className={styles.heading} tabIndex={-1} ref={doneRef}>
           Your password is changed
         </h1>
         <p className={cx('text-body', styles.lead)}>
           You are signed in here. Any other device that was signed in to your account has been signed out.
         </p>
-        <Link to={next} className={styles.textLink}>
+        <ButtonLink to={next} fullWidth>
           Continue
-        </Link>
+        </ButtonLink>
       </div>
     )
   } else {
     body = (
       <>
-        <h1 className={cx('text-h2', styles.heading)}>Choose a new password</h1>
+        <h1 className={styles.heading}>Choose a new password</h1>
         <p className={cx('text-body', styles.lead)}>
-          For the account <strong>{session?.user.email}</strong>. {NEW_PASSWORD_HINT}
+          For the account <strong>{session?.user.email}</strong>.
         </p>
         <form className={formStyles.form} onSubmit={submit} noValidate aria-label="Choose a new password">
           <fieldset className={formStyles.fieldset}>
-            <PasswordField
-              autoFocus
-              label="New password"
-              name="new-password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              error={errors.password}
-            />
-            <PasswordField
-              label="Confirm new password"
-              name="confirm-password"
-              autoComplete="new-password"
-              value={confirm}
-              onChange={(event) => setConfirm(event.target.value)}
-              error={errors.confirm}
-            />
+            {/* So that password managers know which account the new password belongs to. */}
+            <input type="email" name="email" autoComplete="username" value={session?.user.email ?? ''} readOnly hidden />
+            <NewPasswordField autoFocus label="New password" value={password} onChange={setPassword} error={fieldError} />
             <Button type="submit" fullWidth loading={busy}>
               {busy ? 'Saving…' : 'Save new password'}
             </Button>
@@ -124,14 +112,13 @@ export default function LiveResetPasswordPage() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout aside={ASIDE} footer={<LegalFooter />}>
       {error ? (
         <div className={styles.notice}>
           <Banner tone="danger">{error}</Banner>
         </div>
       ) : null}
       {body}
-      <LegalFooter />
     </AuthLayout>
   )
 }

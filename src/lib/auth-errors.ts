@@ -3,7 +3,7 @@
  * email address has an account, and never show technical detail.
  */
 
-export type AuthFlow = 'sign-in' | 'sign-up' | 'provider' | 'reset'
+export type AuthFlow = 'sign-in' | 'sign-up' | 'provider' | 'reset' | 'email'
 
 export function friendlyAuthError(code: string | null | undefined, flow: AuthFlow): string {
   switch (code) {
@@ -26,6 +26,7 @@ export function friendlyAuthError(code: string | null | undefined, flow: AuthFlo
         : 'Signing in this way is not available right now. Try another option.'
     default:
       if (flow === 'provider') return 'We couldn’t open that sign-in option. Please try again.'
+      if (flow === 'email') return 'We couldn’t send the email. Please try again.'
       if (flow === 'reset') return 'We couldn’t change your password. Please try again.'
       // Also covers user_already_exists, in words that do not confirm that the address has an account.
       return flow === 'sign-up'

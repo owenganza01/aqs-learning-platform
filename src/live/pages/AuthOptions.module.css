@@ -2,7 +2,6 @@
 
 .form {
   animation: state-in var(--transition-enter) both;
-  margin-top: var(--space-16);
 }
 
 .fieldset {

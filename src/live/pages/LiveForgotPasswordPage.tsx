@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { AuthLayout } from '../../components/layout/AuthLayout'
+import { AuthLayout, type AuthAside } from '../../components/layout/AuthLayout'
 import { Banner, Button, TextField } from '../../components/ui'
 import { useAuth } from '../../lib/auth-context'
 import { RESET_LINK_PROBLEM, SIGN_IN_NOT_CONFIGURED, friendlyAuthError } from '../../lib/auth-errors'
 import { emailError } from '../../lib/auth-validation'
 import { cx } from '../../lib/cx'
+import { CheckEmail } from '../../pages/auth/CheckEmail'
 import formStyles from './AuthOptions.module.css'
 import styles from './SignIn.module.css'
 import { LegalFooter } from '../components/LegalFooter'
@@ -13,13 +14,23 @@ import { safeNext } from '../safe-next'
 
 /*
  * "Forgot your password?" (WP-C, P7: CFI-8; agreement v1.2 A-14 lists the password-reset screens).
- * Prepared by Claude as a reference for Franco. No Figma frame exists for it, so it reuses the
- * sign-in layout, fields and buttons as they are.
+ * Figma page 12, N1 and N3: the sign-in layout, then the same "Check your email" as sign-up.
  *
  * The person enters their address and always sees the same "check your email" message, whether or
  * not the address has an account (no account discovery). The link returns to /auth/callback, which
  * turns its one-time code into a short recovery session and moves on to /reset-password.
  */
+const ASIDE: AuthAside = {
+  title: 'Back in a few minutes.',
+  points: ['Enter your email address', 'Open the link we send you', 'Choose a new password'],
+  ordered: true,
+}
+const SENT_ASIDE: AuthAside = {
+  title: 'Almost there.',
+  points: ['Open the email from AQS', 'Select the link in it, in this browser', 'Choose a new password'],
+  ordered: true,
+}
+
 export default function LiveForgotPasswordPage() {
   const { requestPasswordReset, authAvailable } = useAuth()
   const [params] = useSearchParams()
@@ -29,12 +40,18 @@ export default function LiveForgotPasswordPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(params.get('error') ? RESET_LINK_PROBLEM : null)
   const [sentTo, setSentTo] = useState<string | null>(null)
-  const sentRef = useRef<HTMLHeadingElement>(null)
   const query = next === '/home' ? '' : `?next=${encodeURIComponent(next)}`
 
-  useEffect(() => {
-    if (sentTo) sentRef.current?.focus()
-  }, [sentTo])
+  /** Resolves to a message only for rate limits and outages; an unknown address looks exactly like a known one. */
+  const send = async (address: string): Promise<string | null> => {
+    const after = `/reset-password${query}`
+    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(after)}`
+    const result = await requestPasswordReset({ email: address, redirectTo })
+    if (result.error && (result.code === 'over_email_send_rate_limit' || result.code === 'over_request_rate_limit')) {
+      return friendlyAuthError(result.code, 'reset')
+    }
+    return result.error && !result.code ? 'We couldn’t send the link. Please try again.' : null
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -44,24 +61,22 @@ export default function LiveForgotPasswordPage() {
     if (problem) return
     setBusy(true)
     setError(null)
-    const after = `/reset-password${query}`
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(after)}`
-    const result = await requestPasswordReset({ email, redirectTo })
+    const failure = await send(email)
     setBusy(false)
-    // Only rate limits and outages are shown; an unknown address looks exactly like a known one.
-    if (result.error && (result.code === 'over_email_send_rate_limit' || result.code === 'over_request_rate_limit')) {
-      setError(friendlyAuthError(result.code, 'reset'))
-      return
-    }
-    if (result.error && !result.code) {
-      setError('We couldn’t send the link. Please try again.')
-      return
-    }
-    setSentTo(email.trim())
+    if (failure) setError(failure)
+    else setSentTo(email.trim())
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout
+      aside={sentTo ? SENT_ASIDE : ASIDE}
+      top={
+        <>
+          Remembered it? <Link to={`/sign-in${query}`}>Sign in</Link>
+        </>
+      }
+      footer={<LegalFooter />}
+    >
       {!authAvailable ? (
         <div className={styles.notice}>
           <Banner tone="warning">{SIGN_IN_NOT_CONFIGURED}</Banner>
@@ -73,25 +88,13 @@ export default function LiveForgotPasswordPage() {
       ) : null}
 
       {sentTo ? (
-        <div role="status">
-          <h1 className={cx('text-h2', styles.heading)} tabIndex={-1} ref={sentRef}>
-            Check your email
-          </h1>
-          <p className={cx('text-body', styles.lead)}>
-            If <strong>{sentTo}</strong> has an AQS account with a password, we sent it a link to choose a new
-            password. The link works once and expires soon.
-          </p>
-          <p className={cx('text-caption', styles.note)}>
-            Nothing arrived after a few minutes? Check your spam folder, or{' '}
-            <Link to={`/sign-in${query}`} className={styles.textLink}>
-              go back to sign in
-            </Link>
-            .
-          </p>
-        </div>
+        <CheckEmail onResend={() => send(sentTo)} onChangeAddress={() => setSentTo(null)}>
+          If <strong>{sentTo}</strong> has an AQS account with a password, we sent it a link to choose a new password. The
+          link works once and expires soon.
+        </CheckEmail>
       ) : (
         <>
-          <h1 className={cx('text-h2', styles.heading)}>Reset your password</h1>
+          <h1 className={styles.heading}>Reset your password</h1>
           <p className={cx('text-body', styles.lead)}>
             Enter the email address you use to sign in. We will send you a link to choose a new password.
           </p>
@@ -122,7 +125,6 @@ export default function LiveForgotPasswordPage() {
           </p>
         </>
       )}
-      <LegalFooter />
     </AuthLayout>
   )
 }

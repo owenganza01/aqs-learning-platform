@@ -8,6 +8,13 @@ import { SignInView } from '../../pages/SignInPage'
 import { safeNext } from '../safe-next'
 import { LegalFooter } from '../components/LegalFooter'
 
+/** What signing in leads to, when the person was on their way somewhere. */
+function leadFor(next: string): string | undefined {
+  if (next === '/invite') return 'Use the email address your invitation was sent to.'
+  if (next.startsWith('/courses/') || next.startsWith('/learn/')) return 'Then you go straight back to the course.'
+  return next === '/home' ? undefined : 'Then you go straight back to the page you wanted.'
+}
+
 /** Methods switched on for this deployment (VITE_AUTH_PROVIDERS; Google is always on). */
 const METHODS = parseAuthMethods(import.meta.env.VITE_AUTH_PROVIDERS ?? 'google,email')
 
@@ -35,6 +42,7 @@ export default function LiveSignInPage() {
     <SignInView
       methods={METHODS}
       busy={busy}
+      lead={leadFor(next)}
       signUpTo={`/sign-up${query}`}
       forgotPasswordTo={`/forgot-password${query}`}
       notice={

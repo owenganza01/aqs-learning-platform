@@ -1,4 +1,4 @@
-/* Mock sign-in screen (development only). Shared auth layout: AuthLayout.module.css. */
+/* The password pages. Shared layout: AuthLayout.module.css. */
 
 .notice {
   margin-bottom: var(--space-24);
@@ -10,25 +10,19 @@
   color: var(--color-text);
 }
 
-/* Desktop heading "Welcome"; the narrow-screen heading "Welcome back" (matches AuthLayout's
- * stacked layout below 900px). Only one is visible, so the accessible name is one heading. */
-
 .lead {
-  margin: 0 0 var(--space-32);
+  margin: 0 0 var(--space-24);
   color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .note {
   margin: var(--space-16) 0 0;
-  text-align: center;
   color: var(--color-text-muted);
 }
 
-/* Destination not built yet (D24): dimmed text, no link, no tab stop. The hidden
- * "(not available yet)" label carries the meaning for screen readers. */
-
 .textLink {
-  color: var(--color-navy);
+  color: var(--color-blue);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
