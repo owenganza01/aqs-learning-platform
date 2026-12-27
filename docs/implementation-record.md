@@ -339,7 +339,7 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-First, five to eight people who did not build AQS follow the tester guide on staging. Also on staging: a sign-up with the confirmation email sent again.
+First, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
