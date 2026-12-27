@@ -100,7 +100,17 @@ test('learners: the list is narrowed by state and name, and the chosen tab stays
   await page.getByRole('tab', { name: /^Quiz results/ }).click()
   await page.reload()
   await expect(page.getByRole('tab', { name: /^Quiz results/ })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Quiz results 2 quizzes', exact: true })).toBeVisible()
   await expect(page.getByRole('table').getByText('85%')).toBeVisible()
+})
+
+// Found on staging, 26 December 2026: screen readers heard "1 quizzes".
+test('one quiz is counted as one quiz', async ({ page }) => {
+  await setup(page, false)
+  const one = { ...quizCourse, course_modules: [{ position: 0, lessons: quizCourse.course_modules[0].lessons.slice(1) }] }
+  await page.route('**/rest/v1/courses?**', (route) => (route.request().method() === 'GET' ? route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: [one] }) : route.fallback()))
+  await page.goto('/o/larkfield/teach/learners')
+  await expect(page.getByRole('tab', { name: 'Quiz results 1 quiz', exact: true })).toBeVisible()
 })
 
 test('on a phone a member’s menu is in the card’s corner, and opening it by touch keeps it open', async ({ page }) => {

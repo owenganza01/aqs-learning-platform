@@ -70,7 +70,12 @@ test('the course page shows the facts and outcomes from the course itself', asyn
   await signIn(page)
   await mockSupabase(page, { tables: { ...sessionTables(member(['learner'])), ...EMPTY, courses: () => ({ json: [{ ...LIST[0], summary: 'Category: Old · Level: Advanced · About 4 hours. Work safely.' }] }) } })
   await page.goto(`/courses/${COURSE.id}`)
-  await expect(page.getByRole('list', { name: 'Category, level and time' })).toHaveText('Occupational Health & SafetyBeginnerAbout 45 minutes')
+  // Redesign of the learner pages (27 December 2026, changed assertion): the subject is above the title and the
+  // other facts are beside "Enroll", each with its name.
+  await expect(page.getByRole('main').getByText('Occupational Health & Safety')).toBeVisible()
+  const facts = page.getByRole('region', { name: 'Join this course' }).locator('dl')
+  await expect(facts).toContainText('About 45 minutes')
+  await expect(facts).toContainText('Beginner')
   await expect(page.getByRole('heading', { name: 'What you will be able to do' })).toBeVisible()
   await expect(page.getByText('Spot a hazard.')).toBeVisible()
   await expect(page.getByText('Work safely.', { exact: true })).toBeVisible()

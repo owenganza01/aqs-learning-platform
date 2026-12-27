@@ -1,15 +1,15 @@
 import { useId, useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { Button, PasswordField, TextField } from '../../components/ui'
 import { OAUTH_PROVIDER_LABELS, isOAuthProvider, type AuthMethodId, type OAuthProviderId } from '../../lib/auth-methods'
 import {
-  NEW_PASSWORD_HINT,
-  confirmPasswordError,
   emailError,
   existingPasswordError,
   fullNameError,
   newPasswordError,
 } from '../../lib/auth-validation'
 import { GoogleMark } from './GoogleMark'
+import { NewPasswordField } from './NewPasswordField'
 import styles from './AuthOptions.module.css'
 
 /*
@@ -40,7 +40,7 @@ export function ProviderButtons({ methods, onProvider, busyProvider = null, disa
       {providers.map((provider) => (
         <li key={provider}>
           <Button
-            variant="neutral"
+            variant="secondary"
             fullWidth
             aria-describedby={describedBy}
             onClick={onProvider ? () => onProvider(provider) : undefined}
@@ -83,7 +83,7 @@ export function ProviderGroup({ children }: { children: ReactNode }) {
   )
 }
 
-type FieldErrors = Partial<Record<'fullName' | 'email' | 'password' | 'confirm', string>>
+type FieldErrors = Partial<Record<'fullName' | 'email' | 'password', string>>
 
 type EmailFormProps = {
   id: string
@@ -99,8 +99,13 @@ export function EmailSignInForm({
   inert = false,
   busy = false,
   autoFocus = false,
+  forgotPasswordTo,
   onSubmit,
-}: EmailFormProps & { onSubmit?: (values: { email: string; password: string }) => void }) {
+}: EmailFormProps & {
+  /** Where "Forgot your password?" leads. */
+  forgotPasswordTo?: string
+  onSubmit?: (values: { email: string; password: string }) => void
+}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -128,14 +133,22 @@ export function EmailSignInForm({
           onChange={(event) => setEmail(event.target.value)}
           error={errors.email}
         />
-        <PasswordField
-          label="Password"
-          name="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={errors.password}
-        />
+        {/* The link sits beside the label, but after the box for the keyboard: Tab goes from email to password. */}
+        <div className={styles.passwordRow}>
+          <PasswordField
+            label="Password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            error={errors.password}
+          />
+          {forgotPasswordTo ? (
+            <Link to={forgotPasswordTo} className={styles.forgot}>
+              Forgot your password?
+            </Link>
+          ) : null}
+        </div>
         <Button type="submit" fullWidth loading={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
           {inert ? <span className="visually-hidden"> (not available yet)</span> : null}
@@ -150,12 +163,16 @@ export function EmailSignUpForm({
   inert = false,
   busy = false,
   autoFocus = false,
+  initial,
   onSubmit,
-}: EmailFormProps & { onSubmit?: (values: { fullName: string; email: string; password: string }) => void }) {
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
+}: EmailFormProps & {
+  /** Kept when the person comes back to correct their address. */
+  initial?: { fullName: string; email: string }
+  onSubmit?: (values: { fullName: string; email: string; password: string }) => void
+}) {
+  const [fullName, setFullName] = useState(initial?.fullName ?? '')
+  const [email, setEmail] = useState(initial?.email ?? '')
   const [password, setPassword] = useState('')
-  const [confirm, setConfirm] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
 
   const submit = (event: FormEvent) => {
@@ -165,7 +182,6 @@ export function EmailSignUpForm({
       fullName: fullNameError(fullName) ?? undefined,
       email: emailError(email) ?? undefined,
       password: newPasswordError(password) ?? undefined,
-      confirm: confirmPasswordError(password, confirm) ?? undefined,
     }
     setErrors(next)
     if (Object.values(next).some(Boolean)) return
@@ -194,23 +210,7 @@ export function EmailSignUpForm({
           onChange={(event) => setEmail(event.target.value)}
           error={errors.email}
         />
-        <PasswordField
-          label="Password"
-          name="new-password"
-          autoComplete="new-password"
-          hint={NEW_PASSWORD_HINT}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          error={errors.password}
-        />
-        <PasswordField
-          label="Confirm password"
-          name="confirm-password"
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(event) => setConfirm(event.target.value)}
-          error={errors.confirm}
-        />
+        <NewPasswordField label="Password" value={password} onChange={setPassword} error={errors.password} />
         <Button type="submit" fullWidth loading={busy}>
           {busy ? 'Creating your account…' : 'Create account'}
           {inert ? <span className="visually-hidden"> (not available yet)</span> : null}

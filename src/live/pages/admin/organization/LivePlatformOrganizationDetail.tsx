@@ -207,7 +207,7 @@ function OrganizationPage() {
             id: 'people',
             label: 'People',
             count: waiting > 0 ? waiting : undefined,
-            countLabel: 'invitations waiting',
+            countLabel: waiting === 1 ? 'invitation waiting' : 'invitations waiting',
             content: (
               <AdminsView
                 admins={admins}

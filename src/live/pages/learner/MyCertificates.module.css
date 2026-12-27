@@ -1,0 +1,161 @@
+/* The learner's certificates (Figma page 12, M2 and M3). */
+.list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-white);
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-24);
+  padding: 20px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--color-border);
+}
+
+.thumb {
+  flex: 0 0 168px;
+}
+
+.rowText {
+  display: grid;
+  flex: 1;
+  gap: var(--space-4);
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.rowText p {
+  margin: 0;
+}
+
+.rowTitle {
+  margin: 0;
+  font-size: var(--text-card-sm);
+  line-height: var(--leading-card-sm);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.rowTitle a {
+  color: var(--color-blue);
+  text-decoration: none;
+}
+
+.rowTitle a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.check {
+  margin: var(--space-24) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 344px;
+  align-items: start;
+  gap: var(--space-32);
+}
+
+.side {
+  display: grid;
+  gap: var(--space-16);
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-12);
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-caption);
+}
+
+.card p {
+  margin: 0;
+}
+
+.cardTitle {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
+.id {
+  display: grid;
+  gap: 2px;
+}
+
+.id .mono {
+  color: var(--color-text);
+  font-size: var(--text-body-sm);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-12);
+}
+
+.buttons > button {
+  flex: 1;
+}
+
+.all {
+  justify-self: start;
+  color: var(--color-blue);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-medium);
+}
+
+@media (max-width: 1099px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .row {
+    flex-wrap: wrap;
+    gap: var(--space-16);
+    padding: var(--space-16);
+  }
+
+  /* The words say the same as the picture; on a phone they come first. */
+  .thumb {
+    display: none;
+  }
+
+  .rowText {
+    flex-basis: 100%;
+  }
+}

@@ -237,6 +237,24 @@
   list-style: none;
 }
 
+/* The same list in a page's side column (course details). */
+.sectionNarrow {
+  margin-top: 0;
+}
+
+.sectionNarrow .attachments {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+
+.titleNarrow {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-body);
+  line-height: 24px;
+  font-weight: var(--weight-semibold);
+}
+
 .attachment {
   display: flex;
   align-items: center;

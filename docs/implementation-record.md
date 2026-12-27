@@ -273,7 +273,7 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Not seen on staging:* the button on the new-password page (it needs a reset link) and the refusal as a learner sees it. CI covers both with simulated data.
   - *Left on staging:* `zz-real.pdf` and `zz-disguised.pdf` (harmless bytes) in the draft course "ZZ Quiz form check".
   - *Way back:* the 0050 rollback file and its history row; `media-url` from `03df1ec`; the web app from `328468c`.
-- **Course building and administration are redesigned (D49; 26 December 2026): on this computer only, branch `redesign/course-workspace`.** The owner asked for complicated pages to
+- **Course building and administration are redesigned (D49; 26 December 2026) and live on staging (PRs #201, #202, migration 0051), not on production.** The owner asked for complicated pages to
   be redesigned from research, not only simplified. Research, comparison, design and a "nothing may be lost" table for each: `docs/redesign/course-workspace.md`,
   `docs/redesign/administration.md`. Every page and what is left: `docs/redesign/pages.md`.
   - *Course building (phase 4).* One full-width workspace with Content, Course page, Access and people, Review and publish; quizzes edited in place; one save bar; lessons can be
@@ -285,7 +285,35 @@ First visit, ms until the page settles, three loads just before and three just a
   - *Evidence on this computer, with simulated data:* live browser suite 774 passed, 144 skipped (picture scripts), 4 failed: three were old wording or a tab choice, corrected and passing;
     the fourth is the known Windows-only one in `live-phase-a`. Previews 501 of 501 (two needed a repeat: another test run had cleared their temporary files). Unit 204, functions 252. 0051: 20 of 20 checks in the sandbox. Every administration page checked
     for accessibility and sideways scrolling at 1,440, 820 and 390 px. Production build and its boundary check pass.
-  - *Not verified:* CI, staging, a screen reader, a real phone, and people who did not build it. Compared with Figma by eye; there is no automatic picture comparison.
+  - *CI evidence:* 16 of 16 checks on both pull requests, including the full browser suites and the database tests.
+  - *Staging evidence (26 December 2026, 22:24 to 22:43 UTC).* 0051 applied in one transaction with its history row, before the page; only `move_lesson` was added, and every other function,
+    policy, column and lesson position was unchanged. In a rolled-back test, course staff could move a lesson; a learner, an Organization Admin who is not on the course, a Platform Admin
+    and an outsider were refused, as was a module of another course. Signed in as an Organization Admin: a module and a reading lesson were added, written, saved with Ctrl+S and moved to
+    another module, and the database agreed. A published course, People, Certificates, a certificate design, Learners and Organization details opened without errors at 1,440 and 390 px,
+    with nothing off the side; the phone row menu stayed open. That account was still refused the AQS admin pages and another organization's pages. No email, invitation or enrollment was created.
+  - *AQS admin pages on staging (26 December 2026, 22:54 to 22:57 UTC), signed in as a Platform Admin, looking only.* The overview, organizations (list, new, and one with its four tabs),
+    workspace requests (new and approved), courses, video reviews (published, rejected, withdrawn), reports, support lookup and video storage opened without errors at 1,440 px; the main ones
+    also at 390 px, with nothing off the side. Admins' names stay hidden from AQS there. The invite and question forms opened and were closed unsent. No request, video, organization,
+    invitation or email changed. The logs show no page errors. They do show the limit on joining by email domain (20 tries an hour for each person) reached by the checker: the app tries on
+    every full page load, not once per sign-in as the function's comment says. The app ignores the refusal.
+  - *Not tried on staging:* sending invitations, changing roles, saving a certificate design, assigning, suspending, and deciding on a request or video. No video is waiting for review
+    there, so that decision panel was seen only in its "Nothing to decide" state.
+  - *Small defects found there (fixed locally on 27 December, below):* after a lesson is moved, the bar still says "Lesson saved."; a screen reader hears "1 quizzes" on the Learners page's Quiz results tab.
+  - *Left on staging:* "ZZ Second module" and "ZZ Reading to move" in the draft course "ZZ Quiz form check".
+  - *Way back:* the web app from `86b5493`; then `supabase/rollbacks/0051_move_lesson.rollback.sql` and its history row.
+  - *Not verified:* a screen reader, a real phone, and people who did not build it. Compared with Figma by eye; there is no automatic picture comparison.
+- **Learner and sign-in pages are redesigned (D49; 27 December 2026), on this computer only (branch `redesign/learner-pages`).** Not on staging, not on production, no pull request.
+  Research, comparison, design and the "nothing may be lost" table: `docs/redesign/learner-and-sign-in.md`. Figma page 12, L1 to L8, M1 to M4, N1 to N6.
+  - *Course details:* a view for deciding and a view for continuing at one address. *Quiz:* start, one question at a time, check your answers, result, review. *Completion:* what the
+    learner can now do, the certificate and what is next. *Certificates:* shown as sheets, shared by a link that checks itself. *Sign-in, sign-up, passwords, invitations:* titles that say what
+    the page does, password rules ticked while typing, the confirmation email can be sent again, and an invitation says what its role can do.
+  - *Changed on purpose:* a new password is typed once instead of twice.
+  - *The two small defects found on staging are fixed, with tests:* the save bar no longer says "Lesson saved." after a lesson is moved; one quiz is read as "1 quiz".
+  - *No database, Edge Function or setting changes, and no new dependency.*
+  - *Evidence on this computer, with simulated data:* live browser suite 790 passed, 144 skipped (picture scripts), 4 failed, 1 not run: three looked for the course picture in its old frame, corrected and passing; the fourth, which also stops the one after it, is the known Windows-only one in `live-phase-a`. Small fixes made after that run were tested with the suites they touch, not with another full run. Two tests in `live-legal` that open many pages take about 20 seconds here, their limit, and time out when the computer is busy; they pass alone. Previews 500 of 501; the last still expected the old sign-in title, corrected and passing. Unit 205, functions 252, lint and the production build with its boundary check pass. Pictures of 38 states at 1,440, 820 and 390 px, with nothing off the side; accessibility checks on the new pages at 1,440 and 390 px.
+  - *Tests changed because the design changed* (dated notes beside them where the reason is not plain): quiz steps and headings, sign-in title and keyboard order, one password box, certificate page
+    headings, course facts. New: `e2e-live/live-learner-redesign.spec.ts`.
+  - *Not verified:* staging; a confirmation email really sent a second time by the mail service; a screen reader; a real phone; people who did not build it. Compared with Figma by eye.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -295,7 +323,8 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-First: release course building and administration to staging (0051 before the page), then redesign the pages still marked "To redesign" in `docs/redesign/pages.md`.
+First, with the owner's approval: release the learner and sign-in pages (`redesign/learner-pages`, web app only) to staging and check them there, including a confirmation email sent again.
+No page in `docs/redesign/pages.md` is left to redesign.
 
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
 1. Owner: protect the `production` branch, two tutorial videos, a support address, the three backup schemas on staging.

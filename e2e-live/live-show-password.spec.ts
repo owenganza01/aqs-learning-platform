@@ -8,9 +8,7 @@ type Case = { path: string; form: string; label: string; button: string; signedI
 const BOXES: Case[] = [
   { path: '/sign-in', form: 'Sign in with email', label: 'Password', button: 'password' },
   { path: '/sign-up', form: 'Sign up with email', label: 'Password', button: 'password' },
-  { path: '/sign-up', form: 'Sign up with email', label: 'Confirm password', button: 'confirm password' },
   { path: '/reset-password', form: 'Choose a new password', label: 'New password', button: 'new password', signedIn: true },
-  { path: '/reset-password', form: 'Choose a new password', label: 'Confirm new password', button: 'confirm new password', signedIn: true },
 ]
 
 async function open(page: Page, path: string, signedIn = false) {
@@ -49,7 +47,7 @@ for (const width of [390, 1440]) {
   })
 }
 
-test('the button works from the keyboard, sends nothing, and each box has its own', async ({ page }) => {
+test('the button works from the keyboard and sends nothing', async ({ page }) => {
   await open(page, '/sign-up')
   const sent: string[] = []
   page.on('request', (r) => { if (r.url().startsWith(`${API}/auth/`)) sent.push(r.url()) })
@@ -60,7 +58,6 @@ test('the button works from the keyboard, sends nothing, and each box has its ow
   await expect(show).toBeFocused()
   await page.keyboard.press('Space')
   await expect(form.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
-  await expect(form.getByLabel('Confirm password', { exact: true })).toHaveAttribute('type', 'password')
   await expect(form.getByText('Enter your full name.')).toHaveCount(0)
   expect(sent).toHaveLength(0)
 })

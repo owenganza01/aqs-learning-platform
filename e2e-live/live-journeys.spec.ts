@@ -184,9 +184,12 @@ for (const width of WIDTHS) {
       await expect(page.getByRole('button', { name: 'Completed' })).toBeDisabled()
       await tap(page, page.getByRole('link', { name: 'Go to quiz' }))
       await noSidewaysScroll(page)
+      await tap(page, page.getByRole('button', { name: 'Start quiz' }))
       await tap(page, page.getByText('y rises 2.5 per unit of x'))
+      await tap(page, page.getByRole('button', { name: 'Check your answers' }))
+      await noSidewaysScroll(page)
       await tap(page, page.getByRole('button', { name: 'Submit answers' }))
-      await expect(page.getByRole('heading', { name: 'Passed' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'You passed' })).toBeVisible()
       await noSidewaysScroll(page)
     })
 

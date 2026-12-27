@@ -49,7 +49,7 @@ test.describe('sign-in error screen (development only)', () => {
     await page.goto('/sign-in/error')
     await page.getByRole('link', { name: 'Back to sign in' }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
   })
 
   test('"Try again" stays inert even with the return link present', async ({ page }) => {
@@ -95,7 +95,7 @@ test.describe('sign-up screen (development only)', () => {
       await option.click({ force: true })
     }
     const form = page.getByRole('form', { name: 'Sign up with email' })
-    for (const label of ['Full name', 'Email address', 'Password', 'Confirm password']) {
+    for (const label of ['Full name', 'Email address', 'Password']) {
       await expect(form.getByLabel(label, { exact: true })).toBeDisabled()
     }
     await expect(form.getByRole('button', { name: 'Create account (not available yet)' })).toBeDisabled()
@@ -110,7 +110,7 @@ test.describe('sign-up screen (development only)', () => {
     await page.goto('/sign-up')
     await page.getByRole('link', { name: 'Sign in', exact: true }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
   })
 
   test('keyboard reaches the options and the sign-in link, but not the footer items', async ({ page }) => {
@@ -137,7 +137,7 @@ test.describe('sign-up screen (development only)', () => {
 test.describe('mock auth routing and boundaries', () => {
   test('/sign-in still renders after the new routes were added', async ({ page }) => {
     await page.goto('/sign-in')
-    await expect(page.getByRole('heading', { level: 1, name: 'Welcome' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible()
   })
 

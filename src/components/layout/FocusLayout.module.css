@@ -157,8 +157,9 @@
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    font-size: var(--text-body);
-    line-height: 22px;
+    /* Two lines and the eyebrow fit the header's height. */
+    font-size: var(--text-body-sm);
+    line-height: 18px;
     white-space: normal;
   }
 }
