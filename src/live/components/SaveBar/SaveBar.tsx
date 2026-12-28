@@ -15,6 +15,7 @@ type Shown = { label: string; dirty: boolean; problem: string | null }
 export function SaveArea({
   children,
   onSaved,
+  onUnsaved,
   about,
   className,
   barClassName,
@@ -22,6 +23,8 @@ export function SaveArea({
   children: ReactNode
   /** Reads the page's data again after a save. */
   onSaved: () => void
+  /** Told whether the area holds text that is not saved. */
+  onUnsaved?: (unsaved: boolean) => void
   /** Whatever else the person can change beside the text, such as the outline's order. When it changes, "Lesson saved." would seem to be about that, so it goes. */
   about?: string
   className?: string
@@ -44,9 +47,9 @@ export function SaveArea({
   })
 
   const save = useCallback(async () => {
-    if (saving.current) return
+    if (saving.current) return false
     const dirty = [...entries.current.values()].filter((e) => e.current.dirty)
-    if (dirty.length === 0) return
+    if (dirty.length === 0) return true
     saving.current = true
     setBusy(true)
     setErrors([])
@@ -73,6 +76,7 @@ export function SaveArea({
     setErrors(failed)
     setMessage(done.length > 0 ? done.join(' ') : null)
     if (done.length > 0) after.current()
+    return failed.length === 0
   }, [])
 
   const registry = useMemo<SaveRegistry>(
@@ -92,7 +96,7 @@ export function SaveArea({
           setErrors([])
         }
       },
-      save: () => void save(),
+      save,
     }),
     [save],
   )
@@ -109,6 +113,8 @@ export function SaveArea({
   }, [save])
 
   const waiting = Object.values(shown).filter((s) => s.dirty)
+  const unsaved = waiting.length > 0
+  useEffect(() => onUnsaved?.(unsaved), [onUnsaved, unsaved])
   // Save and Discard leave with the last change; keyboard focus then goes to the bar's message, not nowhere.
   const text = useRef<HTMLParagraphElement>(null)
   const pressed = useRef(false)

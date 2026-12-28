@@ -49,6 +49,7 @@ export function LessonView({
   onOpened,
   onOpen,
   onOutline,
+  onReview,
   onChanged,
 }: {
   course: AuthoringCourse
@@ -67,15 +68,18 @@ export function LessonView({
   onOpen: (lessonId: string) => void
   /** Phones: back to the outline. */
   onOutline: () => void
+  /** To Review and publish; given when nothing is left to do in the whole course. */
+  onReview?: () => void
   onChanged: () => void
 }) {
+  const [unsaved, setUnsaved] = useState(false)
   const kind = LESSON_TYPE_LABEL[lesson.type]
   const video = lesson.type === 'video' ? <VideoSteps course={course} lesson={lesson} captions={captions} editable={editable} confirms={confirmsCaptions} onChanged={onChanged} /> : null
   return (
     <section aria-label="Lesson editor" className={styles.lesson}>
       {justAdded ? <FocusOnOpen target={`${lesson.type === 'reading' ? 'body' : lesson.type}-${lesson.id}`} onDone={onOpened} /> : null}
       <div className={styles.center}>
-        <SaveArea className={styles.canvas} onSaved={onChanged} about={course.modules.map((m) => `${m.id}:${m.lessons.map((l) => l.id).join()}`).join(' ')}>
+        <SaveArea className={styles.canvas} onSaved={onChanged} onUnsaved={setUnsaved} about={course.modules.map((m) => `${m.id}:${m.lessons.map((l) => l.id).join()}`).join(' ')}>
           <div className={styles.place}>
             <button type="button" className={styles.backToOutline} onClick={onOutline}>
               <Icon name="arrowLeft" size={18} /> Outline
@@ -113,7 +117,7 @@ export function LessonView({
           {readable && lesson.type === 'quiz' ? <QuizEditor courseId={course.id} lessonId={lesson.id} editable={editable} onChanged={onChanged} /> : null}
         </SaveArea>
       </div>
-      {readable ? <LessonAside course={course} lesson={lesson} editable={editable} items={items} onChanged={onChanged} /> : null}
+      {readable ? <LessonAside course={course} lesson={lesson} editable={editable} items={items} unsaved={unsaved} onReview={onReview} onChanged={onChanged} /> : null}
     </section>
   )
 }
@@ -213,7 +217,24 @@ function ReadLesson({ lesson, published, children }: { lesson: AuthoringLesson; 
   )
 }
 
-function LessonAside({ course, lesson, editable, items, onChanged }: { course: AuthoringCourse; lesson: AuthoringLesson; editable: boolean; items: ChecklistItem[]; onChanged: () => void }) {
+function LessonAside({
+  course,
+  lesson,
+  editable,
+  items,
+  unsaved,
+  onReview,
+  onChanged,
+}: {
+  course: AuthoringCourse
+  lesson: AuthoringLesson
+  editable: boolean
+  items: ChecklistItem[]
+  /** What is known here is about the saved lesson, so it waits for the save. */
+  unsaved: boolean
+  onReview?: () => void
+  onChanged: () => void
+}) {
   const isPublic = course.visibility === 'public'
   const [message, setMessage] = useState<string | null>(null)
   const sample = useAction(async (work: () => Promise<unknown>, done: string) => {
@@ -235,20 +256,34 @@ function LessonAside({ course, lesson, editable, items, onChanged }: { course: A
           <h3 id="lesson-state" className={styles.asideTitle}>
             {lesson.type === 'quiz' ? 'This quiz' : 'This lesson'}
           </h3>
-          <ul className={styles.checks}>
-            {done.map((text) => (
-              <li key={text}>
-                <Icon name="check" size={16} label="Done" />
-                <span>{text}</span>
-              </li>
-            ))}
-            {items.map((item, index) => (
-              <li key={`${item.code}-${index}`} className={styles.needs}>
-                <Icon name="alert" size={16} label="Still to do" />
-                <span>{describeItem(item, isPublic).text}</span>
-              </li>
-            ))}
-          </ul>
+          {unsaved ? (
+            <p className={styles.quiet}>Save the {lesson.type === 'quiz' ? 'quiz' : 'lesson'} to check it again.</p>
+          ) : (
+            <ul className={styles.checks}>
+              {done.map((text) => (
+                <li key={text}>
+                  <Icon name="check" size={16} label="Done" />
+                  <span>{text}</span>
+                </li>
+              ))}
+              {items.map((item, index) => (
+                <li key={`${item.code}-${index}`} className={styles.needs}>
+                  <Icon name="alert" size={16} label="Still to do" />
+                  <span>{describeItem(item, isPublic).text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {onReview && !unsaved ? (
+            <>
+              <p className={styles.quiet}>Nothing is left to do in this course.</p>
+              <div>
+                <Button variant="secondary" size="sm" onClick={onReview}>
+                  Review and publish
+                </Button>
+              </div>
+            </>
+          ) : null}
         </section>
       ) : null}
       {lesson.type === 'quiz' ? (

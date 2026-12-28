@@ -79,6 +79,20 @@ test('the home page sends a signed-in person to their own courses instead of ask
   const main = page.getByRole('main')
   await expect(main.getByRole('link', { name: 'Go to my workspace' })).toHaveAttribute('href', '/home')
   await expect(main.getByText('Invited by your organization?')).toHaveCount(0)
+  // The example of a learner's home page would look like their own progress.
+  await expect(main.getByText('Continue learning')).toHaveCount(0)
+  await expect(page.locator('figure[data-product-preview]')).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  const hero = (await main.locator('section').first().boundingBox())!
+  const button = (await main.getByRole('link', { name: 'Go to my workspace' }).boundingBox())!
+  expect(hero.y + hero.height - (button.y + button.height), 'room under the buttons on a phone').toBeGreaterThanOrEqual(40)
+})
+
+test('someone who has no course yet is welcomed, not welcomed back', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, { tables: { ...sessionTables(), courses: () => ({ json: [COURSE] }), enrollments: () => ({ json: [] }), lesson_progress: () => ({ json: [] }) } })
+  await page.goto('/learn')
+  await expect(page.getByRole('heading', { level: 1, name: 'Welcome, Ada' })).toBeVisible()
 })
 
 test('a search that finds nothing offers a way back to all courses', async ({ page }) => {
@@ -91,6 +105,33 @@ test('a search that finds nothing offers a way back to all courses', async ({ pa
   await expect(page.getByRole('link', { name: COURSE.title })).toBeVisible()
   await expect(page.getByLabel('Search courses')).toHaveValue('')
   await expect(page.getByLabel('Search courses')).toBeFocused()
+})
+
+test('a search with one unknown word shows the closest courses and says so', async ({ page }) => {
+  const other = { ...COURSE, id: '00000000-0000-4000-8000-0000000000c9', title: 'A course on phishing emails at work', slug: 'phishing' }
+  const asked: string[] = []
+  await signIn(page)
+  await mockSupabase(page, {
+    tables: {
+      ...sessionTables(),
+      courses: ({ url }) => {
+        const query = decodeURIComponent(url.search.replace(/\+/g, ' '))
+        if (!query.includes('ilike')) return { json: [COURSE] }
+        asked.push(query)
+        // Every word has its own or=(…); the closest courses are asked for with all words in one.
+        return { json: (query.match(/[?&]or=/g) ?? []).length > 1 ? [] : [{ ...COURSE, title: 'A course on work' }, other] }
+      },
+      enrollments: () => ({ json: [] }),
+    },
+  })
+  await page.goto('/catalog')
+  await page.getByLabel('Search courses').fill('scam emails at work')
+  await expect(page.getByText('No course has all of these words. These are the closest.')).toBeVisible()
+  await expect(page.getByRole('status').filter({ hasText: '2 close matches' })).toBeVisible()
+  // The course with more of the words comes first, whatever the alphabet says.
+  await expect(page.getByRole('list', { name: 'Courses' }).getByRole('heading')).toHaveText([other.title, 'A course on work'])
+  // Small words such as "at" would match everything.
+  expect(asked.at(-1)).not.toContain('%at%')
 })
 
 /* Task 7: an Organization Admin assigns a course and asks whether the learner has started. */
@@ -136,6 +177,14 @@ test('an Organization Admin gets from Learners, and from a published course, to 
   await page.getByRole('region', { name: 'Learners can take this course' }).getByRole('link', { name: 'Assign learners' }).click()
   await expect(form.getByLabel('Member')).toBeFocused()
   await expect(form).toBeInViewport({ ratio: 0.9 })
+})
+
+test('where a course is assigned, its enrolled learners lead to their progress', async ({ page }) => {
+  await asOrg(page, ['org_admin'], [{ user_id: 'u2', display_name: 'Test Learner', source: 'assigned', status: 'active', enrolled_at: '2026-12-01T00:00:00Z', completed_at: null, due_at: null, lessons_done: 0, lessons_total: 1 }])
+  await page.goto(`/o/larkfield/teach/courses/${TAUGHT.id}?tab=access`)
+  await expect(page.getByText('1 learner enrolled')).toBeVisible()
+  await page.getByRole('link', { name: 'See their progress' }).click()
+  await expect(page).toHaveURL(new RegExp(`/o/larkfield/teach/learners\\?course=${TAUGHT.id}$`))
 })
 
 test('an instructor, who cannot assign, is not offered it', async ({ page }) => {

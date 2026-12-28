@@ -23,7 +23,8 @@ export interface SaveEntry {
 export interface SaveRegistry {
   register: (id: string, entry: { current: SaveEntry }) => () => void
   report: (id: string, state: { label: string; dirty: boolean; problem: string | null }) => void
-  save: () => void
+  /** The same function for every form of the area. True when nothing is left unsaved. */
+  save: () => Promise<boolean>
 }
 
 export const SaveContext = createContext<SaveRegistry | null>(null)
@@ -41,6 +42,6 @@ export function useSaveable(entry: SaveEntry, keptAcross?: string): { save: () =
   useEffect(() => {
     registry?.report(id, { label, dirty, problem })
   }, [registry, id, label, dirty, problem])
-  const release = useUnsavedChanges(dirty, keptAcross)
-  return { save: () => registry?.save(), release }
+  const release = useUnsavedChanges(dirty, keptAcross, registry?.save)
+  return { save: () => void registry?.save(), release }
 }

@@ -9,7 +9,11 @@ Single source for "where are we and what is next". Update at every task boundary
 **Course building and administration are redesigned and live on staging (26 December 2026, PRs #201, #202, migration 0051).** Staging evidence, what is still unseen and two small
 defects: `docs/implementation-record.md`, section 6. Left there: "ZZ Second module" and "ZZ Reading to move" in the draft "ZZ Quiz form check". Production has none of this.
 
-**The learner and sign-in pages are redesigned and live on staging (27 December 2026, PRs #203, #204; web app only).** Production has none of it. A quiz, a course in progress and certificates were checked there as a learner. Next: outside testers, with the corrected `docs/tester-guide.md`; nobody has tested yet. Read `docs/redesign/learner-and-sign-in.md` and the last entry of `docs/implementation-record.md`, section 6.
+**The learner and sign-in pages are redesigned and live on staging (27 December 2026, PRs #203, #204; web app only).** Production has none of it. A quiz, a course in progress and certificates were checked there as a learner. Three small display defects found there are fixed and on staging too (#205, #206). Next: outside testers, with the corrected `docs/tester-guide.md`; nobody has tested yet. Read `docs/redesign/learner-and-sign-in.md` and the last entry of `docs/implementation-record.md`, section 6.
+
+**Tester guide rehearsed again on the redesigned pages (27 December 2026), tasks 1 to 7; all work.** Its fixes are on the local branch `fix/rehearsal-new-pages`, not released. Test data left on
+staging: account "ZZ Tester 10" (Learner and Instructor in Larkfield Foods; 6 of 24 lessons done in the cybersecurity course) and the published course "ZZ Tester 10: Kitchen hygiene", assigned to
+ZZ Test Learner. Archiving it and removing the instructor role need the owner's yes. Details: `docs/implementation-record.md`, section 6.
 
 **Tester guide rehearsed on staging (26 December 2026), tasks 1 to 7.** Test data left there: account "ZZ Tester 1" (Learner in Larkfield Foods; 6 of 24 lessons done in
 the public cybersecurity course), the archived course "Tester 1: Tidy desks", and its assignment to ZZ Test Learner. The fixes are live on staging (#195, #196) and seen working there.

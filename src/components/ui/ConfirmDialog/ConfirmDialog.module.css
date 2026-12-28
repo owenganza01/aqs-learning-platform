@@ -11,6 +11,11 @@
   box-shadow: var(--shadow-2);
 }
 
+/* Room for three buttons side by side. */
+.three {
+  width: min(560px, calc(100vw - 2 * var(--space-16)));
+}
+
 .dialog::backdrop {
   background: rgb(15 23 42 / 0.5);
 }
@@ -37,6 +42,13 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-8);
+}
+
+/* On a phone three buttons don't fit beside each other: one under the other, the best way on first. */
+@media (max-width: 480px) {
+  .three .actions {
+    flex-direction: column-reverse;
+  }
 }
 
 /* Task 8-3: short entrance after a state change; reduced motion stops it (global rule). */

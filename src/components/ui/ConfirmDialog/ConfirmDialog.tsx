@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { cx } from '../../../lib/cx'
 import { Button } from '../Button/Button'
 import styles from './ConfirmDialog.module.css'
 import { trapTab } from './focus-trap'
@@ -19,6 +20,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'Cancel',
   tone = 'danger',
+  instead,
   onConfirm,
   onCancel,
 }: {
@@ -28,6 +30,8 @@ export function ConfirmDialog({
   confirmLabel: string
   cancelLabel?: string
   tone?: ConfirmTone
+  /** A better way on than confirming, such as saving first. It becomes the bright button, and confirming a quiet one. */
+  instead?: { label: string; busy: boolean; onSelect: () => void }
   onConfirm: () => void
   onCancel: () => void
 }) {
@@ -45,14 +49,14 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={cx(styles.dialog, instead && styles.three)}
       aria-labelledby={titleId}
       aria-describedby={messageId}
       onKeyDown={trapTab}
       onCancel={(event) => {
         // Escape: close through React state so the promise settles as "cancelled".
         event.preventDefault()
-        onCancel()
+        if (!instead?.busy) onCancel()
       }}
     >
       {open ? (
@@ -64,12 +68,17 @@ export function ConfirmDialog({
             {message}
           </div>
           <div className={styles.actions}>
-            <Button variant="secondary" onClick={onCancel} autoFocus>
+            <Button variant="secondary" onClick={onCancel} disabled={instead?.busy} autoFocus>
               {cancelLabel}
             </Button>
-            <Button variant={tone === 'danger' ? 'danger' : 'primary'} onClick={onConfirm}>
+            <Button variant={instead ? 'secondary' : tone === 'danger' ? 'danger' : 'primary'} onClick={onConfirm} disabled={instead?.busy}>
               {confirmLabel}
             </Button>
+            {instead ? (
+              <Button onClick={instead.onSelect} loading={instead.busy}>
+                {instead.label}
+              </Button>
+            ) : null}
           </div>
         </div>
       ) : null}

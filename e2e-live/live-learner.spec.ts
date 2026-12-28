@@ -50,7 +50,7 @@ test.describe('live mode, signed-in learner', () => {
     await signIn(page)
     await mockSupabase(page, { tables: learnerTables({ enrolled: false, done: [] }) })
     await page.goto('/learn')
-    await expect(page.getByRole('heading', { name: 'Welcome back, Ada' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Welcome, Ada' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Start your first course' }).first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Account menu for Ada Learner, Learner' })).toBeVisible()
   })

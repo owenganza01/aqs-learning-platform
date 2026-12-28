@@ -31,9 +31,11 @@ export default function LiveLearnerDashboard() {
   const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`, { keepAs: 'learner-overview' })
   const firstName = me.state === 'ready' && me.data ? me.data.fullName.split(' ')[0] || me.data.email : ''
 
+  const greeting = overview.state === 'ready' && overview.data.enrolled.length === 0 ? 'Welcome' : 'Welcome back'
+
   return (
     <LiveShell shell={learnerShell()}>
-      <PageHeader title={`Welcome back${firstName ? `, ${firstName}` : ''}`} description={toFinish(overview.state === 'ready' ? overview.data.enrolled : [])} />
+      <PageHeader title={`${greeting}${firstName ? `, ${firstName}` : ''}`} description={toFinish(overview.state === 'ready' ? overview.data.enrolled : [])} />
 
       {overview.state === 'loading' ? <LoadingBlock label="Loading your dashboard" shape="cards" /> : null}
       {overview.state === 'error' ? <ErrorBanner error={overview.error} onRetry={overview.reload} /> : null}
