@@ -363,7 +363,11 @@ handover and production-readiness assessment written. Targets: main content with
 changes settled within 1 s, no known serious defects, no placeholder names, realistic durations.
 
 ## 8. Next actions
-First, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
+**Order changed by the owner, 29 December 2026: all manual testing moves to the end, in one round, still before go-live.** That round holds the outside testers, the owner's own try of the learner journey, a screen
+reader, a real phone, and the steps not yet tried on staging. Until then phases 3 to 5 stay "built, not accepted". Automated tests and the staging check of each release go on as before.
+What can go on now: the design system leftovers (single-use text sizes, tablet designs, automatic comparison of pages with their approved pictures).
+
+In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
 The handover and production-readiness assessment is `docs/final-handover.md`. The programme is not complete until these are done:
