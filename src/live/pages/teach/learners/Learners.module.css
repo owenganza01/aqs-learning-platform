@@ -38,11 +38,12 @@
 
 .progress {
   display: grid;
-  grid-template-columns: minmax(80px, 160px) auto;
+  grid-template-columns: minmax(64px, 160px) auto;
   align-items: center;
   justify-content: start;
   gap: var(--space-12);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .results {
