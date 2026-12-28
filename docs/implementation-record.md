@@ -343,12 +343,15 @@ First visit, ms until the page settles, three loads just before and three just a
     course, finished module 1 at phone width, left and came back to lesson 4; the pages said 6 of 24, as the database does; a certificate checked as valid. As an instructor the account built a course with
     one page and a two-question quiz and proposed it (about two minutes). An Organization Admin approved it, assigned it to ZZ Test Learner for 1 January 2027 and saw "Not started". Assigning
     sent no email, and the logs show no failed requests.
-  - *Found and fixed in the repository, branch `fix/rehearsal-new-pages`, not released:* "scam emails" found no course; after a dropped connection a page could stay without its styles; the invitation page
+  - *Found and fixed, live on staging since 28 December 2026, 21:42 UTC (PRs #207 `e451104` and #208 `6150e2a`; web app only):* "scam emails" found no course; after a dropped connection a page could stay without its styles; the invitation page
     did not say an account can be made with email (the first try signed in with the wrong Google account); the front page showed a signed-in person an example that looked like their own progress; a new learner
     was greeted "Welcome back"; the question before leaving unsaved work had no way to save; beside a quiz, answers already typed were called missing until saved; nothing led from a finished lesson to
     "Review and publish", nor from assigning to the learners' progress. A page whose code fails to load is now tried a third time after a second.
   - *Local evidence (`eb8165d`, 28 December):* live browser tests 810 passed, 1 failed (it cannot start `npx` on Windows) and 1 after it did not run, 144 skipped; previews 501 passed; 210 unit tests; lint, build and the production build check pass.
-    No database changes. *Not verified:* CI and staging. The cause of the dropped connections is unknown: ten downloads after 5 to 25 idle seconds all worked.
+    No database changes. *CI:* 16 of 16 checks on each PR. *Staging evidence (kevin john, build `index-NIZBw_CY.js`):* "scam emails" shows two close matches, at 1280 and 390 px; the front page shows "Go to my workspace" and
+    no example; "See their progress" opens the right course's learners; no failed requests in the logs. *Not seen on staging:* "Save and continue", the quiz panel and the way to "Review and publish" (that account is on
+    no draft's staff), the invitation page, the greeting for a new learner, and a dropped connection. *Clean-up (owner approved):* "ZZ Tester 10: Kitchen hygiene" is archived and ZZ Tester 10 is a learner only.
+    *Way back:* `4ad9090`. The cause of the dropped connections is unknown: ten downloads after 5 to 25 idle seconds all worked.
   - *Seen, left as it is:* a knowledge check is labelled "Reading"; the approval page does not name the proposer; ZZ Tester 1 and 10 have the same initials. *For the subject reader:* the
     cybersecurity course says 2 h 45 min in its first lesson and about 1 h 5 min on its page.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
