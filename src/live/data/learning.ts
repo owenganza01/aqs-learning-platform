@@ -1,5 +1,5 @@
 import { AppError, callFunction, client, query, rpc, toAppError } from '../api'
-import { anyOfContains, likePattern, searchWords } from './search-filter'
+import { anyOfContains, closestFirst, likePattern, searchWords, tellingWords } from './search-filter'
 
 /*
  * Learner data: catalog, course outline, enrolment, lessons, files and progress. Every query
@@ -181,25 +181,28 @@ export interface CatalogFilter {
   level?: string
 }
 
-/**
- * One page of the catalog (CM3-2, G30): the database pages and counts (`count: 'exact'`), and the
- * search runs there too, so only one page of courses is fetched. It looks in the title, the short line, the
- * summary and the lesson titles, and every word must be in one of them. Row rules still decide which courses
- * the person may see (F1, L8).
- */
-export async function listCatalogPage(page: number, { search, category, level }: CatalogFilter, pageSize = CATALOG_PAGE_SIZE): Promise<{ courses: CourseSummary[]; total: number }> {
-  const from = Math.max(0, (page - 1) * pageSize)
-  const words = searchWords(search).map((word, i) => ({ word, found: `found${i}` }))
+const SEARCH_COLUMNS = ['title', 'tagline', 'summary']
+
+export interface CatalogPage {
+  courses: CourseSummary[]
+  total: number
+  /** No course has every word that was searched for; these have some of them. */
+  closest?: boolean
+}
+
+/** The published courses that fit the filter, with every word somewhere in the course, or with any of them. */
+async function searchCatalog(words: string[], need: 'all' | 'any', { category, level }: CatalogFilter, from: number, size: number): Promise<{ rows: CourseRow[]; total: number }> {
+  const terms = words.map((word, i) => ({ word, found: `found${i}` }))
   let result
   try {
-    let q = client().from('courses').select(`${COURSE_COLUMNS}, ${[OUTLINE, ...words.map(({ found }) => foundInLessons(found))].join(', ')}`, { count: 'exact' }).eq('status', 'published')
+    let q = client().from('courses').select(`${COURSE_COLUMNS}, ${[OUTLINE, ...terms.map(({ found }) => foundInLessons(found))].join(', ')}`, { count: 'exact' }).eq('status', 'published')
+    const conditions = terms.map(({ word, found }) => `${anyOfContains(SEARCH_COLUMNS, word)},${found}.not.is.null`)
+    for (const { word, found } of terms) q = q.ilike(`${found}.lessons.title`, likePattern(word))
     // Several or() conditions on one request must all hold.
-    for (const { word, found } of words) {
-      q = q.ilike(`${found}.lessons.title`, likePattern(word)).or(`${anyOfContains(['title', 'tagline', 'summary'], word)},${found}.not.is.null`)
-    }
+    for (const condition of need === 'all' ? conditions : [conditions.join(',')]) q = q.or(condition)
     if (category) q = q.eq('category', category)
     if (level) q = q.eq('level', level)
-    result = await q.order('title').order('id').range(from, from + pageSize - 1)
+    result = await q.order('title').order('id').range(from, from + size - 1)
   } catch (error) {
     throw toAppError(error)
   }
@@ -207,7 +210,28 @@ export async function listCatalogPage(page: number, { search, category, level }:
   const rows = (result.data ?? []) as unknown as CourseRow[]
   // The client reports NaN (not null) when the server sends no total; fall back to what was fetched.
   const total = typeof result.count === 'number' && Number.isFinite(result.count) ? result.count : from + rows.length
-  return { courses: rows.map(summaryOf), total }
+  return { rows, total }
+}
+
+/** Enough to rank the closest courses; only the first page of them is shown. */
+const CLOSEST_FETCHED = 50
+
+/**
+ * One page of the catalog (CM3-2, G30): the database pages and counts (`count: 'exact'`), and the
+ * search runs there too, so only one page of courses is fetched. It looks in the title, the short line, the
+ * summary and the lesson titles, and every word must be in one of them. When no course has them all ("scam
+ * emails"), it gives the closest instead: those with most of the words. Row rules still decide which courses
+ * the person may see (F1, L8).
+ */
+export async function listCatalogPage(page: number, filter: CatalogFilter, pageSize = CATALOG_PAGE_SIZE): Promise<CatalogPage> {
+  const words = searchWords(filter.search)
+  const { rows, total } = await searchCatalog(words, 'all', filter, Math.max(0, (page - 1) * pageSize), pageSize)
+  const telling = tellingWords(words)
+  if (total > 0 || words.length < 2 || telling.length === 0) return { courses: rows.map(summaryOf), total }
+  const some = await searchCatalog(telling, 'any', filter, 0, CLOSEST_FETCHED)
+  const text = (row: CourseRow) => [row.title, row.tagline, row.summary, ...outlineOf(row).flatMap((m) => m.lessons.map((l) => l.title))].join(' ')
+  const courses = closestFirst(some.rows, text, telling).slice(0, pageSize).map(summaryOf)
+  return { courses, total: courses.length, closest: courses.length > 0 }
 }
 
 /** The subjects of the published courses this person may see, A to Z (0046). */

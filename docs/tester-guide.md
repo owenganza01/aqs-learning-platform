@@ -33,8 +33,8 @@ Thank you for helping. This takes about an hour. **We are testing the website, n
 **The rule for test data:** staging holds invented data only. Don't enter a tester's name or email address, and write down only "Tester 2", "Tester 3" and so on.
 
 **The day before, for each tester**
-1. Create an account with email and password: the name "ZZ Tester 2" and an address that reaches your own inbox (`yourname+aqs-tester2@...`). **Start at number 2:** ZZ Tester 1
-   already joined Larkfield Foods in the rehearsal. Open the confirmation link, then sign out. In another browser it asks you to sign in; the address is confirmed all the same.
+1. Create an account with email and password: the name "ZZ Tester 2" and an address that reaches your own inbox (`yourname+aqs-tester2@...`). **Use numbers 2 to 9:** 1 and 10
+   already joined Larkfield Foods in the rehearsals. Open the confirmation link, then sign out. In another browser it asks you to sign in; the address is confirmed all the same.
    Don't create them all at once, because sign-up emails are limited per hour.
 2. As the Organization Admin of Larkfield Foods, open **People**, choose **Invite people** and invite that address as a **Learner**. The email takes up to five minutes, and the
    invitation works for seven days.
@@ -49,20 +49,22 @@ Thank you for helping. This takes about an hour. **We are testing the website, n
 | 6 | In Larkfield Foods, open People. Beside the tester, open the menu "…", choose "Change role…", tick Instructor as well as Learner, and save. Ask the tester to reload the page |
 | 7 | With your admin account, open the tester's course, then "Review and publish", then "Approve and publish". Then sign in with it on the tester's screen, stay beside them, and sign out afterwards |
 
-**Likely stumbles.** The course building, certificate and sign-in pages were redesigned after the rehearsal of 26 December 2026, so expect surprises too. Write down anyone who:
+**Likely stumbles.** Write down anyone who:
+- 1: presses "Continue with Google". Stop them: it signs them in with their own account. The card's address needs the email and password option.
 - 2: searches for "scam" and stops. No course uses the word; "email" and "phishing" work.
 - 3: goes on without pressing "Mark as done", or takes the example on the home page for their own progress.
 - 5 and 7: can't find the certificate check, or where to assign the course. Assigning sends no email.
-- 6: misses the Save button in the bar at the bottom of the screen, or can't find where to ask for approval (it is under "Review and publish").
+- 6: misses the Save button in the bar at the bottom of the screen, loses text by leaving without saving, or can't find where to ask for approval (it is under "Review and publish").
 
+If a page doesn't load or looks bare, let them reload it, and note which page.
 Don't explain, point or name buttons. If the tester is stuck for three minutes, ask what they expected to find. Stop the task if they want to.
-If you can, ask one tester to finish the whole course. Note the time and whether they can find their certificate, which can take 15 minutes to arrive.
-This also tests our course times, which are estimates.
+If you can, ask one tester to finish the whole course. Note the time, because our course times are estimates, and
+whether they can find their certificate, which can take 15 minutes to arrive.
 
 **Write down for each tester and task:** alone, with help or gave up; the minutes; how easy it was (1 to 5); and what happened, in their words.
 
 **What counts as passing:** at least 8 in 10 testers finish **each** task alone. That is 4 of 5, 5 of 6, 6 of 7 or 7 of 8. A task below that is a
-defect to fix and test again, even if everyone liked the site. Five to eight people show where the big problems are, not exact percentages.
+defect to fix and test again, even if everyone liked the site.
 
 **Afterwards:** archive the testers' courses and remove the test accounts from Larkfield Foods. Archiving can't be undone. Add the results to
 `docs/implementation-record.md`, without names.
