@@ -109,8 +109,8 @@
   }
 
   .sheet:not(.small) .name {
-    font-size: 30px;
-    line-height: 38px;
+    font-size: var(--text-h2-mobile);
+    line-height: var(--leading-h2-mobile);
   }
 
   .sheet:not(.small) .course {

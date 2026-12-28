@@ -263,12 +263,23 @@ test('the organization’s approver sees what they are approving and can preview
   expect(mock.calls.filter((c) => c.name === 'course_publication_checklist')).toEqual([])
 })
 
+test('the organization’s approver sees who proposed the course, and when', async ({ page }) => {
+  await setup(page, db({ modules: MIXED, course: PROPOSED, roles: ['org_admin'], staff: false }))
+  await page.route('**/rpc/organization_members*', (route) => route.fulfill({ json: [{ user_id: 'someone-else', full_name: 'Test Proposer', email: 'proposer@example.test', roles: ['instructor'] }] }))
+  await page.route('**/rpc/course_people*', (route) => route.fulfill({ json: [{ course_id: ID, created_by: 'someone-else', publication_requested_by: 'someone-else', published_by: null, archived_by: null }] }))
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Check the course before you decide' })).toContainText('By Test Proposer, 24 Dec 2026')
+})
+
 test('a Platform Admin gets the summary of an organization course, without a preview the database would refuse', async ({ page }) => {
-  await setup(page, db({ modules: MIXED, course: PROPOSED, roles: ['learner'], staff: false, platformAdmin: true }), `/admin/courses/${ID}?tab=review`)
+  const mock = await setup(page, db({ modules: MIXED, course: PROPOSED, roles: ['learner'], staff: false, platformAdmin: true }), `/admin/courses/${ID}?tab=review`)
   const summary = page.getByRole('region', { name: 'Check the course before you decide' })
   await expect(summary).toContainText('1 module, 3 lessons (2 readings, 1 quiz)')
   await expect(summary).toContainText('Only the organization’s own admins and course staff can open the lessons.')
   await expect(summary.getByRole('link')).toHaveCount(0)
+  // AQS is not shown the names of an organization's people, so it does not ask for them either.
+  await expect(summary).toContainText('24 Dec 2026')
+  expect(mock.calls.filter((c) => c.name === 'organization_members')).toEqual([])
 })
 
 /** Tab to an element as a keyboard user would. */

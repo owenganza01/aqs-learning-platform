@@ -42,6 +42,12 @@ export const LESSON_TYPE_LABEL: Record<OutlineLesson['type'], string> = {
   quiz: 'Quiz',
 }
 
+/**
+ * What learners call a lesson. A knowledge check is stored as a reading (self-check-model.ts), and lists of lessons
+ * hold only titles, so its title tells: every one is called "... knowledge check".
+ */
+export const lessonKind = ({ type, title }: Pick<OutlineLesson, 'type' | 'title'>) => (type === 'reading' && /\bknowledge check\b/i.test(title) ? 'Knowledge check' : LESSON_TYPE_LABEL[type])
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
