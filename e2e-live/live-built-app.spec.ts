@@ -21,7 +21,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => server?.close())
 test.use({ baseURL: 'http://localhost:5183' })
 
-async function openLesson(page: Page, refusals: number) {
+async function openLesson(page: Page, refusals: number, file = 'FocusLayout-*.css') {
   const enrolment = { id: 'e1', course_id: COURSE.id, status: 'active', source: 'self', enrolled_at: '2026-12-01T00:00:00Z', due_at: null, completed_at: null }
   await signIn(page)
   await mockSupabase(page, {
@@ -38,7 +38,7 @@ async function openLesson(page: Page, refusals: number) {
     rpc: { my_certificates: () => ({ json: [] }), my_enrolled_course_titles: () => ({ json: [] }), claim_domain_membership: () => ({ json: { status: 'not_eligible' } }) },
   })
   let refused = 0
-  await page.route('**/assets/FocusLayout-*.css', (route) => (refused++ < refusals ? route.abort('connectionclosed') : route.continue()))
+  await page.route(`**/assets/${file}`, (route) => (refused++ < refusals ? route.abort('connectionclosed') : route.continue()))
   await page.goto(`/courses/${COURSE.id}`)
   await page.getByRole('main').getByRole('link', { name: LESSON.title }).click()
   return () => refused
@@ -51,6 +51,12 @@ test('a page whose styles fail to download once is still shown with its styles',
   expect(refused(), 'the first download was refused, the second was not').toBe(2)
   // Without its styles the header is a plain stack of its parts.
   await expect(header).toHaveCSS('position', 'sticky')
+})
+
+test('a page whose code fails to download twice is opened by the third try', async ({ page }) => {
+  const refused = await openLesson(page, 2, 'LiveLessonPage-*.js')
+  await expect(page.getByRole('heading', { level: 1, name: LESSON.title })).toBeVisible()
+  expect(refused()).toBeGreaterThanOrEqual(3)
 })
 
 test('a page whose styles cannot be downloaded says so, instead of showing without them', async ({ page }) => {

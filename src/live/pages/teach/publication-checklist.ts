@@ -59,7 +59,8 @@ export function describeItem(item: ChecklistItem, isPublic: boolean): DescribedI
     case 'quiz_empty':
       return lesson('This quiz has no questions.', 'quiz')
     case 'question_options':
-      return lesson(`The question “${item.detail}” needs at least two answers.`, 'quiz')
+      // The database keeps this placeholder until the author writes the question (QuizEditor).
+      return lesson(item.detail === 'New question' ? 'A question isn’t written yet.' : `The question “${item.detail}” needs at least two answers.`, 'quiz')
     case 'question_correct':
       return lesson(`Check the correct answers of “${item.detail}”: exactly one for a single-choice question, at least one for multiple choice.`, 'quiz')
     case 'video_missing':

@@ -179,6 +179,14 @@ test('an Organization Admin gets from Learners, and from a published course, to 
   await expect(form).toBeInViewport({ ratio: 0.9 })
 })
 
+test('where a course is assigned, its enrolled learners lead to their progress', async ({ page }) => {
+  await asOrg(page, ['org_admin'], [{ user_id: 'u2', display_name: 'Test Learner', source: 'assigned', status: 'active', enrolled_at: '2026-12-01T00:00:00Z', completed_at: null, due_at: null, lessons_done: 0, lessons_total: 1 }])
+  await page.goto(`/o/larkfield/teach/courses/${TAUGHT.id}?tab=access`)
+  await expect(page.getByText('1 learner enrolled')).toBeVisible()
+  await page.getByRole('link', { name: 'See their progress' }).click()
+  await expect(page).toHaveURL(new RegExp(`/o/larkfield/teach/learners\\?course=${TAUGHT.id}$`))
+})
+
 test('an instructor, who cannot assign, is not offered it', async ({ page }) => {
   await asOrg(page, ['instructor'])
   await page.goto('/o/larkfield/teach/learners')

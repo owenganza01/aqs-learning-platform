@@ -345,3 +345,23 @@ test('a long lesson status keeps the outline inside its card', async ({ page }) 
   })
   expect(spill).toBeLessThanOrEqual(0)
 })
+
+// Rehearsal, 27 December 2026: with nothing missing, nothing led to the last step.
+test('when nothing is left to do, the lesson points to Review and publish', async ({ page }) => {
+  await setup(page, db({ modules: [{ id: 'm1', title: 'Week one', lessons: [{ id: 'l1', title: 'Fire exits', type: 'reading', body: '' }] }] }), URL)
+  const beside = page.getByRole('region', { name: 'About this lesson' })
+  await expect(beside.getByText('This reading has no content.')).toBeVisible()
+  await expect(beside.getByRole('button', { name: 'Review and publish' })).toHaveCount(0)
+  await page.getByLabel('Lesson text').fill('Walk to the exit.')
+  await page.getByRole('button', { name: 'Save lesson' }).click()
+  await beside.getByRole('button', { name: 'Review and publish' }).click()
+  await expect(ready(page)).toContainText('Ready to propose')
+  await expect(page.getByRole('tab', { name: /Review and publish/ })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a question that was only just added is called unwritten, not by its placeholder', async ({ page }) => {
+  await setup(page, db({ extra: [item('question_options', { detail: 'New question' })] }), URL)
+  const beside = page.getByRole('region', { name: 'About this lesson' })
+  await expect(beside.getByText("A question isn’t written yet.")).toBeVisible()
+  await expect(beside.getByText('New question')).toHaveCount(0)
+})

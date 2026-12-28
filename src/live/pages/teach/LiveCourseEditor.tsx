@@ -313,6 +313,7 @@ function Workspace({
                     onOpened={() => setJustAdded(null)}
                     onOpen={openLesson}
                     onOutline={() => setAddress({ lesson: null })}
+                    onReview={editable && checklist.state === 'ready' && checklist.data && left === 0 ? () => setAddress({ tab: 'review' }) : undefined}
                     onChanged={onChanged}
                   />
                 ) : (
@@ -339,7 +340,7 @@ function Workspace({
             label: 'Access and people',
             content: (
               <>
-                <AccessArea course={course} orgName={org && org.id === course.orgId ? org.name : null} userId={userId} editable={editable} isOrgAdmin={isOrgAdmin} canOpen={course.status === 'published' && !platform && ownerAdmin} onChanged={onChanged} onReload={reloadCourse} />
+                <AccessArea course={course} orgName={org && org.id === course.orgId ? org.name : null} userId={userId} editable={editable} isOrgAdmin={isOrgAdmin} learnersPath={org && org.id === course.orgId ? `${teachBase}/learners?course=${course.id}` : null} canOpen={course.status === 'published' && !platform && ownerAdmin} onChanged={onChanged} onReload={reloadCourse} />
                 {focusHere}
               </>
             ),

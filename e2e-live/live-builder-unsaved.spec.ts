@@ -472,3 +472,66 @@ test('a file that was refused is no loss, so leaving does not ask', async ({ pag
   await expect(text(page)).toHaveValue('Second text.')
   await expect(leave(page)).toHaveCount(0)
 })
+
+// Rehearsal, 27 December 2026: the question offered only to go on editing or to lose the text.
+const saveAndGo = (page: Page) => leave(page).getByRole('button', { name: 'Save and continue' })
+
+test('"Save and continue" saves the lesson, then opens the one that was chosen', async ({ page }) => {
+  const s = state()
+  await openWithEdit(page, s)
+  await page.getByRole('button', { name: /^Assembly points/ }).click()
+  await expect(leave(page).getByRole('button', { name: 'Keep editing' })).toBeFocused()
+  await saveAndGo(page).click()
+  await expect(leave(page)).toBeHidden()
+  await expect(text(page)).toHaveValue('Second text.')
+  expect(s.body).toBe(LONG)
+})
+
+test('when the save is refused, "Save and continue" stays with the text and says why', async ({ page }) => {
+  const s = state()
+  await openWithEdit(page, s)
+  await page.getByLabel('Lesson title').fill('')
+  await page.getByRole('button', { name: /^Assembly points/ }).click()
+  await saveAndGo(page).click()
+  await expect(leave(page)).toBeHidden()
+  await expect(page.getByRole('group', { name: 'Save changes' }).getByText('Give the lesson a title.')).toBeVisible()
+  await expect(text(page)).toHaveValue(LONG)
+  expect(s.body).toBe('First text.')
+})
+
+test('while "Save and continue" is saving, Escape neither closes the question nor changes the outcome', async ({ page }) => {
+  const s = state()
+  await openWithEdit(page, s)
+  let finish = () => {}
+  const held = new Promise<void>((resolve) => (finish = resolve))
+  await page.route('**/rpc/set_lesson_body', async (route) => {
+    await held
+    await route.fallback()
+  })
+  await page.getByRole('button', { name: /^Assembly points/ }).click()
+  await saveAndGo(page).click()
+  await page.keyboard.press('Escape')
+  await expect(leave(page)).toBeVisible()
+  finish()
+  await expect(leave(page)).toBeHidden()
+  await expect(text(page)).toHaveValue('Second text.')
+  expect(s.body).toBe(LONG)
+})
+
+test('several changed questions are saved once each by "Save and continue"', async ({ page }) => {
+  const s = state()
+  const mock = await setup(page, s, `${URL}?lesson=l3`)
+  await (await openQuestion(page, 1)).fill('Changed one?')
+  await (await openQuestion(page, 2)).fill('Changed two?')
+  await page.getByRole('button', { name: /^Assembly points/ }).click()
+  await saveAndGo(page).click()
+  await expect(text(page)).toHaveValue('Second text.')
+  expect(mock.calls.filter((c) => c.name === 'update_quiz_question')).toHaveLength(2)
+})
+
+test('beside a lesson with unsaved changes, what it still needs is not claimed until it is saved', async ({ page }) => {
+  await openWithEdit(page)
+  const beside = page.getByRole('region', { name: 'About this lesson' })
+  await expect(beside.getByText('Save the lesson to check it again.')).toBeVisible()
+  await expect(beside.getByText('Has text')).toHaveCount(0)
+})

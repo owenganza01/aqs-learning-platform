@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Badge, Banner, Button, ChoiceCards, Select, TextField, highImpact, useConfirm } from '../../../components/ui'
 import { query, rpc } from '../../api'
 import { SaveArea } from '../../components/SaveBar/SaveBar'
@@ -30,6 +30,7 @@ export function AccessArea({
   userId,
   editable,
   isOrgAdmin,
+  learnersPath,
   canOpen,
   onChanged,
   onReload,
@@ -39,6 +40,8 @@ export function AccessArea({
   userId: string
   editable: boolean
   isOrgAdmin: boolean
+  /** Where the progress of the course's learners is shown, or null outside the organization. */
+  learnersPath: string | null
   /** 0049 (D48): may open a published course to everyone, or limit it again. */
   canOpen: boolean
   onChanged: () => void
@@ -55,7 +58,7 @@ export function AccessArea({
           {course.status === 'draft' ? <AccessChoice course={course} orgName={orgName} editable={editable} /> : <PublishedAccess course={course} canOpen={canOpen} onChanged={onReload} />}
         </section>
         {!platform ? <CourseStaff course={course} userId={userId} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
-        {!platform ? <Learners course={course} isOrgAdmin={isOrgAdmin} /> : null}
+        {!platform ? <Learners course={course} isOrgAdmin={isOrgAdmin} learnersPath={learnersPath} /> : null}
       </SaveArea>
       <aside aria-label="About access" className={styles.side}>
         <section>
@@ -299,7 +302,7 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
   )
 }
 
-function Learners({ course, isOrgAdmin }: { course: AuthoringCourse; isOrgAdmin: boolean }) {
+function Learners({ course, isOrgAdmin, learnersPath }: { course: AuthoringCourse; isOrgAdmin: boolean; learnersPath: string | null }) {
   return (
     <section aria-labelledby="course-learners" id="assign" className={styles.panel}>
       <h2 id="course-learners" className={styles.panelTitle}>
@@ -310,7 +313,7 @@ function Learners({ course, isOrgAdmin }: { course: AuthoringCourse; isOrgAdmin:
       ) : course.status === 'archived' ? (
         <p className={styles.panelText}>The course is archived. Enrolled learners keep read-only access, and nobody new can be added.</p>
       ) : isOrgAdmin ? (
-        <AssignForm course={course} />
+        <AssignForm course={course} learnersPath={learnersPath} />
       ) : (
         <p className={styles.panelText}>An Organization Admin assigns this course to members.</p>
       )}
@@ -319,7 +322,7 @@ function Learners({ course, isOrgAdmin }: { course: AuthoringCourse; isOrgAdmin:
 }
 
 /** L5: an Organization Admin assigns a published organization course to members, with an optional due date. */
-function AssignForm({ course }: { course: AuthoringCourse }) {
+function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learnersPath: string | null }) {
   const data = useResource(async () => {
     const [members, learners] = await Promise.all([rpc<Member[]>('organization_members', { p_org: course.orgId }), rpc<Array<{ user_id: string }>>('course_learners', { p_course: course.id })])
     const enrolled = new Set(learners.map((l) => l.user_id))
@@ -362,7 +365,7 @@ function AssignForm({ course }: { course: AuthoringCourse }) {
             }}
           >
             <p>
-              <Badge>{enrolledCount === 0 ? 'Nobody enrolled yet' : `${countOf(enrolledCount, 'learner')} enrolled`}</Badge>
+              <Badge>{enrolledCount === 0 ? 'Nobody enrolled yet' : `${countOf(enrolledCount, 'learner')} enrolled`}</Badge> {enrolledCount > 0 && learnersPath ? <Link to={learnersPath}>See their progress</Link> : null}
             </p>
             {candidates.length === 0 ? <Banner tone="info">Every learner of the organization already has this course.</Banner> : null}
             <div className={styles.two}>

@@ -7,23 +7,27 @@ import { createContext, useContext, useEffect, useId } from 'react'
  */
 
 export type UnsavedRegistry = {
-  report: (id: string, dirty: boolean, keptAcross?: string) => void
+  report: (id: string, dirty: boolean, keptAcross?: string, save?: SaveUnsaved) => void
 }
+
+/** Saves everything unsaved in a form's area; false when something could not be saved. */
+export type SaveUnsaved = () => Promise<boolean>
 
 export const UnsavedContext = createContext<UnsavedRegistry | null>(null)
 
 /**
  * Report this form's unsaved state. Returns `release`, for when the item being edited has been deleted.
  * `keptAcross` names an address parameter whose change leaves this form on screen, so it needs no question:
- * the outline of a course stays while the open lesson changes.
+ * the outline of a course stays while the open lesson changes. `save` lets the question offer to save first;
+ * forms with one save bar pass the same function, and it runs once.
  */
-export function useUnsavedChanges(dirty: boolean, keptAcross?: string): () => void {
+export function useUnsavedChanges(dirty: boolean, keptAcross?: string, save?: SaveUnsaved): () => void {
   const registry = useContext(UnsavedContext)
   const id = useId()
   useEffect(() => {
-    registry?.report(id, dirty, keptAcross)
+    registry?.report(id, dirty, keptAcross, save)
     return () => registry?.report(id, false)
-  }, [registry, id, dirty, keptAcross])
+  }, [registry, id, dirty, keptAcross, save])
   return () => registry?.report(id, false)
 }
 

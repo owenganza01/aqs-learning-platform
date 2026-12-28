@@ -38,9 +38,13 @@ function download(href: string): Promise<void> {
 
 const missingStyles = () => Promise.all([...missing].map((href) => arriving.get(href) ?? download(href)))
 
-/** Loads a page's code, a second time if the first fails, and lets the page show only with all its styles. */
+const pause = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms))
+
+const twiceMore = <T>(work: () => Promise<T>): Promise<T> => work().catch(work).catch(() => pause(1000).then(work))
+
+/** Loads a page's code, trying again at once and then a second later, and lets the page show only with all its styles. */
 export async function withStyles<C>(load: () => Promise<C>): Promise<C> {
-  const code = await load().catch(load)
-  await missingStyles()
+  const code = await twiceMore(load)
+  await twiceMore(missingStyles)
   return code
 }
