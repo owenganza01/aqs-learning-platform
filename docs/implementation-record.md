@@ -354,6 +354,20 @@ First visit, ms until the page settles, three loads just before and three just a
     *Way back:* `4ad9090`. The cause of the dropped connections is unknown: ten downloads after 5 to 25 idle seconds all worked.
   - *Seen, left as it is:* a knowledge check is labelled "Reading"; the approval page does not name the proposer; ZZ Tester 1 and 10 have the same initials. *For the subject reader:* the
     cybersecurity course says 2 h 45 min in its first lesson and about 1 h 5 min on its page.
+- **The design system leftovers are done on this computer (29 December 2026, branch `feat/finish-design-system`); not released.** No database, Edge Function or setting changes, and no new dependency.
+  - *Text sizes and widths:* the real app's styles use only the sizes in `tokens.css` and eight screen widths. `tests/unit/design-rules.test.mjs` fails when a page brings its own.
+  - *Tablets:* the facts of a table row stand beside each other instead of one line each; filters fit one line. Figma page 12 has six new 768 px screens (People, Learners, organization overview, learner home,
+    course details, check your answers), beside the 820 px course workspace that was there.
+  - *Automatic picture check:* `e2e-live/live-approved-pictures.spec.ts` compares 15 pages at 1440, 768 and 390 px with the pictures in `e2e-live/approved-pictures`, as the average colour of 8 px squares.
+    Tried out: another way of drawing letters changes no square; a new button colour, a missing button, a title 2 px bigger or content 6 px lower is noticed on the pages where it shows. The
+    pictures show the built pages with sample data. They were compared with Figma by eye, so the check guards against change; it does not compare with Figma itself. After a change that was meant:
+    `APPROVE_PICTURES=1`, look at the pictures, commit them. Not run on Linux before the first CI run.
+  - *Click speed:* `CLICK_SPEED=1 npx playwright test -c playwright.live.config.ts live-click-speed` (17 actions, the built app, sample data, five readings each, processor slowed four times). 16 of 17 answer
+    within 0.2 s. Opening "Invite people" takes about 0.29 s there and 0.07 s at normal speed; two attempts to make it faster changed nothing and were taken back.
+  - *Two details from the rehearsal:* learners see "Knowledge check" instead of "Reading" (all 56 on staging have it in their title; authors still see the stored type). The approval page says
+    when a course was proposed, and tells an Organization Admin by whom. AQS sees only the date, because it is not shown the names of an organization's people.
+  - *Also fixed:* the notice on the platform overview touched the figures under it; "100%" broke over two lines on a tablet; the "1 course match" count was squeezed on windows about 1,024 px wide.
+  - *Evidence on this computer, with simulated data:* live browser suite 854 passed, 154 skipped (picture scripts and the click measurement), 4 failed, 1 not run: one is the known Windows-only test, which also stops the one after it; three timed out during a run in which the computer went to sleep, and pass when repeated (12 of 12). The search count was fixed after that run and tested with the 48 tests it touches. Previews 504 of 504, unit 213, functions 252, lint, build and the production build check pass.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -365,7 +379,7 @@ changes settled within 1 s, no known serious defects, no placeholder names, real
 ## 8. Next actions
 **Order changed by the owner, 29 December 2026: all manual testing moves to the end, in one round, still before go-live.** That round holds the outside testers, the owner's own try of the learner journey, a screen
 reader, a real phone, and the steps not yet tried on staging. Until then phases 3 to 5 stay "built, not accepted". Automated tests and the staging check of each release go on as before.
-What can go on now: the design system leftovers (single-use text sizes, tablet designs, automatic comparison of pages with their approved pictures).
+The design system leftovers are done on this computer and wait for a release to staging (section 6, last entry). After that, no building work is planned until the testing round, the subject readers or the reviewer give something to act on.
 
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
