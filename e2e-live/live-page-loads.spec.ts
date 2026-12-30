@@ -83,3 +83,28 @@ test('the page does not jump while a public page loads', async ({ page }) => {
   await page.waitForTimeout(300)
   expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((a, b) => a + b, 0))).toBeLessThan(0.05)
 })
+
+// Audit, 30 December 2026: a visitor's course page is short while it loads, so the footer stood in the window and was
+// pushed out of it when the course arrived.
+// A course as long as real ones: with one module the footer hardly moves.
+const LONG = { ...COURSE, outcomes: ['Spot a hazard.', 'Report it.', 'Ask for help.', 'Work safely.'], course_modules: Array.from({ length: 6 }, (_, i) => ({ ...COURSE.course_modules[0], id: `m${i}`, title: `Module ${i + 1}`, position: i })) }
+for (const [what, status, json] of [
+  ['a course', 200, [LONG]],
+  ['a course that does not exist', 200, []],
+  ['a course that could not be loaded', 500, { message: 'down' }],
+] as const)
+  test(`the page does not jump when a visitor opens ${what}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.addInitScript(() => {
+      const shifts: number[] = []
+      Object.assign(window, { shifts })
+      new PerformanceObserver((list) => list.getEntries().forEach((e) => shifts.push((e as unknown as { value: number }).value))).observe({ type: 'layout-shift', buffered: true })
+    })
+    await mockSupabase(page, { tables: { courses: () => ({ status, json }), course_instructor_names: () => ({ json: [] }), lesson_contents: () => ({ json: [] }) } })
+    await page.route('**/rest/v1/courses**', async (route) => { await new Promise((r) => setTimeout(r, 600)); await route.fallback() })
+    await page.goto(`/courses/${COURSE.id}`)
+    await expect(page.getByText('Loading course')).toBeAttached()
+    await expect(what === 'a course' ? page.getByRole('heading', { level: 1, name: COURSE.title }) : status === 500 ? page.getByRole('button', { name: 'Try again' }) : page.getByRole('heading', { name: "We couldn't find that page" })).toBeVisible()
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => (window as unknown as { shifts: number[] }).shifts.reduce((a, b) => a + b, 0))).toBeLessThan(0.05)
+  })
