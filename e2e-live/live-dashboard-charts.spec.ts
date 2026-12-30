@@ -112,6 +112,44 @@ test('7-4 Instructor: completion and quiz pass rate (Phase 3, W34) from the cour
   expect([...(calls[0].body as { p_courses: string[] }).p_courses].sort()).toEqual([C1.id, C2.id].sort())
 })
 
+// Audit of 30 December 2026: learners cannot finish an archived course, so nothing in it is late.
+const ARCHIVED = { ...C2, status: 'archived' }
+
+test('an archived course has nothing overdue on the organization overview', async ({ page }) => {
+  const mock = await setup(page, 'org_admin', {
+    org_learning_summary: () => ({
+      json: [
+        { course_id: C1.id, course_title: C1.title, course_status: 'published', learners: 3, completed: 1, overdue: 1 },
+        { course_id: ARCHIVED.id, course_title: ARCHIVED.title, course_status: 'archived', learners: 4, completed: 1, overdue: 2 },
+      ],
+    }),
+  })
+  mock.tables.courses = () => ({ json: [C1, ARCHIVED] })
+  await page.goto('/o/abc/manage')
+  const rows = await tableRows(page, 'Course progress')
+  expect(rows.find((r) => r.startsWith('ZZ Safety basics'))).toMatch(/\|Published\|3\|33%\|1 overdue$/)
+  expect(rows.find((r) => r.startsWith('ZZ Data care'))).toMatch(/\|Archived\|4\|25%\|None$/)
+  const attention = page.getByRole('region', { name: 'Needs your attention' })
+  await expect(attention.getByText('1 course assignment is overdue', { exact: true })).toBeVisible()
+  await expect(attention.getByText('ZZ Safety basics', { exact: true })).toBeVisible()
+})
+
+test('an archived course has nothing overdue on the teaching home', async ({ page }) => {
+  const mock = await setup(page, 'instructor', {
+    course_learning_summary: () => ({
+      json: [
+        { course_id: C1.id, learners: 3, completed: 1, overdue: 1, quiz_attempted: 3, quiz_passed: 2 },
+        { course_id: ARCHIVED.id, learners: 4, completed: 1, overdue: 2, quiz_attempted: 4, quiz_passed: 1 },
+      ],
+    }),
+  })
+  mock.tables.courses = () => ({ json: [C1, ARCHIVED] })
+  await page.goto('/o/abc/teach')
+  const rows = await tableRows(page, 'Your courses')
+  expect(rows.find((r) => r.startsWith('ZZ Safety basics'))).toMatch(/\|Published\|3\|33%\|67%\|1 overdue$/)
+  expect(rows.find((r) => r.startsWith('ZZ Data care'))).toMatch(/\|Archived\|4\|25%\|25%\|None$/)
+})
+
 test('7-5 Platform Admin: counts only from the platform report; no learning summary is asked for (P19)', async ({ page }) => {
   await signIn(page)
   const report = [

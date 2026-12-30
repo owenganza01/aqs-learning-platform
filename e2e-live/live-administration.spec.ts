@@ -104,6 +104,18 @@ test('learners: the list is narrowed by state and name, and the chosen tab stays
   await expect(page.getByRole('table').getByText('85%')).toBeVisible()
 })
 
+// Audit of 30 December 2026: an archived course cannot be finished, so nobody is late with it.
+test('learners: nobody is overdue in an archived course', async ({ page }) => {
+  await setup(page, false)
+  await page.route('**/rest/v1/courses?**', (route) => (route.request().method() === 'GET' ? route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: [{ ...quizCourse, status: 'archived' }] }) : route.fallback()))
+  await page.goto('/o/larkfield/teach/learners')
+  await expect(page.getByText('4 learners. 1 completed.', { exact: true })).toBeVisible()
+  const table = page.getByRole('table')
+  await expect(table.getByText('Eric Habimana')).toBeVisible()
+  await expect(table.getByText(/overdue/i)).toHaveCount(0)
+  await expect(page.getByLabel('Show', { exact: true }).getByRole('option', { name: 'Overdue (0)' })).toHaveCount(1)
+})
+
 // Found on staging, 26 December 2026: screen readers heard "1 quizzes".
 test('one quiz is counted as one quiz', async ({ page }) => {
   await setup(page, false)
