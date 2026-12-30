@@ -432,6 +432,7 @@ The owner says they like the design now and that every step worked. The logs sho
 - Certificate design: on "ZZ TEST TEMPLATE" (not in use) the organization line dragged from 63% to 68.8% down and saved; it stayed after a reload. Its other lines and the design in use are unchanged.
 - No email sent (21 before and after), six certificates before and after, no failed request in 146. Left on staging: the longer test text, the test file and the moved line.
 - The lesson buttons' new layout was seen on staging in the learner preview, at 1280 px. The owner's certificate file (ZZ Tester 10) is complete, nothing cut off.
+- Found on the way: the instructor's "Preview as learner" left out the lesson count under each module's name, so the names looked cut off. Fixed on this computer with a test that failed before, not released.
 
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
