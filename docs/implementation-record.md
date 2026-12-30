@@ -396,6 +396,11 @@ changes settled within 1 s, no known serious defects, no placeholder names, real
 reader, a real phone, and the steps not yet tried on staging. Until then phases 3 to 5 stay "built, not accepted". Automated tests and the staging check of each release go on as before.
 The design system leftovers are on staging (section 6). No building work is planned until the testing round, the subject readers or the reviewer give something to act on.
 
+**The round was opened on 30 December 2026 and has no results yet.** Everything it covers is on one page, `docs/final-test-round.md`: outside testers, the owner's own try, a real phone, a screen reader and the remaining course and admin steps.
+Checked on staging that day as kevin john, on the redesigned People page: ZZ Tester 1 was suspended (left the active list; status "suspended" in the database) and reinstated through "Lift suspension" (active, Learner as before).
+No email, no failed request. What the member themself sees while suspended was not looked at. A new due date could not be tried with that account, because Larkfield Foods has no published course; task 7 of the tester guide covers it.
+No outside person has tested yet, so phases 3 to 6 stay open.
+
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
