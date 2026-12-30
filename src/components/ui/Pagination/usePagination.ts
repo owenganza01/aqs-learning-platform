@@ -19,11 +19,13 @@ export interface PageState<T> {
  * `resetKey` describes the current search and filters. When it changes, the list starts again at page 1,
  * so a filter never leaves the user on a page that no longer exists. The page is also clamped when the
  * list shrinks for another reason. No effect or extra render is needed: the reset is derived.
+ *
+ * `kept` holds the page somewhere else (the address) instead; its owner then starts again at page 1 itself.
  */
-export function usePagination<T>(rows: T[], pageSize: number, resetKey = ''): PageState<T> {
+export function usePagination<T>(rows: T[], pageSize: number, resetKey = '', kept?: { page: number; setPage: (page: number) => void }): PageState<T> {
   const [state, setState] = useState({ key: resetKey, page: 1 })
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
-  const requested = state.key === resetKey ? state.page : 1
+  const requested = kept ? kept.page : state.key === resetKey ? state.page : 1
   const page = Math.min(Math.max(1, requested), pageCount)
   const startIndex = (page - 1) * pageSize
   const items = rows.slice(startIndex, startIndex + pageSize)
@@ -34,6 +36,10 @@ export function usePagination<T>(rows: T[], pageSize: number, resetKey = ''): Pa
     start: rows.length === 0 ? 0 : startIndex + 1,
     end: startIndex + items.length,
     total: rows.length,
-    setPage: (next: number) => setState({ key: resetKey, page: Math.min(Math.max(1, next), pageCount) }),
+    setPage: (next: number) => {
+      const page = Math.min(Math.max(1, next), pageCount)
+      if (kept) kept.setPage(page)
+      else setState({ key: resetKey, page })
+    },
   }
 }
