@@ -175,6 +175,18 @@ test('the organization overview says whom its course table counts, only when it 
   }
 })
 
+test('the teaching home counts enrollments, not learners: one person can take several courses', async ({ page }) => {
+  await setup(page, 'instructor', {
+    course_learning_summary: () => ({
+      json: [C1, C2].map((c) => ({ course_id: c.id, learners: 2, completed: 0, overdue: 0, quiz_attempted: 0, quiz_passed: 0 })),
+    }),
+  })
+  await page.goto('/o/abc/teach')
+  const figures = page.locator('dl[aria-label="Your figures"]')
+  await expect(figures.getByText('Enrollments', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText(['4', 'Across your courses'])
+  await expect(figures.getByText('Learners enrolled')).toHaveCount(0)
+})
+
 test('7-5 Platform Admin: counts only from the platform report; no learning summary is asked for (P19)', async ({ page }) => {
   await signIn(page)
   const report = [
