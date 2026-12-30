@@ -354,20 +354,32 @@ First visit, ms until the page settles, three loads just before and three just a
     *Way back:* `4ad9090`. The cause of the dropped connections is unknown: ten downloads after 5 to 25 idle seconds all worked.
   - *Seen, left as it is:* a knowledge check is labelled "Reading"; the approval page does not name the proposer; ZZ Tester 1 and 10 have the same initials. *For the subject reader:* the
     cybersecurity course says 2 h 45 min in its first lesson and about 1 h 5 min on its page.
-- **The design system leftovers are done on this computer (29 December 2026, branch `feat/finish-design-system`); not released.** No database, Edge Function or setting changes, and no new dependency.
+- **The design system leftovers are done and on staging (30 December 2026, #209 and #210).** No database, Edge Function or setting changes, and no new dependency.
   - *Text sizes and widths:* the real app's styles use only the sizes in `tokens.css` and eight screen widths. `tests/unit/design-rules.test.mjs` fails when a page brings its own.
   - *Tablets:* the facts of a table row stand beside each other instead of one line each; filters fit one line. Figma page 12 has six new 768 px screens (People, Learners, organization overview, learner home,
     course details, check your answers), beside the 820 px course workspace that was there.
   - *Automatic picture check:* `e2e-live/live-approved-pictures.spec.ts` compares 15 pages at 1440, 768 and 390 px with the pictures in `e2e-live/approved-pictures`, as the average colour of 8 px squares.
     Tried out: another way of drawing letters changes no square; a new button colour, a missing button, a title 2 px bigger or content 6 px lower is noticed on the pages where it shows. The
     pictures show the built pages with sample data. They were compared with Figma by eye, so the check guards against change; it does not compare with Figma itself. After a change that was meant:
-    `APPROVE_PICTURES=1`, look at the pictures, commit them. Not run on Linux before the first CI run.
+    `APPROVE_PICTURES=1`, look at the pictures, commit them. The first CI run failed 31 of the 45: Chromium on Linux rounded the width of every letter, so lines wrapped elsewhere. The check now starts the browser with `--font-render-hinting=none` and passes on both systems at the same limit; a failure also says where on the page it differs.
   - *Click speed:* `CLICK_SPEED=1 npx playwright test -c playwright.live.config.ts live-click-speed` (17 actions, the built app, sample data, five readings each, processor slowed four times). 16 of 17 answer
     within 0.2 s. Opening "Invite people" takes about 0.29 s there and 0.07 s at normal speed; two attempts to make it faster changed nothing and were taken back.
   - *Two details from the rehearsal:* learners see "Knowledge check" instead of "Reading" (all 56 on staging have it in their title; authors still see the stored type). The approval page says
     when a course was proposed, and tells an Organization Admin by whom. AQS sees only the date, because it is not shown the names of an organization's people.
   - *Also fixed:* the notice on the platform overview touched the figures under it; "100%" broke over two lines on a tablet; the "1 course match" count was squeezed on windows about 1,024 px wide.
   - *Evidence on this computer, with simulated data:* live browser suite 854 passed, 154 skipped (picture scripts and the click measurement), 4 failed, 1 not run: one is the known Windows-only test, which also stops the one after it; three timed out during a run in which the computer went to sleep, and pass when repeated (12 of 12). The search count was fixed after that run and tested with the 48 tests it touches. Previews 504 of 504, unit 213, functions 252, lint, build and the production build check pass.
+  - *Release (staging evidence):* CI passed all 16 checks on both pull requests, including the two tests that cannot run on Windows. The first run of #209 failed only in the new picture check (above). Staging serves
+    `index-CS_l3QWz.js` from `332a3d3`; way back `6150e2a`; production unchanged. Seen as kevin john, without saving anything: "14 courses" on one line at 1,024 px (it was split over two); facts side by side at
+    768 px on the platform overview, organizations, people and learners; "Knowledge check" on all four of a course's checks; People, platform overview and course search do not run off a 390 px screen. No failed
+    request in the logs; enrollments, progress and emails unchanged.
+  - *Not seen on staging:* when and by whom a course was proposed (no course is waiting for approval).
+  - *Found: a due date could show as the next day.* See the next entry.
+- **Due dates are one day for everyone (30 December 2026, branch `fix/due-dates`); on this computer only, not released.** No database, Edge Function or setting changes.
+  - *Fault:* a due date was saved as 23:59 on the clock of the person who assigned the course and shown on the reader's clock. Assigned at UTC+2 for 1 January, it read "2 Jan 2027" at UTC+3. Older than #209.
+  - *Now:* `dueAtEndOf` saves the last minute of the chosen day in UTC, and `formatDueDate` shows it in UTC, on the learner home, My courses, the course page and the Learners list. Certificate dates already worked that way.
+    Dates saved earlier from UTC or further east read correctly without being changed.
+  - *Effect on "Overdue":* it follows the end of the day in UTC, which is 01:59 the next morning in Rwanda (it was 23:59). West of UTC it can say "Overdue" on the evening of the due day itself.
+  - *Evidence on this computer, with simulated data:* `e2e-live/live-due-date.spec.ts` (Nairobi, Kigali, Auckland, New York; 28 tests) and four unit tests; run on the old code, the Rwanda tests failed on the new way of saving. After the fix 286 of 286 related live browser tests pass (learner, teaching, administration, certificates, the picture check), with unit 217, lint, build and the production build check. The full suites run in CI on release.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -379,7 +391,7 @@ changes settled within 1 s, no known serious defects, no placeholder names, real
 ## 8. Next actions
 **Order changed by the owner, 29 December 2026: all manual testing moves to the end, in one round, still before go-live.** That round holds the outside testers, the owner's own try of the learner journey, a screen
 reader, a real phone, and the steps not yet tried on staging. Until then phases 3 to 5 stay "built, not accepted". Automated tests and the staging check of each release go on as before.
-The design system leftovers are done on this computer and wait for a release to staging (section 6, last entry). After that, no building work is planned until the testing round, the subject readers or the reviewer give something to act on.
+The design system leftovers are on staging (section 6). The due date fix waits on this computer. Apart from its release, no building work is planned until the testing round, the subject readers or the reviewer give something to act on.
 
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
