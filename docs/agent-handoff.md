@@ -13,7 +13,7 @@ defects: `docs/implementation-record.md`, section 6. Left there: "ZZ Second modu
 
 **Tester guide rehearsed again on the redesigned pages (27 December 2026), tasks 1 to 7; all work.** Its fixes are live on staging (28 December, PRs #207, #208); production has none of them. Test data left on
 staging: account "ZZ Tester 10" (Learner in Larkfield Foods; 6 of 24 lessons done in the cybersecurity course) and the archived course "ZZ Tester 10: Kitchen hygiene", with its assignment to
-ZZ Test Learner. Manual testing is moved to one final round before go-live (owner, 29 December). The design system leftovers are on staging (30 December, #209 and #210). The due date fix is on local branch `fix/due-dates` (30 December), waiting for the owner's yes to release. Details: `docs/implementation-record.md`, section 6.
+ZZ Test Learner. Manual testing is moved to one final round before go-live (owner, 29 December). The design system leftovers are on staging (30 December, #209 and #210). The due date fix is on staging too (30 December, #211 and #212). Details: `docs/implementation-record.md`, section 6.
 
 **Tester guide rehearsed on staging (26 December 2026), tasks 1 to 7.** Test data left there: account "ZZ Tester 1" (Learner in Larkfield Foods; 6 of 24 lessons done in
 the public cybersecurity course), the archived course "Tester 1: Tidy desks", and its assignment to ZZ Test Learner. The fixes are live on staging (#195, #196) and seen working there.
