@@ -434,6 +434,11 @@ The owner says they like the design now and that every step worked. The logs sho
 - The lesson buttons' new layout was seen on staging in the learner preview, at 1280 px. The owner's certificate file (ZZ Tester 10) is complete, nothing cut off.
 - Found on the way: the instructor's "Preview as learner" left out the lesson count under each module's name, so the names looked cut off. Fixed on this computer with a test that failed before, not released.
 
+**Part 3, a real phone (staging, 30 December 2026, iPhone with Safari, ZZ Tester 10):** the owner reports that all five steps went well.
+- In the logs: signed in 07:56 UTC, then courses, lessons and certificates opened until 08:03 with no failed request; nothing saved (24 lessons, one enrollment, 21 emails, as before).
+- Four sign-ins were refused first (07:48 to 07:50): the hyphen in `aqs-tester10` had been left out. The page's message was right.
+- The keyboard, turning the phone and flight mode leave no trace in the logs, so those rest on the owner's report. Android has not been tried.
+
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 

@@ -42,11 +42,11 @@ Use a phone, not a small window on a computer. An iPhone and an Android phone ar
 
 | # | Do this | You should see | Result |
 |---|---|---|---|
-| 1 | Sign in, and use the eye button to see your password | The keyboard doesn't cover the field you type in | |
-| 2 | Search for "email" in the courses with the keyboard open | You can reach the results | |
-| 3 | Open the menu and go to three pages | Nothing runs off the side of the screen | |
-| 4 | Open a lesson, then turn the phone sideways and back | Your place in the lesson is kept | |
-| 5 | Turn on flight mode, move to another page, then turn it off | A clear message, and the page works again | |
+| 1 | Sign in, and use the eye button to see your password | The keyboard doesn't cover the field you type in | Works on an iPhone, 30 Dec |
+| 2 | Search for "email" in the courses with the keyboard open | You can reach the results | Works on an iPhone, 30 Dec |
+| 3 | Open the menu and go to three pages | Nothing runs off the side of the screen | Works on an iPhone, 30 Dec |
+| 4 | Open a lesson, then turn the phone sideways and back | Your place in the lesson is kept | Works on an iPhone, 30 Dec |
+| 5 | Turn on flight mode, move to another page, then turn it off | A clear message, and the page works again | Works on an iPhone, 30 Dec |
 
 ## Part 4: a screen reader
 
