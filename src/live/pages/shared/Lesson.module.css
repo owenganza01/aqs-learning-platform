@@ -291,20 +291,24 @@
   min-height: 44px;
 }
 
-/* Footer: "Mark as done" beside the previous and next lesson actions (sticky bar of FocusLayout). */
+/*
+ * The lesson's actions, in the sticky bar of FocusLayout. The bar crosses the page; the buttons stay in the lesson's own
+ * column (the same widths as .body), so they sit under the text: back on the left, "Mark as done" and next on the right.
+ */
 .footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--space-12);
   width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-left: calc(300px + var(--space-32));
 }
 
-.footerNav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-12);
+.previous {
+  margin-right: auto;
 }
 
 /* Narrow screens follow the design's order: lesson first, then the outline behind "Course content". */
@@ -338,6 +342,11 @@
   .outlineOpen {
     display: block;
   }
+
+  .footer {
+    max-width: none;
+    padding-left: 0;
+  }
 }
 
 @media (max-width: 767px) {
@@ -350,17 +359,16 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .footerNav {
-    width: 100%;
-  }
-
-  .footerNav > * {
+  /* "Mark as done" keeps its own row, above going back and forward. */
+  .footer > * {
     flex: 1 1 0;
+    margin: 0;
+    padding-inline: var(--space-8);
+  }
+
+  .footer > .markDone {
+    order: -1;
+    flex: 1 0 100%;
   }
 }
 

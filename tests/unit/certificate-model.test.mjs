@@ -1,7 +1,7 @@
 // Unit tests for the certificate editor helpers (0026, A11): src/live/certificate-model.ts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { certificateStatus, clampPlacement, closestPageSize, nudge, pageSizeValue, placementsError, pointToFraction, templateFileCheck } from '../../src/live/certificate-model.ts'
+import { certificateStatus, certificateWait, clampPlacement, closestPageSize, nudge, pageSizeValue, placementsError, pointToFraction, templateFileCheck } from '../../src/live/certificate-model.ts'
 
 const P = { x: 0.5, y: 0.5, size: 12, align: 'center', color: '#000000', max_width: 0.8, font: 'sans' }
 const ALL = { participant_name: P, course_title: P, organization_name: P, completion_date: P, certificate_id: P }
@@ -35,4 +35,12 @@ test('status labels', () => {
   assert.equal(certificateStatus('emailed').label, 'Issued')
   assert.equal(certificateStatus('pending').label, 'Being prepared')
   assert.equal(certificateStatus('failed').tone, 'danger')
+})
+
+test('the waiting time is only promised while it is still true', () => {
+  const done = '2026-12-30T06:57:31Z'
+  const after = (minutes) => certificateWait(done, Date.parse(done) + minutes * 60_000)
+  assert.equal(after(0), "It's usually ready within 15 minutes.")
+  assert.equal(after(30), "It's usually ready within 15 minutes.")
+  assert.equal(after(31), "It's taking longer than usual.")
 })

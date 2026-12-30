@@ -69,7 +69,8 @@ export default function LiveResetPasswordPage() {
       <>
         <h1 className={styles.heading}>This link no longer works</h1>
         <p className={cx('text-body', styles.lead)}>
-          Password links work once and expire soon. They also only work in the browser where you asked for them.
+          Password links work once, expire soon, and only work in the browser or app where you asked for them. Ask for a
+          new one here, then open it in this same browser.
         </p>
         <ButtonLink to={`/forgot-password${query}`} fullWidth>
           Send a new link

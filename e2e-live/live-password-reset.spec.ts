@@ -54,6 +54,20 @@ test.describe('forgot password', () => {
     await expect(page.getByText('If nobody@example.test has an AQS account with a password')).toBeVisible()
   })
 
+  // 30 December 2026: a link was asked for in one browser and opened in another, which uses it up. The warning was
+  // only in the side panel, which narrow windows and phones don't show.
+  for (const width of [390, 726, 1280]) {
+    test(`at ${width} px it says to open the link in this browser, before anyone leaves for their inbox`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 })
+      await mockSupabase(page)
+      await answerAuth(page, 'recover', () => ({ status: 200, json: {} }))
+      await page.goto('/forgot-password')
+      await page.getByLabel('Email address').fill('ada@example.test')
+      await page.getByRole('button', { name: 'Send reset link' }).click()
+      await expect(page.getByRole('main').getByText('Open it in this browser')).toBeVisible()
+    })
+  }
+
   test('a rate limit is explained', async ({ page }) => {
     await mockSupabase(page)
     await answerAuth(page, 'recover', () => ({ status: 429, json: { code: 429, error_code: 'over_email_send_rate_limit', msg: 'For security purposes, you can only request this after 33 seconds.' } }))
@@ -112,7 +126,9 @@ test.describe('links from emails that cannot be finished here', () => {
     await page.goto('/auth/callback?next=%2Freset-password&code=11111111-2222-4333-8444-555555555555')
     await expect(page).toHaveURL(/\/reset-password$/)
     await expect(page.getByRole('heading', { name: 'This link no longer works' })).toBeVisible()
-    await expect(page.getByText('only work in the browser where you asked for them')).toBeVisible()
+    await expect(page.getByText('only work in the browser or app where you asked for them')).toBeVisible()
+    // The link is used up by now, so opening it again elsewhere would fail too: the way on is a new one, opened here.
+    await expect(page.getByText('Ask for a new one here, then open it in this same browser.')).toBeVisible()
   })
 
   test('a confirmation link opened on another device says the address is confirmed and asks to sign in', async ({ page }) => {

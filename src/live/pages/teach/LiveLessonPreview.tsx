@@ -50,21 +50,19 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
 
   const footer = (
     <div className={styles.footer}>
-      <Button variant="secondary" disabled>
+      {previous ? (
+        <ButtonLink variant="secondary" to={href(previous.id)} iconStart="arrowLeft" className={styles.previous}>
+          Previous lesson
+        </ButtonLink>
+      ) : null}
+      <Button variant="secondary" disabled className={styles.markDone}>
         Mark as done (not in preview)
       </Button>
-      <div className={styles.footerNav}>
-        {previous ? (
-          <ButtonLink variant="secondary" to={href(previous.id)} iconStart="arrowLeft">
-            Previous lesson
-          </ButtonLink>
-        ) : null}
-        {next ? (
-          <ButtonLink variant="primary" to={href(next.id)} iconEnd="arrowRight">
-            Next lesson
-          </ButtonLink>
-        ) : null}
-      </div>
+      {next ? (
+        <ButtonLink variant="primary" to={href(next.id)} iconEnd="arrowRight">
+          Next lesson
+        </ButtonLink>
+      ) : null}
     </div>
   )
 

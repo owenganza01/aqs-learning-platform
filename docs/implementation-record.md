@@ -374,12 +374,15 @@ First visit, ms until the page settles, three loads just before and three just a
     request in the logs; enrollments, progress and emails unchanged.
   - *Not seen on staging:* when and by whom a course was proposed (no course is waiting for approval).
   - *Found: a due date could show as the next day.* See the next entry.
-- **Due dates are one day for everyone (30 December 2026, branch `fix/due-dates`); on this computer only, not released.** No database, Edge Function or setting changes.
+- **Due dates are one day for everyone; on staging (30 December 2026, #211 and #212).** No database, Edge Function or setting changes.
   - *Fault:* a due date was saved as 23:59 on the clock of the person who assigned the course and shown on the reader's clock. Assigned at UTC+2 for 1 January, it read "2 Jan 2027" at UTC+3. Older than #209.
   - *Now:* `dueAtEndOf` saves the last minute of the chosen day in UTC, and `formatDueDate` shows it in UTC, on the learner home, My courses, the course page and the Learners list. Certificate dates already worked that way.
     Dates saved earlier from UTC or further east read correctly without being changed.
   - *Effect on "Overdue":* it follows the end of the day in UTC, which is 01:59 the next morning in Rwanda (it was 23:59). West of UTC it can say "Overdue" on the evening of the due day itself.
-  - *Evidence on this computer, with simulated data:* `e2e-live/live-due-date.spec.ts` (Nairobi, Kigali, Auckland, New York; 28 tests) and four unit tests; run on the old code, the Rwanda tests failed on the new way of saving. After the fix 286 of 286 related live browser tests pass (learner, teaching, administration, certificates, the picture check), with unit 217, lint, build and the production build check. The full suites run in CI on release.
+  - *Evidence on this computer, with simulated data:* `e2e-live/live-due-date.spec.ts` (Nairobi, Kigali, Auckland, New York; 28 tests) and four unit tests; run on the old code, the Rwanda tests failed on the new way of saving. After the fix 286 of 286 related live browser tests pass (learner, teaching, administration, certificates, the picture check), with unit 217, lint, build and the production build check. CI passed all 16 checks on both pull requests.
+  - *Staging evidence:* `index-C_wjVJqT.js` from `6886a7b`; way back `332a3d3`; production unchanged. On a computer at UTC+3 the Learners list said "2 Jan 2027" for two courses due on 1 January before the release and
+    "1 Jan 2027" after it, with the saved dates untouched. No failed request; enrollments, progress and emails unchanged.
+  - *Not tried on staging:* choosing a new due date (it would save an assignment), and the learner's own pages with a due date (kevin john has none).
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -391,7 +394,32 @@ changes settled within 1 s, no known serious defects, no placeholder names, real
 ## 8. Next actions
 **Order changed by the owner, 29 December 2026: all manual testing moves to the end, in one round, still before go-live.** That round holds the outside testers, the owner's own try of the learner journey, a screen
 reader, a real phone, and the steps not yet tried on staging. Until then phases 3 to 5 stay "built, not accepted". Automated tests and the staging check of each release go on as before.
-The design system leftovers are on staging (section 6). The due date fix waits on this computer. Apart from its release, no building work is planned until the testing round, the subject readers or the reviewer give something to act on.
+The design system leftovers are on staging (section 6). No building work is planned until the testing round, the subject readers or the reviewer give something to act on.
+
+**The round was opened on 30 December 2026 and has no results yet.** Everything it covers is on one page, `docs/final-test-round.md`: outside testers, the owner's own try, a real phone, a screen reader and the remaining course and admin steps.
+Checked on staging that day as kevin john, on the redesigned People page: ZZ Tester 1 was suspended (left the active list; status "suspended" in the database) and reinstated through "Lift suspension" (active, Learner as before).
+No email, no failed request. What the member themself sees while suspended was not looked at. A new due date could not be tried with that account, because Larkfield Foods has no published course; task 7 of the tester guide covers it.
+No outside person has tested yet, so phases 3 to 6 stay open.
+
+**First finding of the round (owner's own try, 30 December 2026):** a password link was asked for in one browser and opened in another, so it was refused, and the refused click used it up. The staging logs show both browsers, 25 seconds apart.
+The warning to use the same browser was only in the side panel, which narrow windows and phones don't show. "Check your email" now says it in the text itself, and the refusal page says to ask for a new link there and open it in the same browser
+(branch `fix/reset-link-same-browser`, on this computer only, not released; four tests failed before and pass now). *Still a limit:* asking on a computer and opening the email on a phone cannot work with these links. Links that work anywhere need a changed
+email template in Supabase's settings, which needs the owner's approval.
+
+**Second finding (same try, 30 December 2026):** the owner likes the design, except where the lesson's buttons stood: "Mark as done" under the course list and the other two at the far edge of the screen. They now stand in the lesson's own column:
+"Previous lesson" on the left, "Mark as done" beside "Next lesson" on the right, as the quiz page already did. The bar stays visible at the bottom; phones keep "Mark as done" on its own row. The instructor's preview follows.
+Figma page 12: "G · Lesson — Reading, actions in line with the text", "Reading, done" and "Reading (390)". Way of working and rules are unchanged. Branch `fix/lesson-actions` (on top of the reset fix), on this computer only, not released.
+Nine new browser tests, eight of which failed before; two stored lesson pictures replaced on purpose, the other 43 match. The approved knowledge check screen shows one button, "Mark as done and continue"; the built page has two. That is still open, for the owner to choose.
+Checked in the records: ZZ Tester 10 set a new password through the reset link and signed in (06:05 to 06:06 UTC), and has 7 of 24 lessons done.
+
+**Third finding (same try):** a certificate being prepared gave no idea how long it takes. The completion page and both certificate pages now say "It's usually ready within 15 minutes.", and after 30 minutes "It's taking longer than usual."
+Basis: the job runs every 15 minutes on staging and in production, and the six certificates made on staging took 0.2 to 11 minutes. On this computer only, not released; two browser tests failed before and pass now, one unit test is new.
+The page does not refresh itself, so someone waiting on it must reload to see the finished certificate.
+
+**The owner's try, checked in the records (30 December 2026, ZZ Tester 10):** password reset, 24 of 24 lessons, final assessment failed on purpose (25%), then passed (100%) at 06:57 UTC, course completed at the same moment, certificate file made at 07:00 UTC. The email was accepted for sending at 07:05 UTC. Signed out, the public check says "This certificate is valid" with the right name, course, organization and day; the first answer took more than five seconds.
+The owner says they like the design now and that every step worked. The logs show no download of the finished certificate file yet, so opening that file is still to be done.
+
+**Phase 3, learner journey: accepted by the owner on 30 December 2026**, after that try, together with the release of its three fixes to staging. Phases 4 and 5 stay "built, not accepted" until the outside testers' round.
 
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
