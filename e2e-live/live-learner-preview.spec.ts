@@ -85,3 +85,13 @@ for (const width of [1440, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true)
   })
 }
+
+// Found on staging, 30 December 2026: the preview left out the lesson count under each module's name, and the space with it.
+test('the preview lists each module as learners see it, with its lesson count and room under its name', async ({ page }) => {
+  await open(page)
+  const module = page.getByRole('complementary', { name: 'Course content' }).getByRole('listitem').filter({ hasText: '1. Week one' }).first()
+  await expect(module.getByText('3 lessons', { exact: true })).toBeVisible()
+  const title = await module.getByText('1. Week one').boundingBox()
+  const first = await module.getByRole('link', { name: 'Fire exits' }).boundingBox()
+  expect(first!.y - (title!.y + title!.height)).toBeGreaterThan(24)
+})
