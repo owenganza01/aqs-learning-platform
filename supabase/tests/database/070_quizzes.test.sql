@@ -43,7 +43,7 @@ create function pg_temp.submit(p_quiz uuid, p_options uuid[], p_key text) return
 $$;
 grant execute on function pg_temp.submit(uuid, uuid[], text) to authenticated;
 
-select plan(68);
+select plan(76);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (pg_temp.u('9a0'), 'qpa@example.test',   '{"full_name": "Quinn Platform"}'),
@@ -305,6 +305,43 @@ select is((select count(*)::int from public.quiz_attempts), 2, 'P11: the public 
 select is_empty($$ select 1 from public.quiz_questions $$, 'P11: but not the suspended organization''s quiz content');
 select pg_temp.act_as(pg_temp.u('9a3'));
 select is((select count(*)::int from public.quiz_attempts), 3, 'F4: a member keeps reading their own attempts during suspension');
+
+-- 69-76. 0052: the review follows current access to the course (P11, L13) --------------------------------------------
+select throws_ok($$ select * from public.quiz_review(pg_temp.id('q')) $$, '42501', 'AQS: not permitted',
+  '0052, P11: no review of the answers while the organization is suspended');
+select pg_temp.act_as(pg_temp.u('9a0'));
+select public.set_organization_status(pg_temp.id('org_a'), 'active');
+-- Course CV (Org A, public, open): one quiz, one attempt, reveal after the final attempt.
+select pg_temp.act_as(pg_temp.u('9a2'));
+select set_config('t.cv', public.create_course(pg_temp.id('org_a'), 'Public review', 'public-review')::text, true);
+select public.update_course_details(pg_temp.id('cv'), 'Public review', '', 'public', 'open');
+select set_config('t.cv_m', public.add_course_module(pg_temp.id('cv'), 'M')::text, true);
+select set_config('t.vl', public.add_lesson(pg_temp.id('cv_m'), 'Quiz', 'quiz')::text, true);
+select set_config('t.vq', public.set_quiz_settings(pg_temp.id('vl'), 50, 1, false, 'after_final_attempt')::text, true);
+select set_config('t.v1', public.add_quiz_question(pg_temp.id('vq'), 'V1', 'single')::text, true);
+select set_config('t.vr', public.add_quiz_option(pg_temp.id('v1'), 'right', true)::text, true);
+select public.add_quiz_option(pg_temp.id('v1'), 'wrong', false);
+select public.request_course_publication(pg_temp.id('cv'));
+select pg_temp.act_as(pg_temp.u('9a1'));
+select public.approve_course_publication(pg_temp.id('cv'));
+select pg_temp.act_as(pg_temp.u('9a4'));
+select is((select count(*)::int from public.quiz_review(pg_temp.id('q'))), 5, '0052: a current member reviews a finished quiz');
+select public.enrol_in_course(pg_temp.id('cv'));
+select results_eq($$ select (r->>'passed')::boolean from (select pg_temp.submit(pg_temp.id('vq'), array[pg_temp.id('vr')], 'l2-public-attempt-1') r) s $$,
+  $$ values (true) $$, 'L2 passes the quiz of a public course they enrolled in themselves');
+select pg_temp.act_as(pg_temp.u('9a1'));
+select lives_ok($$ select public.set_membership_status(pg_temp.id('org_a'), pg_temp.u('9a4'), 'removed') $$, 'the org admin removes L2');
+select pg_temp.act_as(pg_temp.u('9a4'));
+select throws_ok($$ select * from public.quiz_review(pg_temp.id('q')) $$, '42501', 'AQS: not permitted',
+  '0052: a removed member no longer reviews the answers of an organization-only course');
+select is((select count(*)::int from public.quiz_attempts where quiz_id = pg_temp.id('q')), 1, 'a removed member still reads their own attempt');
+select is((select count(*)::int from public.quiz_review(pg_temp.id('vq'))), 2,
+  '0052: a removed member still reviews the public course they enrolled in themselves');
+select pg_temp.act_as(pg_temp.u('9a1'));
+select public.archive_course(pg_temp.id('cq'), 'Replaced');
+select pg_temp.act_as(pg_temp.u('9a5'));
+select is((select count(*)::int from public.quiz_review(pg_temp.id('q'))), 5,
+  '0052, L13: an enrolled learner still reviews the quiz of an archived course');
 
 select * from finish();
 rollback;
