@@ -154,9 +154,20 @@ function LessonContentView({
   // One bright button at a time: record this lesson first, then move on. Rehearsing the tester guide showed that
   // "Next lesson" alone looked like progress and recorded nothing.
   const settled = isDone || readOnly
+  // All three belong to the lesson: the bar lines them up with its text (Figma page 12, G; owner, 30 December 2026).
   const footer = (
     <div className={styles.footer}>
+      {previous ? (
+        <ButtonLink variant="secondary" to={lessonHref(course.id, previous)} iconStart="arrowLeft" className={styles.previous}>
+          Previous lesson
+        </ButtonLink>
+      ) : (
+        <Button variant="secondary" disabled iconStart="arrowLeft" className={styles.previous}>
+          Previous lesson
+        </Button>
+      )}
       <Button
+        className={styles.markDone}
         variant={settled ? 'secondary' : 'primary'}
         disabled={settled}
         loading={complete.busy}
@@ -166,34 +177,23 @@ function LessonContentView({
       >
         {isDone ? 'Completed' : 'Mark as done'}
       </Button>
-      <div className={styles.footerNav}>
-        {previous ? (
-          <ButtonLink variant="secondary" to={lessonHref(course.id, previous)} iconStart="arrowLeft">
-            Previous lesson
-          </ButtonLink>
-        ) : (
-          <Button variant="secondary" disabled iconStart="arrowLeft">
-            Previous lesson
-          </Button>
-        )}
-        {next ? (
-          <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, next)} iconEnd="arrowRight">
-            {next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
-          </ButtonLink>
-        ) : data.enrollment.status === 'completed' ? (
-          <ButtonLink variant="primary" to={`/learn/courses/${course.id}/complete`} iconEnd="arrowRight">
-            Finish course
-          </ButtonLink>
-        ) : unfinished ? (
-          <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">
-            Next unfinished lesson
-          </ButtonLink>
-        ) : (
-          <Button variant="primary" disabled iconEnd="arrowRight">
-            Next lesson
-          </Button>
-        )}
-      </div>
+      {next ? (
+        <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, next)} iconEnd="arrowRight">
+          {next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
+        </ButtonLink>
+      ) : data.enrollment.status === 'completed' ? (
+        <ButtonLink variant="primary" to={`/learn/courses/${course.id}/complete`} iconEnd="arrowRight">
+          Finish course
+        </ButtonLink>
+      ) : unfinished ? (
+        <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">
+          Next unfinished lesson
+        </ButtonLink>
+      ) : (
+        <Button variant="primary" disabled iconEnd="arrowRight">
+          Next lesson
+        </Button>
+      )}
     </div>
   )
 

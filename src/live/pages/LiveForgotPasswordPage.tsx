@@ -89,8 +89,9 @@ export default function LiveForgotPasswordPage() {
 
       {sentTo ? (
         <CheckEmail onResend={() => send(sentTo)} onChangeAddress={() => setSentTo(null)}>
-          If <strong>{sentTo}</strong> has an AQS account with a password, we sent it a link to choose a new password. The
-          link works once and expires soon.
+          If <strong>{sentTo}</strong> has an AQS account with a password, we sent it a link to choose a new password.{' '}
+          <strong>Open it in this browser</strong>: it doesn’t work in another one or on another device. It works once and
+          expires soon.
         </CheckEmail>
       ) : (
         <>
