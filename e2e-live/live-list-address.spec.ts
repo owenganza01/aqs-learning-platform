@@ -194,9 +194,12 @@ for (const [what, count, shown, address] of [
       Object.assign(window, { alerts })
       new MutationObserver(() => document.querySelectorAll('[role="alert"]').forEach((el) => alerts.push(el.textContent ?? ''))).observe(document, { childList: true, subtree: true })
     })
+    const warnings: string[] = []
+    page.on('console', (message) => (message.text().includes('flushSync') ? warnings.push(message.text()) : null))
     await open(page, '/catalog?page=9', catalog(all))
     await expect(page.getByText(shown)).toBeVisible()
     await expect(page).toHaveURL(address)
+    expect(warnings).toEqual([])
     expect(await page.evaluate(() => (window as unknown as { alerts: string[] }).alerts)).toEqual([])
   })
 

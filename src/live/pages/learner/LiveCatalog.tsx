@@ -48,7 +48,8 @@ export default function LiveCatalog() {
   // A page that no longer exists: open the last one, or the first when the database did not say how many there are.
   const gone = page > pageCount
   useEffect(() => {
-    if (gone) change({ page: pageCount > 1 ? String(pageCount) : '' })
+    // After this effect: the address changes at once, which React does not allow inside one.
+    if (gone) queueMicrotask(() => change({ page: pageCount > 1 ? String(pageCount) : '' }))
   }, [gone, pageCount, change])
   const loading = catalog.state === 'loading' || gone
   /** From a search that found nothing: back to every course, with the cursor in the search box again. */

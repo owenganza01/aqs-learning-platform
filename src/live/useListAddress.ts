@@ -33,7 +33,8 @@ export function useListAddress() {
         if (value) next.set(name, value)
         else next.delete(name)
       }
-      setParams(next, { replace: true, state: OWN })
+      // At once: by default the router waits, and a chosen filter would first show its old value again.
+      setParams(next, { replace: true, state: OWN, flushSync: true })
     },
     [params, setParams],
   )
