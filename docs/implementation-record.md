@@ -417,7 +417,9 @@ Basis: the job runs every 15 minutes on staging and in production, and the six c
 The page does not refresh itself, so someone waiting on it must reload to see the finished certificate.
 
 **The owner's try, checked in the records (30 December 2026, ZZ Tester 10):** password reset, 24 of 24 lessons, final assessment failed on purpose (25%), then passed (100%) at 06:57 UTC, course completed at the same moment, certificate file made at 07:00 UTC. The email was accepted for sending at 07:05 UTC. Signed out, the public check says "This certificate is valid" with the right name, course, organization and day; the first answer took more than five seconds.
-The owner says they like the design now and that every step worked. The logs show no download of the finished certificate file yet, and the owner's formal acceptance of phase 3 is still to be given.
+The owner says they like the design now and that every step worked. The logs show no download of the finished certificate file yet, so opening that file is still to be done.
+
+**Phase 3, learner journey: accepted by the owner on 30 December 2026**, after that try, together with the release of its three fixes to staging. Phases 4 and 5 stay "built, not accepted" until the outside testers' round.
 
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
