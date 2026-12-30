@@ -61,3 +61,31 @@ test('the keyboard reaches them in the order they are read', async ({ page }) =>
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Next lesson' })).toBeFocused()
 })
+
+// Audit, 30 December 2026: on a phone held sideways, or at 400% zoom, the two bars left a strip of the lesson to read.
+// The top bar scrolls away there. The actions stay at the bottom at every size (owner's decision).
+async function afterScrolling(page: Page, width: number, height: number) {
+  await open(page, width)
+  await page.setViewportSize({ width, height })
+  // Enough text to scroll through, whatever the window.
+  await page.getByRole('article').evaluate((article) => { article.style.minHeight = '2000px' })
+  await page.evaluate(() => window.scrollTo(0, 300))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300)
+  return { header: (await page.locator('header').first().boundingBox())!, actions: (await page.getByRole('region', { name: 'Page actions' }).boundingBox())! }
+}
+
+for (const [width, height] of [[667, 375], [844, 390], [1280, 360]]) {
+  test(`in a low window of ${width} by ${height} the top bar scrolls away and the actions stay at the bottom`, async ({ page }) => {
+    const { header, actions } = await afterScrolling(page, width, height)
+    expect(header.y + header.height, 'the top bar is out of view').toBeLessThanOrEqual(0)
+    expect(Math.abs(actions.y + actions.height - height), 'the actions end at the bottom of the window').toBeLessThanOrEqual(1)
+    if (width < 1024) return
+    // The course list uses the room the top bar left, and ends above the actions.
+    const list = page.getByRole('complementary', { name: 'Course content' })
+    expect(await list.evaluate((el) => [getComputedStyle(el).top, getComputedStyle(el).maxHeight])).toEqual(['24px', `${height - 78 - 48}px`])
+  })
+}
+
+test('in a window of the usual height the top bar stays in view', async ({ page }) => {
+  expect((await afterScrolling(page, 1280, 900)).header.y).toBe(0)
+})
