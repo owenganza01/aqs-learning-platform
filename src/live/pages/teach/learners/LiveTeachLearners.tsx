@@ -113,7 +113,8 @@ function CourseLearners({ courseId, canAssign, closed, picker }: { courseId: str
       state: learnerState({ completed: r.status === 'completed', overdue: isOverdue(r.due_at, closed || r.status === 'completed', now), started: r.lessons_completed > 0 || tried.has(r.user_id) }),
     }))
     return { people, results }
-  }, courseId, { keepOnReloadError: true })
+    // `closed` is in the key: the remembered course list can say "published" until the refreshed one says otherwise.
+  }, `${courseId}:${closed}`, { keepOnReloadError: true })
 
   const people = data.state === 'ready' ? data.data.people : null
   const completed = people?.filter((p) => p.state === 'completed').length ?? 0
