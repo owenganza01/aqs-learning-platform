@@ -13,7 +13,14 @@ import { COURSE, mockSupabase, sessionTables, signIn, USER } from './mock-supaba
  * After a change of design that was meant: run with APPROVE_PICTURES=1, look at every changed picture, then commit it.
  * The pictures were compared with the Figma screens (page 12) by eye when they were added.
  */
-test.use({ timezoneId: 'Africa/Kigali', locale: 'en-GB', deviceScaleFactor: 1, contextOptions: { reducedMotion: 'reduce' } })
+test.use({
+  timezoneId: 'Africa/Kigali',
+  locale: 'en-GB',
+  deviceScaleFactor: 1,
+  contextOptions: { reducedMotion: 'reduce' },
+  // Chromium on Linux otherwise rounds the width of every letter to whole pixels, so lines wrap elsewhere than on Windows.
+  launchOptions: { args: ['--font-render-hinting=none'] },
+})
 
 const FOLDER = path.join(import.meta.dirname, 'approved-pictures')
 const NOW = new Date('2026-12-28T10:00:00Z')
@@ -105,10 +112,10 @@ const PAGES: { name: string; who: Who; path: string; then?: (page: Page) => Prom
   { name: 'platform-reports', who: 'platform', path: '/admin/reports' },
 ]
 
-/** The share of squares whose average colour differs, or 1 when the pictures have different sizes. */
+/** The share of squares whose average colour differs, or 1 when the pictures have different sizes, and where they are. */
 async function difference(page: Page, before: Buffer, after: Buffer) {
   const blank = await page.context().newPage()
-  const share = await blank.evaluate(
+  const result = await blank.evaluate(
     async ({ sources, square, far }) => {
       const [a, b] = await Promise.all(
         sources.map(async (src) => {
@@ -123,7 +130,7 @@ async function difference(page: Page, before: Buffer, after: Buffer) {
           return context.getImageData(0, 0, image.width, image.height)
         }),
       )
-      if (a.width !== b.width || a.height !== b.height) return 1
+      if (a.width !== b.width || a.height !== b.height) return { share: 1, where: `sizes ${a.width} x ${a.height} and ${b.width} x ${b.height}` }
       const averages = (image: ImageData) => {
         const columns = Math.ceil(image.width / square)
         const sums = new Float64Array(columns * Math.ceil(image.height / square) * 4)
@@ -137,14 +144,26 @@ async function difference(page: Page, before: Buffer, after: Buffer) {
         return sums
       }
       const [p, q] = [averages(a), averages(b)]
+      const columns = Math.ceil(a.width / square)
+      const rows = new Map<number, number[]>()
       let different = 0
-      for (let i = 0; i < p.length; i += 4) if ([0, 1, 2].some((c) => Math.abs(p[i + c] - q[i + c]) / p[i + 3] > far)) different++
-      return different / (p.length / 4)
+      for (let i = 0; i < p.length; i += 4) {
+        const off = Math.max(...[0, 1, 2].map((c) => Math.abs(p[i + c] - q[i + c]) / p[i + 3]))
+        if (off <= far) continue
+        different++
+        const row = Math.floor(i / 4 / columns)
+        rows.set(row, [...(rows.get(row) ?? []), ((i / 4) % columns) * square, Math.round(off)])
+      }
+      const where = [...rows].slice(0, 30).map(([row, found]) => {
+        const across = found.filter((_, n) => n % 2 === 0)
+        return `y ${row * square}: x ${Math.min(...across)}-${Math.max(...across) + square}, ${across.length} squares, up to ${Math.max(...found.filter((_, n) => n % 2 === 1))} off`
+      })
+      return { share: different / (p.length / 4), where: where.join('\n') }
     },
     { sources: [before, after].map((b) => `data:image/jpeg;base64,${b.toString('base64')}`), square: SQUARE, far: FAR },
   )
   await blank.close()
-  return share
+  return result
 }
 
 for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
@@ -169,13 +188,13 @@ for (const [width, height] of [[1440, 900], [768, 1024], [390, 844]]) {
       }
       expect(existsSync(file), `there is no approved picture ${path.basename(file)}`).toBe(true)
       const approved = readFileSync(file)
-      const share = await difference(page, approved, now)
+      const { share, where } = await difference(page, approved, now)
       if (share > SHARE) {
         await test.info().attach('approved', { body: approved, contentType: 'image/jpeg' })
         await test.info().attach('now', { body: now, contentType: 'image/jpeg' })
         writeFileSync(test.info().outputPath(`${name}-${width}-now.jpg`), now)
       }
-      expect(share, 'share of the page that looks different').toBeLessThanOrEqual(SHARE)
+      expect(share, `share of the page that looks different, at\n${where}\n`).toBeLessThanOrEqual(SHARE)
     })
   }
 }
