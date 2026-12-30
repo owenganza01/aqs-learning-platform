@@ -110,4 +110,16 @@
   .grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* Room for the whole word beside the arrow. */
+  .filters select {
+    padding-right: var(--space-40);
+  }
+}
+
+/* On the narrowest phones "All subjects" does not fit in half the width, so level goes below subject. */
+@media (max-width: 374px) {
+  .filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
