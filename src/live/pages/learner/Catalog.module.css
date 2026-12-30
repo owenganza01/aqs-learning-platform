@@ -106,20 +106,18 @@
     line-height: 40px;
   }
 
-  /* Subject and level stay side by side, so the first result starts higher. */
   .grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Subject and level stay side by side, so the first result starts higher. On the narrowest phones (below 374px)
+     half the width, under 155px, is too little for "All subjects", and level goes below subject. */
+  .filters {
+    grid-template-columns: repeat(auto-fit, minmax(max(155px, calc(50% - var(--space-8))), 1fr));
   }
 
   /* Room for the whole word beside the arrow. */
   .filters select {
     padding-right: var(--space-40);
-  }
-}
-
-/* On the narrowest phones "All subjects" does not fit in half the width, so level goes below subject. */
-@media (max-width: 374px) {
-  .filters {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
