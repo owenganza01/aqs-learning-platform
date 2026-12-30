@@ -16,7 +16,7 @@ import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { ACTION_LABEL, COURSE_COLUMNS } from './course-columns'
 import { loadLearnerOverview, type EnrolledCourse } from './learner-overview'
-import { formatDate, isOverdue } from '../../../lib/format-date'
+import { formatDueDate, isOverdue } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
 
 /*
@@ -181,9 +181,9 @@ function ContinueHero({ course }: { course: EnrolledCourse }) {
           <ButtonLink to={lessonHref(course.course.id, next.lesson)}>{ACTION_LABEL[course.status]}</ButtonLink>
           {dueAt ? (
             isOverdue(dueAt, false) ? (
-              <Badge tone="danger">Overdue · due {formatDate(dueAt)}</Badge>
+              <Badge tone="danger">Overdue · due {formatDueDate(dueAt)}</Badge>
             ) : (
-              <Badge tone="info">Due {formatDate(dueAt)}</Badge>
+              <Badge tone="info">Due {formatDueDate(dueAt)}</Badge>
             )
           ) : null}
         </div>

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Badge, ButtonLink, ProgressBar, type TableColumn } from '../../../components/ui'
-import { formatDate, isOverdue } from '../../../lib/format-date'
+import { formatDueDate, isOverdue } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import table from '../../components/Dashboard/HomeTable.module.css'
@@ -52,9 +52,9 @@ export const COURSE_COLUMNS: Array<TableColumn<EnrolledCourse>> = [
       !enrollment.dueAt ? (
         <span className={table.quiet}>No due date</span>
       ) : isOverdue(enrollment.dueAt, status === 'completed' || status === 'closed') ? (
-        <Badge tone="danger">Overdue · {formatDate(enrollment.dueAt)}</Badge>
+        <Badge tone="danger">Overdue · {formatDueDate(enrollment.dueAt)}</Badge>
       ) : (
-        formatDate(enrollment.dueAt)
+        formatDueDate(enrollment.dueAt)
       ),
   },
   {

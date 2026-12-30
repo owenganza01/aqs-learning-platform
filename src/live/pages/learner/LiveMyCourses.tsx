@@ -4,7 +4,7 @@ import { PageHeader } from '../../../components/layout/PageHeader'
 import styles from './MyCourses.module.css'
 import { LiveShell } from '../../components/LiveShell'
 import { Loaded } from '../../components/States'
-import { formatDate } from '../../learner-model'
+import { formatDueDate } from '../../learner-model'
 import { learnerShell } from '../../navigation'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
@@ -84,7 +84,7 @@ function Unavailable({ items }: { items: UnavailableCourse[] }) {
               <h3 className={styles.courseTitle}>{item.title}</h3>
               <p className={styles.meta}>
                 {item.enrollment.status === 'completed' ? 'Completed' : 'Enrolled'}
-                {item.enrollment.dueAt ? ` · Due ${formatDate(item.enrollment.dueAt)}` : ''}
+                {item.enrollment.dueAt ? ` · Due ${formatDueDate(item.enrollment.dueAt)}` : ''}
               </p>
             </Card>
           </li>

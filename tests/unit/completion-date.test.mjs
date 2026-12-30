@@ -37,3 +37,17 @@ for (const [zone, own] of [['Africa/Kigali', '3 Nov 2026'], ['America/New_York',
       assert.equal(formatEnrollmentDate(joined, null), own, 'until then it is the reader\'s own day')
     }))
 }
+
+// A due date is a day, not a moment: found on staging, 30 December 2026 (due 1 January, shown as 2 January further east).
+for (const zone of ['Africa/Nairobi', 'Africa/Kigali', 'Pacific/Auckland', 'America/New_York']) {
+  test(`a due date is saved and shown as the same day in ${zone}`, () =>
+    inZone(zone, ({ dueAtEndOf, formatDueDate, isOverdue }) => {
+      assert.equal(dueAtEndOf('2027-01-01'), '2027-01-01T23:59:00.000Z')
+      assert.equal(formatDueDate(dueAtEndOf('2027-01-01')), '1 Jan 2027')
+      assert.equal(formatDueDate('2027-01-01T21:59:00Z'), '1 Jan 2027', 'as the form saved it in Rwanda before')
+      assert.equal(isOverdue(dueAtEndOf('2027-01-01'), false, Date.parse('2027-01-01T23:58:00Z')), false)
+      assert.equal(isOverdue(dueAtEndOf('2027-01-01'), false, Date.parse('2027-01-02T00:00:00Z')), true)
+      assert.equal(formatDueDate(null), '—')
+      assert.equal(dueAtEndOf(''), null, 'no due date chosen')
+    }))
+}

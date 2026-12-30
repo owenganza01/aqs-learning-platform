@@ -25,7 +25,7 @@ import {
   type LessonContent,
   type Enrollment,
 } from '../../data/learning'
-import { formatCompletionDate, formatDate, formatEnrollmentDate, lessonHref, progressOf } from '../../learner-model'
+import { formatCompletionDate, formatDueDate, formatEnrollmentDate, lessonHref, progressOf } from '../../learner-model'
 import { isOverdue } from '../../../lib/format-date'
 import { useAction, useResource } from '../../useResource'
 import { Attachments } from './Attachments'
@@ -227,7 +227,7 @@ function MyCourse({ data, enrollment }: { data: DetailData; enrollment: Enrollme
           <li>{enrollment.source === 'assigned' ? 'Assigned by your organization' : `Enrolled ${formatEnrollmentDate(enrollment.enrolledAt, enrollment.completedAt)}`}</li>
           {enrollment.dueAt && !completed && course.status !== 'archived' ? (
             <li>
-              {overdue ? 'Was due' : 'Due'} {formatDate(enrollment.dueAt)}
+              {overdue ? 'Was due' : 'Due'} {formatDueDate(enrollment.dueAt)}
               {overdue ? <Badge tone="danger">Overdue</Badge> : null}
             </li>
           ) : null}

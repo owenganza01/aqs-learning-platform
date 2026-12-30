@@ -3,7 +3,8 @@
  * browser's default format, which gives "10/25/2026" on a US-English device and "25/10/2026" on others.
  * Dates are now always written as "25 Oct 2026", and date-times as "25 Oct 2026, 14:05" (24-hour clock),
  * whatever the device language. The time zone is the viewer's own, as before,
- * except for a completion date, which is the certificate's, and an enrollment date shown beside one.
+ * except for a completion date, which is the certificate's, an enrollment date shown beside one, and a due date,
+ * which is the day that was chosen.
  */
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -38,6 +39,20 @@ export function formatCompletionDate(value: string | number | Date | null | unde
  */
 export function formatEnrollmentDate(enrolledAt: string, completedAt: string | null): string {
   return completedAt ? formatCompletionDate(enrolledAt) : formatDate(enrolledAt)
+}
+
+/**
+ * A due date is a day, not a moment: the person who chooses it and everyone who reads it see the same one, wherever
+ * they are. It is saved as the last minute of that day in UTC and shown in UTC. Dates saved before 30 December 2026
+ * ended the day on the clock of the person who assigned the course; east of UTC, as in Rwanda, they show the same day.
+ */
+export function dueAtEndOf(day: string): string | null {
+  return day ? `${day}T23:59:00.000Z` : null
+}
+
+export function formatDueDate(value: string | number | Date | null | undefined): string {
+  const date = toDate(value)
+  return date ? UTC_DATE.format(date) : '—'
 }
 
 /** "25 Oct 2026, 14:05"; "—" when there is no date. */
