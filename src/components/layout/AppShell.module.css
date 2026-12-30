@@ -147,7 +147,6 @@
 .navItem[aria-current='page'] {
   border-color: var(--shell-active-border);
   background: var(--shell-active-bg);
-  box-shadow: var(--shadow-1);
   color: var(--shell-active-fg);
   font-weight: var(--weight-semibold);
 }
