@@ -127,7 +127,11 @@ export function LivePlatformOverview() {
           const invites = sumOf(orgs, openInvites)
           return (
             <>
-              {ready.incomplete ? <Banner tone="warning">We couldn't check every waiting request and video just now. Open Workspace requests and Video reviews to see them.</Banner> : null}
+              {ready.incomplete ? (
+                <div className={sectionStyles.notice}>
+                  <Banner tone="warning">We couldn't check every waiting request and video just now. Open Workspace requests and Video reviews to see them.</Banner>
+                </div>
+              ) : null}
               <Attention items={platformAttention(orgs, ready.requests, ready.videos)} />
               <Figures
                 label="Platform figures"

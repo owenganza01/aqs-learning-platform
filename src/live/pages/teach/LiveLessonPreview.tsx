@@ -10,7 +10,7 @@ import { ErrorBanner, LoadingBlock } from '../../components/States'
 import { LessonText } from '../../components/LessonText'
 import { VideoPlayer } from '../../components/VideoPlayer/VideoPlayer'
 import { getAuthoringCourse, type AuthoringCourse } from '../../data/authoring'
-import { formatBytes, LESSON_TYPE_LABEL } from '../../learner-model'
+import { formatBytes, lessonKind } from '../../learner-model'
 import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
@@ -95,7 +95,7 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
                         <Link to={href(l.id)} className={styles.lessonLink} aria-current={l.id === lesson.id ? 'page' : undefined}>
                           {l.title}
                         </Link>
-                        <span className={styles.lessonMeta}>{LESSON_TYPE_LABEL[l.type]}</span>
+                        <span className={styles.lessonMeta}>{lessonKind(l)}</span>
                       </li>
                     ))}
                   </ul>
@@ -116,7 +116,7 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
               />
             ) : null}
             <p className={styles.meta}>
-              {moduleTitle} · Lesson {index + 1} of {lessons.length} · {LESSON_TYPE_LABEL[lesson.type]}
+              {moduleTitle} · Lesson {index + 1} of {lessons.length} · {lessonKind(lesson)}
             </p>
             <h2 className={styles.lessonTitle}>{lesson.title}</h2>
             {lesson.type === 'quiz' ? (

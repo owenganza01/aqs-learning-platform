@@ -140,8 +140,8 @@
 .figureValue {
   margin: 2px 0;
   color: var(--color-text);
-  font-size: 26px;
-  line-height: 34px;
+  font-size: var(--text-page);
+  line-height: var(--leading-page);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;

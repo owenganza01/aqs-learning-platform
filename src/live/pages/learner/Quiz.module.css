@@ -520,7 +520,7 @@
   }
 
   .heading {
-    font-size: 1.75rem;
+    font-size: var(--text-section);
     line-height: 2.25rem;
   }
 

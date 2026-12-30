@@ -58,6 +58,18 @@ test('find a course by subject and level; the database filters, and a card is on
   await expect(page).toHaveURL(`/courses/${COURSE.id}`)
 })
 
+test('beside the filters, the number of matches stays on one line on a narrow laptop window', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await signIn(page)
+  await mockSupabase(page, { tables: { ...sessionTables(member(['learner'])), ...EMPTY, courses: catalogCourses } })
+  await page.goto('/catalog')
+  await page.getByLabel('Subject').selectOption('Leadership & Human Resources')
+  const count = page.getByRole('status').filter({ hasText: '1 course match' })
+  await expect(count).toBeVisible()
+  expect(await count.evaluate((el) => { const text = document.createRange(); text.selectNodeContents(el); return text.getClientRects().length })).toBe(1)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+
 test('without a list of subjects the courses still show', async ({ page }) => {
   await signIn(page)
   await mockSupabase(page, { tables: { ...sessionTables(member(['learner'])), ...EMPTY, courses: (request) => (request.url.searchParams.has('offset') ? catalogCourses(request) : { status: 500, json: { message: 'down' } }) } })

@@ -83,7 +83,7 @@ First visit to a page, middle of three loads, one computer and connection:
 - The target for page changes (1 second) is met by the middle values, **not by every load**: single loads took up to 1.9 seconds.
 - Main content on public pages: 0.7 to 1.7 seconds. **Sign-in sometimes misses the 2.5-second target**: 6 of 17 loads took 2.5 to 5.5 seconds
   because several files arrived late together. The cause, this connection or the host, is not known.
-- The target for clicks (0.2 seconds) has not been measured with real users.
+- The target for clicks (0.2 seconds): met by 16 of 17 actions, measured with sample data on a processor slowed four times (29 December, `e2e-live/live-click-speed.spec.ts`). Not measured with real users.
 - The table was timed on 26 December after pull request #179. Later releases changed wording and one setting; it was not timed again.
 
 ## 5. Known defects and limits
@@ -101,7 +101,7 @@ First visit to a page, middle of three loads, one computer and connection:
    developer are still named "ZZ". Visitors do not see them.
 7. Course search finds words in titles, descriptions and lesson titles, in any order (#189, #191). "scam" still finds nothing, because no
   course uses the word.
-8. Cosmetic: signed in on a window about 1,024 px wide, the "1 course match" count is squeezed onto three lines beside the filters.
+8. Fixed locally on 29 December, not released: on a window about 1,024 px wide, the "1 course match" count was squeezed onto three lines.
 9. Assigning a course sends the learner no email; they see it when they next sign in. Whether it should is an owner decision.
 
 **Limits of the evidence**

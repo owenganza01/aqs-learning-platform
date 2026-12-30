@@ -55,6 +55,18 @@ test.describe('live mode, signed-in learner', () => {
     await expect(page.getByRole('button', { name: 'Account menu for Ada Learner, Learner' })).toBeVisible()
   })
 
+  test('a knowledge check is called one, although it is stored as a reading', async ({ page }) => {
+    await signIn(page)
+    const [module, ...rest] = COURSE.course_modules
+    const [first, ...others] = module.lessons
+    const course = { ...COURSE, course_modules: [{ ...module, lessons: [{ ...first, title: 'Module 1 knowledge check' }, ...others] }, ...rest] }
+    await mockSupabase(page, { tables: { ...learnerTables({ enrolled: true, done: [] }), courses: () => ({ json: [course] }) } })
+    await page.goto(`/courses/${COURSE.id}`)
+    const row = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Module 1 knowledge check' }).last()
+    await expect(row.getByText('Knowledge check', { exact: true })).toBeVisible()
+    await expect(row.getByText('Reading', { exact: true })).toHaveCount(0)
+  })
+
   // WP1 1-7 and 1-8: the removed filler copy stays gone, and certificates have one signal only
   // (the dimmed sidebar item). See docs/review-artifacts/wp1/.
   test('the dashboard shows no filler copy and no certificate stat card', async ({ page }) => {

@@ -67,7 +67,7 @@
   white-space: pre-line;
 }
 
-@media (min-width: 560px) {
+@media (min-width: 600px) {
   .evidence .facts > div {
     grid-template-columns: 170px minmax(0, 1fr);
     gap: var(--space-16);

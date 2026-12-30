@@ -151,6 +151,16 @@
   --text-meta: 0.8125rem; /* course meta lines, dates and small labels under titles */
   --text-subsection: 1.375rem; /* sub-section headings inside a page section */
   --text-h1-mobile: 2.25rem; /* h1 and h2 headings on narrow screens */
+  --text-hero: 4rem; /* the landing heading: laptop, tablet, phone */
+  --leading-hero: 4.375rem;
+  --text-hero-tablet: 3.25rem;
+  --leading-hero-tablet: 3.625rem;
+  --text-hero-mobile: 2.375rem;
+  --leading-hero-mobile: 2.75rem;
+  --text-h2-mobile: 1.875rem; /* landing sections and the name on a certificate, on a phone */
+  --leading-h2-mobile: 2.3125rem;
+  --text-page: 1.625rem; /* workspace page titles and dashboard figures (Figma page 12: 26/34) */
+  --leading-page: 2.125rem;
   --text-display: 3rem; /* display titles (course hero, auth panel, quiz score) */
 
   --weight-regular: 400;
