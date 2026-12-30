@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, ButtonLink, EmptyState } from '../../../components/ui'
-import { certificateStatus, isIssued } from '../../certificate-model'
+import { certificateStatus, certificateWait, isIssued } from '../../certificate-model'
 import { CertificateSheet } from '../../components/CertificateSheet/CertificateSheet'
 import { CopyButton } from '../../components/CopyButton'
 import { LiveShell } from '../../components/LiveShell'
@@ -101,7 +101,7 @@ export default function LiveMyCertificates() {
 
 /** What the learner can expect while there is no file to download. */
 function waitingText(c: MyCertificate): string {
-  return c.status === 'failed' ? 'Ask your organization admin for help.' : "We'll email you when it's ready."
+  return c.status === 'failed' ? 'Ask your organization admin for help.' : `${certificateWait(c.completedAt)} We'll email you when you can download it.`
 }
 
 function CertificateRow({ c, name, onDownload, busy }: { c: MyCertificate; name: string; onDownload: () => void; busy: boolean }) {

@@ -308,3 +308,30 @@ for (const path of ['', '?tab=designs', `/${TEMPLATE.id}`]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
   })
 }
+
+/* The owner's own try, 30 December 2026: nothing said how long a certificate takes. The job runs every 15 minutes. */
+for (const [minutes, expected, other] of [
+  [2, "It's usually ready within 15 minutes.", "It's taking longer than usual."],
+  [45, "It's taking longer than usual.", "It's usually ready within 15 minutes."],
+] as const) {
+  test(`a certificate still being prepared after ${minutes} minutes says how long to expect, on every page`, async ({ page }) => {
+    const waiting = { ...PENDING, course_id: COURSE.id, completed_at: new Date(Date.now() - minutes * 60_000).toISOString() }
+    await signIn(page)
+    await mockSupabase(page, {
+      tables: {
+        ...sessionTables(),
+        courses: () => ({ json: [COURSE] }),
+        enrollments: () => ({ json: [{ id: 'e', course_id: COURSE.id, status: 'completed', source: 'self', enrolled_at: '2026-12-01T00:00:00Z', due_at: null, completed_at: waiting.completed_at }] }),
+        course_instructor_names: () => ({ json: [] }),
+        quizzes: () => ({ json: [] }),
+      },
+      rpc: { my_certificates: () => ({ json: [waiting] }) },
+    })
+    for (const path of [`/learn/courses/${COURSE.id}/complete`, '/certificates', `/certificates/${waiting.id}`]) {
+      await page.goto(path)
+      await expect(page.getByRole('main').getByText(expected), path).toBeVisible()
+      await expect(page.getByText(other), path).toHaveCount(0)
+      await expect(page.getByRole('main').getByText(/We'll email/), path).toBeVisible()
+    }
+  })
+}

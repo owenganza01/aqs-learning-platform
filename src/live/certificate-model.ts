@@ -154,4 +154,13 @@ export function certificateStatus(status: CertificateStatus): { label: string; t
   }
 }
 
+/**
+ * How long a certificate that is being prepared still takes. The job that makes them runs every 15 minutes, on staging
+ * and in production; the six made on staging took 0 to 11 minutes (30 December 2026). After twice that, something is
+ * holding it up, and repeating "15 minutes" would be untrue.
+ */
+export function certificateWait(completedAt: string, now = Date.now()): string {
+  return now - Date.parse(completedAt) > 30 * 60_000 ? "It's taking longer than usual." : "It's usually ready within 15 minutes."
+}
+
 export const isIssued = (status: CertificateStatus) => status === 'generated' || status === 'emailed'

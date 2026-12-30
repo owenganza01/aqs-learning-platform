@@ -412,6 +412,12 @@ Figma page 12: "G · Lesson — Reading, actions in line with the text", "Readin
 Nine new browser tests, eight of which failed before; two stored lesson pictures replaced on purpose, the other 43 match. The approved knowledge check screen shows one button, "Mark as done and continue"; the built page has two. That is still open, for the owner to choose.
 Checked in the records: ZZ Tester 10 set a new password through the reset link and signed in (06:05 to 06:06 UTC), and has 7 of 24 lessons done.
 
+**Third finding (same try):** a certificate being prepared gave no idea how long it takes. The completion page and both certificate pages now say "It's usually ready within 15 minutes.", and after 30 minutes "It's taking longer than usual."
+Basis: the job runs every 15 minutes on staging and in production, and the six certificates made on staging took 0.2 to 11 minutes. On this computer only, not released; two browser tests failed before and pass now, one unit test is new.
+The page does not refresh itself, so someone waiting on it must reload to see the finished certificate.
+
+**The owner's try, checked in the records (30 December 2026, ZZ Tester 10):** password reset, 24 of 24 lessons, final assessment failed on purpose (25%), then passed (100%) at 06:57 UTC, course completed at the same moment, certificate file made at 07:00 UTC.
+
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 

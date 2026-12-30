@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Button, ButtonLink, Icon, ProgressBar } from '../../../components/ui'
-import { isIssued } from '../../certificate-model'
+import { certificateWait, isIssued } from '../../certificate-model'
 import { CertificateSheet } from '../../components/CertificateSheet/CertificateSheet'
 import { lessonKind, formatCompletionDate, lessonHref, orderedLessons, progressOf } from '../../learner-model'
 import styles from './CourseCompletion.module.css'
@@ -166,7 +166,7 @@ export default function LiveCompletion() {
                 <p>Your certificate could not be created. Ask your organization admin for help.</p>
               ) : (
                 <p>
-                  Your certificate is being prepared. We'll email it to you, and it will be in{' '}
+                  Your certificate is being prepared. {certificateWait(certificate.completedAt)} We'll email it to you, and it will be in{' '}
                   <Link to={`/certificates/${certificate.id}`}>Certificates</Link>.
                 </p>
               )}
