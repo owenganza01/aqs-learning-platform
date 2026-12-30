@@ -150,6 +150,31 @@ test('an archived course has nothing overdue on the teaching home', async ({ pag
   expect(rows.find((r) => r.startsWith('ZZ Data care'))).toMatch(/\|Archived\|4\|25%\|25%\|None$/)
 })
 
+test('the organization overview says whom its course table counts, only when it shows counts', async ({ page }) => {
+  const mock = await setup(page, 'org_admin', { org_learning_summary: () => ({ json: ORG_SUMMARY }) })
+  const table = page.getByRole('table', { name: 'Course progress' })
+  const counts = page.getByText('This table counts your current members only.', { exact: true })
+  const unavailable = page.getByText('Course figures are not available right now.', { exact: true })
+  await page.goto('/o/abc/manage')
+  await expect(table).toBeVisible()
+  await expect(counts).toHaveCount(1)
+  await expect(unavailable).toHaveCount(0)
+  // Without figures there is nothing to explain.
+  mock.rpc.org_learning_summary = () => ({ status: 403, json: { code: '42501', message: 'AQS: not permitted' } })
+  await page.reload()
+  await expect(unavailable).toHaveCount(1)
+  await expect(counts).toHaveCount(0)
+  // Without courses the table says so itself.
+  mock.tables.courses = () => ({ json: [] })
+  for (const summary of [{ json: [] }, { status: 403, json: { code: '42501', message: 'AQS: not permitted' } }]) {
+    mock.rpc.org_learning_summary = () => summary
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'No courses yet' })).toBeVisible()
+    await expect(counts).toHaveCount(0)
+    await expect(unavailable).toHaveCount(0)
+  }
+})
+
 test('7-5 Platform Admin: counts only from the platform report; no learning summary is asked for (P19)', async ({ page }) => {
   await signIn(page)
   const report = [
