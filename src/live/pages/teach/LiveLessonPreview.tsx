@@ -87,6 +87,7 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
                   <p className={styles.moduleTitle}>
                     {moduleIndex + 1}. {module.title}
                   </p>
+                  <p className={styles.moduleMeta}>{countOf(module.lessons.length, 'lesson')}</p>
                   <ul className={styles.lessons}>
                     {module.lessons.map((l) => (
                       <li key={l.id} className={cx(styles.lesson, l.id === lesson.id && styles.lessonCurrent)}>
