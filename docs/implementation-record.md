@@ -406,6 +406,12 @@ The warning to use the same browser was only in the side panel, which narrow win
 (branch `fix/reset-link-same-browser`, on this computer only, not released; four tests failed before and pass now). *Still a limit:* asking on a computer and opening the email on a phone cannot work with these links. Links that work anywhere need a changed
 email template in Supabase's settings, which needs the owner's approval.
 
+**Second finding (same try, 30 December 2026):** the owner likes the design, except where the lesson's buttons stood: "Mark as done" under the course list and the other two at the far edge of the screen. They now stand in the lesson's own column:
+"Previous lesson" on the left, "Mark as done" beside "Next lesson" on the right, as the quiz page already did. The bar stays visible at the bottom; phones keep "Mark as done" on its own row. The instructor's preview follows.
+Figma page 12: "G · Lesson — Reading, actions in line with the text", "Reading, done" and "Reading (390)". Way of working and rules are unchanged. Branch `fix/lesson-actions` (on top of the reset fix), on this computer only, not released.
+Nine new browser tests, eight of which failed before; two stored lesson pictures replaced on purpose, the other 43 match. The approved knowledge check screen shows one button, "Mark as done and continue"; the built page has two. That is still open, for the owner to choose.
+Checked in the records: ZZ Tester 10 set a new password through the reset link and signed in (06:05 to 06:06 UTC), and has 7 of 24 lessons done.
+
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
