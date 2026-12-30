@@ -380,7 +380,7 @@
 }
 
 /* A low window: the top bar scrolls away (FocusLayout), so the outline starts higher. */
-@media (max-height: 480px) {
+@media (min-width: 1024px) and (max-height: 480px) {
   .outline {
     top: var(--space-24);
     max-height: calc(100vh - 78px - var(--space-48));

@@ -7,13 +7,13 @@ import { COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
 const lessons = [1, 2, 3].map((n) => ({ ...COURSE.course_modules[0].lessons[0], id: `00000000-0000-4000-8000-00000000010${n}`, title: `Lesson number ${n}`, position: n, type: 'reading' }))
 const THREE = { ...COURSE, course_modules: [{ ...COURSE.course_modules[0], lessons }] }
 
-async function open(page: Page, width: number, done: string[] = []) {
+async function open(page: Page, width: number, done: string[] = [], course = THREE) {
   await page.setViewportSize({ width, height: 900 })
   await signIn(page)
   await mockSupabase(page, {
     tables: {
       ...sessionTables(),
-      courses: () => ({ json: [THREE] }),
+      courses: () => ({ json: [course] }),
       enrollments: () => ({ json: [{ id: 'e', course_id: COURSE.id, status: 'active', source: 'self', enrolled_at: '2026-12-01T00:00:00Z', due_at: null, completed_at: null }] }),
       lesson_progress: () => ({ json: done.map((lesson_id) => ({ course_id: COURSE.id, lesson_id })) }),
       lesson_contents: () => ({ json: [{ lesson_id: lessons[1].id, body: 'Text of the lesson.', video_path: null, youtube_id: null }] }),
@@ -88,4 +88,17 @@ for (const [width, height] of [[667, 375], [844, 390], [1280, 360]]) {
 
 test('in a window of the usual height the top bar stays in view', async ({ page }) => {
   expect((await afterScrolling(page, 1280, 900)).header.y).toBe(0)
+})
+
+// Below 1024 px the list opens under the lesson and the page itself scrolls: a low window must not cut it.
+test('in a low, narrow window the opened course list is shown in full', async ({ page }) => {
+  const many = Array.from({ length: 12 }, (_, i) => lessons[i] ?? { ...lessons[0], id: `00000000-0000-4000-8000-0000000002${String(i).padStart(2, '0')}`, title: `Lesson number ${i + 1}`, position: i + 1 })
+  await open(page, 667, [], { ...THREE, course_modules: [{ ...THREE.course_modules[0], lessons: many }] })
+  await page.setViewportSize({ width: 667, height: 375 })
+  await page.getByRole('button', { name: /course content/i }).click()
+  const list = page.getByRole('complementary', { name: 'Course content' })
+  await expect(list.getByText('Lesson number 12')).toBeVisible()
+  const { full, shown } = await list.evaluate((el) => ({ full: el.scrollHeight, shown: el.clientHeight }))
+  expect(full, 'the list is longer than the window').toBeGreaterThan(375)
+  expect(shown, 'none of the list is cut').toBe(full)
 })
