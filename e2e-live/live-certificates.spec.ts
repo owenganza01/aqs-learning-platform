@@ -197,6 +197,17 @@ test('org admin: a design is placed (keyboard and exact numbers), tried, saved a
   expect(mock.calls.filter((c) => c.name === 'deactivate_certificate_template')).toEqual([])
 })
 
+// Audit of 30 December 2026: migration 0052 counts the certificates of current members only, so the page says that.
+test('org admin: a design says how many certificates current members have with it', async ({ page }) => {
+  const mock = await asOrgAdmin(page)
+  mock.rpc.certificate_templates = () => ({ json: [{ ...TEMPLATE, is_active: true, issued: 12 }, { ...TEMPLATE, id: '00000000-0000-4000-8000-00000000ce12', name: 'ZZ Unused' }] })
+  await page.goto(`/o/${ORG.slug}/manage/certificates?tab=designs`)
+  const designs = page.getByRole('list', { name: 'Certificate designs' }).locator(':scope > li')
+  await expect(designs.filter({ hasText: 'ZZ Classic' })).toContainText('12 issued to current members.')
+  await expect(designs.filter({ hasText: 'ZZ Unused' })).toContainText('None issued to current members.')
+  await expect(page.getByText(/issued with it/)).toHaveCount(0)
+})
+
 test('org admin: issued certificates are found by learner, ID or course', async ({ page }) => {
   await asOrgAdmin(page)
   await page.goto(`/o/${ORG.slug}/manage/certificates?tab=issued`)
