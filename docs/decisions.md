@@ -1129,7 +1129,7 @@ Auth settings changes until Owen separately approves each design and change.
 
 **Status:** Current owner decision. It corrects the written rule; the application is unchanged.
 
-- For a course video, Platform Admins may see the state, the percentage, the last upload error, the YouTube video ID and where the file is stored. The permission matrix listed the state and percentage only, which was narrower than the review page needs: D39 asks a Platform Admin to check the actual video on YouTube.
+- For a course video, Platform Admins may see the state, the percentage, the last upload error, the YouTube video ID and which storage service holds the file. The permission matrix listed the state and percentage only, which was narrower than the review page needs: D39 asks a Platform Admin to check the actual video on YouTube.
 - This applies to any course, as the matrix already said. The owner was offered a limit to public courses and did not choose it.
 
 ## Amendment index
