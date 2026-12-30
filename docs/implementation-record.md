@@ -401,6 +401,11 @@ Checked on staging that day as kevin john, on the redesigned People page: ZZ Tes
 No email, no failed request. What the member themself sees while suspended was not looked at. A new due date could not be tried with that account, because Larkfield Foods has no published course; task 7 of the tester guide covers it.
 No outside person has tested yet, so phases 3 to 6 stay open.
 
+**First finding of the round (owner's own try, 30 December 2026):** a password link was asked for in one browser and opened in another, so it was refused, and the refused click used it up. The staging logs show both browsers, 25 seconds apart.
+The warning to use the same browser was only in the side panel, which narrow windows and phones don't show. "Check your email" now says it in the text itself, and the refusal page says to ask for a new link there and open it in the same browser
+(branch `fix/reset-link-same-browser`, on this computer only, not released; four tests failed before and pass now). *Still a limit:* asking on a computer and opening the email on a phone cannot work with these links. Links that work anywhere need a changed
+email template in Supabase's settings, which needs the owner's approval.
+
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
