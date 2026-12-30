@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Banner, Button, ButtonLink, FormDialog, Icon, TextArea, TextField } from '../../../components/ui'
+import { formatDate } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
+import { query } from '../../api'
 import { ActionFeedback } from '../../components/States'
 import { authoring, slugify, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
 import type { CaptionStatus } from '../../data/video'
 import { useUnsavedChanges } from '../../unsaved-context'
-import { useAction, type Resource } from '../../useResource'
+import { useAction, useResource, type Resource } from '../../useResource'
 import { CorrectionsPanel } from './CorrectionsPanel'
 import { accessText } from './course-words'
 import { describeItem, type ChecklistItem, type FixTarget } from './publication-checklist'
@@ -149,7 +151,7 @@ export function ReviewArea({
           </section>
         ) : null}
 
-        {deciding ? <CheckBeforeDeciding course={course} previewPath={canPreview ? `${coursePath}/preview` : null} busy={run.busy} onApproveSample={(l) => void run.run(() => authoring.approvePreview(l.id), 'Free sample approved.')} /> : null}
+        {deciding ? <CheckBeforeDeciding course={course} seesNames={canAssign} previewPath={canPreview ? `${coursePath}/preview` : null} busy={run.busy} onApproveSample={(l) => void run.run(() => authoring.approvePreview(l.id), 'Free sample approved.')} /> : null}
 
         {course.status === 'published' ? (
           <section aria-labelledby="published" className={styles.panel}>
@@ -330,7 +332,28 @@ function LeftToDo({ course, checklist, busy, onFix, onPropose }: { course: Autho
 }
 
 /** What the approver is about to publish. `previewPath` only for people who may read the content. */
-function CheckBeforeDeciding({ course, previewPath, busy, onApproveSample }: { course: AuthoringCourse; previewPath: string | null; busy: boolean; onApproveSample: (lesson: AuthoringLesson) => void }) {
+function CheckBeforeDeciding({
+  course,
+  seesNames,
+  previewPath,
+  busy,
+  onApproveSample,
+}: {
+  course: AuthoringCourse
+  /** The organization's own admins see who proposed it; AQS is not shown the names of an organization's people. */
+  seesNames: boolean
+  previewPath: string | null
+  busy: boolean
+  onApproveSample: (lesson: AuthoringLesson) => void
+}) {
+  const proposedBy = course.publicationRequestedBy
+  // Without the name (no answer yet, or the person has left) the date still says when.
+  const proposer = useResource(async () => {
+    if (!seesNames || !course.orgId || !proposedBy) return null
+    const org = course.orgId
+    const [person] = await query<Array<{ full_name: string; email: string }>>((db) => db.rpc('organization_members', { p_org: org }).eq('user_id', proposedBy).limit(1))
+    return person ? person.full_name || person.email : null
+  }, `${course.id}:${proposedBy}:${seesNames}`)
   const samples = lessonsOf(course).filter((l) => l.previewRequested && !l.isPreview)
   const mix = lessonMix(course)
   return (
@@ -340,6 +363,15 @@ function CheckBeforeDeciding({ course, previewPath, busy, onApproveSample }: { c
       </h2>
       <p className={styles.panelText}>{previewPath ? 'Open it as a learner would, then approve or decline.' : 'Only the organization’s own admins and course staff can open the lessons.'}</p>
       <dl className={styles.facts}>
+        {course.publicationRequestedAt ? (
+          <div>
+            <dt>Proposed</dt>
+            <dd>
+              {proposer.state === 'ready' && proposer.data ? `By ${proposer.data}, ` : ''}
+              {formatDate(course.publicationRequestedAt)}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt>Content</dt>
           <dd>

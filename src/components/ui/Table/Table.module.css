@@ -193,6 +193,38 @@
   }
 }
 
+/*
+ * Tablets (design T1): the card stays, but its facts stand beside each other, each under its column name, so a
+ * row is two or three lines instead of one line per column. The columns are the same in every row.
+ */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .table .row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    column-gap: var(--space-16);
+    padding: var(--space-16) var(--space-24);
+  }
+
+  .td {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 2px;
+  }
+
+  .td:first-child,
+  .td:not([data-label]) {
+    grid-column: 1 / -1;
+  }
+
+  .td:first-child {
+    padding-top: 0;
+  }
+
+  .td:not([data-label]):not(:first-child):has(> [data-menu]) {
+    right: var(--space-16);
+  }
+}
+
 /* Assignment 3.6: compact density for wide screens only; the cards below 1024 px are unchanged. */
 @media (min-width: 1024px) {
   .compact .th {

@@ -16,6 +16,11 @@
   gap: var(--space-8);
 }
 
+/* A notice above a page's sections. */
+.notice {
+  margin-bottom: var(--space-24);
+}
+
 .tableWrap {
   min-width: 0;
   overflow-x: auto;

@@ -5,7 +5,7 @@ import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
 import { getQuizReview, type AttemptResult, type LearnerQuiz } from '../../data/quizzes'
-import { LESSON_TYPE_LABEL, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
+import { lessonKind, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
 import { useSession } from '../../session-context'
 import { inAttemptOrder } from '../../shuffle'
 import { useResource } from '../../useResource'
@@ -249,7 +249,7 @@ export function QuizResult({
               <li key={lesson.id}>
                 <Icon name={lesson.type === 'video' ? 'video' : 'reading'} size={18} />
                 <Link to={lessonHref(courseId, lesson)}>{lesson.title}</Link>
-                <span>{LESSON_TYPE_LABEL[lesson.type]}</span>
+                <span>{lessonKind(lesson)}</span>
               </li>
             ))}
           </ul>

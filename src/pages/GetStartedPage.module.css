@@ -110,8 +110,8 @@
 .pathTitle {
   margin: 0;
   color: var(--color-text);
-  font-size: 21px;
-  line-height: 28px;
+  font-size: var(--text-card-md);
+  line-height: var(--leading-card-md);
   font-weight: var(--weight-semibold);
 }
 
@@ -199,7 +199,7 @@
   }
 
   .pathTitle {
-    font-size: 19px;
-    line-height: 26px;
+    font-size: var(--text-card-sm);
+    line-height: var(--leading-card-sm);
   }
 }

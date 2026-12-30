@@ -26,8 +26,19 @@
 
 @media (min-width: 768px) {
   .toolbar {
-    grid-template-columns: minmax(220px, 320px) repeat(auto-fit, minmax(160px, 260px));
+    display: flex;
+    flex-wrap: wrap;
     align-items: end;
     padding: var(--space-16) var(--space-24);
+  }
+
+  .toolbar > * {
+    flex: 1 1 160px;
+    max-width: 260px;
+  }
+
+  .toolbar > :first-child {
+    flex-basis: 220px;
+    max-width: 320px;
   }
 }

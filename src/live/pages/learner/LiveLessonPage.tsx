@@ -23,7 +23,7 @@ import {
   type LessonContent,
   type OutlineModule,
 } from '../../data/learning'
-import { LESSON_TYPE_LABEL, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
+import { lessonKind, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 
@@ -241,7 +241,7 @@ function LessonContentView({
           ) : null}
 
           <p className={styles.meta}>
-            {moduleTitle} · Lesson {index + 1} of {lessons.length} · {LESSON_TYPE_LABEL[lesson.type]}
+            {moduleTitle} · Lesson {index + 1} of {lessons.length} · {lessonKind(lesson)}
           </p>
           {/* A.2: the lesson is the page's subject, so its title is the one h1 (the course title is h2). */}
           <h1 className={styles.lessonTitle}>{lesson.title}</h1>
@@ -316,7 +316,7 @@ function OutlineList({
                       {lesson.title}
                     </Link>
                     <span className={styles.lessonMeta}>
-                      {LESSON_TYPE_LABEL[lesson.type]}
+                      {lessonKind(lesson)}
                       {state ? ` · ${state}` : ''}
                       {state === 'Completed' ? <Icon name="check" size={12} className={styles.doneIcon} /> : null}
                     </span>

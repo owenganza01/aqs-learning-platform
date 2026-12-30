@@ -38,8 +38,8 @@
 .heroHeading {
   max-width: 880px;
   margin: 0 auto;
-  font-size: 64px;
-  line-height: 70px;
+  font-size: var(--text-hero);
+  line-height: var(--leading-hero);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.03em;
   text-wrap: balance;
@@ -49,8 +49,8 @@
   max-width: 600px;
   margin: var(--space-24) auto 0;
   color: var(--color-border-strong); /* 11:1 on ink */
-  font-size: 19px;
-  line-height: 30px;
+  font-size: var(--text-lead);
+  line-height: var(--leading-lead);
   text-wrap: balance;
 }
 
@@ -395,8 +395,8 @@
   }
 
   .heroHeading {
-    font-size: 52px;
-    line-height: 58px;
+    font-size: var(--text-hero-tablet);
+    line-height: var(--leading-hero-tablet);
   }
 
   .subjects,
@@ -429,19 +429,17 @@
   }
 
   .heroHeading {
-    font-size: 38px;
-    line-height: 44px;
+    font-size: var(--text-hero-mobile);
+    line-height: var(--leading-hero-mobile);
   }
 
   .heroLead {
     margin-top: var(--space-16);
-    font-size: 17px;
-    line-height: 27px;
   }
 
   .sectionHeading {
-    font-size: 30px;
-    line-height: 37px;
+    font-size: var(--text-h2-mobile);
+    line-height: var(--leading-h2-mobile);
   }
 
   .ways,

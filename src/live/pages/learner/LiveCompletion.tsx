@@ -3,7 +3,7 @@ import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Button, ButtonLink, Icon, ProgressBar } from '../../../components/ui'
 import { isIssued } from '../../certificate-model'
 import { CertificateSheet } from '../../components/CertificateSheet/CertificateSheet'
-import { LESSON_TYPE_LABEL, formatCompletionDate, lessonHref, orderedLessons, progressOf } from '../../learner-model'
+import { lessonKind, formatCompletionDate, lessonHref, orderedLessons, progressOf } from '../../learner-model'
 import styles from './CourseCompletion.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
@@ -93,7 +93,7 @@ export default function LiveCompletion() {
                   {remaining.map((lesson) => (
                     <li key={lesson.id}>
                       <Link to={lessonHref(courseId, lesson)}>{lesson.title}</Link>
-                      <span>{LESSON_TYPE_LABEL[lesson.type]}</span>
+                      <span>{lessonKind(lesson)}</span>
                     </li>
                   ))}
                 </ul>

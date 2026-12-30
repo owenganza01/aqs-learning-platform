@@ -5,7 +5,7 @@ import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
 import { LessonText } from '../../components/LessonText'
 import type { LessonType, OutlineModule } from '../../data/learning'
-import { LESSON_TYPE_LABEL, lessonHref } from '../../learner-model'
+import { lessonKind, lessonHref } from '../../learner-model'
 import styles from './CourseOutline.module.css'
 
 const LESSON_ICON: Record<LessonType, IconName> = { reading: 'reading', video: 'video', quiz: 'quiz' }
@@ -95,7 +95,7 @@ export function CourseOutline({
                           <span className="visually-hidden"> {lesson.title}</span>
                         </Button>
                       ) : null}
-                      <span className={styles.kind}>{LESSON_TYPE_LABEL[lesson.type]}</span>
+                      <span className={styles.kind}>{lessonKind(lesson)}</span>
                       {preview !== undefined && openPreview === lesson.id ? (
                         <div className={styles.preview}>
                           <LessonText body={preview} />

@@ -19,8 +19,8 @@
 /* Redesign (Figma page 12): workspace page titles are 26/34. Declared after the global .text-h2 so it wins. */
 .title:is(h1) {
   font-family: var(--font-sans);
-  font-size: 26px;
-  line-height: 34px;
+  font-size: var(--text-page);
+  line-height: var(--leading-page);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.015em;
 }

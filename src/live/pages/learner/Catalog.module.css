@@ -35,7 +35,7 @@
 
 .filters {
   display: grid;
-  grid-template-columns: minmax(0, 360px) minmax(0, 300px) minmax(0, 180px) 1fr;
+  grid-template-columns: minmax(0, 360px) minmax(0, 300px) minmax(0, 180px) minmax(max-content, 1fr); /* the count keeps to one line */
   align-items: end;
   gap: var(--space-16);
   margin-bottom: var(--space-24);

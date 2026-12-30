@@ -44,6 +44,16 @@ for (const { path, table: name } of PAGES) {
         await expect(table.locator('tbody td[data-label]').first()).toBeVisible()
       })
 
+    test('at 768 px the facts of a row stand beside each other, each under its column name', async ({ page }) => {
+      await page.setViewportSize({ width: 768, height: 1024 })
+      await page.goto(path)
+      const row = page.getByRole('table', { name }).first().locator('tbody tr').first()
+      await expect(row).toBeVisible()
+      const [first, second] = await row.locator('td[data-label]:not(:first-child)').evaluateAll((cells) => cells.map((c) => c.getBoundingClientRect().toJSON()))
+      expect(second.y).toBeCloseTo(first.y, 0)
+      expect(second.x).toBeGreaterThan(first.x + 100)
+    })
+
     test('at 1440 px it is an ordinary table with visible column headers', async ({ page }) => {
       await page.setViewportSize({ width: 1440, height: 900 })
       await page.goto(path)

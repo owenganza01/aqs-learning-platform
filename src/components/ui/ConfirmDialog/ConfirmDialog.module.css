@@ -45,7 +45,7 @@
 }
 
 /* On a phone three buttons don't fit beside each other: one under the other, the best way on first. */
-@media (max-width: 480px) {
+@media (max-width: 479px) {
   .three .actions {
     flex-direction: column-reverse;
   }
