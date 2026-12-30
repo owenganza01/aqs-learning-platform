@@ -18,7 +18,7 @@ Also look at these in the tester's session:
 
 ## Part 2: your own try as a learner
 
-**Done on 30 December 2026 and accepted by the owner** (phase 3). Still open from this part: open the downloaded certificate file.
+**Done on 30 December 2026 and accepted by the owner** (phase 3). The downloaded certificate file is complete: nothing is cut off.
 
 Sign in as **ZZ Tester 10** with its email and password, not with Google. This account is 6 of 24 lessons into the cybersecurity course.
 
@@ -65,9 +65,9 @@ Sign in as **Owen Ganza** with Google and choose Tembera Ridge Logistics.
 
 | # | Do this | You should see | Result |
 |---|---|---|---|
-| 1 | Open the draft course "ZZ Quiz form check". Change the text of the lesson "ZZ Reading to move", then leave without saving and choose "Save and continue" | When you go back, your new text is there | |
-| 2 | In the same lesson, choose "Add files", add a small file with nothing private in it, then open it | The file opens | |
-| 3 | In Certificates, under Designs, edit "ZZ TEST TEMPLATE". Move one line and save. Don't choose "Use this design" | The line stays where you put it, and the design in use is unchanged | |
+| 1 | Open the draft course "ZZ Quiz form check". Change the text of the lesson "ZZ Reading to move", then leave without saving and choose "Save and continue" | When you go back, your new text is there | Works, 30 Dec |
+| 2 | In the same lesson, choose "Add files", add a small file with nothing private in it, then open it | The file opens | Works, 30 Dec (the file was served; the saved copy was not seen) |
+| 3 | In Certificates, under Designs, edit "ZZ TEST TEMPLATE". Move one line and save. Don't choose "Use this design" | The line stays where you put it, and the design in use is unchanged | Works, 30 Dec |
 
 ## When you are done
 

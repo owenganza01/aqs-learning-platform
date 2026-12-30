@@ -426,6 +426,13 @@ The owner says they like the design now and that every step worked. The logs sho
 - Found in the files staging serves, not seen on a page: the "Check your email" wording, the lesson buttons' new layout, the certificate waiting time.
 - No failed request in the API logs from 07:06 UTC to the check. Production unchanged (`index-CRobJaQz.js`). Way back: revert #214 (previous staging merge `6886a7b`).
 
+**Part 5, course and admin steps (staging, 30 December 2026, 07:40 to 07:43 UTC, as Owen Ganza in Tembera Ridge Logistics):** all three steps work.
+- "Save and continue": text added to "ZZ Reading to move" in the draft "ZZ Quiz form check", left through the question; the new text was there after a full reload and in the database.
+- File: `zz-test-file.txt` (73 bytes) uploaded, then "Download": access checked, link signed, file served (200). The browser pane does not show where it saves, so the saved copy was not seen.
+- Certificate design: on "ZZ TEST TEMPLATE" (not in use) the organization line dragged from 63% to 68.8% down and saved; it stayed after a reload. Its other lines and the design in use are unchanged.
+- No email sent (21 before and after), six certificates before and after, no failed request in 146. Left on staging: the longer test text, the test file and the moved line.
+- The lesson buttons' new layout was seen on staging in the learner preview, at 1280 px. The owner's certificate file (ZZ Tester 10) is complete, nothing cut off.
+
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
