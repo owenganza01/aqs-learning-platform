@@ -18,6 +18,8 @@ Also look at these in the tester's session:
 
 ## Part 2: your own try as a learner
 
+**Done on 30 December 2026 and accepted by the owner** (phase 3). Still open from this part: open the downloaded certificate file.
+
 Sign in as **ZZ Tester 10** with its email and password, not with Google. This account is 6 of 24 lessons into the cybersecurity course.
 
 | # | Do this | You should see | Result |

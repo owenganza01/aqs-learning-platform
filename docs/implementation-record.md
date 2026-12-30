@@ -421,6 +421,11 @@ The owner says they like the design now and that every step worked. The logs sho
 
 **Phase 3, learner journey: accepted by the owner on 30 December 2026**, after that try, together with the release of its three fixes to staging. Phases 4 and 5 stay "built, not accepted" until the outside testers' round.
 
+**Released to staging (30 December 2026):** #213 into `integration` (`4e38da6`) and #214 into `feature/first-release` (`3a416e1`), each after 16 of 16 checks passed, review bypass used on those two only. Build `index-GS-KkbF2.js`, live by 07:35 UTC; no database, function or configuration change.
+- Seen on staging, signed out, at 722 px: the page for a password link that no longer works gives the same-browser advice in its main text.
+- Found in the files staging serves, not seen on a page: the "Check your email" wording, the lesson buttons' new layout, the certificate waiting time.
+- No failed request in the API logs from 07:06 UTC to the check. Production unchanged (`index-CRobJaQz.js`). Way back: revert #214 (previous staging merge `6886a7b`).
+
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.
 
