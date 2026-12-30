@@ -9,7 +9,7 @@ import { ListPanel } from '../../../components/ListPanel/ListPanel'
 import { LiveShell } from '../../../components/LiveShell'
 import { Loaded, ReloadFailed } from '../../../components/States'
 import { courseQuizzes } from '../../../data/authoring'
-import { formatCompletionDate, formatDate } from '../../../learner-model'
+import { formatCompletionDate, formatDate, formatDueDate } from '../../../learner-model'
 import { instructorShell } from '../../../navigation'
 import { useCurrentOrg } from '../../../org-context'
 import { useSession } from '../../../session-context'
@@ -190,7 +190,7 @@ const PROGRESS_COLUMNS: Array<TableColumn<Person>> = [
       )
     },
   },
-  { key: 'due', header: 'Due', render: (r) => formatDate(r.due_at) },
+  { key: 'due', header: 'Due', render: (r) => formatDueDate(r.due_at) },
   { key: 'status', header: 'Status', render: (r) => <StateBadge person={r} /> },
 ]
 

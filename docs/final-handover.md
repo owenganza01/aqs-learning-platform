@@ -102,7 +102,7 @@ First visit to a page, middle of three loads, one computer and connection:
 7. Course search finds words in titles, descriptions and lesson titles, in any order (#189, #191). "scam" still finds nothing, because no
   course uses the word.
 8. Fixed on staging on 30 December (#209): on a window about 1,024 px wide, the "1 course match" count was squeezed onto three lines. New: a due date set by someone in
-   one time zone can show as the next day to someone further east (not fixed).
+   one time zone can show as the next day to someone further east (fixed locally on 30 December, not released).
 9. Assigning a course sends the learner no email; they see it when they next sign in. Whether it should is an owner decision.
 
 **Limits of the evidence**

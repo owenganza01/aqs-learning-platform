@@ -373,8 +373,13 @@ First visit, ms until the page settles, three loads just before and three just a
     768 px on the platform overview, organizations, people and learners; "Knowledge check" on all four of a course's checks; People, platform overview and course search do not run off a 390 px screen. No failed
     request in the logs; enrollments, progress and emails unchanged.
   - *Not seen on staging:* when and by whom a course was proposed (no course is waiting for approval).
-  - *Found, not fixed: a due date can show as the next day.* It is saved as 23:59 on the clock of the person who assigns the course and shown on the reader's clock. Assigned at UTC+2 for 1 January, it reads
-    "2 Jan 2027" on a computer at UTC+3, one hour before it is overdue. It affects organizations whose people are in different time zones. Older than this release.
+  - *Found: a due date could show as the next day.* See the next entry.
+- **Due dates are one day for everyone (30 December 2026, branch `fix/due-dates`); on this computer only, not released.** No database, Edge Function or setting changes.
+  - *Fault:* a due date was saved as 23:59 on the clock of the person who assigned the course and shown on the reader's clock. Assigned at UTC+2 for 1 January, it read "2 Jan 2027" at UTC+3. Older than #209.
+  - *Now:* `dueAtEndOf` saves the last minute of the chosen day in UTC, and `formatDueDate` shows it in UTC, on the learner home, My courses, the course page and the Learners list. Certificate dates already worked that way.
+    Dates saved earlier from UTC or further east read correctly without being changed.
+  - *Effect on "Overdue":* it follows the end of the day in UTC, which is 01:59 the next morning in Rwanda (it was 23:59). West of UTC it can say "Overdue" on the evening of the due day itself.
+  - *Evidence on this computer, with simulated data:* `e2e-live/live-due-date.spec.ts` (Nairobi, Kigali, Auckland, New York; 28 tests) and four unit tests; run on the old code, the Rwanda tests failed on the new way of saving. After the fix 286 of 286 related live browser tests pass (learner, teaching, administration, certificates, the picture check), with unit 217, lint, build and the production build check. The full suites run in CI on release.
 - Found for the content decision: public alone does not let anyone start the 14 courses (`docs/content-and-names-package.md`, 5).
 
 ## 7. Complete means
@@ -386,7 +391,7 @@ changes settled within 1 s, no known serious defects, no placeholder names, real
 ## 8. Next actions
 **Order changed by the owner, 29 December 2026: all manual testing moves to the end, in one round, still before go-live.** That round holds the outside testers, the owner's own try of the learner journey, a screen
 reader, a real phone, and the steps not yet tried on staging. Until then phases 3 to 5 stay "built, not accepted". Automated tests and the staging check of each release go on as before.
-The design system leftovers are on staging (section 6). Apart from the due date defect found there, no building work is planned until the testing round, the subject readers or the reviewer give something to act on.
+The design system leftovers are on staging (section 6). The due date fix waits on this computer. Apart from its release, no building work is planned until the testing round, the subject readers or the reviewer give something to act on.
 
 In that round, five to eight people who did not build AQS follow the tester guide on staging. **Nobody has done this yet (27 December 2026).** The guide was checked against the redesigned pages, on staging and in the code, and corrected: testers start at number 2, because ZZ Tester 1 already joined Larkfield Foods; task 6 ends at "Awaiting approval"; one Save bar replaces the buttons per question. The owner brings the people and runs the sessions. Also on staging: a sign-up with the confirmation email sent again.
 No page in `docs/redesign/pages.md` is left to redesign.

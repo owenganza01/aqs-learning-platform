@@ -6,6 +6,7 @@ import { SaveArea } from '../../components/SaveBar/SaveBar'
 import { useSaveable } from '../../components/SaveBar/save-context'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { authoring, type AuthoringCourse } from '../../data/authoring'
+import { dueAtEndOf } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
 import { collectPages } from '../../paging'
 import { useDraft } from '../../useDraft'
@@ -343,7 +344,7 @@ function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learner
     document.getElementById('assign-person')?.focus({ preventScroll: true })
     document.getElementById('assign')?.scrollIntoView({ block: 'center' })
   }, [ready, hash])
-  const assign = useAction(() => rpc('assign_course', { p_course: course.id, p_user: person, p_due_at: due ? new Date(`${due}T23:59:00`).toISOString() : null }))
+  const assign = useAction(() => rpc('assign_course', { p_course: course.id, p_user: person, p_due_at: dueAtEndOf(due) }))
 
   return (
     <>
