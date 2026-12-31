@@ -29,7 +29,7 @@ const accessKey = (a: Access) => `${a.visibility}:${a.policy}`
 function accessMeaning({ status, visibility, enrollmentPolicy }: AuthoringCourse): string {
   if (status === 'archived') return 'This course is closed to new learners. Enrolled learners keep read-only access.'
   const draft = status === 'draft'
-  if (visibility === 'organization') return `${draft ? 'Once it is published, only' : 'Only'} members of the organization can see that this course exists.`
+  if (visibility === 'organization') return draft ? 'Once it is published, only members of the organization can see that this course exists.' : 'Only members of the organization can see that this course exists.'
   const anyone = draft ? 'Once it is published, anyone' : 'Anyone'
   return enrollmentPolicy === 'open'
     ? `${anyone} who visits AQS can read the course page. They sign in before they start.`
