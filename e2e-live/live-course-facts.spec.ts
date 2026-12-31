@@ -321,6 +321,21 @@ for (const [who, roles, changes] of [
     await expect(access(page).getByRole('button')).toHaveCount(0)
   })
 
+// Findings of 31 December 2026: "What this means" spoke of a draft and an archived course as if they were published.
+const READS = 'nyone who visits AQS can read the course page. They sign in before they start.'
+const OPEN = { visibility: 'public', enrollment_policy: 'open' }
+for (const [what, changes, text] of [
+  ['a public draft', OPEN, `Once it is published, a${READS}`],
+  ['a public draft that an admin assigns', { ...OPEN, enrollment_policy: 'assigned' }, 'Once it is published, anyone who visits AQS can read the course page, but only people it is assigned to can take it.'],
+  ['a members-only draft', {}, 'Once it is published, only members of the organization can see that this course exists.'],
+  ['a published course', { ...OPEN, status: 'published' }, `A${READS}`],
+  ['a public archived course', { ...OPEN, status: 'archived' }, 'This course is closed to new learners. Enrolled learners keep read-only access.'],
+] as const)
+  test(`"What this means" is true of ${what}`, async ({ page }) => {
+    await builder(page, 'access', authoring(changes))
+    await expect(page.getByRole('heading', { name: 'What this means' }).locator('xpath=following-sibling::p')).toHaveText(text)
+  })
+
 // Audit, 30 December 2026: on a phone "All subjects" was cut off in its box.
 for (const width of [320, 360, 375, 390])
   test(`on a phone of ${width} px the filters show their whole words`, async ({ page }) => {
