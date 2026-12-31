@@ -126,6 +126,14 @@ for (const lesson of ['reading', 'video', 'quiz'])
     await expect(page.getByText('Preview as learner. Nothing is recorded')).toBeVisible()
   })
 
+test('at 768 px the withheld note is as wide as "Course content" below it', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 900 })
+  await open(page, `/admin/courses/${COURSE}/preview`)
+  const note = (await page.getByRole('status').filter({ hasText: WITHHELD }).boundingBox())!
+  const outline = (await page.getByRole('button', { name: 'Course content' }).boundingBox())!
+  expect(note.width).toBeCloseTo(outline.width, 0)
+})
+
 test('a Platform Admin sees an empty lesson of a platform course as empty, not withheld', async ({ page }) => {
   await open(page, `/admin/courses/${COURSE}/preview`, { platform: true })
   await expect(page.getByRole('heading', { level: 2, name: 'Exits' })).toBeVisible()
