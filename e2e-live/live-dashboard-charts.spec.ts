@@ -274,9 +274,9 @@ const measureTitles = (table: Element) => {
 }
 
 for (const target of COURSE_TABLES) {
-  for (const width of [1024, 1100, 1160, 1199, 1200, 1280]) {
+  for (const width of [1024, 1100, 1160, 1199, 1200, 1208, 1216, 1224, 1280]) {
     test(`${target.address} at ${width} px keeps each word of a course title on one line, without sideways scrolling`, async ({ page }) => {
-      const courses = width < 1200 ? [LONG_WORDS, WIDEST, AWAITING] : [LONG_WORDS, WIDEST]
+      const courses = [LONG_WORDS, WIDEST, AWAITING]
       const table = await openCourseTable(page, target, width, courses)
       await expect(table.getByText('112 overdue')).toBeVisible()
       await expect(table.getByText('100%').first()).toBeVisible()
