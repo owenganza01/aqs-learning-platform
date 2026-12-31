@@ -160,3 +160,45 @@ test('the course editor tab title leaves out the status badge', async ({ page })
   await expect(page.getByRole('heading', { level: 1, name: /Safety basics/ })).toBeVisible()
   await expect(page).toHaveTitle('Safety basics · AQS E-Learning')
 })
+
+test('a Platform Admin outside the organization is not offered to correct or copy its course', async ({ page }) => {
+  await signIn(page)
+  let status = 'published'
+  const course = publishedCourse({ id: ORG_COURSE, ownerType: 'organization', orgId: ORG.id, staff: [] })
+  await mockSupabase(page, { tables: { ...sessionTables(), platform_admins: () => ({ json: [{ user_id: USER.id }] }), enrollments: () => ({ json: [] }), courses: () => ({ json: [{ ...course, status }] }) }, rpc: peopleRpc })
+  await page.goto(`/admin/courses/${ORG_COURSE}?tab=review`)
+  const published = page.getByRole('region', { name: 'Learners can take this course' })
+  await expect(published).toContainText('Its lessons are fixed, so everyone learns the same thing. Only the organization’s own admins and course staff can correct it or make a new version.')
+  await expect(page.getByText('corrected below')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Copy to a new draft' })).toHaveCount(0)
+
+  status = 'archived'
+  await page.reload()
+  const archived = page.getByRole('region', { name: 'This course is archived' })
+  await expect(archived).toContainText('Enrolled learners keep read-only access.')
+  await expect(archived).not.toContainText('make a new version')
+  await expect(page.getByRole('button', { name: 'Copy to a new draft' })).toHaveCount(0)
+})
+
+for (const { who, ownerType, staff, roles, platformAdmin } of [
+  { who: 'an Organization Admin', ownerType: 'organization', staff: [], roles: ['org_admin'], platformAdmin: false },
+  { who: 'an instructor on the course staff', ownerType: 'organization', staff: [USER.id], roles: ['instructor'], platformAdmin: false },
+  { who: 'a Platform Admin on a platform course', ownerType: 'platform', staff: [], roles: [], platformAdmin: true },
+] as const) {
+  test(`${who} is offered to correct and copy a published course`, async ({ page }) => {
+    await signIn(page)
+    const platform = ownerType === 'platform'
+    const id = platform ? PLATFORM_COURSE : ORG_COURSE
+    const course = publishedCourse({ id, ownerType, orgId: platform ? null : ORG.id, staff: [...staff] })
+    let status = 'published'
+    await mockSupabase(page, { tables: { ...editorTables(course, [...roles], platformAdmin), courses: () => ({ json: [{ ...course, status }] }) }, rpc: assignRpc })
+    await page.goto(`${platform ? '/admin' : '/o/abc/teach'}/courses/${id}?tab=review`)
+    await expect(page.getByRole('region', { name: 'Learners can take this course' })).toContainText('Small mistakes are corrected below; larger changes need a new version.')
+    await expect(page.getByRole('button', { name: 'Copy to a new draft' })).toBeVisible()
+
+    status = 'archived'
+    await page.reload()
+    await expect(page.getByRole('region', { name: 'This course is archived' })).toContainText('To use it again, make a new version.')
+    await expect(page.getByRole('button', { name: 'Copy to a new draft' })).toBeVisible()
+  })
+}

@@ -88,6 +88,8 @@ export function ReviewArea({
   const pending = course.status === 'draft' && course.publicationRequestedAt !== null
   const proposer = course.publicationRequestedBy === userId
   const deciding = pending && canApprove && !proposer
+  // Approving a course is not writing it: a Platform Admin may do only the first for an organization's course.
+  const canChange = isStaff || canDecideCorrections
   // Proposing or withdrawing replaces the button that was pressed; keyboard focus goes to its result instead of nowhere.
   const result = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -158,7 +160,9 @@ export function ReviewArea({
             <h2 id="published" className={styles.panelTitle}>
               Learners can take this course
             </h2>
-            <p className={styles.panelText}>Its lessons are fixed, so everyone learns the same thing. Small mistakes are corrected below; larger changes need a new version.</p>
+            <p className={styles.panelText}>
+              Its lessons are fixed, so everyone learns the same thing. {canChange ? 'Small mistakes are corrected below; larger changes need a new version.' : 'Only the organization’s own admins and course staff can correct it or make a new version.'}
+            </p>
             {canAssign ? (
               <div>
                 <ButtonLink to={`${coursePath}?tab=access#assign`}>Assign learners</ButtonLink>
@@ -171,11 +175,11 @@ export function ReviewArea({
             <h2 id="archived" className={styles.panelTitle}>
               This course is archived
             </h2>
-            <p className={styles.panelText}>It is closed to new learners. Enrolled learners keep read-only access. To use it again, make a new version.</p>
+            <p className={styles.panelText}>It is closed to new learners. Enrolled learners keep read-only access.{canChange ? ' To use it again, make a new version.' : ''}</p>
           </section>
         ) : null}
-        {course.status === 'published' && (isStaff || canDecideCorrections) ? <CorrectionsPanel course={course} lesson={lesson} canDecide={canDecideCorrections} canPropose={isStaff || canDecideCorrections} /> : null}
-        {course.status !== 'draft' && (isStaff || canApprove) ? <NewVersion course={course} coursePath={coursePath} /> : null}
+        {course.status === 'published' && canChange ? <CorrectionsPanel course={course} lesson={lesson} canDecide={canDecideCorrections} canPropose={canChange} /> : null}
+        {course.status !== 'draft' && canChange ? <NewVersion course={course} coursePath={coursePath} /> : null}
       </div>
 
       <aside aria-label="Summary and other actions" className={styles.side}>
