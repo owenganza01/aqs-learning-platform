@@ -335,6 +335,18 @@ for (const [what, changes, text] of [
     await builder(page, 'access', authoring(changes))
     await expect(page.getByRole('heading', { name: 'What this means' }).locator('xpath=following-sibling::p')).toHaveText(text)
   })
+for (const [what, changes] of [
+  ['public course that anyone could join', OPEN],
+  ['public course that an admin assigned', { ...OPEN, enrollment_policy: 'assigned' }],
+  ['members-only course', {}],
+] as const)
+  test(`an archived ${what} is closed to new learners, wherever its access is named`, async ({ page }) => {
+    await builder(page, 'access', authoring({ ...changes, status: 'archived' }))
+    await expect(access(page)).toContainText('Closed to new learners')
+    await expect(access(page)).not.toContainText(/Everyone can find it|Members only/)
+    await page.goto(`/o/abc/teach/courses/${COURSE.id}?tab=review`)
+    await expect(page.getByText('Who can take it', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Closed to new learners')
+  })
 
 // Audit, 30 December 2026: on a phone "All subjects" was cut off in its box.
 for (const width of [320, 360, 375, 390])
