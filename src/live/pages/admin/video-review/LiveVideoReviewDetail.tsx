@@ -39,6 +39,9 @@ export default function LiveVideoReviewDetail() {
     <LiveShell shell={platformShell()}>
       <PageTrail trail={[{ label: 'Video reviews', to: '/admin/video-reviews' }, { label: data.state === 'ready' ? data.data.lesson.title : 'Submission' }]} />
       <UnsavedChanges message="Your notes on this video aren't saved. If you leave now, they're lost.">
+        {data.state === 'error' ? (
+          <PageHeader title="Video submission" description={data.error.kind === 'forbidden' ? 'This submission may not exist, or its course may no longer be public.' : undefined} />
+        ) : null}
         <Loaded resource={data} label="Loading the submission" loading="detail">
           {(detail) => <Detail detail={detail} onChanged={data.reload} />}
         </Loaded>

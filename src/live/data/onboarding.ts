@@ -152,7 +152,11 @@ export async function requestDetail(id: string): Promise<RequestDetail | null> {
         applicant_reason?: string | null
       }
     >
-  >('organization_request_detail', { p_id: id })
+  >('organization_request_detail', { p_id: id }).catch((error: unknown) => {
+    // The database answers "invalid" when there is no such request: the page says "not found".
+    if (error instanceof AppError && error.kind === 'invalid') return null
+    throw error
+  })
   const r = rows?.[0]
   if (!r) return null
   return {
