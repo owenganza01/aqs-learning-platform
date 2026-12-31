@@ -13,7 +13,7 @@ import { LESSON_TYPE_LABEL } from '../../learner-model'
 import { useDraft } from '../../useDraft'
 import { useAction, type Resource } from '../../useResource'
 import { FileList } from './FileList'
-import { LESSON_ICON } from './course-words'
+import { LESSON_ICON, LESSON_WITHHELD } from './course-words'
 import { describeItem, type ChecklistItem } from './publication-checklist'
 import { QuizEditor } from './QuizEditor'
 import { VideoSteps } from './VideoSteps'
@@ -105,7 +105,7 @@ export function LessonView({
           {!readable ? (
             <>
               <p className={styles.readTitle}>{lesson.title}</p>
-              <Banner tone="info">Only the organization’s own admins and course staff can open this lesson.</Banner>
+              <Banner tone="info">{LESSON_WITHHELD}</Banner>
             </>
           ) : editable ? (
             <LessonForm lesson={lesson}>{video}</LessonForm>

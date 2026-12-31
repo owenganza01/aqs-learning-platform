@@ -86,7 +86,7 @@ function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: Qu
       tone: invited ? 'notice' : 'danger',
       title: `${org.orgName} has no admin`,
       detail: invited ? 'An invitation is waiting to be accepted' : 'Nobody can manage it yet',
-      action: { label: 'Open', to: `/admin/organizations/${org.orgId}`, about: org.orgName ?? undefined },
+      action: { label: 'Open', to: `/admin/organizations/${org.orgId}?tab=people`, about: org.orgName ?? undefined },
     })
   }
   return items
@@ -137,7 +137,7 @@ export function LivePlatformOverview() {
                 label="Platform figures"
                 items={[
                   { label: 'Organizations', value: orgs.length, note: states.filter(Boolean).join(', ') },
-                  { label: 'Learners', value: sumOf(orgs, (r) => r.activeLearners), note: 'Active in an organization' },
+                  { label: 'Learners', value: sumOf(orgs, (r) => r.activeLearners), note: 'Counted once in each organization' },
                   { label: 'Published courses', value: sumOf(rows, (r) => r.coursesPublished), note: `${countOf(sumOf(rows, (r) => r.coursesDraft), 'draft')} in progress` },
                   { label: 'Open invitations', value: invites, note: invites === 0 ? 'None waiting' : 'Not accepted yet' },
                 ]}

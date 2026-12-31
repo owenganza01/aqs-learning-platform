@@ -78,6 +78,18 @@ async function openLesson(page: Page, content: { video_path: string | null; yout
   return mock
 }
 
+// Issue 25 (31 December 2026): below 1024 px the lesson was only as wide as its longest line, and the video with it.
+for (const width of [768, 390])
+  test(`a video lesson with a short title fills the page at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await openLesson(page, { video_path: null, youtube_id: 'AbCdEfGhI_1' })
+    const outline = (await page.getByRole('button', { name: 'Course content' }).boundingBox())!
+    const video = (await page.locator('iframe').boundingBox())!
+    expect(video.x).toBeCloseTo(outline.x, 0)
+    expect(video.width).toBeCloseTo(outline.width, 0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+
 test('YouTube: privacy-enhanced embed with captions in the spoken language, an accessible title and the note', async ({ page }) => {
   await openLesson(page, { video_path: null, youtube_id: 'AbCdEfGhI_1' })
   const frame = page.locator('iframe')

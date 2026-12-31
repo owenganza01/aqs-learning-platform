@@ -19,6 +19,7 @@ import { formatBytes } from '../../learner-model'
 import { toAppError } from '../../api'
 import { UploadStatus } from '../../components/UploadStatus'
 import type { UploadState } from '../../components/upload-status'
+import { youtubeWatchUrl } from '../../components/VideoPlayer/player-model'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource, type Resource } from '../../useResource'
 import { isLanguageTag, REQUIREMENT_KEYS, REQUIREMENT_LABELS, type RequirementKey } from '../../video-captions'
@@ -197,7 +198,7 @@ function PublicVideo({ course, lesson, editable, onChanged }: { course: Authorin
           {lesson.youtubeId ? (
             <p>
               {/* Phase 3 (W31): no raw video id; a link instead. */}
-              <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(lesson.youtubeId)}`} target="_blank" rel="noopener noreferrer">
+              <a href={youtubeWatchUrl(lesson.youtubeId)} target="_blank" rel="noopener noreferrer">
                 Watch on YouTube
               </a>
             </p>

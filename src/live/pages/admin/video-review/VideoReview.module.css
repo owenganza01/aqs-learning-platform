@@ -53,6 +53,10 @@
   margin: 0;
 }
 
+.stage a {
+  color: inherit;
+}
+
 .checklist > summary {
   cursor: pointer;
 }

@@ -262,6 +262,15 @@ test('the overview is named for the platform and has no empty chart card', async
   await expect(page.locator('#main-content canvas, #main-content svg[role="img"]')).toHaveCount(0)
 })
 
+test('an organization with no admin links to its People tab', async ({ page }) => {
+  const mock = await setup(page)
+  mock.rpc!.platform_report = () => ({ json: [{ ...REPORT_ROW, active_org_admins: 0 }, PLATFORM_ROW] })
+  await page.goto('/admin')
+  await ready(page, 'Platform overview')
+  await expect(page.getByText('ZZ Training Co has no admin')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Open\b.*ZZ Training Co/ })).toHaveAttribute('href', `/admin/organizations/${ORG.id}?tab=people`)
+})
+
 test('Platform tables are denser than Organization Workspace tables at 1440 px', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await setup(page)
