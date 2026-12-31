@@ -297,6 +297,13 @@ test('queue: public-course submissions by status, with a link to each', async ({
   // Phase 3 (W51): each tab shows its count, so every listed status is asked for once for the counts.
   expect(new Set(asked)).toEqual(new Set(['submitted', 'in_review', 'approved_for_publication', 'published']))
   await expect(page.getByRole('tab', { name: /^Submitted\s*1$/ })).toBeVisible()
+  // Findings of 31 December 2026: a published video waits for nobody.
+  const waiting = page.getByRole('columnheader', { name: 'Waiting' })
+  await page.getByRole('tab', { name: /^Published/ }).click()
+  await expect(page.getByRole('link', { name: 'Open Lecture one' })).toBeVisible()
+  await expect(waiting).toHaveCount(0)
+  await page.getByRole('tab', { name: /^Submitted/ }).click()
+  await expect(waiting).toBeVisible()
 })
 
 test('a submission that cannot be opened: the page has its name, and only a refusal says why that may be', async ({ page }) => {
