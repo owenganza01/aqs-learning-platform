@@ -378,3 +378,28 @@ for (const width of [390, 1440]) {
     await check('certificate')
   })
 }
+
+// Issue 27 narrows the course tables of the teaching and organization home pages on small laptops. The learner's own
+// tables share those cell styles and were accepted as they are.
+for (const width of [1024, 1199]) {
+  test(`the learner’s course tables keep their full padding, headers and progress at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const second = { ...COURSE, id: '00000000-0000-4000-8000-0000000000c2', title: 'Workplace Safety', slug: 'workplace-safety', course_modules: MODULES }
+    const mock = await learner(page)
+    mock.tables.courses = () => ({ json: [{ ...COURSE, course_modules: MODULES }, second] })
+    mock.tables.enrollments = () => ({ json: [COURSE.id, second.id].map((course_id, i) => ({ id: `en${i}`, course_id, status: 'active', source: 'self', enrolled_at: '2026-12-01T00:00:00Z', due_at: null, completed_at: null })) })
+    mock.tables.lesson_progress = () => ({ json: [COURSE.id, second.id].map((course_id) => ({ course_id, lesson_id: L1 })) })
+    for (const address of ['/learn', '/my-courses']) {
+      await page.goto(address)
+      const table = page.getByRole('table', { name: 'My courses' }).first()
+      await expect(table.getByRole('progressbar').first()).toBeVisible()
+      for (const cell of await table.locator('th, td').all()) {
+        await expect(cell).toHaveCSS('padding-left', '20px')
+        await expect(cell).toHaveCSS('padding-right', '20px')
+      }
+      for (const header of await table.locator('th').all()) await expect(header).toHaveCSS('white-space', 'nowrap')
+      const columns = await table.getByText('1 of 4', { exact: true }).first().evaluate((value) => getComputedStyle(value.parentElement!).gridTemplateColumns.split(' ').length)
+      expect(columns, `${address}: the bar and its count are side by side`).toBe(2)
+    }
+  })
+}

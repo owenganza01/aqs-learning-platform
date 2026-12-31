@@ -170,7 +170,7 @@
 }
 
 .orgText {
-  min-width: 0;
+  min-width: 6.5rem;
   overflow-wrap: anywhere;
 }
 

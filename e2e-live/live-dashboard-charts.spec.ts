@@ -228,3 +228,95 @@ for (const width of [1440, 390]) {
     }
   })
 }
+
+// Issue 27 (staging audit, December 2026): on small laptops the other columns squeezed the course's title until its
+// words broke in the middle. One row has the widest figures; the awaiting-approval row has the widest status.
+const LONG_WORDS = { ...C1, title: 'Cybersecurity Communication Fundamentals' }
+const WIDEST = { ...C2, title: 'Environmental Responsibility' }
+const AWAITING = { ...C3, title: 'Communication Fundamentals', publication_requested_at: '2026-12-20T00:00:00Z' }
+const UNBROKEN = { ...LONG_WORDS, title: 'Z'.repeat(80) }
+const COURSE_TABLES = [
+  { address: '/o/abc/teach', role: 'instructor', name: 'Your courses', notice: 'Quiz and overdue figures are not available right now.' },
+  { address: '/o/abc/manage', role: 'org_admin', name: 'Course progress', notice: 'Course figures are not available right now.' },
+] as const
+
+async function openCourseTable(page: Page, { address, role, name }: (typeof COURSE_TABLES)[number], width: number, courses: Array<Omit<typeof C1, 'publication_requested_at'> & { publication_requested_at: string | null }>, refused = false) {
+  await page.setViewportSize({ width, height: 900 })
+  const figures = courses.filter((c) => c.status === 'published').map((c) => ({ course_id: c.id, course_title: c.title, course_status: c.status, learners: 112, completed: c.id === WIDEST.id ? 112 : 40, overdue: c.id === WIDEST.id ? 112 : 0, quiz_attempted: 100, quiz_passed: 100 }))
+  const summary = () => (refused ? { status: 403, json: { code: '42501', message: 'AQS: not permitted' } } : { json: figures })
+  const mock = await setup(page, role, { org_learning_summary: summary, course_learning_summary: summary })
+  mock.tables.courses = () => ({ json: courses })
+  await page.goto(address)
+  const table = page.getByRole('table', { name })
+  await expect(table).toBeVisible()
+  // Test browsers draw no scrollbar; this stands in for the 15 px it takes from the page on Windows.
+  await page.addStyleTag({ content: 'html { padding-right: 15px; }' })
+  await page.evaluate(() => document.fonts.ready)
+  return table
+}
+
+/** The table's room and what it lacks, and each word of a title that is on more than one line. */
+const measureTitles = (table: Element) => {
+  const box = table.parentElement!
+  const links = [...table.querySelectorAll('tbody td:first-child a')]
+  const broken: string[] = []
+  for (const link of links) {
+    const text = link.firstChild!
+    for (const word of text.textContent!.matchAll(/\S+/g)) {
+      const range = document.createRange()
+      range.setStart(text, word.index)
+      range.setEnd(text, word.index + word[0].length)
+      if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) broken.push(word[0])
+    }
+  }
+  const root = document.documentElement
+  return { titles: links.length, broken, room: box.clientWidth, tableOverflow: box.scrollWidth - box.clientWidth, pageOverflow: root.scrollWidth - root.clientWidth }
+}
+
+for (const target of COURSE_TABLES) {
+  for (const width of [1024, 1100, 1160, 1199, 1200, 1208, 1216, 1224, 1280]) {
+    test(`${target.address} at ${width} px keeps each word of a course title on one line, without sideways scrolling`, async ({ page }) => {
+      const courses = [LONG_WORDS, WIDEST, AWAITING]
+      const table = await openCourseTable(page, target, width, courses)
+      await expect(table.getByText('112 overdue')).toBeVisible()
+      await expect(table.getByText('100%').first()).toBeVisible()
+      const m = await table.evaluate(measureTitles)
+      expect(m.titles).toBe(courses.length)
+      expect(m.broken, `words broken in a table of ${m.room} px`).toEqual([])
+      expect(m.tableOverflow, `sideways scroll in a table of ${m.room} px`).toBeLessThanOrEqual(0)
+    })
+  }
+
+  for (const width of [1024, 768, 390]) {
+    test(`${target.address} at ${width} px: a long course title without a space makes neither the page nor the table overflow`, async ({ page }) => {
+      const m = await (await openCourseTable(page, target, width, [UNBROKEN, WIDEST, AWAITING])).evaluate(measureTitles)
+      expect(m.titles).toBe(3)
+      expect(m.tableOverflow).toBeLessThanOrEqual(0)
+      expect(m.pageOverflow).toBeLessThanOrEqual(0)
+    })
+  }
+
+  test(`${target.address} at 1200 px keeps the full cell padding, headers on one line and the bar beside its percentage`, async ({ page }) => {
+    const table = await openCourseTable(page, target, 1200, [LONG_WORDS, WIDEST])
+    await expect(table.locator('tbody td').first()).toHaveCSS('padding', '14px 20px')
+    for (const header of await table.locator('th').all()) await expect(header).toHaveCSS('white-space', 'nowrap')
+    const bar = (await table.getByRole('progressbar').first().boundingBox())!
+    const value = (await table.getByText(/^\d+%$/).first().boundingBox())!
+    expect(bar.x + bar.width).toBeLessThanOrEqual(value.x)
+    expect(Math.abs(bar.y + bar.height / 2 - value.y - value.height / 2)).toBeLessThanOrEqual(2)
+  })
+
+  for (const width of [1024, 1200]) {
+    test(`${target.address} at ${width} px: the notice starts at the same left edge as the Course header`, async ({ page }) => {
+      const table = await openCourseTable(page, target, width, [LONG_WORDS, WIDEST], true)
+      const textLeft = (el: Element) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return range.getBoundingClientRect().left
+      }
+      const notice = await page.getByText(target.notice, { exact: true }).evaluate(textLeft)
+      const header = await table.getByRole('columnheader', { name: 'Course' }).evaluate(textLeft)
+      expect(Math.abs(notice - header)).toBeLessThan(1)
+    })
+  }
+}
