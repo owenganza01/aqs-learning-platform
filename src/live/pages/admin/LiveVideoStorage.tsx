@@ -3,6 +3,7 @@ import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, highImpact, useConfirm } from '../../../components/ui'
 import sectionStyles from './Sections.module.css'
 import styles from '../teach/CourseEditor.module.css'
+import { Fact, Facts } from '../../components/Review/Review'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { r2SelfTest, type SelfTestResult } from '../../data/r2-upload'
@@ -54,35 +55,25 @@ function Channel() {
     <Card as="section" padding="md" aria-labelledby="yt-channel">
       {dialog}
       <CardHeader title={<span id="yt-channel">AQS YouTube channel</span>} subtitle="Approved videos are uploaded here as Unlisted, then attached to their lessons after AQS confirms them." headingLevel="h2" size="md" />
-      <ActionFeedback error={act.error} success={null} />
       <Loaded resource={conn} label="Loading the channel connection">
         {(c) => (
-          <>
-            <dl className={sectionStyles.list}>
-              <div>
-                <dt className={sectionStyles.muted}>Status</dt>
-                <dd>
-                  <Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge>
-                </dd>
-              </div>
+          <div className={styles.stack}>
+            <Facts>
+              <Fact label="Status">
+                <Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge>
+              </Fact>
               {c.channelTitle ? (
-                <div>
-                  <dt className={sectionStyles.muted}>Channel</dt>
-                  <dd>
-                    {c.channelTitle} ({c.channelId})
-                  </dd>
-                </div>
+                <Fact label="Channel">
+                  {c.channelTitle} ({c.channelId})
+                </Fact>
               ) : null}
               {c.connectedAt ? (
-                <div>
-                  <dt className={sectionStyles.muted}>Connected</dt>
-                  <dd>
-                    {formatDateTime(c.connectedAt)}
-                    {c.connectedByName ? ` by ${c.connectedByName}` : ''}
-                  </dd>
-                </div>
+                <Fact label="Connected">
+                  {formatDateTime(c.connectedAt)}
+                  {c.connectedByName ? ` by ${c.connectedByName}` : ''}
+                </Fact>
               ) : null}
-            </dl>
+            </Facts>
             {c.status === 'broken' && c.lastError ? <Banner tone="danger">{c.lastError}</Banner> : null}
             <div className={styles.row}>
               <Button
@@ -121,8 +112,9 @@ function Channel() {
                 </Button>
               ) : null}
             </div>
+            {act.error ? <ActionFeedback error={act.error} /> : null}
             <p className={sectionStyles.muted}>Sign in to Google with the account that owns the AQS channel. Any other channel is refused and nothing is stored.</p>
-          </>
+          </div>
         )}
       </Loaded>
     </Card>
@@ -143,24 +135,26 @@ function StorageCheck() {
         headingLevel="h2"
         size="md"
       />
-      <ActionFeedback error={run.error} success={null} />
-      <div className={styles.row}>
-        <Button variant="secondary" size="sm" loading={run.busy} onClick={() => void run.run()}>
-          Run the storage check
-        </Button>
-      </div>
-      {result ? (
-        <div role="status">
-          <Banner tone={result.ok ? 'success' : 'danger'}>{result.ok ? `All ${result.checks.length} checks passed.` : 'Some checks failed.'}</Banner>
-          <ul className={sectionStyles.list}>
-            {result.checks.map((c) => (
-              <li key={c.name}>
-                <Badge tone={c.ok ? 'success' : 'danger'}>{c.ok ? 'Pass' : 'Fail'}</Badge> {c.name} <span className={sectionStyles.muted}>({c.detail})</span>
-              </li>
-            ))}
-          </ul>
+      <div className={styles.stack}>
+        <div className={styles.row}>
+          <Button variant="secondary" size="sm" loading={run.busy} onClick={() => void run.run()}>
+            Run the storage check
+          </Button>
         </div>
-      ) : null}
+        {run.error ? <ActionFeedback error={run.error} /> : null}
+        {result ? (
+          <div role="status" className={styles.stack}>
+            <Banner tone={result.ok ? 'success' : 'danger'}>{result.ok ? `All ${result.checks.length} checks passed.` : 'Some checks failed.'}</Banner>
+            <ul className={sectionStyles.list}>
+              {result.checks.map((c) => (
+                <li key={c.name}>
+                  <Badge tone={c.ok ? 'success' : 'danger'}>{c.ok ? 'Pass' : 'Fail'}</Badge> {c.name} <span className={sectionStyles.muted}>({c.detail})</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
     </Card>
   )
 }
