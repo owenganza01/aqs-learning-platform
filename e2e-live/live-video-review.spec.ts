@@ -297,6 +297,28 @@ test('queue: public-course submissions by status, with a link to each', async ({
   // Phase 3 (W51): each tab shows its count, so every listed status is asked for once for the counts.
   expect(new Set(asked)).toEqual(new Set(['submitted', 'in_review', 'approved_for_publication', 'published']))
   await expect(page.getByRole('tab', { name: /^Submitted\s*1$/ })).toBeVisible()
+  // Findings of 31 December 2026: a published video waits for nobody.
+  const waiting = page.getByRole('columnheader', { name: 'Waiting' })
+  await page.getByRole('tab', { name: /^Published/ }).click()
+  await expect(page.getByRole('link', { name: 'Open Lecture one' })).toBeVisible()
+  await expect(waiting).toHaveCount(0)
+  await page.getByRole('tab', { name: /^Submitted/ }).click()
+  await expect(waiting).toBeVisible()
+})
+
+test('a submission that cannot be opened: the page has its name, and only a refusal says why that may be', async ({ page }) => {
+  let answer: ReturnType<Handler> = { status: 403, json: { code: '42501', message: 'AQS: not permitted' } }
+  await asPlatformAdmin(page, { video_submission_detail: () => answer })
+  await page.goto(`/admin/video-reviews/${SUB}`)
+  await expect(page.getByRole('heading', { level: 1, name: 'Video submission' })).toBeVisible()
+  const why = page.getByText('This submission may not exist, or its course may no longer be public.', { exact: true })
+  await expect(why).toBeVisible()
+  await expect(page.getByRole('alert')).toContainText('You do not have permission to do that.')
+  answer = { status: 500, json: { code: 'XX000', message: 'internal error' } }
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('Something went wrong. Please try again.')
+  await expect(page.getByRole('heading', { level: 1, name: 'Video submission' })).toBeVisible()
+  await expect(why).toHaveCount(0)
 })
 
 test('gate 1: start the review, then request changes with a reason the instructor will see', async ({ page }) => {

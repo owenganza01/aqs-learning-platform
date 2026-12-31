@@ -591,6 +591,17 @@ test.describe('workspace requests (Platform Admin)', () => {
     await expect(page.getByRole('radio', { name: 'Approve' })).toBeVisible()
   })
 
+  test('a request that is not there is "not found"; a refusal stays a refusal', async ({ page }) => {
+    let answer: ReturnType<Handler> = { status: 400, json: { code: '22023', message: 'AQS: no such request' } }
+    await asPlatformAdmin(page, { status: 'new', orgId: null }, { rpc: { organization_request_detail: () => answer } })
+    await page.goto(`/admin/requests/${REQ_ID}`)
+    await expect(page.getByRole('heading', { name: "We couldn't find that page" })).toBeVisible()
+    answer = { status: 403, json: { code: '42501', message: 'AQS: not permitted' } }
+    await page.reload()
+    await expect(page.getByText('You do not have permission to do that.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: "We couldn't find that page" })).toHaveCount(0)
+  })
+
   test('someone who is not a Platform Admin cannot open the queue or a request', async ({ page }) => {
     await signIn(page)
     const mock = await mockSupabase(page, { tables: sessionTables() })

@@ -202,7 +202,7 @@ test('7-5 Platform Admin: counts only from the platform report; no learning summ
   const figure = async (label: string) =>
     (await page.locator('dl[aria-label="Platform figures"] dt', { hasText: label }).locator('xpath=..').locator('dd').allTextContents()).join('|')
   expect(await figure('Organizations')).toBe('1|1 active')
-  expect(await figure('Learners')).toBe('40|Active in an organization')
+  expect(await figure('Learners')).toBe('40|Counted once in each organization')
   expect(await figure('Published courses')).toBe('6|1 draft in progress')
   expect(await figure('Open invitations')).toBe('4|Not accepted yet')
   // The waiting lists were not answered here: the page says so instead of claiming nothing waits.

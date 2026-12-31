@@ -70,7 +70,7 @@ function Queue({ status }: { status: SubmissionStatus }) {
     { key: 'lesson', header: 'Lesson', render: (r) => `${r.lessonTitle} (version ${r.version})` },
     { key: 'owner', header: 'Owner', render: (r) => (r.ownerType === 'platform' ? 'AQS' : 'Organization') },
     { key: 'status', header: 'Status', render: (r) => <Badge tone={SUBMISSION_STATUS[r.status].tone}>{SUBMISSION_STATUS[r.status].label}</Badge> },
-    { key: 'waiting', header: 'Waiting', align: 'right', render: (r) => waitingFor(r.submittedAt) },
+    ...(status === 'published' ? [] : [{ key: 'waiting', header: 'Waiting', align: 'right' as const, render: (r: QueueRow) => waitingFor(r.submittedAt) }]),
     {
       key: 'action',
       header: <span className="visually-hidden">Action</span>,

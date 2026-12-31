@@ -21,7 +21,7 @@ import { LessonView, type LessonPlace } from './LessonView'
 import { FirstSteps, Outline } from './Outline'
 import { lessonItems, lessonStatus, type FixTarget } from './publication-checklist'
 import { ReviewArea, type Decision } from './ReviewArea'
-import { courseStatus } from './teach-data'
+import { courseStatus, isOwnerAdmin } from './teach-data'
 import styles from './Workspace.module.css'
 
 /*
@@ -160,10 +160,7 @@ function Workspace({
   const canApprove = platform ? isPlatformAdmin : isOrgAdmin || isPlatformAdmin
   // Q-P4-1: who may decide corrections (never Platform Admins for organization courses, L11 P3).
   const canDecideCorrections = platform ? isPlatformAdmin : isOrgAdmin
-  // Q-07-10: organization courses are archived only by an Organization Admin of the owning organization. A
-  // Platform Admin qualifies only if they independently hold that role there. Platform courses are archived by
-  // Platform Admins. The same people may read the lessons and change a published course's facts and access.
-  const ownerAdmin = platform ? isPlatformAdmin : isOrgAdmin && org !== null && org.id === course.orgId
+  const ownerAdmin = isOwnerAdmin(course, { orgId: org?.id ?? null, isOrgAdmin, isPlatformAdmin })
   const readable = isStaff || ownerAdmin
   // D39 #7: the owning organization's admins confirm the captions of organization-only videos.
   const confirmsCaptions = !platform && ownerAdmin && course.visibility === 'organization' && course.status === 'draft'

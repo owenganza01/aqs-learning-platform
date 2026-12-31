@@ -1,5 +1,5 @@
 import { query } from '../../api'
-import { listOrgCourses, type OrgCourse } from '../../data/authoring'
+import { listOrgCourses, type AuthoringCourse, type OrgCourse } from '../../data/authoring'
 import { courseLearningSummary, type CourseSummary } from '../../data/summaries'
 
 export interface TeachCourse extends OrgCourse {
@@ -51,6 +51,16 @@ async function enrolmentCounts(ids: string[]): Promise<Map<string, Counts>> {
       }),
     )
   }
+}
+
+/**
+ * Q-07-10: organization courses are archived only by an Organization Admin of the owning organization. A
+ * Platform Admin qualifies only if they independently hold that role there. Platform courses are archived by
+ * Platform Admins. The same people may read the lessons and change a published course's facts and access.
+ * `orgId`: the organization of the page, null on the platform pages.
+ */
+export function isOwnerAdmin(course: Pick<AuthoringCourse, 'ownerType' | 'orgId'>, { orgId, isOrgAdmin, isPlatformAdmin }: { orgId: string | null; isOrgAdmin: boolean; isPlatformAdmin: boolean }): boolean {
+  return course.ownerType === 'platform' ? isPlatformAdmin : isOrgAdmin && orgId !== null && orgId === course.orgId
 }
 
 export type StatusInfo = { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' }

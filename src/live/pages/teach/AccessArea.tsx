@@ -25,6 +25,17 @@ type Access = { visibility: 'public' | 'organization'; policy: 'open' | 'assigne
 
 const accessKey = (a: Access) => `${a.visibility}:${a.policy}`
 
+/** What the access choice means now: a draft is not published yet, and an archived course takes nobody new. */
+function accessMeaning({ status, visibility, enrollmentPolicy }: AuthoringCourse): string {
+  if (status === 'archived') return 'This course is closed to new learners. Enrolled learners keep read-only access.'
+  const draft = status === 'draft'
+  if (visibility === 'organization') return draft ? 'Once it is published, only members of the organization can see that this course exists.' : 'Only members of the organization can see that this course exists.'
+  const anyone = draft ? 'Once it is published, anyone' : 'Anyone'
+  return enrollmentPolicy === 'open'
+    ? `${anyone} who visits AQS can read the course page. They sign in before they start.`
+    : `${anyone} who visits AQS can read the course page, but only people it is assigned to can take it.`
+}
+
 export function AccessArea({
   course,
   orgName,
@@ -64,13 +75,7 @@ export function AccessArea({
       <aside aria-label="About access" className={styles.side}>
         <section>
           <h2 className={styles.asideTitle}>What this means</h2>
-          <p className={styles.quiet}>
-            {course.visibility === 'public'
-              ? course.enrollmentPolicy === 'open'
-                ? 'Anyone who visits AQS can read the course page. They sign in before they start.'
-                : 'Anyone who visits AQS can read the course page, but only people it is assigned to can take it.'
-              : 'Only members of the organization can see that this course exists.'}
-          </p>
+          <p className={styles.quiet}>{accessMeaning(course)}</p>
         </section>
         {!platform && course.status !== 'archived' ? (
           <section>

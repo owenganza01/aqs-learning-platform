@@ -321,6 +321,33 @@ for (const [who, roles, changes] of [
     await expect(access(page).getByRole('button')).toHaveCount(0)
   })
 
+// Findings of 31 December 2026: "What this means" spoke of a draft and an archived course as if they were published.
+const READS = 'nyone who visits AQS can read the course page. They sign in before they start.'
+const OPEN = { visibility: 'public', enrollment_policy: 'open' }
+for (const [what, changes, text] of [
+  ['a public draft', OPEN, `Once it is published, a${READS}`],
+  ['a public draft that an admin assigns', { ...OPEN, enrollment_policy: 'assigned' }, 'Once it is published, anyone who visits AQS can read the course page, but only people it is assigned to can take it.'],
+  ['a members-only draft', {}, 'Once it is published, only members of the organization can see that this course exists.'],
+  ['a published course', { ...OPEN, status: 'published' }, `A${READS}`],
+  ['a public archived course', { ...OPEN, status: 'archived' }, 'This course is closed to new learners. Enrolled learners keep read-only access.'],
+] as const)
+  test(`"What this means" is true of ${what}`, async ({ page }) => {
+    await builder(page, 'access', authoring(changes))
+    await expect(page.getByRole('heading', { name: 'What this means' }).locator('xpath=following-sibling::p')).toHaveText(text)
+  })
+for (const [what, changes] of [
+  ['public course that anyone could join', OPEN],
+  ['public course that an admin assigned', { ...OPEN, enrollment_policy: 'assigned' }],
+  ['members-only course', {}],
+] as const)
+  test(`an archived ${what} is closed to new learners, wherever its access is named`, async ({ page }) => {
+    await builder(page, 'access', authoring({ ...changes, status: 'archived' }))
+    await expect(access(page)).toContainText('Closed to new learners')
+    await expect(access(page)).not.toContainText(/Everyone can find it|Members only/)
+    await page.goto(`/o/abc/teach/courses/${COURSE.id}?tab=review`)
+    await expect(page.getByText('Who can take it', { exact: true }).locator('xpath=following-sibling::dd[1]')).toHaveText('Closed to new learners')
+  })
+
 // Audit, 30 December 2026: on a phone "All subjects" was cut off in its box.
 for (const width of [320, 360, 375, 390])
   test(`on a phone of ${width} px the filters show their whole words`, async ({ page }) => {

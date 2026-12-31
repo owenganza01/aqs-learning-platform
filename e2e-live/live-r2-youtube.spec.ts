@@ -189,6 +189,15 @@ test('gate 2 for R2: a failed transfer can be retried; a finished one offers its
   const video = page.getByRole('region', { name: 'Video', exact: true })
   await expect(video.getByText('The stored copy was deleted after the transfer to YouTube (video AbCdEfGhI_1). Watch it there.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Open the preview' })).toHaveCount(0)
+  // Findings of 31 December 2026: "Watch it there" is the way there, readable and with a visible focus ring on navy.
+  const watch = video.getByRole('link', { name: 'Watch it there' })
+  await expect(watch).toHaveAttribute('href', 'https://www.youtube.com/watch?v=AbCdEfGhI_1')
+  await expect(watch).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(video).toHaveClass(/\bon-dark\b/)
+  state = transfer('upload_ready', { youtube_id: null })
+  await page.reload()
+  await expect(video.getByText('The stored copy was deleted after the transfer to YouTube. Watch it there.')).toBeVisible()
+  await expect(video.getByRole('link')).toHaveCount(0)
 })
 
 test('YouTube page: channel status, connect goes to Google, the outcome is explained, the storage check lists each result', async ({ page }) => {
@@ -218,6 +227,50 @@ test('YouTube page: channel status, connect goes to Google, the outcome is expla
   await channel.getByRole('button', { name: 'Reconnect the channel' }).click()
   await page.waitForURL(/accounts\.google\.com/)
   expect(mock.calls.find((c) => c.name === 'youtube-connect')?.body).toEqual({ action: 'start' })
+})
+
+test('YouTube page: the parts of each card have room and line up, and an error is directly below the buttons', async ({ page }) => {
+  let reachable = true
+  await asPlatformAdmin(page, {
+    youtube_connection_status: () =>
+      reachable
+        ? { json: [{ status: 'connected', channel_id: 'UCaqsAQSaqsAQSaqsAQSaqs1', channel_title: 'ZZ AQS Channel', connected_at: '2026-12-13T09:00:00Z', connected_by_name: 'ZZ Pat One', last_error: null }] }
+        : { status: 403, json: { code: '42501', message: 'AQS: not permitted' } },
+  }, {
+    'youtube-connect': () => ({ status: 503, json: { error: { kind: 'unavailable', message: 'ZZ connecting is switched off.' } } }),
+    'r2-upload': () => ({ json: { ok: true, bucket: 'aqs-staging-video-uploads', checks: [{ name: 'upload a 1 KiB test object', ok: true, detail: 'HTTP 200' }] } }),
+  })
+  await page.goto('/admin/youtube')
+  const box = async (part: ReturnType<Page['locator']>) => (await part.boundingBox())!
+  const gap = async (above: ReturnType<Page['locator']>, below: ReturnType<Page['locator']>) => {
+    const top = await box(above)
+    return (await box(below)).y - (top.y + top.height)
+  }
+  const channel = page.getByRole('region', { name: 'AQS YouTube channel' })
+  const reconnect = channel.getByRole('button', { name: 'Reconnect the channel' })
+  await expect(reconnect).toBeVisible()
+  expect(await gap(channel.getByRole('definition').last(), reconnect)).toBeGreaterThanOrEqual(16)
+  const heading = await box(channel.getByRole('heading', { name: 'AQS YouTube channel' }))
+  for (const part of ['term', 'definition'] as const) expect((await box(channel.getByRole(part).first())).x).toBeCloseTo(heading.x, 0)
+
+  await reconnect.click()
+  const problem = channel.getByRole('alert').filter({ hasText: 'ZZ connecting is switched off.' })
+  await expect(problem).toBeVisible()
+  expect(await gap(reconnect, problem)).toBeGreaterThanOrEqual(16)
+
+  const storage = page.getByRole('region', { name: 'Video storage check' })
+  const run = storage.getByRole('button', { name: 'Run the storage check' })
+  await run.click()
+  const passed = storage.getByText('All 1 checks passed.')
+  await expect(passed).toBeVisible()
+  expect(await gap(run, storage.getByRole('status').first())).toBeGreaterThanOrEqual(16)
+  expect(await gap(passed, storage.getByRole('list'))).toBeGreaterThanOrEqual(16)
+
+  // Without the connection there are no buttons, so the only error is the one about loading it.
+  reachable = false
+  await page.reload()
+  await expect(channel.getByRole('alert')).toContainText('You do not have permission to do that.')
+  await expect(reconnect).toHaveCount(0)
 })
 
 test('R2 upload: an expired part link gets a fresh link and the part is sent again; nothing is withdrawn', async ({ page }) => {

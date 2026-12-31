@@ -14,6 +14,8 @@ import { formatBytes, lessonKind } from '../../learner-model'
 import { useCurrentOrgOptional } from '../../org-context'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
+import { LESSON_WITHHELD } from './course-words'
+import { isOwnerAdmin } from './teach-data'
 
 /*
  * "Preview as learner" for course staff (CM3-3, G13; owner approval 4 November 2026), at
@@ -34,13 +36,19 @@ export default function LiveLessonPreview() {
   if (data.state === 'loading') return <LoadingBlock label="Loading the preview" shape="detail" />
   if (data.state === 'error') return <ErrorBanner error={data.error} onRetry={data.reload} />
   if (!data.data) return <NotFound />
-  return <Preview course={data.data} lessonId={lessonId ?? null} base={base} userId={userId ?? ''} user={user} />
+  const course = data.data
+  const readable =
+    course.staff.some((s) => s.userId === userId) ||
+    isOwnerAdmin(course, { orgId: org?.id ?? null, isOrgAdmin: !!org?.roles.includes('org_admin'), isPlatformAdmin: me.state === 'ready' && !!me.data?.isPlatformAdmin })
+  return <Preview course={course} readable={readable} lessonId={lessonId ?? null} base={base} userId={userId ?? ''} user={user} />
 }
 
-function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCourse; lessonId: string | null; base: string; userId: string; user: { name: string; roleLabel: string } }) {
+function Preview({ course, readable, lessonId, base, userId, user }: { course: AuthoringCourse; /** Course staff and the owner's admins: an empty lesson really is empty. */ readable: boolean; lessonId: string | null; base: string; userId: string; user: { name: string; roleLabel: string } }) {
   const lessons = course.modules.flatMap((m) => m.lessons)
   const index = Math.max(0, lessons.findIndex((l) => l.id === lessonId))
   const lesson = lessons[index] ?? null
+  // The database leaves out what this person may not read, so for anyone else "nothing here" means "withheld".
+  const withheld = !readable && lesson !== null && !lesson.body && !lesson.videoPath && !lesson.youtubeId
   const previous = index > 0 ? lessons[index - 1] : null
   const next = index < lessons.length - 1 ? lessons[index + 1] : null
   const moduleTitle = course.modules.find((m) => m.lessons.some((l) => l.id === lesson?.id))?.title ?? ''
@@ -103,7 +111,7 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
             </ol>
           </aside>
           <article className={styles.content}>
-            {lesson.type === 'video' ? (
+            {lesson.type === 'video' && !withheld ? (
               <VideoPlayer
                 lessonId={lesson.id}
                 userId={userId}
@@ -118,8 +126,15 @@ function Preview({ course, lessonId, base, userId, user }: { course: AuthoringCo
               {moduleTitle} · Lesson {index + 1} of {lessons.length} · {lessonKind(lesson)}
             </p>
             <h2 className={styles.lessonTitle}>{lesson.title}</h2>
-            {lesson.type === 'quiz' ? (
-              <Banner tone="info">Quizzes are not taken in the preview, so no attempt is recorded. Open the quiz builder to check the questions.</Banner>
+            {withheld ? (
+              <div className={styles.section}>
+                <Banner tone="info">{LESSON_WITHHELD}</Banner>
+              </div>
+            ) : null}
+            {lesson.type === 'quiz' && !withheld ? (
+              <div className={styles.section}>
+                <Banner tone="info">Quizzes are not taken in the preview, so no attempt is recorded. Open the quiz builder to check the questions.</Banner>
+              </div>
             ) : null}
             {lesson.body ? (
               <section className={styles.section} aria-label="Lesson text">
