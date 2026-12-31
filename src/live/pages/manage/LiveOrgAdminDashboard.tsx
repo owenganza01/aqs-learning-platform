@@ -179,20 +179,22 @@ export default function LiveOrgAdminDashboard() {
                   </span>
                 }
               >
-                {rows.length > 0 ? <p className={styles.notice}>{summary ? 'This table counts your current members only.' : 'Course figures are not available right now.'}</p> : null}
-                <Table
-                  caption="Course progress"
-                  columns={columns}
-                  rows={rows.slice(0, 8)}
-                  getRowKey={(r) => r.course.id}
-                  emptyMessage={
-                    <EmptyState
-                      title="No courses yet"
-                      description="Create the first course, or ask an instructor to."
-                      action={<ButtonLink to={`${base}/teach/courses`}>Go to courses</ButtonLink>}
-                    />
-                  }
-                />
+                <div className={styles.courses}>
+                  {rows.length > 0 ? <p className={styles.notice}>{summary ? 'This table counts your current members only.' : 'Course figures are not available right now.'}</p> : null}
+                  <Table
+                    caption="Course progress"
+                    columns={columns}
+                    rows={rows.slice(0, 8)}
+                    getRowKey={(r) => r.course.id}
+                    emptyMessage={
+                      <EmptyState
+                        title="No courses yet"
+                        description="Create the first course, or ask an instructor to."
+                        action={<ButtonLink to={`${base}/teach/courses`}>Go to courses</ButtonLink>}
+                      />
+                    }
+                  />
+                </div>
               </DashboardSection>
             </>
           )

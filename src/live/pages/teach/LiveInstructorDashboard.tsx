@@ -115,8 +115,10 @@ export default function LiveInstructorDashboard() {
                   </ButtonLink>
                 }
               >
-                {unavailable ? <p className={table.notice}>Quiz and overdue figures are not available right now.</p> : null}
-                <Table caption="Your courses" columns={columns(base)} rows={list} getRowKey={(c) => c.id} />
+                <div className={table.courses}>
+                  {unavailable ? <p className={table.notice}>Quiz and overdue figures are not available right now.</p> : null}
+                  <Table caption="Your courses" columns={columns(base)} rows={list} getRowKey={(c) => c.id} />
+                </div>
               </DashboardSection>
             </>
           )
