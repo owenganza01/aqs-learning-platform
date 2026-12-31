@@ -58,6 +58,13 @@
   box-shadow: inset 0 0 0 2px var(--color-blue);
 }
 
+/* In a contrast theme the outline is drawn inside too. */
+@media (forced-colors: active) {
+  .moduleButton:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
 .chevron,
 .kindIcon {
   flex-shrink: 0;

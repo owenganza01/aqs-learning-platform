@@ -112,6 +112,81 @@ test('7-4 Instructor: completion and quiz pass rate (Phase 3, W34) from the cour
   expect([...(calls[0].body as { p_courses: string[] }).p_courses].sort()).toEqual([C1.id, C2.id].sort())
 })
 
+// Audit of 30 December 2026: learners cannot finish an archived course, so nothing in it is late.
+const ARCHIVED = { ...C2, status: 'archived' }
+
+test('an archived course has nothing overdue on the organization overview', async ({ page }) => {
+  const mock = await setup(page, 'org_admin', {
+    org_learning_summary: () => ({
+      json: [
+        { course_id: C1.id, course_title: C1.title, course_status: 'published', learners: 3, completed: 1, overdue: 1 },
+        { course_id: ARCHIVED.id, course_title: ARCHIVED.title, course_status: 'archived', learners: 4, completed: 1, overdue: 2 },
+      ],
+    }),
+  })
+  mock.tables.courses = () => ({ json: [C1, ARCHIVED] })
+  await page.goto('/o/abc/manage')
+  const rows = await tableRows(page, 'Course progress')
+  expect(rows.find((r) => r.startsWith('ZZ Safety basics'))).toMatch(/\|Published\|3\|33%\|1 overdue$/)
+  expect(rows.find((r) => r.startsWith('ZZ Data care'))).toMatch(/\|Archived\|4\|25%\|None$/)
+  const attention = page.getByRole('region', { name: 'Needs your attention' })
+  await expect(attention.getByText('1 course assignment is overdue', { exact: true })).toBeVisible()
+  await expect(attention.getByText('ZZ Safety basics', { exact: true })).toBeVisible()
+})
+
+test('an archived course has nothing overdue on the teaching home', async ({ page }) => {
+  const mock = await setup(page, 'instructor', {
+    course_learning_summary: () => ({
+      json: [
+        { course_id: C1.id, learners: 3, completed: 1, overdue: 1, quiz_attempted: 3, quiz_passed: 2 },
+        { course_id: ARCHIVED.id, learners: 4, completed: 1, overdue: 2, quiz_attempted: 4, quiz_passed: 1 },
+      ],
+    }),
+  })
+  mock.tables.courses = () => ({ json: [C1, ARCHIVED] })
+  await page.goto('/o/abc/teach')
+  const rows = await tableRows(page, 'Your courses')
+  expect(rows.find((r) => r.startsWith('ZZ Safety basics'))).toMatch(/\|Published\|3\|33%\|67%\|1 overdue$/)
+  expect(rows.find((r) => r.startsWith('ZZ Data care'))).toMatch(/\|Archived\|4\|25%\|25%\|None$/)
+})
+
+test('the organization overview says whom its course table counts, only when it shows counts', async ({ page }) => {
+  const mock = await setup(page, 'org_admin', { org_learning_summary: () => ({ json: ORG_SUMMARY }) })
+  const table = page.getByRole('table', { name: 'Course progress' })
+  const counts = page.getByText('This table counts your current members only.', { exact: true })
+  const unavailable = page.getByText('Course figures are not available right now.', { exact: true })
+  await page.goto('/o/abc/manage')
+  await expect(table).toBeVisible()
+  await expect(counts).toHaveCount(1)
+  await expect(unavailable).toHaveCount(0)
+  // Without figures there is nothing to explain.
+  mock.rpc.org_learning_summary = () => ({ status: 403, json: { code: '42501', message: 'AQS: not permitted' } })
+  await page.reload()
+  await expect(unavailable).toHaveCount(1)
+  await expect(counts).toHaveCount(0)
+  // Without courses the table says so itself.
+  mock.tables.courses = () => ({ json: [] })
+  for (const summary of [{ json: [] }, { status: 403, json: { code: '42501', message: 'AQS: not permitted' } }]) {
+    mock.rpc.org_learning_summary = () => summary
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'No courses yet' })).toBeVisible()
+    await expect(counts).toHaveCount(0)
+    await expect(unavailable).toHaveCount(0)
+  }
+})
+
+test('the teaching home counts enrollments, not learners: one person can take several courses', async ({ page }) => {
+  await setup(page, 'instructor', {
+    course_learning_summary: () => ({
+      json: [C1, C2].map((c) => ({ course_id: c.id, learners: 2, completed: 0, overdue: 0, quiz_attempted: 0, quiz_passed: 0 })),
+    }),
+  })
+  await page.goto('/o/abc/teach')
+  const figures = page.locator('dl[aria-label="Your figures"]')
+  await expect(figures.getByText('Enrollments', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText(['4', 'Across your courses'])
+  await expect(figures.getByText('Learners enrolled')).toHaveCount(0)
+})
+
 test('7-5 Platform Admin: counts only from the platform report; no learning summary is asked for (P19)', async ({ page }) => {
   await signIn(page)
   const report = [

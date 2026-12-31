@@ -32,10 +32,12 @@ const SHARE = 0.001
 
 const ORG = { id: '00000000-0000-4000-8000-0000000000b1', name: 'Larkfield Foods', slug: 'larkfield', status: 'active' }
 const MEMBERSHIP = [{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: [{ role: 'instructor' }, { role: 'org_admin' }], organizations: ORG }]
+// Lesson ids are uuids, as in the database: an address with any other id is not a page.
+const [L1, L2, L3, L4, L5] = ['e1', 'e2', 'e3', 'e4', 'e5'].map((n) => `00000000-0000-4000-8000-0000000000${n}`)
 const lesson = (id: string, title: string, type: string, position: number, is_preview = false) => ({ id, title, type, position, is_preview })
 const MODULES = [
-  { id: 'm1', title: 'Start here', position: 0, lessons: [lesson('l1', 'About this course', 'reading', 0, true), lesson('l2', 'Who does what after an incident', 'reading', 1), lesson('l3', 'Module 1 knowledge check', 'reading', 2)] },
-  { id: 'm2', title: 'Reporting an incident', position: 1, lessons: [lesson('l4', 'The first ten minutes', 'video', 0), lesson('l5', 'Final quiz', 'quiz', 1)] },
+  { id: 'm1', title: 'Start here', position: 0, lessons: [lesson(L1, 'About this course', 'reading', 0, true), lesson(L2, 'Who does what after an incident', 'reading', 1), lesson(L3, 'Module 1 knowledge check', 'reading', 2)] },
+  { id: 'm2', title: 'Reporting an incident', position: 1, lessons: [lesson(L4, 'The first ten minutes', 'video', 0), lesson(L5, 'Final quiz', 'quiz', 1)] },
 ]
 const course = (n: number, title: string, summary: string, more = {}) => ({
   ...COURSE, id: n === 1 ? COURSE.id : `00000000-0000-4000-8000-0000000000c${n}`, title, summary, slug: `course-${n}`,
@@ -64,12 +66,12 @@ async function setup(page: Page, who: Who) {
       courses: ({ url }) => ({ json: url.searchParams.get('id')?.startsWith('eq.') ? COURSES.slice(0, 1) : COURSES }),
       course_instructor_names: () => ({ json: [{ display_name: 'Test Instructor' }] }),
       enrollments: () => ({ json: [{ id: 'en1', course_id: COURSE.id, status: 'active', source: 'assigned', enrolled_at: '2026-12-01T00:00:00Z', due_at: '2027-01-15T00:00:00Z', completed_at: null }] }),
-      lesson_progress: () => ({ json: ['l1', 'l2'].map((lesson_id) => ({ course_id: COURSE.id, lesson_id })) }),
-      lesson_contents: () => ({ json: [{ lesson_id: 'l2', body: 'After an incident, everyone has a part to play.\n\nThe first person there makes the area safe, then calls for help.\n\n- Look after anyone who is hurt\n- Keep others away\n- Tell your supervisor', video_path: null, youtube_id: null }] }),
+      lesson_progress: () => ({ json: [L1, L2].map((lesson_id) => ({ course_id: COURSE.id, lesson_id })) }),
+      lesson_contents: () => ({ json: [{ lesson_id: L2, body: 'After an incident, everyone has a part to play.\n\nThe first person there makes the area safe, then calls for help.\n\n- Look after anyone who is hurt\n- Keep others away\n- Tell your supervisor', video_path: null, youtube_id: null }] }),
       lesson_resources: () => ({ json: [] }),
       organizations: () => ({ json: [{ ...ORG, created_at: '2026-10-01T00:00:00Z', activated_at: '2026-10-02T00:00:00Z' }] }),
       invitations: () => ({ json: [{ id: 'i1', org_id: ORG.id, email: 'new.person@example.test', role: 'learner', status: 'pending', created_at: '2026-12-20T00:00:00Z', expires_at: '2099-01-01T00:00:00Z', accepted_at: null }] }),
-      quizzes: () => ({ json: [{ id: 'q', lesson_id: 'l5', pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: 'after_final_attempt', quiz_questions: [question(0, 'A shelf falls and nobody is hurt. What do you do first?', ['Make the area safe', 'Carry on working', 'Go home']), question(1, 'Who should read your report?', ['Your supervisor', 'Nobody'])] }] }),
+      quizzes: () => ({ json: [{ id: 'q', lesson_id: L5, pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: 'after_final_attempt', quiz_questions: [question(0, 'A shelf falls and nobody is hurt. What do you do first?', ['Make the area safe', 'Carry on working', 'Go home']), question(1, 'Who should read your report?', ['Your supervisor', 'Nobody'])] }] }),
     },
     rpc: {
       my_quiz_status: () => ({ json: [{ attempts_used: 0, attempts_left: 3, best_score: null, passed: false, answers_revealed: false }] }),
@@ -101,8 +103,8 @@ const PAGES: { name: string; who: Who; path: string; then?: (page: Page) => Prom
   { name: 'sign-in', who: 'visitor', path: '/sign-in' },
   { name: 'learner-home', who: 'learner', path: '/learn' },
   { name: 'my-courses', who: 'learner', path: '/my-courses' },
-  { name: 'lesson', who: 'learner', path: `/learn/courses/${COURSE.id}/lessons/l2` },
-  { name: 'quiz-question', who: 'learner', path: `/learn/courses/${COURSE.id}/quizzes/l5`, then: (page) => page.getByRole('button', { name: 'Start quiz' }).click() },
+  { name: 'lesson', who: 'learner', path: `/learn/courses/${COURSE.id}/lessons/${L2}` },
+  { name: 'quiz-question', who: 'learner', path: `/learn/courses/${COURSE.id}/quizzes/${L5}`, then: (page) => page.getByRole('button', { name: 'Start quiz' }).click() },
   { name: 'organization-overview', who: 'staff', path: `${O}/manage` },
   { name: 'people', who: 'staff', path: `${O}/manage/members` },
   { name: 'teaching-courses', who: 'staff', path: `${O}/teach/courses` },

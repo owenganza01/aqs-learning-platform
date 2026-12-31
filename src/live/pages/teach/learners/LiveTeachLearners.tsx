@@ -74,6 +74,7 @@ export default function LiveTeachLearners() {
               key={selected.id}
               courseId={selected.id}
               canAssign={canAssign}
+              closed={selected.status === 'archived'}
               picker={
                 <Select
                   id="learners-course"
@@ -97,7 +98,8 @@ export default function LiveTeachLearners() {
   )
 }
 
-function CourseLearners({ courseId, canAssign, picker }: { courseId: string; canAssign: boolean; picker: ReactNode }) {
+/** `closed`: the course is archived. It can no longer be finished, so nobody is late with it. */
+function CourseLearners({ courseId, canAssign, closed, picker }: { courseId: string; canAssign: boolean; closed: boolean; picker: ReactNode }) {
   const [params, setParams] = useSearchParams()
   const view = params.get('tab') === 'results' ? 'results' : 'progress'
   const data = useResource(async () => {
@@ -108,10 +110,11 @@ function CourseLearners({ courseId, canAssign, picker }: { courseId: string; can
     const tried = new Set(results.flatMap((quiz) => quiz.rows.filter((r) => r.attempts > 0).map((r) => r.user_id)))
     const people = learners.map((r) => ({
       ...r,
-      state: learnerState({ completed: r.status === 'completed', overdue: isOverdue(r.due_at, r.status === 'completed', now), started: r.lessons_completed > 0 || tried.has(r.user_id) }),
+      state: learnerState({ completed: r.status === 'completed', overdue: isOverdue(r.due_at, closed || r.status === 'completed', now), started: r.lessons_completed > 0 || tried.has(r.user_id) }),
     }))
     return { people, results }
-  }, courseId, { keepOnReloadError: true })
+    // `closed` is in the key: the remembered course list can say "published" until the refreshed one says otherwise.
+  }, `${courseId}:${closed}`, { keepOnReloadError: true })
 
   const people = data.state === 'ready' ? data.data.people : null
   const completed = people?.filter((p) => p.state === 'completed').length ?? 0

@@ -45,6 +45,8 @@ test.describe('landing page content', () => {
     await expect(picture.getByText('Example', { exact: true })).toBeVisible()
     await expect(preview.locator('a, button, input, [tabindex]')).toHaveCount(0)
     await expect(page.locator('img[src*="team-working-office"]')).toHaveCount(0)
+    // Each course is shown with its own number of lessons.
+    for (const progress of ['14 of 27', '6 of 24', '3 of 24']) await expect(picture.getByText(progress, { exact: true })).toBeVisible()
     // It names no person and no organization.
     await expect(picture).not.toContainText(/@|Ltd|Welcome/)
   })

@@ -206,3 +206,10 @@
     flex: 1;
   }
 }
+
+/* ---- A low window (a phone held sideways, or 400% zoom): the top bar scrolls away, so the lesson has the room ---- */
+@media (max-height: 480px) {
+  .header {
+    position: static;
+  }
+}

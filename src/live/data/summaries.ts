@@ -30,7 +30,8 @@ type CourseRow = { course_id: string; learners: number; completed: number; overd
 
 export async function orgLearningSummary(orgId: string): Promise<OrgCourseSummary[]> {
   const rows = await rpc<OrgRow[]>('org_learning_summary', { p_org: orgId })
-  return (rows ?? []).map((r) => ({ courseId: r.course_id, title: r.course_title, status: r.course_status, learners: r.learners, completed: r.completed, overdue: r.overdue }))
+  // An archived course can no longer be finished, so nothing in it is overdue.
+  return (rows ?? []).map((r) => ({ courseId: r.course_id, title: r.course_title, status: r.course_status, learners: r.learners, completed: r.completed, overdue: r.course_status === 'archived' ? 0 : r.overdue }))
 }
 
 /** Migration 0028 (P10 L3): the database refuses more than this many course ids in one call. */

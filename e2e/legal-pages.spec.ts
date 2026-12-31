@@ -71,6 +71,15 @@ test('phone: the contents list is a closed disclosure that opens on demand', asy
   await expect(contents.getByRole('link', { name: '27. Contact Information' })).toBeVisible()
 })
 
+test('phone: the focus ring of "On this page" is not clipped by its container', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/terms')
+  const contents = page.getByRole('navigation', { name: 'On this page' })
+  await contents.locator('summary').focus()
+  await expect(contents.locator('summary')).toBeFocused()
+  await expect(contents).toHaveCSS('overflow', 'visible')
+})
+
 test('the Privacy Policy table keeps its three columns as a table, and stacks on a phone without losing cells', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/privacy')

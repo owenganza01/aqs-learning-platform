@@ -284,6 +284,7 @@
   .contents {
     position: static;
     max-height: none;
+    overflow: visible;
     padding-right: 0;
   }
 

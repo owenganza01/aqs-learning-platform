@@ -104,6 +104,49 @@ test('learners: the list is narrowed by state and name, and the chosen tab stays
   await expect(page.getByRole('table').getByText('85%')).toBeVisible()
 })
 
+// Audit of 30 December 2026: an archived course cannot be finished, so nobody is late with it.
+test('learners: nobody is overdue in an archived course', async ({ page }) => {
+  await setup(page, false)
+  await page.route('**/rest/v1/courses?**', (route) => (route.request().method() === 'GET' ? route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: [{ ...quizCourse, status: 'archived' }] }) : route.fallback()))
+  await page.goto('/o/larkfield/teach/learners')
+  await expect(page.getByText('4 learners. 1 completed.', { exact: true })).toBeVisible()
+  const table = page.getByRole('table')
+  await expect(table.getByText('Eric Habimana')).toBeVisible()
+  await expect(table.getByText(/overdue/i)).toHaveCount(0)
+  await expect(page.getByLabel('Show', { exact: true }).getByRole('option', { name: 'Overdue (0)' })).toHaveCount(1)
+})
+
+// The list of courses is remembered between pages, so it can still say "published" for a moment after the course was archived.
+test('learners: "overdue" goes away when the course was archived while another page was open', async ({ page }) => {
+  await setup(page, false)
+  let status = 'published'
+  let answer: Promise<void> = Promise.resolve()
+  await page.route('**/rest/v1/courses?**', async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    // Only the list waits; the request for the quizzes of one course does not.
+    if (new URL(route.request().url()).searchParams.has('org_id')) await answer
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: [{ ...quizCourse, status }] })
+  })
+  let loads = 0
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/rpc/course_learners')) loads++ })
+  await page.goto('/o/larkfield/teach/learners')
+  await expect(page.getByText('4 learners. 1 completed. 1 overdue.')).toBeVisible()
+  const perVisit = loads
+  await page.getByRole('navigation').getByRole('link', { name: 'Courses', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Courses' })).toBeVisible()
+  // Meanwhile the course is archived; the refreshed list arrives after the learners do.
+  status = 'archived'
+  let arrive = () => {}
+  answer = new Promise((resolve) => { arrive = resolve })
+  await page.goBack()
+  await expect(page.getByText('4 learners. 1 completed. 1 overdue.')).toBeVisible()
+  expect(loads, 'nothing is loaded twice while the course is the same').toBe(perVisit * 2)
+  arrive()
+  await expect(page.getByLabel('Course', { exact: true })).toContainText('(archived)')
+  await expect(page.getByText('4 learners. 1 completed.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('table').getByText(/overdue/i)).toHaveCount(0)
+})
+
 // Found on staging, 26 December 2026: screen readers heard "1 quizzes".
 test('one quiz is counted as one quiz', async ({ page }) => {
   await setup(page, false)

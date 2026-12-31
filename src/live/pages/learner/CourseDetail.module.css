@@ -13,6 +13,12 @@
   padding: 0 0 var(--space-24);
 }
 
+/* While a visitor's course loads, or could not be loaded, the page fills the window below the public header (72px), so
+   the footer is not pushed down when the course arrives. */
+.waiting {
+  min-height: calc(100vh - 72px);
+}
+
 /* ------------------------------------------------------------- Before joining */
 .deciding {
   display: grid;
