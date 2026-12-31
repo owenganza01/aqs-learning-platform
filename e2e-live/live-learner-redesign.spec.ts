@@ -7,10 +7,12 @@ import { API, COURSE, USER, mockSupabase, sessionTables, signIn } from './mock-s
  * 12 L1 to N6): course details, quiz, completion, certificates, signing in, passwords and invitations.
  */
 
+// Lesson ids are uuids, as in the database: an address with any other id is not a page.
+const [L1, L2, L3, L4] = ['e1', 'e2', 'e3', 'e4'].map((n) => `00000000-0000-4000-8000-0000000000${n}`)
 const L = (id: string, title: string, type = 'reading', position = 0) => ({ id, title, type, position, is_preview: false })
 const MODULES = [
-  { id: 'm1', title: 'Start here', position: 0, lessons: [L('l1', 'About this course'), L('l2', 'Who does what', 'reading', 1)] },
-  { id: 'm2', title: 'Reporting an incident', position: 1, lessons: [L('l3', 'The first ten minutes', 'video'), L('l4', 'Final quiz', 'quiz', 1)] },
+  { id: 'm1', title: 'Start here', position: 0, lessons: [L(L1, 'About this course'), L(L2, 'Who does what', 'reading', 1)] },
+  { id: 'm2', title: 'Reporting an incident', position: 1, lessons: [L(L3, 'The first ten minutes', 'video'), L(L4, 'Final quiz', 'quiz', 1)] },
 ]
 const CERT = { id: 'c1', code: 'K7QM-3XPA-9RTD-W2HF', course_id: COURSE.id, course_title: COURSE.title, organization_name: 'Larkfield Foods', completed_at: '2026-12-20T10:00:00Z', status: 'emailed' }
 const REVIEW = [
@@ -35,7 +37,7 @@ async function learner(page: Page, changes: { done?: string[]; due?: string | nu
       lesson_resources: () => ({ json: [] }),
       quiz_attempts: () => ({ json: [{ idempotency_key: 'attempt-saved-earlier' }] }),
       quizzes: () => ({ json: [{
-        id: 'q1', lesson_id: 'l4', pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: reveal,
+        id: 'q1', lesson_id: L4, pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: reveal,
         quiz_questions: [
           { id: 'qa', prompt: 'Where do you meet?', type: 'single', position: 0, quiz_options: [option('a1', 'Assembly point', 0), option('a2', 'Lift', 1)] },
           { id: 'qb', prompt: 'Who do you call?', type: 'multiple', position: 1, quiz_options: [option('b1', 'Fire service', 0), option('b2', 'Nobody', 1)] },
@@ -52,19 +54,19 @@ async function learner(page: Page, changes: { done?: string[]; due?: string | nu
   })
 }
 
-const QUIZ = `/learn/courses/${COURSE.id}/quizzes/l4`
+const QUIZ = `/learn/courses/${COURSE.id}/quizzes/${L4}`
 const main = (page: Page) => page.getByRole('main')
 const module = (page: Page, name: string) => main(page).getByRole('button', { name: new RegExp(name) })
 
 /* ---------------------------------------------------------------------------------------- course details */
 
 test('a learner’s course page opens at the next lesson, with when it is due and where it stands', async ({ page }) => {
-  await learner(page, { done: ['l1', 'l2'], due: '2026-12-10T00:00:00Z', source: 'assigned' })
+  await learner(page, { done: [L1, L2], due: '2026-12-10T00:00:00Z', source: 'assigned' })
   await page.goto(`/courses/${COURSE.id}`)
   await expect(main(page)).toContainText(/Was due 10 Dec 2026/)
   await expect(main(page).getByText('Overdue')).toBeVisible()
   await expect(main(page)).toContainText('Up next · Module 2')
-  await expect(page.getByRole('link', { name: 'Continue course' })).toHaveAttribute('href', `/learn/courses/${COURSE.id}/lessons/l3`)
+  await expect(page.getByRole('link', { name: 'Continue course' })).toHaveAttribute('href', `/learn/courses/${COURSE.id}/lessons/${L3}`)
   await expect(module(page, 'Reporting an incident')).toHaveAttribute('aria-expanded', 'true')
   await expect(module(page, 'Start here')).toHaveAttribute('aria-expanded', 'false')
   // Several modules can be open at once, one by one or all together.
@@ -79,7 +81,7 @@ test('a learner’s course page opens at the next lesson, with when it is due an
 })
 
 test('an archived course can be read but does not ask for progress that would not count', async ({ page }) => {
-  await learner(page, { done: ['l1'], status: 'archived', due: '2026-12-10T00:00:00Z', source: 'assigned', attempts: 1 })
+  await learner(page, { done: [L1], status: 'archived', due: '2026-12-10T00:00:00Z', source: 'assigned', attempts: 1 })
   await page.goto(`/courses/${COURSE.id}`)
   await expect(main(page)).toContainText("You can still read it, but new progress isn't recorded. You finished 1 of 4 lessons.")
   await expect(page.getByRole('link', { name: 'Review course' })).toBeVisible()
@@ -137,7 +139,7 @@ test('the review lists each question’s answers in the order of the attempt it 
   const mock = await learner(page)
   const labels = ['Alarm', 'Bell', 'Door', 'Exit', 'Floor', 'Gate']
   mock.tables.quizzes = () => ({ json: [{
-    id: 'q1', lesson_id: 'l4', pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: 'after_final_attempt',
+    id: 'q1', lesson_id: L4, pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: 'after_final_attempt',
     quiz_questions: ['qa', 'qb'].map((id, position) => ({ id, prompt: `Prompt ${id}`, type: 'single', position, quiz_options: labels.map((label, at) => ({ id: `${id}-${at}`, label, position: at })) })),
   }] })
   const attempts: Array<{ key: string; score: number }> = []
@@ -198,7 +200,7 @@ for (const width of [1280, 390]) {
 test.describe('just after midnight in Kigali', () => {
   test.use({ timezoneId: 'Africa/Kigali' })
   test('a course joined and finished then names one day for both', async ({ page }) => {
-    const mock = await learner(page, { done: ['l1', 'l2', 'l3', 'l4'] })
+    const mock = await learner(page, { done: [L1, L2, L3, L4] })
     const row = { id: 'en1', course_id: COURSE.id, source: 'self', due_at: null, enrolled_at: '2026-11-02T22:26:17Z' }
     mock.tables.enrollments = () => ({ json: [{ ...row, status: 'completed', completed_at: '2026-11-02T22:26:54Z' }] })
     await page.goto(`/courses/${COURSE.id}`)
@@ -222,7 +224,7 @@ test('when the correct answers are not shown, a sentence says so and there is no
 /* ------------------------------------------------------------------------- completion and certificates */
 
 test('finishing a course says what the learner can now do, with the certificate beside it', async ({ page }) => {
-  await learner(page, { done: ['l1', 'l2', 'l3', 'l4'] })
+  await learner(page, { done: [L1, L2, L3, L4] })
   await page.goto(`/learn/courses/${COURSE.id}/complete`)
   await expect(page.getByRole('heading', { level: 1, name: COURSE.title })).toBeVisible()
   await expect(main(page)).toContainText('Completed 20 Dec 2026 · 4 lessons')
@@ -234,7 +236,7 @@ test('finishing a course says what the learner can now do, with the certificate 
 test('a certificate’s link can be copied, and whoever opens it sees the answer at once', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const checks: string[] = []
-  await learner(page, { done: ['l1', 'l2', 'l3', 'l4'] })
+  await learner(page, { done: [L1, L2, L3, L4] })
   await page.route(`${API}/functions/v1/certificate-verify`, async (route) => {
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
@@ -340,7 +342,7 @@ for (const width of [390, 1440]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0)
     }
     await page.emulateMedia({ reducedMotion: 'reduce' })
-    await learner(page, { done: ['l1', 'l2'], due: '2026-12-10T00:00:00Z', source: 'assigned', attempts: 3, shown: true })
+    await learner(page, { done: [L1, L2], due: '2026-12-10T00:00:00Z', source: 'assigned', attempts: 3, shown: true })
     await page.goto(`/courses/${COURSE.id}`)
     await expect(page.getByRole('link', { name: 'Continue course' })).toBeVisible()
     await check('course')
@@ -361,7 +363,7 @@ for (const width of [390, 1440]) {
       expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), state).toEqual([])
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0)
     }
-    await learner(page, { done: ['l1', 'l2', 'l3', 'l4'] })
+    await learner(page, { done: [L1, L2, L3, L4] })
     await page.goto(QUIZ)
     await page.getByRole('button', { name: 'Start quiz' }).click()
     await check('question')

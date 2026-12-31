@@ -320,3 +320,39 @@ for (const [who, roles, changes] of [
     await expect(access(page)).toBeVisible()
     await expect(access(page).getByRole('button')).toHaveCount(0)
   })
+
+// Audit, 30 December 2026: on a phone "All subjects" was cut off in its box.
+for (const width of [320, 360, 375, 390])
+  test(`on a phone of ${width} px the filters show their whole words`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await mockSupabase(page, { tables: { ...EMPTY, courses: catalogCourses } })
+    await page.goto('/catalog')
+    const [subject, level] = [page.getByLabel('Subject'), page.getByLabel('Level')]
+    /** How much wider the chosen words are than the room for them in the box. */
+    const cutOff = (box: typeof subject) =>
+      box.evaluate((el) => {
+        const select = el as HTMLSelectElement
+        const style = getComputedStyle(select)
+        const pen = document.createElement('canvas').getContext('2d')!
+        pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+        return pen.measureText(select.selectedOptions[0].text).width - (select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight))
+      })
+    await expect(subject).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    expect(await cutOff(subject), 'All subjects').toBeLessThanOrEqual(0)
+    expect(await cutOff(level), 'Any level').toBeLessThanOrEqual(0)
+    if (width === 375) {
+      await level.selectOption('Intermediate')
+      expect(await cutOff(level), 'Intermediate').toBeLessThanOrEqual(0)
+    }
+    const box = async (field: typeof subject) => (await field.boundingBox())!
+    const [search, left, right, count] = [await box(page.getByLabel('Search courses')), await box(subject), await box(level), await box(page.getByRole('status').filter({ hasText: 'course' }))]
+    if (width >= 375) expect(right.y, 'side by side').toBe(left.y)
+    else expect(right.y, 'level below subject').toBeGreaterThanOrEqual(left.y + left.height)
+    // Search, subject, level and the number of courses follow each other, from edge to edge.
+    expect(left.y).toBeGreaterThanOrEqual(search.y + search.height)
+    expect(count.y).toBeGreaterThanOrEqual(right.y + right.height)
+    expect(right.x + right.width).toBeCloseTo(search.x + search.width, 0)
+    expect(count.x).toBeCloseTo(search.x, 0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  })

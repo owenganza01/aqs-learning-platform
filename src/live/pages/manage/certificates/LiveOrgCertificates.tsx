@@ -248,7 +248,7 @@ function Designs({ list, base, onChanged }: { list: CertificateTemplate[]; base:
                 {t.name} {t.isActive ? <Badge tone="success">In use</Badge> : null}
               </h2>
               <p className={styles.quiet}>
-                {t.isActive ? 'New certificates use this design.' : 'Not in use.'} {t.issued === 0 ? 'None issued with it' : `${t.issued} issued with it`}. {KIND_LABEL[t.kind]}, added {formatDate(t.createdAt)}.
+                {t.isActive ? 'New certificates use this design.' : 'Not in use.'} {t.issued === 0 ? 'None issued to current members' : `${t.issued} issued to current members`}. {KIND_LABEL[t.kind]}, added {formatDate(t.createdAt)}.
               </p>
               <div className={styles.actions}>
                 {t.isActive ? null : (

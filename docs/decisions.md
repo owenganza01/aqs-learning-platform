@@ -1125,6 +1125,13 @@ Auth settings changes until Owen separately approves each design and change.
 - Applied so far: course building (`docs/redesign/course-workspace.md`) and administration (`docs/redesign/administration.md`). In the organization menu, "Members" and "Invitations and domains" became one page, "People"; the old address `/manage/invitations` still leads there.
 - Learner and sign-in pages (`docs/redesign/learner-and-sign-in.md`, 27 December 2026), chosen by Claude under this instruction and for the owner to confirm on staging: a new password is typed once, not twice (the eye button of 26 December shows it, and the rules are ticked while typing); a quiz ends with a page to check every answer before an attempt is used; a certificate can be shared as a link that checks itself. The sign-in methods of D42, the completion rules of D30 and the certificate design of D44 are unchanged.
 
+## D50 — What Platform Admins see about a video upload (owner, 30 December 2026)
+
+**Status:** Current owner decision. It corrects the written rule; the application is unchanged.
+
+- For a course video, Platform Admins may see the state, the percentage, the last upload error, the YouTube video ID and which storage service holds the file. The permission matrix listed the state and percentage only, which was narrower than the review page needs: D39 asks a Platform Admin to check the actual video on YouTube.
+- This applies to any course, as the matrix already said. The owner was offered a limit to public courses and did not choose it.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.

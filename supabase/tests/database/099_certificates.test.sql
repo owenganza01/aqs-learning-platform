@@ -60,7 +60,7 @@ create function pg_temp.placements(p_size int) returns jsonb language sql securi
 $$;
 grant execute on function pg_temp.placements(int) to authenticated;
 
-select plan(83);
+select plan(84);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (pg_temp.u('c90'), 'ct-pa@example.test',   '{"full_name": "ZZ Pat Platform"}'),
@@ -441,6 +441,9 @@ select throws_ok($$ select pg_temp.upload('certificate-templates', pg_temp.id('o
 select pg_temp.act_as(pg_temp.u('c97'));
 select is((select count(*)::int from public.my_certificates()), 1,
   'the learner of a suspended organisation keeps reading their own certificate (P11)');
+select pg_temp.act_as(pg_temp.u('c91'));
+select is((select issued from public.certificate_templates(pg_temp.id('org_a')) where id = pg_temp.id('tpl')), 2,
+  '0052: a template''s issued count covers current members only, not the public learner (G1, L8)');
 
 
 -- 82-83. 0038 (OD-12, owner decision 21 Dec 2026): after the holder's account is deactivated, the code still

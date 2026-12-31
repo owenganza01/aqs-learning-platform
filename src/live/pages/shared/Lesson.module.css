@@ -378,3 +378,11 @@
     line-height: 36px;
   }
 }
+
+/* A low window: the top bar scrolls away (FocusLayout), so the outline sticks higher. Its height limit stays the
+   normal one: at the top of the page the outline starts lower, below the top bar, and must still end above the footer. */
+@media (min-width: 1024px) and (max-height: 480px) {
+  .outline {
+    top: var(--space-24);
+  }
+}

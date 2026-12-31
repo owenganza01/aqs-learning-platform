@@ -1,5 +1,5 @@
 import { Suspense, useEffect, type ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { useAuth } from '../lib/auth-context'
 import { AuthErrorRedirect } from './AuthErrorRedirect'
 import { LandingPage } from '../pages/LandingPage'
@@ -76,6 +76,16 @@ const HelpPage = lazyPage(() => import('../pages/HelpPage'))
 const AboutPage = lazyPage(() => import('../pages/AboutPage'))
 const ContactPage = lazyPage(() => import('../pages/ContactPage'))
 
+const UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+
+/** True when an id in the address cannot be one: the page does not exist, and the database is not asked about it. */
+function useBadId(pathname: string): boolean {
+  const { courseId, orgId, requestId, submissionId, lessonId, quizId } = useParams()
+  const ids = [courseId, orgId, requestId, submissionId]
+  if (pathname.startsWith('/learn/')) ids.push(lessonId, quizId)
+  return ids.some((id) => id !== undefined && !UUID.test(id))
+}
+
 /**
  * `whenKnown`: the page is for visitors and for signed-in people, and looks different for each. It waits until it is
  * known who is here (a sign-in may first have to be renewed), so nobody sees the other version for a moment and the
@@ -87,6 +97,7 @@ function Page({ children, whenKnown = false }: { children: ReactNode; whenKnown?
   // no sign that the click worked, until the next page's code arrives. A new key shows the placeholder at once.
   const { pathname } = useLocation()
   const key = pageKey(pathname)
+  const badId = useBadId(pathname)
   const inFrame = useInFrame()
   const auth = useAuth()
   const { me } = useSession()
@@ -105,7 +116,7 @@ function Page({ children, whenKnown = false }: { children: ReactNode; whenKnown?
   )
   return (
     <PageErrorBoundary key={key} inFrame={inFrame}>
-      <Suspense fallback={placeholder}>{waiting ? placeholder : children}</Suspense>
+      <Suspense fallback={placeholder}>{waiting ? placeholder : badId ? <NotFound /> : children}</Suspense>
     </PageErrorBoundary>
   )
 }

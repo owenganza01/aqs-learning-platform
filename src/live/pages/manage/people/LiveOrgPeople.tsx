@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { PageHeader } from '../../../../components/layout/PageHeader'
 import { Button, Tabs } from '../../../../components/ui'
 import { EmailDomains } from '../../../components/EmailDomains'
+import { FocusOnOpen } from '../../../components/FocusOnOpen'
 import { LiveShell } from '../../../components/LiveShell'
 import { Loaded, ReloadFailed } from '../../../components/States'
 import { organizationDomains } from '../../../data/domains'
@@ -53,11 +54,13 @@ export default function LiveOrgPeople() {
         title="People"
         description="Who belongs to your organization, what they can do, and how others join."
         actions={
-          <Button iconStart="plus" disabled={org.status === 'suspended'} onClick={() => setInviting(true)}>
+          <Button id="invite-people" iconStart="plus" disabled={org.status === 'suspended'} onClick={() => setInviting(true)}>
             Invite people
           </Button>
         }
       />
+      {/* A link opened the dialog: the address says so only once, and closing it goes to the button above. */}
+      {params.has('invite') ? <FocusOnOpen target="invite-people" onDone={() => go(view)} /> : null}
       {inviting ? (
         <InviteDialog
           orgId={org.id}

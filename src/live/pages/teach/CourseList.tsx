@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { EmptyState, Pagination, Table, Tabs, TextField, usePagination, type TableColumn } from '../../../components/ui'
 import styles from './Courses.module.css'
 import members from '../shared/Members.module.css'
 import type { OrgCourse } from '../../data/authoring'
+import { useListAddress } from '../../useListAddress'
 
-type StatusFilter = 'current' | OrgCourse['status']
+const STATUSES: ReadonlyArray<OrgCourse['status']> = ['published', 'draft', 'archived']
 const PAGE_SIZE = 10
 
 /**
@@ -12,11 +13,14 @@ const PAGE_SIZE = 10
  * Archived courses are kept apart: "Current" is everything that can still be taught or edited.
  */
 export function CourseList<C extends OrgCourse>({ list, columns, label, empty }: { list: C[]; columns: Array<TableColumn<C>>; label: string; empty: ReactNode }) {
-  const [status, setStatus] = useState<StatusFilter>('current')
-  const [query, setQuery] = useState('')
-  const needle = query.trim().toLowerCase()
+  const { params, term, page, text, setText, change } = useListAddress()
+  const status = STATUSES.find((s) => s === params.get('status')) ?? 'current'
+  const needle = text.trim().toLowerCase()
   const visible = studioOrder(list).filter((c) => (status === 'current' ? c.status !== 'archived' : c.status === status) && c.title.toLowerCase().includes(needle))
-  const paged = usePagination(visible, PAGE_SIZE, `${status}|${needle}`)
+  const paged = usePagination(visible, PAGE_SIZE, '', {
+    page: text.trim() === term ? page : 1,
+    setPage: (next) => change({ q: text.trim(), page: next > 1 ? String(next) : '' }),
+  })
   const count = (s: OrgCourse['status']) => list.filter((c) => c.status === s).length
   return (
     <>
@@ -24,7 +28,7 @@ export function CourseList<C extends OrgCourse>({ list, columns, label, empty }:
         <Tabs
           label="Filter courses by status"
           value={status}
-          onChange={(id) => setStatus(id as StatusFilter)}
+          onChange={(id) => change({ status: id === 'current' ? '' : id, page: '' })}
           items={[
             { id: 'current', label: 'Current', count: list.length - count('archived'), content: null },
             { id: 'published', label: 'Published', count: count('published'), content: null },
@@ -36,7 +40,7 @@ export function CourseList<C extends OrgCourse>({ list, columns, label, empty }:
       <section className={styles.panel} aria-label={label}>
         {list.length > 0 ? (
           <div className={members.toolbar}>
-            <TextField id="course-search" label="Search by title" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <TextField id="course-search" label="Search by title" type="search" value={text} onChange={(e) => setText(e.target.value)} />
           </div>
         ) : null}
         <div className={styles.tableWrap}>

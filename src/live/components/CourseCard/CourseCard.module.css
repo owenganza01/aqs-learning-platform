@@ -71,6 +71,13 @@
   outline-offset: -2px;
 }
 
+/* In a contrast theme every focused control gets an outline; the card already has this one. */
+@media (forced-colors: active) {
+  .link:focus-visible {
+    outline: none !important;
+  }
+}
+
 .tagline,
 .facts,
 .join {

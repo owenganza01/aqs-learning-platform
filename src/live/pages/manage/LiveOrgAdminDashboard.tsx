@@ -170,7 +170,7 @@ export default function LiveOrgAdminDashboard() {
                 title="Course progress"
                 action={
                   <span className={styles.actions}>
-                    <ButtonLink to={`${base}/teach`} variant="text" size="sm">
+                    <ButtonLink to={`${base}/teach/learners?tab=results`} variant="text" size="sm">
                       Quiz results
                     </ButtonLink>
                     <ButtonLink to={`${base}/teach/courses`} variant="text" size="sm">
@@ -179,7 +179,7 @@ export default function LiveOrgAdminDashboard() {
                   </span>
                 }
               >
-                {summary ? null : <p className={styles.notice}>Course figures are not available right now.</p>}
+                {rows.length > 0 ? <p className={styles.notice}>{summary ? 'This table counts your current members only.' : 'Course figures are not available right now.'}</p> : null}
                 <Table
                   caption="Course progress"
                   columns={columns}

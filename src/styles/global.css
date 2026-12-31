@@ -208,6 +208,17 @@ a {
   box-shadow: var(--focus-ring);
 }
 
+/* Contrast themes draw no shadows, so the ring becomes a real outline there. It is important because components
+ * switch their outline off for the ring. A hidden file field shows it on its label. Not on a heading or section
+ * that takes focus only so that it is read. */
+@media (forced-colors: active) {
+  :focus-visible:not(h1, section),
+  :has(> .visually-hidden:focus-visible) {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}
+
 /* On navy surfaces the blue ring is too faint, so switch to light blue */
 .on-dark {
   --focus-ring-color: var(--focus-ring-on-dark);

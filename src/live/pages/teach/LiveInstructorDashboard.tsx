@@ -101,7 +101,7 @@ export default function LiveInstructorDashboard() {
           const enrolled = list.reduce((n, c) => n + c.enrolled, 0)
           const figures: Figure[] = [{ label: 'Courses', value: list.length, note: drafts > 0 ? `${drafts} in draft` : 'None in draft' }]
           if (drafts < list.length) figures.push({ label: 'Published', value: list.filter((c) => c.status === 'published').length, note: 'Open to learners' })
-          if (enrolled > 0) figures.push({ label: 'Learners enrolled', value: enrolled, note: 'Across your courses' })
+          if (enrolled > 0) figures.push({ label: 'Enrollments', value: enrolled, note: 'Across your courses' })
           const unavailable = list.some((c) => c.status !== 'draft') && list.every((c) => c.figures === null)
           return (
             <>

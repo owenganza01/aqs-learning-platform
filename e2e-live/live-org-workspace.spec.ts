@@ -199,7 +199,7 @@ test('links from the overview to courses and results say where they go', async (
   await page.goto('/o/abc/manage')
   await ready(page, 'ZZ Training Co overview')
   const main = page.locator('#main-content')
-  await expect(main.getByRole('link', { name: 'Quiz results', exact: true })).toHaveAttribute('href', '/o/abc/teach')
+  await expect(main.getByRole('link', { name: 'Quiz results', exact: true })).toHaveAttribute('href', '/o/abc/teach/learners?tab=results')
   await expect(main.getByRole('link', { name: 'All courses', exact: true })).toHaveAttribute('href', '/o/abc/teach/courses')
   await expect(main.getByRole('link', { name: COURSE.title, exact: true })).toHaveAttribute('href', `/o/abc/teach/courses/${COURSE.id}`)
 })

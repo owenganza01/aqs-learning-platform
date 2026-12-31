@@ -101,12 +101,12 @@ export default function LiveCourseDetail() {
   const page = (
     <>
       {data.state === 'loading' ? (
-        <div className={styles.container}>
+        <div className={cx(styles.container, !session && styles.waiting)}>
           <LoadingBlock label="Loading course" shape="detail" />
         </div>
       ) : null}
       {data.state === 'error' ? (
-        <div className={styles.container}>
+        <div className={cx(styles.container, !session && styles.waiting)}>
           <ErrorBanner error={data.error} onRetry={data.reload} />
         </div>
       ) : null}

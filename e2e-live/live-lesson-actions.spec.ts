@@ -7,13 +7,13 @@ import { COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
 const lessons = [1, 2, 3].map((n) => ({ ...COURSE.course_modules[0].lessons[0], id: `00000000-0000-4000-8000-00000000010${n}`, title: `Lesson number ${n}`, position: n, type: 'reading' }))
 const THREE = { ...COURSE, course_modules: [{ ...COURSE.course_modules[0], lessons }] }
 
-async function open(page: Page, width: number, done: string[] = []) {
+async function open(page: Page, width: number, done: string[] = [], course = THREE) {
   await page.setViewportSize({ width, height: 900 })
   await signIn(page)
   await mockSupabase(page, {
     tables: {
       ...sessionTables(),
-      courses: () => ({ json: [THREE] }),
+      courses: () => ({ json: [course] }),
       enrollments: () => ({ json: [{ id: 'e', course_id: COURSE.id, status: 'active', source: 'self', enrolled_at: '2026-12-01T00:00:00Z', due_at: null, completed_at: null }] }),
       lesson_progress: () => ({ json: done.map((lesson_id) => ({ course_id: COURSE.id, lesson_id })) }),
       lesson_contents: () => ({ json: [{ lesson_id: lessons[1].id, body: 'Text of the lesson.', video_path: null, youtube_id: null }] }),
@@ -60,4 +60,61 @@ test('the keyboard reaches them in the order they are read', async ({ page }) =>
   await expect(page.getByRole('button', { name: 'Mark as done' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('link', { name: 'Next lesson' })).toBeFocused()
+})
+
+// Audit, 30 December 2026: on a phone held sideways, or at 400% zoom, the two bars left a strip of the lesson to read.
+// The top bar scrolls away there. The actions stay at the bottom at every size (owner's decision).
+async function afterScrolling(page: Page, width: number, height: number) {
+  await open(page, width)
+  await page.setViewportSize({ width, height })
+  // Enough text to scroll through, whatever the window.
+  await page.getByRole('article').evaluate((article) => { article.style.minHeight = '2000px' })
+  await page.evaluate(() => window.scrollTo(0, 300))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300)
+  return { header: (await page.locator('header').first().boundingBox())!, actions: (await page.getByRole('region', { name: 'Page actions' }).boundingBox())! }
+}
+
+for (const [width, height] of [[667, 375], [844, 390], [1280, 360]]) {
+  test(`in a low window of ${width} by ${height} the top bar scrolls away and the actions stay at the bottom`, async ({ page }) => {
+    const { header, actions } = await afterScrolling(page, width, height)
+    expect(header.y + header.height, 'the top bar is out of view').toBeLessThanOrEqual(0)
+    expect(Math.abs(actions.y + actions.height - height), 'the actions end at the bottom of the window').toBeLessThanOrEqual(1)
+    if (width < 1024) return
+    // The course list moves up into the room the top bar left; its height limit stays the normal one.
+    const list = page.getByRole('complementary', { name: 'Course content' })
+    expect(await list.evaluate((el) => [getComputedStyle(el).top, getComputedStyle(el).maxHeight])).toEqual(['24px', `${height - 182}px`])
+  })
+}
+
+test('in a window of the usual height the top bar stays in view', async ({ page }) => {
+  expect((await afterScrolling(page, 1280, 900)).header.y).toBe(0)
+})
+
+const twelve = Array.from({ length: 12 }, (_, i) => lessons[i] ?? { ...lessons[0], id: `00000000-0000-4000-8000-0000000002${String(i).padStart(2, '0')}`, title: `Lesson number ${i + 1}`, position: i + 1 })
+const TWELVE = { ...THREE, course_modules: [{ ...THREE.course_modules[0], lessons: twelve }] }
+
+// At the top of the page the list starts below the top bar, so the taller limit of a scrolled page put its end under the actions.
+for (const [width, height] of [[1280, 360], [1024, 400], [1280, 480]]) {
+  test(`in a low window of ${width} by ${height}, at the top of the page, a long course list ends above the actions`, async ({ page }) => {
+    await open(page, width, [], TWELVE)
+    await page.setViewportSize({ width, height })
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    const list = page.getByRole('complementary', { name: 'Course content' })
+    expect(await list.evaluate((el) => el.scrollHeight - el.clientHeight), 'the list is longer than its limit').toBeGreaterThan(0)
+    const box = (await list.boundingBox())!
+    const actions = (await page.getByRole('region', { name: 'Page actions' }).boundingBox())!
+    expect(box.y + box.height, 'the list ends above the actions').toBeLessThanOrEqual(actions.y)
+  })
+}
+
+// Below 1024 px the list opens under the lesson and the page itself scrolls: a low window must not cut it.
+test('in a low, narrow window the opened course list is shown in full', async ({ page }) => {
+  await open(page, 667, [], TWELVE)
+  await page.setViewportSize({ width: 667, height: 375 })
+  await page.getByRole('button', { name: /course content/i }).click()
+  const list = page.getByRole('complementary', { name: 'Course content' })
+  await expect(list.getByText('Lesson number 12')).toBeVisible()
+  const { full, shown } = await list.evaluate((el) => ({ full: el.scrollHeight, shown: el.clientHeight }))
+  expect(full, 'the list is longer than the window').toBeGreaterThan(375)
+  expect(shown, 'none of the list is cut').toBe(full)
 })

@@ -180,3 +180,50 @@ test('inviting says how each role signs in', async ({ page }) => {
   // The overview's "Invite an instructor" opens the same dialog with that role chosen.
   await expect(roles.getByRole('radio', { name: /^Instructor/ })).toBeChecked()
 })
+
+// Audit, 30 December 2026: the overview's invite links left "invite" in the address, so reloading People opened the
+// dialog again, and closing it left the keyboard nowhere.
+test.describe('the invite dialog opened by a link', () => {
+  test.beforeEach(async ({ page }) => {
+    await signIn(page)
+    await mockSupabase(page, {
+      tables: { ...sessionTables([{ id: 'mem1', org_id: ORG.id, status: 'active', membership_roles: [{ role: 'org_admin' }], organizations: ORG }]), invitations: () => ({ json: [] }), courses: () => ({ json: [] }), enrollments: () => ({ json: [] }) },
+      rpc: { organization_members: () => ({ json: [] }), organization_suspended_members: () => ({ json: [] }), organization_domains: () => ({ json: [] }), org_learning_summary: () => ({ json: [] }), claim_domain_membership: () => ({ json: { status: 'not_eligible' } }) },
+      functions: { invitations: () => ({ json: { invitationId: 'inv1', emailSent: true } }) },
+    })
+  })
+
+  test('from the overview: it opens once, and Cancel goes to the button of the page', async ({ page }) => {
+    await page.goto('/o/abc/manage')
+    await page.getByRole('main').getByRole('link', { name: /^Invite / }).first().click()
+    const dialog = page.getByRole('dialog', { name: 'Invite people' })
+    await expect(dialog.getByLabel('Email addresses')).toBeFocused()
+    await expect(page).toHaveURL('/o/abc/manage/members')
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Invite people' })).toBeFocused()
+    await page.reload()
+    await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Invite people' })).toBeVisible()
+    await expect(dialog).toHaveCount(0)
+  })
+
+  test('the role of the link is for that dialog only', async ({ page }) => {
+    await page.goto('/o/abc/manage/members?invite=instructor')
+    const role = (name: RegExp) => page.getByRole('dialog', { name: 'Invite people' }).getByRole('radio', { name })
+    await expect(role(/^Instructor/)).toBeChecked()
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await page.getByRole('button', { name: 'Invite people' }).click()
+    await expect(role(/^Learner/)).toBeChecked()
+  })
+
+  test('sending ends on Invitations', async ({ page }) => {
+    await page.goto('/o/abc/manage/members?invite=instructor')
+    const dialog = page.getByRole('dialog', { name: 'Invite people' })
+    await dialog.getByLabel('Email addresses').fill('new.person@example.test')
+    await dialog.getByRole('button', { name: 'Send invitation' }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('tab', { name: /^Invitations/ })).toHaveAttribute('aria-selected', 'true')
+    await expect(page).toHaveURL('/o/abc/manage/members?tab=invitations')
+  })
+})

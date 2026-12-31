@@ -28,7 +28,11 @@ export async function loadTeachCourses(orgId: string, userId: string, onlyMine: 
   const courses = await myTeachCourses(orgId, userId, onlyMine)
   // Drafts have no learners: enrolment and assignment need a published course (0008).
   const counts = await enrolmentCounts(courses.filter((c) => c.status !== 'draft').map((c) => c.id))
-  return courses.map((c) => ({ ...c, ...(counts.get(c.id) ?? { enrolled: 0, completed: 0, figures: null }) }))
+  return courses.map((c) => {
+    const { enrolled, completed, figures } = counts.get(c.id) ?? { enrolled: 0, completed: 0, figures: null }
+    // An archived course can no longer be finished, so nothing in it is overdue.
+    return { ...c, enrolled, completed, figures: figures && c.status === 'archived' ? { ...figures, overdue: 0 } : figures }
+  })
 }
 
 async function enrolmentCounts(ids: string[]): Promise<Map<string, Counts>> {

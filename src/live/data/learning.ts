@@ -206,6 +206,8 @@ async function searchCatalog(words: string[], need: 'all' | 'any', { category, l
   } catch (error) {
     throw toAppError(error)
   }
+  // Beyond the last course the database refuses the page and gives no total: nothing from here on.
+  if (result.error?.code === 'PGRST103') return { rows: [], total: 0 }
   if (result.error) throw toAppError(result.error)
   const rows = (result.data ?? []) as unknown as CourseRow[]
   // The client reports NaN (not null) when the server sends no total; fall back to what was fetched.

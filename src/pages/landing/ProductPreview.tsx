@@ -15,11 +15,10 @@ const MENU: Array<{ label: string; icon: IconName }> = [
   { label: 'Find courses', icon: 'graduationCap' },
 ]
 const COURSES = [
-  { title: 'Workplace Health and Safety Fundamentals', category: 'Occupational Health & Safety', done: 14 },
-  { title: 'Cybersecurity Awareness for Employees', category: 'Compliance & Digital Responsibility', done: 6 },
-  { title: 'Quality Management and Continuous Improvement', category: 'Quality & Operational Excellence', done: 3 },
+  { title: 'Workplace Health and Safety Fundamentals', category: 'Occupational Health & Safety', done: 14, lessons: 27 },
+  { title: 'Cybersecurity Awareness for Employees', category: 'Compliance & Digital Responsibility', done: 6, lessons: 24 },
+  { title: 'Quality Management and Continuous Improvement', category: 'Quality & Operational Excellence', done: 3, lessons: 24 },
 ]
-const LESSONS = 24
 
 export function ProductPreview() {
   return (
@@ -47,10 +46,10 @@ export function ProductPreview() {
                 </span>
                 <span className={styles.title}>{course.title}</span>
                 <span className={styles.track}>
-                  <span className={styles.fill} style={{ width: `${(course.done / LESSONS) * 100}%` }} />
+                  <span className={styles.fill} style={{ width: `${(course.done / course.lessons) * 100}%` }} />
                 </span>
                 <span className={styles.count}>
-                  {course.done} of {LESSONS}
+                  {course.done} of {course.lessons}
                 </span>
                 <span className={cx(styles.action, index === 0 && styles.actionPrimary)}>Continue</span>
               </div>

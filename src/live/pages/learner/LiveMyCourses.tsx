@@ -11,6 +11,7 @@ import { useResource } from '../../useResource'
 import { COURSE_COLUMNS } from './course-columns'
 import { loadLearnerOverview, type EnrolledCourse, type UnavailableCourse } from './learner-overview'
 import { isOverdue } from '../../../lib/format-date'
+import { useListAddress } from '../../useListAddress'
 
 /*
  * My courses at /my-courses: every enrolment with its progress (P8) and next lesson.
@@ -97,8 +98,9 @@ function Unavailable({ items }: { items: UnavailableCourse[] }) {
 export default function LiveMyCourses() {
   const { userId } = useSession()
   const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`, { keepAs: 'learner-overview' })
-  const [filter, setFilter] = useState<Filter>('all')
-  const [sort, setSort] = useState<Sort>('due')
+  const { params, change } = useListAddress()
+  const filter = FILTERS.find((f) => f.id === params.get('show'))?.id ?? 'all'
+  const sort = SORTS.find((s) => s.value === params.get('sort'))?.value ?? 'due'
   const [now] = useState(() => Date.now())
 
   return (
@@ -138,14 +140,14 @@ export default function LiveMyCourses() {
           return (
             <div className={styles.view}>
               <div className={styles.sort}>
-                <Select label="Sort by" value={sort} options={SORTS} onChange={(event) => setSort(event.target.value as Sort)} />
+                <Select label="Sort by" value={sort} options={SORTS} onChange={(event) => change({ sort: event.target.value === 'due' ? '' : event.target.value })} />
               </div>
               <Tabs
                 label="Filter my courses by status"
                 variant="pill"
                 items={items}
                 value={filter}
-                onChange={(id) => setFilter(id as Filter)}
+                onChange={(id) => change({ show: id === 'all' ? '' : id })}
               />
             </div>
           )
