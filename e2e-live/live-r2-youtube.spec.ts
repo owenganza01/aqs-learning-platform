@@ -189,6 +189,15 @@ test('gate 2 for R2: a failed transfer can be retried; a finished one offers its
   const video = page.getByRole('region', { name: 'Video', exact: true })
   await expect(video.getByText('The stored copy was deleted after the transfer to YouTube (video AbCdEfGhI_1). Watch it there.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Open the preview' })).toHaveCount(0)
+  // Findings of 31 December 2026: "Watch it there" is the way there, readable and with a visible focus ring on navy.
+  const watch = video.getByRole('link', { name: 'Watch it there' })
+  await expect(watch).toHaveAttribute('href', 'https://www.youtube.com/watch?v=AbCdEfGhI_1')
+  await expect(watch).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(video).toHaveClass(/\bon-dark\b/)
+  state = transfer('upload_ready', { youtube_id: null })
+  await page.reload()
+  await expect(video.getByText('The stored copy was deleted after the transfer to YouTube. Watch it there.')).toBeVisible()
+  await expect(video.getByRole('link')).toHaveCount(0)
 })
 
 test('YouTube page: channel status, connect goes to Google, the outcome is explained, the storage check lists each result', async ({ page }) => {

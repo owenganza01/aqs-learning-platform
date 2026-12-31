@@ -12,6 +12,11 @@ export function youtubeEmbedUrl(youtubeId: string, spokenLanguage: string | null
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(youtubeId)}?${params.toString()}`
 }
 
+/** The page of a video on YouTube itself. */
+export function youtubeWatchUrl(youtubeId: string): string {
+  return `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`
+}
+
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /** Per learner and lesson; kept in memory for the visit only (task 5-6, Cookie Policy). */

@@ -3,11 +3,13 @@ import { useParams } from 'react-router'
 import { PageHeader } from '../../../../components/layout/PageHeader'
 import { PageTrail } from '../../../../components/layout/PageTrail'
 import { Badge, Banner, Button, Icon } from '../../../../components/ui'
+import { cx } from '../../../../lib/cx'
 import { formatDate } from '../../../../lib/format-date'
 import { LiveShell } from '../../../components/LiveShell'
 import { Fact, Facts, ReviewCard, ReviewLayout } from '../../../components/Review/Review'
 import { ActionFeedback, Loaded } from '../../../components/States'
 import { UnsavedChanges } from '../../../components/UnsavedChanges'
+import { youtubeWatchUrl } from '../../../components/VideoPlayer/player-model'
 import { r2PreviewUrl } from '../../../data/r2-upload'
 import { reviewMediaUrl, submissionDetail, uploadStatus, type SubmissionDetail, type UploadStatus } from '../../../data/video'
 import { formatBytes } from '../../../learner-model'
@@ -109,9 +111,17 @@ function Preview({ detail, transfer }: { detail: SubmissionDetail; transfer: Upl
   // The stored copy is deleted once YouTube confirms the video, so there is nothing left to preview here (D-3).
   if (transfer?.state === 'upload_ready') {
     return (
-      <section aria-label="Video" className={styles.stage}>
+      <section aria-label="Video" className={cx(styles.stage, 'on-dark')}>
         <p>
-          The stored copy was deleted after the transfer to YouTube{transfer.youtubeId ? ` (video ${transfer.youtubeId})` : ''}. Watch it there.
+          The stored copy was deleted after the transfer to YouTube{transfer.youtubeId ? ` (video ${transfer.youtubeId})` : ''}.{' '}
+          {transfer.youtubeId ? (
+            <a href={youtubeWatchUrl(transfer.youtubeId)} target="_blank" rel="noopener noreferrer">
+              Watch it there
+            </a>
+          ) : (
+            'Watch it there'
+          )}
+          .
         </p>
       </section>
     )
