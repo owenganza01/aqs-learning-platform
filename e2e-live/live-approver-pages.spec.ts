@@ -120,6 +120,8 @@ for (const lesson of ['reading', 'video', 'quiz'])
     await expect(title).toBeVisible()
     await expect(title.locator('xpath=following-sibling::*[1]')).toHaveText(WITHHELD)
     await expect(title.locator('xpath=following-sibling::*')).toHaveCount(1)
+    const [above, banner] = [(await title.boundingBox())!, (await page.getByRole('status').filter({ hasText: WITHHELD }).boundingBox())!]
+    expect(banner.y - (above.y + above.height)).toBeGreaterThanOrEqual(24)
     await expect(title.locator('xpath=preceding-sibling::*')).toHaveCount(1) // the small line; no player
     await expect(page.getByText('Preview as learner. Nothing is recorded')).toBeVisible()
   })

@@ -126,9 +126,15 @@ function Preview({ course, readable, lessonId, base, userId, user }: { course: A
               {moduleTitle} · Lesson {index + 1} of {lessons.length} · {lessonKind(lesson)}
             </p>
             <h2 className={styles.lessonTitle}>{lesson.title}</h2>
-            {withheld ? <Banner tone="info">{LESSON_WITHHELD}</Banner> : null}
+            {withheld ? (
+              <div className={styles.section}>
+                <Banner tone="info">{LESSON_WITHHELD}</Banner>
+              </div>
+            ) : null}
             {lesson.type === 'quiz' && !withheld ? (
-              <Banner tone="info">Quizzes are not taken in the preview, so no attempt is recorded. Open the quiz builder to check the questions.</Banner>
+              <div className={styles.section}>
+                <Banner tone="info">Quizzes are not taken in the preview, so no attempt is recorded. Open the quiz builder to check the questions.</Banner>
+              </div>
             ) : null}
             {lesson.body ? (
               <section className={styles.section} aria-label="Lesson text">

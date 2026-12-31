@@ -73,6 +73,14 @@ test('course staff preview every lesson as a learner, and nothing is written', a
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('aqs:video-position:')))).toEqual([])
 })
 
+test('the note about a quiz has room below the lesson title', async ({ page }) => {
+  await open(page)
+  await page.getByRole('link', { name: 'Check yourself' }).click()
+  const title = (await page.getByRole('heading', { name: 'Check yourself' }).boundingBox())!
+  const note = (await page.getByRole('status').filter({ hasText: 'Quizzes are not taken in the preview' }).boundingBox())!
+  expect(note.y - (title.y + title.height)).toBeGreaterThanOrEqual(24)
+})
+
 for (const width of [1440, 390]) {
   test(`the preview has no axe violations at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })
