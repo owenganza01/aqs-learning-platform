@@ -60,3 +60,26 @@ a.title:hover {
   gap: var(--space-4);
   margin-right: calc(-1 * var(--space-12));
 }
+
+/* Course tables of Teaching home and the organization overview, on small laptops. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .courses th,
+  .courses td,
+  .courses .notice {
+    padding-inline: var(--space-12);
+  }
+
+  .courses th {
+    white-space: normal;
+  }
+
+  .courses .title {
+    display: inline-block;
+    min-width: 7rem;
+  }
+
+  .courses .progress {
+    grid-template-columns: minmax(64px, 140px);
+    gap: var(--space-4);
+  }
+}
