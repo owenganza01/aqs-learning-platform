@@ -10,12 +10,12 @@ import { mockSupabase, sessionTables, signIn, USER } from './mock-supabase.js'
 const COURSE = '00000000-0000-4000-8000-0000000000e8'
 const ORG = '00000000-0000-4000-8000-0000000000a9'
 
-async function open(page: Page, path: string, { keepsAccess = false } = {}) {
+async function open(page: Page, path: string, { keepsAccess = false, platform = false, lesson = 'reading' } = {}) {
   const state = { decided: null as null | 'approved' | 'declined', reason: '' }
   const row = () => ({
     id: COURSE,
-    org_id: ORG,
-    owner_type: 'organization',
+    org_id: platform ? null : ORG,
+    owner_type: platform ? 'platform' : 'organization',
     title: 'Fire safety',
     slug: 'fire-safety',
     summary: '',
@@ -27,7 +27,7 @@ async function open(page: Page, path: string, { keepsAccess = false } = {}) {
     publication_requested_by: state.decided ? null : 'someone-else',
     course_staff: [{ user_id: 'someone-else' }],
     course_modules: [{ id: 'm1', title: 'Module one', position: 0, lessons: [
-      { id: 'l1', title: 'Exits', type: 'reading', position: 0, is_preview: false, preview_requested_at: null, lesson_contents: [], lesson_resources: [], quizzes: [] },
+      { id: 'l1', title: 'Exits', type: lesson, position: 0, is_preview: false, preview_requested_at: null, lesson_contents: [], lesson_resources: [], quizzes: [] },
     ] }],
   })
   await signIn(page)
@@ -109,4 +109,23 @@ test('a course that was never there is still "not found"', async ({ page }) => {
 test('a Platform Admin is told that lesson text is withheld, not missing', async ({ page }) => {
   await open(page, `/admin/courses/${COURSE}`)
   await expect(page.getByText("You can see this course's outline, but not its lesson text or files.")).toBeVisible()
+})
+
+// Findings of 31 December 2026: the preview of a withheld lesson was an empty page.
+const WITHHELD = 'Only the organization’s own admins and course staff can open this lesson.'
+for (const lesson of ['reading', 'video', 'quiz'])
+  test(`the preview says that a ${lesson} lesson is withheld, below its title`, async ({ page }) => {
+    await open(page, `/admin/courses/${COURSE}/preview`, { lesson })
+    const title = page.getByRole('heading', { level: 2, name: 'Exits' })
+    await expect(title).toBeVisible()
+    await expect(title.locator('xpath=following-sibling::*[1]')).toHaveText(WITHHELD)
+    await expect(title.locator('xpath=following-sibling::*')).toHaveCount(1)
+    await expect(title.locator('xpath=preceding-sibling::*')).toHaveCount(1) // the small line; no player
+    await expect(page.getByText('Preview as learner. Nothing is recorded')).toBeVisible()
+  })
+
+test('a Platform Admin sees an empty lesson of a platform course as empty, not withheld', async ({ page }) => {
+  await open(page, `/admin/courses/${COURSE}/preview`, { platform: true })
+  await expect(page.getByRole('heading', { level: 2, name: 'Exits' })).toBeVisible()
+  await expect(page.getByText(WITHHELD)).toHaveCount(0)
 })
