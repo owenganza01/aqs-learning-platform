@@ -240,7 +240,7 @@ const COURSE_TABLES = [
   { address: '/o/abc/manage', role: 'org_admin', name: 'Course progress', notice: 'Course figures are not available right now.' },
 ] as const
 
-async function openCourseTable(page: Page, { address, role, name }: (typeof COURSE_TABLES)[number], width: number, courses: Array<typeof C1>, refused = false) {
+async function openCourseTable(page: Page, { address, role, name }: (typeof COURSE_TABLES)[number], width: number, courses: Array<Omit<typeof C1, 'publication_requested_at'> & { publication_requested_at: string | null }>, refused = false) {
   await page.setViewportSize({ width, height: 900 })
   const figures = courses.filter((c) => c.status === 'published').map((c) => ({ course_id: c.id, course_title: c.title, course_status: c.status, learners: 112, completed: c.id === WIDEST.id ? 112 : 40, overdue: c.id === WIDEST.id ? 112 : 0, quiz_attempted: 100, quiz_passed: 100 }))
   const summary = () => (refused ? { status: 403, json: { code: '42501', message: 'AQS: not permitted' } } : { json: figures })
