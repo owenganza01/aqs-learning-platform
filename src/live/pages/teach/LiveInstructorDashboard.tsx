@@ -7,7 +7,7 @@ import { DashboardSection, Figures, type Figure } from '../../components/Dashboa
 import table from '../../components/Dashboard/HomeTable.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
-import { authoring, slugify } from '../../data/authoring'
+import { authoring } from '../../data/authoring'
 import { percent } from '../../summary-charts'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
@@ -144,8 +144,7 @@ export function CreateCourseForm({
 }) {
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
-  const [slug, setSlug] = useState('')
-  const create = useAction(() => authoring.createCourse(orgId, title.trim(), slug || slugify(title)))
+  const create = useAction(() => authoring.createCourse(orgId, title.trim()))
   return (
     <form
       id="new"
@@ -158,14 +157,6 @@ export function CreateCourseForm({
       aria-label="Create a course"
     >
       <TextField id="course-title" label="Course title" autoFocus={autoFocus} value={title} required minLength={2} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
-      <TextField
-        id="course-slug"
-        label="Web address"
-        hint="Lowercase letters, numbers and hyphens."
-        value={slug || slugify(title)}
-        pattern="[a-z0-9]+(-[a-z0-9]+)*"
-        onChange={(e) => setSlug(e.target.value)}
-      />
       <ActionFeedback error={create.error} />
       <div className={teach.formActions}>
         <Button type="submit" loading={create.busy}>

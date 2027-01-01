@@ -5,7 +5,7 @@ import { formatDate } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
 import { query } from '../../api'
 import { ActionFeedback } from '../../components/States'
-import { authoring, slugify, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
+import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
 import type { CaptionStatus } from '../../data/video'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource, type Resource } from '../../useResource'
@@ -463,7 +463,7 @@ function NewVersion({ course, coursePath }: { course: AuthoringCourse; coursePat
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(`${course.title} (new version)`)
-  const clone = useAction(() => authoring.clone(course.id, title.trim(), slugify(title)))
+  const clone = useAction(() => authoring.clone(course.id, title.trim()))
   return (
     <section aria-labelledby="new-version" className={styles.panel}>
       <h2 id="new-version" className={styles.panelTitle}>

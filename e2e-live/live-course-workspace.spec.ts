@@ -289,3 +289,21 @@ test('the course staff keep the real warnings about a quiz', async ({ page }) =>
   await expect(editor(page).getByText('Add at least two answers.').first()).toBeVisible()
   await expect(editor(page).getByText(/^Only the course staff see the correct answers/)).toHaveCount(0)
 })
+
+test('a copy gets its own address, also with a title that was used before', async ({ page }) => {
+  const s = finished()
+  s.course.status = 'published'
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const mock = await openWorkspace(page, s, `${COURSE_URL}?tab=review`, { rpc: { clone_course: () => ({ status: 400, json: { code: 'P0001', message: 'AQS: refused for this test' } }) } })
+  await page.getByRole('button', { name: 'Copy to a new draft' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Copy to a new draft' })
+  const copies = () => mock.calls.filter((c) => c.name === 'clone_course').map((c) => (c.body as { p_slug: string }).p_slug)
+  for (const count of [1, 2]) {
+    await dialog.getByRole('button', { name: 'Make the copy' }).click()
+    await expect.poll(() => copies().length).toBe(count)
+    await expect(dialog.getByRole('button', { name: 'Make the copy' })).toBeEnabled()
+  }
+  const [first, second] = copies()
+  expect(first).toMatch(/^cybersecurity-essentials-for-everyday-work-new-version-[0-9a-f]{8}$/)
+  expect(second).not.toBe(first)
+})

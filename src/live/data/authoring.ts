@@ -409,9 +409,12 @@ function splitFull(full: string): { bucket: string; path: string } {
   return { bucket: full.slice(0, slash), path: full.slice(slash + 1) }
 }
 
+/** A course address that can't be refused (0007: 3 to 80 characters, used once). Nobody sees it: courses open by ID. */
+const courseSlug = (title: string) => [slugify(title).slice(0, 71).replace(/-$/, ''), crypto.randomUUID().slice(0, 8)].filter(Boolean).join('-')
+
 export const authoring = {
-  createCourse: (orgId: string | null, title: string, slug: string) =>
-    rpc<string>('create_course', { p_org: orgId, p_title: title, p_slug: slug }),
+  createCourse: (orgId: string | null, title: string) =>
+    rpc<string>('create_course', { p_org: orgId, p_title: title, p_slug: courseSlug(title) }),
   updateDetails: (courseId: string, d: { title: string; summary: string; visibility: string; enrollmentPolicy: string }) =>
     rpc('update_course_details', {
       p_course: courseId,
@@ -588,8 +591,8 @@ export const authoring = {
   declinePublication: (courseId: string, reason: string) =>
     rpc('decline_course_publication', { p_course: courseId, p_reason: reason }),
   archive: (courseId: string, reason: string) => rpc('archive_course', { p_course: courseId, p_reason: reason }),
-  clone: (courseId: string, title: string, slug: string) =>
-    rpc<string>('clone_course', { p_course: courseId, p_title: title, p_slug: slug }),
+  clone: (courseId: string, title: string) =>
+    rpc<string>('clone_course', { p_course: courseId, p_title: title, p_slug: courseSlug(title) }),
 
   addStaff: (courseId: string, userId: string) => rpc('add_course_staff', { p_course: courseId, p_user: userId }),
   removeStaff: (courseId: string, userId: string) => rpc('remove_course_staff', { p_course: courseId, p_user: userId }),
