@@ -69,7 +69,7 @@ export function AccessArea({
           </h2>
           {course.status === 'draft' ? <AccessChoice course={course} orgName={orgName} editable={editable} /> : <PublishedAccess course={course} canOpen={canOpen} onChanged={onReload} />}
         </section>
-        {!platform ? <CourseStaff course={course} userId={userId} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
+        {platform ? <PlatformStaff course={course} userId={userId} /> : <CourseStaff course={course} userId={userId} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} />}
         {!platform ? <Learners course={course} isOrgAdmin={isOrgAdmin} learnersPath={learnersPath} /> : null}
       </SaveArea>
       <aside aria-label="About access" className={styles.side}>
@@ -304,6 +304,28 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
           )
         }}
       </Loaded>
+    </section>
+  )
+}
+
+/** The staff of a platform course: how many, and whether you are one of them. The page has no names to show. */
+function PlatformStaff({ course, userId }: { course: AuthoringCourse; userId: string }) {
+  const others = course.staff.filter((s) => s.userId !== userId).length
+  const people = countOf(others, 'other person', 'other people')
+  const are = others === 1 ? 'is' : 'are'
+  const text =
+    others === course.staff.length
+      ? `You aren’t on the course staff. ${people} ${are}. Names aren’t shown here.`
+      : others === 0
+        ? 'You are the only person on the course staff.'
+        : `You and ${people} are on the course staff. Names aren’t shown here.`
+  return (
+    <section aria-labelledby="course-staff" className={styles.panel}>
+      <h2 id="course-staff" className={styles.panelTitle}>
+        Course staff
+      </h2>
+      <p className={styles.panelText}>Course staff write the lessons and propose the course. They can’t approve their own proposal.</p>
+      <p>{text}</p>
     </section>
   )
 }
