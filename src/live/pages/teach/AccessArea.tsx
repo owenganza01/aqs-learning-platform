@@ -70,7 +70,7 @@ export function AccessArea({
           {course.status === 'draft' ? <AccessChoice course={course} orgName={orgName} editable={editable} /> : <PublishedAccess course={course} canOpen={canOpen} onChanged={onReload} />}
         </section>
         {platform ? <PlatformStaff course={course} userId={userId} /> : <CourseStaff course={course} userId={userId} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} />}
-        {!platform ? <Learners course={course} isOrgAdmin={isOrgAdmin} learnersPath={learnersPath} /> : null}
+        {!platform ? <Learners course={course} userId={userId} isOrgAdmin={isOrgAdmin} learnersPath={learnersPath} /> : null}
       </SaveArea>
       <aside aria-label="About access" className={styles.side}>
         <section>
@@ -330,7 +330,7 @@ function PlatformStaff({ course, userId }: { course: AuthoringCourse; userId: st
   )
 }
 
-function Learners({ course, isOrgAdmin, learnersPath }: { course: AuthoringCourse; isOrgAdmin: boolean; learnersPath: string | null }) {
+function Learners({ course, userId, isOrgAdmin, learnersPath }: { course: AuthoringCourse; userId: string; isOrgAdmin: boolean; learnersPath: string | null }) {
   return (
     <section aria-labelledby="course-learners" id="assign" className={styles.panel}>
       <h2 id="course-learners" className={styles.panelTitle}>
@@ -341,7 +341,7 @@ function Learners({ course, isOrgAdmin, learnersPath }: { course: AuthoringCours
       ) : course.status === 'archived' ? (
         <p className={styles.panelText}>The course is archived. Enrolled learners keep read-only access, and nobody new can be added.</p>
       ) : isOrgAdmin ? (
-        <AssignForm course={course} learnersPath={learnersPath} />
+        <AssignForm course={course} userId={userId} learnersPath={learnersPath} />
       ) : (
         <p className={styles.panelText}>An Organization Admin assigns this course to members.</p>
       )}
@@ -350,7 +350,9 @@ function Learners({ course, isOrgAdmin, learnersPath }: { course: AuthoringCours
 }
 
 /** L5: an Organization Admin assigns a published organization course to members, with an optional due date. */
-function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learnersPath: string | null }) {
+function AssignForm({ course, userId, learnersPath }: { course: AuthoringCourse; userId: string; learnersPath: string | null }) {
+  // Issue 89: an admin who isn't on the course staff gets current members only (G1), so the number says so.
+  const membersOnly = !course.staff.some((s) => s.userId === userId)
   const data = useResource(async () => {
     const [members, learners] = await Promise.all([rpc<Member[]>('organization_members', { p_org: course.orgId }), rpc<Array<{ user_id: string }>>('course_learners', { p_course: course.id })])
     const enrolled = new Set(learners.map((l) => l.user_id))
@@ -393,7 +395,7 @@ function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learner
             }}
           >
             <p>
-              <Badge>{enrolledCount === 0 ? 'Nobody enrolled yet' : `${countOf(enrolledCount, 'learner')} enrolled`}</Badge> {enrolledCount > 0 && learnersPath ? <Link to={learnersPath}>See their progress</Link> : null}
+              <Badge>{enrolledCount === 0 ? (membersOnly ? 'No current members enrolled' : 'Nobody enrolled yet') : `${countOf(enrolledCount, membersOnly ? 'current member' : 'learner')} enrolled`}</Badge> {enrolledCount > 0 && learnersPath ? <Link to={learnersPath}>See their progress</Link> : null}
             </p>
             {candidates.length === 0 ? <Banner tone="info">Every learner of the organization already has this course.</Banner> : null}
             <div className={styles.two}>
