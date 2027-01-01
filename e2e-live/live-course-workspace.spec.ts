@@ -262,3 +262,30 @@ test('an admin who is not on the course staff can read later why a course was de
   await page.reload()
   await expect(banner).toContainText('“The policy is out of date.” Make the changes, then propose the course again.')
 })
+
+test('an approver is told that the correct answers are kept back, not that they are missing', async ({ page }) => {
+  const s = finished({ roles: ['org_admin'], proposedBy: GRACE, staff: [GRACE] })
+  await open(page, s, '?lesson=l4')
+  const note = editor(page).getByText('Only the course staff see the correct answers and the explanations. Every question needs a correct answer before the course can be proposed.', { exact: true })
+  await expect(note).toBeVisible()
+  await expect(editor(page).getByText('Single choice. 3 answers.', { exact: true })).toBeVisible()
+  await expect(editor(page).getByText('Multiple choice. 3 answers.', { exact: true })).toBeVisible()
+  await expect(editor(page).getByText(/Mark (exactly|at least) one correct answer/)).toHaveCount(0)
+
+  // What is really missing is still said: a question with one answer, and one with none.
+  s.quizzes.l4.questions[0].options.length = 1
+  s.quizzes.l4.questions[1].options.length = 0
+  await page.reload()
+  await expect(note).toBeVisible()
+  await expect(editor(page).getByText('Add at least two answers.')).toHaveCount(2)
+})
+
+test('the course staff keep the real warnings about a quiz', async ({ page }) => {
+  const s = draft()
+  s.quizzes.l4.questions[0].options.forEach((o) => (o.correct = false))
+  s.quizzes.l4.questions[1].options.length = 0
+  await open(page, s, '?lesson=l4')
+  await expect(editor(page).getByText('Mark exactly one correct answer.').first()).toBeVisible()
+  await expect(editor(page).getByText('Add at least two answers.').first()).toBeVisible()
+  await expect(editor(page).getByText(/^Only the course staff see the correct answers/)).toHaveCount(0)
+})

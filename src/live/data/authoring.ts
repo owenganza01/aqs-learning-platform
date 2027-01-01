@@ -629,6 +629,8 @@ export interface BuilderQuiz {
   retakeAfterPass: boolean
   revealPolicy: 'after_final_attempt' | 'never'
   questions: BuilderQuestion[]
+  /** This person doesn't get the answer keys: nothing here says which answers are correct. */
+  keysHidden: boolean
 }
 
 const QUESTION_COLUMNS = 'id, prompt, type, position, quiz_options(id, label, position), quiz_question_explanations(body)'
@@ -698,6 +700,8 @@ export async function getBuilderQuiz(lessonId: string, courseId: string): Promis
     retakeAfterPass: row.retake_after_pass,
     revealPolicy: row.reveal_policy,
     questions: (row.quiz_questions ?? []).map((q) => questionOf(q, keys)).sort((a, b) => a.position - b.position),
+    // Every answer is stored together with its key (0009), so answers without any key mean the keys were kept back.
+    keysHidden: keys.length === 0 && (row.quiz_questions ?? []).some((q) => (q.quiz_options ?? []).length > 0),
   }
 }
 

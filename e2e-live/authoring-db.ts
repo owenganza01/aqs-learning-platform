@@ -175,7 +175,8 @@ function tables(s: AuthoringDb): Record<string, Handler> {
       const found = questionsOf(s).find((q) => `eq.${q.id}` === url.searchParams.get('id'))
       return { json: found ? [questionRow(found, 0)] : [] }
     },
-    quiz_option_keys: () => ({ json: questionsOf(s).flatMap((q) => q.options.map((o) => ({ option_id: o.id, is_correct: o.correct }))) }),
+    // As in the database: only the course staff get the answer keys.
+    quiz_option_keys: () => ({ json: !s.staff.includes(USER.id) ? [] : questionsOf(s).flatMap((q) => q.options.map((o) => ({ option_id: o.id, is_correct: o.correct }))) }),
     lesson_resources: () => ({ json: s.documents }),
     enrollments: () => ({ json: [] }),
   }
