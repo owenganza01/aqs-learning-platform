@@ -237,3 +237,14 @@ for (const width of [1440, 820, 390]) {
     }
   })
 }
+
+test('before copying a course, people read what the copy leaves out', async ({ page }) => {
+  const s = finished()
+  s.course.status = 'published'
+  await open(page, s, '?tab=review')
+  await expect(page.getByRole('region', { name: 'Make a new version' })).toContainText('For larger changes. The copy has the outline, lesson texts and quizzes, but no files. This course stays as it is.')
+  await page.getByRole('button', { name: 'Copy to a new draft' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Copy to a new draft' })
+  await expect(dialog.getByText('You edit the copy, then propose it as a new course. At first, only you are on its course staff.', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Files, videos, captions, the cover image, the short line and free samples aren’t copied, so add them again.', { exact: true })).toBeVisible()
+})

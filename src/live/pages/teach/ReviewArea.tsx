@@ -474,7 +474,7 @@ function NewVersion({ course, coursePath }: { course: AuthoringCourse; coursePat
           <Icon name="fileText" size={18} />
           <span className={styles.fileText}>
             <span className={styles.fileName}>Copy the course into a new draft</span>
-            <span className={styles.quiet}>For larger changes. The copy has the lessons, files and quizzes; this course stays as it is.</span>
+            <span className={styles.quiet}>For larger changes. The copy has the outline, lesson texts and quizzes, but no files. This course stays as it is.</span>
           </span>
           <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
             Copy to a new draft
@@ -484,7 +484,12 @@ function NewVersion({ course, coursePath }: { course: AuthoringCourse; coursePat
       {open ? (
         <FormDialog
           title="Copy to a new draft"
-          description="You edit the copy, then propose it as a new course."
+          description={
+            <>
+              <p>You edit the copy, then propose it as a new course. At first, only you are on its course staff.</p>
+              <p>Files, videos, captions, the cover image, the short line and free samples aren’t copied, so add them again.</p>
+            </>
+          }
           submitLabel="Make the copy"
           busy={clone.busy}
           disabled={title.trim().length < 2}
