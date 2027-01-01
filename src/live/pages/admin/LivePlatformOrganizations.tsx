@@ -7,10 +7,12 @@ import createStyles from './OrganizationCreate.module.css'
 import sectionStyles from './Sections.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { slugify } from '../../data/authoring'
 import { platformActions, platformReport, type ReportRow } from '../../data/platform'
 import { platformShell } from '../../navigation'
 import type { OrgStatus } from '../../session-context'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { ORG_STATUS } from './org-status'
 import { formatDate } from '../../../lib/format-date'
@@ -213,12 +215,23 @@ export default function LivePlatformOrganizations() {
 }
 
 export function LiveOrganizationCreate() {
+  return (
+    <LiveShell shell={platformShell()}>
+      <UnsavedChanges>
+        <CreateOrganization />
+      </UnsavedChanges>
+    </LiveShell>
+  )
+}
+
+function CreateOrganization() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
+  const release = useUnsavedChanges(name.trim() !== '' || slug !== '')
   const create = useAction(() => platformActions.createOrganization(name.trim(), slug || slugify(name).slice(0, 63)))
   return (
-    <LiveShell shell={platformShell()}>
+    <>
       <PageHeader title="New organization" description="Create the organization in draft. Invite its Organization Admin next." />
       <div className={createStyles.layout}>
         <Card padding="lg" className={createStyles.card}>
@@ -227,7 +240,9 @@ export function LiveOrganizationCreate() {
             onSubmit={async (event) => {
               event.preventDefault()
               const result = await create.run()
-              if (result.ok) navigate(`/admin/organizations/${result.value}`)
+              if (!result.ok) return
+              release()
+              navigate(`/admin/organizations/${result.value}`)
             }}
           >
             <TextField id="org-name" label="Organization name" required minLength={2} maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
@@ -254,7 +269,7 @@ export function LiveOrganizationCreate() {
           <p>It starts as a draft. Activate it after its Organization Admin accepts the invitation.</p>
         </aside>
       </div>
-    </LiveShell>
+    </>
   )
 }
 
