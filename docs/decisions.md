@@ -1132,6 +1132,16 @@ Auth settings changes until Owen separately approves each design and change.
 - For a course video, Platform Admins may see the state, the percentage, the last upload error, the YouTube video ID and which storage service holds the file. The permission matrix listed the state and percentage only, which was narrower than the review page needs: D39 asks a Platform Admin to check the actual video on YouTube.
 - This applies to any course, as the matrix already said. The owner was offered a limit to public courses and did not choose it.
 
+## D51 — Five choices from test round 2 (owner, 1 January 2027)
+
+The owner agreed with all five recommendations; each belongs to an issue in `docs/test-round-2.md`.
+
+1. **Decline reason (issue 75).** When a publication request is withdrawn, the reason of the last decline shows again to the people who could read it before. It stays hidden while the course waits for a decision.
+2. **Course staff after publication (issue 63; completes P3).** Organization Admins may add and remove the staff of a published course, also themselves. The last person can't be removed. Staff of a public course see its learners' results (G1); every change is recorded.
+3. **Names after access ended (issues 93, 95, 97; extends Q-08-1).** A suspended or removed member keeps seeing the titles of their own enrolled courses and the names of their own organizations, and nothing else of them. People who were never enrolled or never members learn nothing.
+4. **DNS record (issue 92; completes D40).** The AQS administrator sends the DNS record to the organization by hand. AQS sends no email for it.
+5. **No quiz attempts left (issue 68).** The pages say so clearly. Giving extra attempts is not part of this change and stays an open point.
+
 ## Amendment index
 
 The older entries listed here keep their original text. This index records how later entries relate to them.
