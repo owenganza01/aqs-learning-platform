@@ -248,3 +248,17 @@ test('before copying a course, people read what the copy leaves out', async ({ p
   await expect(dialog.getByText('You edit the copy, then propose it as a new course. At first, only you are on its course staff.', { exact: true })).toBeVisible()
   await expect(dialog.getByText('Files, videos, captions, the cover image, the short line and free samples aren’t copied, so add them again.', { exact: true })).toBeVisible()
 })
+
+test('an admin who is not on the course staff can read later why a course was declined', async ({ page }) => {
+  const s = finished({ roles: ['org_admin'], staff: [GRACE], declined: { reason: 'The policy is out of date.', declined_at: '2026-12-21T09:00:00Z' } })
+  await open(page, s, '?tab=review')
+  const banner = page.getByText(/^Not approved on/).locator('..')
+  await expect(banner).toContainText('Not approved on 21 Dec 2026. The approver wrote: “The policy is out of date.” The course staff can change it and propose it again.')
+  const panel = page.getByRole('heading', { name: 'Not waiting for a decision' }).locator('..')
+  await expect(panel).toContainText('The course staff are working on this course. It appears here for a decision when they propose it.')
+
+  // The staff themselves are told what to do next.
+  Object.assign(s, { roles: ['instructor'], staff: [USER.id] })
+  await page.reload()
+  await expect(banner).toContainText('“The policy is out of date.” Make the changes, then propose the course again.')
+})

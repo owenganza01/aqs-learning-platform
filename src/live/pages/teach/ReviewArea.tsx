@@ -131,8 +131,8 @@ export function ReviewArea({
         {course.status === 'draft' && !pending && isStaff ? <LeftToDo course={course} checklist={checklist} busy={run.busy} onFix={onFix} onPropose={() => void run.run(() => authoring.requestPublication(course.id), 'Proposed. Another approver decides.')} /> : null}
         {course.status === 'draft' && !pending && !isStaff ? (
           <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Not proposed yet</h2>
-            <p className={styles.panelText}>The course staff are still writing this course. It appears here for a decision when they propose it.</p>
+            <h2 className={styles.panelTitle}>Not waiting for a decision</h2>
+            <p className={styles.panelText}>The course staff are working on this course. It appears here for a decision when they propose it.</p>
           </section>
         ) : null}
 
