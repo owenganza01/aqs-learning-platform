@@ -271,6 +271,9 @@ test('an approver is told that the correct answers are kept back, not that they 
   await expect(editor(page).getByText('Single choice. 3 answers.', { exact: true })).toBeVisible()
   await expect(editor(page).getByText('Multiple choice. 3 answers.', { exact: true })).toBeVisible()
   await expect(editor(page).getByText(/Mark (exactly|at least) one correct answer/)).toHaveCount(0)
+  await editor(page).getByRole('button', { name: /^1\. You receive a message/ }).click()
+  await expect(editor(page).getByText('Pay the invoice before the due date')).toBeVisible()
+  await expect(editor(page).getByText(/^Explanation:/)).toHaveCount(0)
 
   // What is really missing is still said: a question with one answer, and one with none.
   s.quizzes.l4.questions[0].options.length = 1

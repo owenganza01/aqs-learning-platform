@@ -154,7 +154,7 @@ export async function openWorkspace(page: Page, s: AuthoringDb, path = COURSE_UR
 
 function tables(s: AuthoringDb): Record<string, Handler> {
   const optionRow = (o: { id: string; label: string }, position: number) => ({ id: o.id, label: o.label, position })
-  const questionRow = (q: QuestionRow, position: number) => ({ id: q.id, prompt: q.prompt, type: q.type, position, quiz_options: q.options.map(optionRow), quiz_question_explanations: q.explanation ? [{ body: q.explanation }] : [] })
+  const questionRow = (q: QuestionRow, position: number) => ({ id: q.id, prompt: q.prompt, type: q.type, position, quiz_options: q.options.map(optionRow), quiz_question_explanations: q.explanation && s.staff.includes(USER.id) ? [{ body: q.explanation }] : [] })
   const courseRow = () => ({
     id: COURSE_ID, slug: 'cybersecurity-essentials', ...s.course, publication_requested_at: s.proposedBy ? '2026-12-20T09:00:00Z' : null, updated_at: '2026-12-20T09:00:00Z', published_at: s.course.status === 'draft' ? null : '2026-12-21T09:00:00Z',
     course_staff: s.staff.map((user_id) => ({ user_id })),
@@ -175,7 +175,7 @@ function tables(s: AuthoringDb): Record<string, Handler> {
       const found = questionsOf(s).find((q) => `eq.${q.id}` === url.searchParams.get('id'))
       return { json: found ? [questionRow(found, 0)] : [] }
     },
-    // As in the database: only the course staff get the answer keys.
+    // As in the database: only the course staff get the answer keys (and the explanations, in questionRow).
     quiz_option_keys: () => ({ json: !s.staff.includes(USER.id) ? [] : questionsOf(s).flatMap((q) => q.options.map((o) => ({ option_id: o.id, is_correct: o.correct }))) }),
     lesson_resources: () => ({ json: s.documents }),
     enrollments: () => ({ json: [] }),
