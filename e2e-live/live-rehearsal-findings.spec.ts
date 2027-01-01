@@ -173,6 +173,9 @@ test('an Organization Admin gets from Learners, and from a published course, to 
   const form = page.getByRole('region', { name: 'Learners', exact: true })
   await expect(form.getByLabel('Member')).toBeFocused()
   await expect(form).toBeInViewport({ ratio: 0.9 })
+  // Issue 62: said before the person assigns, because neither can be changed afterwards.
+  await expect(form.getByLabel('Due date')).toHaveAccessibleDescription('You can’t add, change or remove it later.')
+  await expect(form.getByText('Members you assign see the course in My courses. You can’t undo an assignment.')).toBeVisible()
   await page.getByRole('tab', { name: 'Review and publish' }).click()
   await page.getByRole('region', { name: 'Learners can take this course' }).getByRole('link', { name: 'Assign learners' }).click()
   await expect(form.getByLabel('Member')).toBeFocused()

@@ -353,7 +353,7 @@ function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learner
 
   return (
     <>
-      <p className={styles.panelText}>Members you assign see the course in My courses.</p>
+      <p className={styles.panelText}>Members you assign see the course in My courses. You can’t undo an assignment.</p>
       <ActionFeedback error={assign.error} success={message} />
       <Loaded resource={data} label="Loading members" loading="form">
         {({ candidates, enrolledCount }) => (
@@ -382,7 +382,7 @@ function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learner
                 onChange={(e) => setPerson(e.target.value)}
                 options={[{ value: '', label: candidates.length ? 'Choose a member' : 'Everyone is already enrolled' }, ...candidates.map((m) => ({ value: m.user_id, label: `${m.full_name || m.email} (${m.email})` }))]}
               />
-              <TextField id="assign-due" label="Due date" type="date" optional value={due} onChange={(e) => setDue(e.target.value)} />
+              <TextField id="assign-due" label="Due date" hint="You can’t add, change or remove it later." type="date" optional value={due} onChange={(e) => setDue(e.target.value)} />
             </div>
             <div>
               <Button type="submit" disabled={!person} loading={assign.busy}>
