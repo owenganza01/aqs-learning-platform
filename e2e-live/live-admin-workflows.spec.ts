@@ -269,6 +269,45 @@ test('organization page: details that are not saved are asked about before anoth
   await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
 })
 
+/* Issue 91: the database refused these, and the page then pointed at "Type of organization". */
+test('organization page: a website or email in the wrong form is refused at its field, before it is sent', async ({ page }) => {
+  const mock = await platform(page, { rpc: { set_organization_profile: () => ({ json: null }) } })
+  await page.goto(`/admin/organizations/${ORG.id}?tab=details`)
+  const website = page.getByLabel('Website')
+  const email = page.getByLabel('Primary contact email')
+  const save = page.getByRole('button', { name: 'Save profile' })
+  await expect(website).toHaveAccessibleDescription('Starting with http:// or https://.')
+  await website.fill('www.zz-test.example')
+  await expect(website).toHaveAccessibleDescription(/Enter a web address starting with http:\/\/ or https:\/\/\./)
+  await save.click()
+  await expect(website).toBeFocused()
+  await website.fill(' https://zz-test.example ')
+  await expect(website).toHaveAccessibleDescription('Starting with http:// or https://.')
+
+  await email.fill('zz-contact@zz')
+  await expect(email).toHaveAccessibleDescription('Enter a valid email address, like name@example.com.')
+  await save.click()
+  await expect(email).toBeFocused()
+  await email.fill('')
+  await expect(email).toHaveAccessibleDescription('Enter the contact’s email address.')
+  expect(mock.calls.some((c) => c.name === 'set_organization_profile')).toBe(false)
+
+  await email.fill('zz-contact@zz-test.example')
+  await save.click()
+  await expect(page.getByText('The organization profile was saved.')).toBeVisible()
+  expect(mock.calls.find((c) => c.name === 'set_organization_profile')?.body).toMatchObject({ p_website: 'https://zz-test.example', p_contact_email: 'zz-contact@zz-test.example' })
+})
+
+/* A refusal that names no field doesn't move the focus to one. */
+test('organization page: a failed save of the profile leaves the focus where it was', async ({ page }) => {
+  await platform(page, { rpc: { set_organization_profile: () => FAIL } })
+  await page.goto(`/admin/organizations/${ORG.id}?tab=details`)
+  await page.getByLabel('Country').fill('Uganda')
+  await page.getByLabel('Country').press('ControlOrMeta+s')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByLabel('Country')).toBeFocused()
+})
+
 test("organization page: a Platform Admin corrects the organization's name", async ({ page }) => {
   let name = ORG.name
   const mock = await platform(page, {
