@@ -180,7 +180,7 @@ function Workspace({
     captions.reload()
   }
 
-  const status = courseStatus(course)
+  const status = courseStatus({ ...course, declinedAt: declined.data?.declinedAt })
   const coursesPath = `${teachBase}/courses`
   const coursePath = `${coursesPath}/${course.id}`
   const area = areaOf(params.get('tab'), hash)

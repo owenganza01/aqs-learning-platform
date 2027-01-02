@@ -8,14 +8,14 @@ import styles from '../../components/Dashboard/HomeTable.module.css'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
-import { listOrgCourses, type OrgCourse } from '../../data/authoring'
+import { courseTasks, listOrgCourses, type OrgCourse } from '../../data/authoring'
 import { listInvitations, listMembers, type Invitation } from '../../data/orgAdmin'
 import { orgLearningSummary, type OrgCourseSummary } from '../../data/summaries'
 import { orgAdminShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { percent } from '../../summary-charts'
 import { useResource } from '../../useResource'
-import { courseStatus } from '../teach/teach-data'
+import { courseStatus, withDeclines } from '../teach/teach-data'
 
 /*
  * Home of an organization's workspace at /o/:orgSlug/manage (redesign, 25 December 2026; Figma page 12, screen B):
@@ -77,13 +77,14 @@ function attention(base: string, courses: CourseRow[], pending: Invitation[], ro
 export default function LiveOrgAdminDashboard() {
   const org = useCurrentOrg()
   const data = useResource(async () => {
-    const [members, invitations, courses, summary] = await Promise.all([
+    const [members, invitations, courses, summary, { tasks }] = await Promise.all([
       listMembers(org.id),
       listInvitations(org.id),
       listOrgCourses(org.id),
       orgLearningSummary(org.id).catch(() => null),
+      courseTasks(org.id),
     ])
-    return { members, invitations, courses, summary, loadedAt: Date.now() }
+    return { members, invitations, courses: withDeclines(courses, tasks), summary, loadedAt: Date.now() }
   }, org.id, { keepAs: 'org-dashboard' })
   const base = `/o/${org.slug}`
 

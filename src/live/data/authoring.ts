@@ -37,6 +37,8 @@ export interface OrgCourse {
   summary: string | null
   category: string | null
   thumbnailPath: string | null
+  /** When the draft was last declined, if it was not proposed again; filled from courseTasks(). */
+  declinedAt?: string | null
 }
 
 type OrgCourseRow = {
@@ -365,6 +367,35 @@ export async function lastDecline(courseId: string): Promise<{ reason: string; d
   const answer = await rpcIfPresent<Array<{ reason: string; declined_at: string }>>('course_last_decline', { p_course: courseId })
   const row = answer.missing ? undefined : answer.value[0]
   return row ? { reason: row.reason, declinedAt: row.declined_at } : null
+}
+
+export interface CourseTask {
+  courseId: string
+  title: string
+  /** Proposed by someone else, for an admin to decide. */
+  toApprove: boolean
+  declinedAt: string | null
+  captionsToCheck: number
+  /** Never the caller's own corrections. */
+  correctionsToDecide: number
+}
+
+/**
+ * 0053: what waits on an organization's courses, or on the platform's when orgId is null. Only courses with something
+ * to tell this person. Never rejects: `failed` says that it could not be asked; before the migration nothing waits.
+ */
+export async function courseTasks(orgId: string | null): Promise<{ tasks: CourseTask[]; failed: boolean }> {
+  type Row = { course_id: string; course_title: string; to_approve: boolean; declined_at: string | null; captions_to_check: number; corrections_to_decide: number }
+  try {
+    const answer = await rpcIfPresent<Row[]>('course_tasks', { p_org: orgId })
+    const rows = answer.missing ? [] : answer.value
+    return {
+      tasks: rows.map((r) => ({ courseId: r.course_id, title: r.course_title, toApprove: r.to_approve, declinedAt: r.declined_at, captionsToCheck: r.captions_to_check, correctionsToDecide: r.corrections_to_decide })),
+      failed: false,
+    }
+  } catch {
+    return { tasks: [], failed: true }
+  }
 }
 
 function checkFile(file: File, types: string[], maxBytes: number, typeMessage: string, sizeMessage: string) {

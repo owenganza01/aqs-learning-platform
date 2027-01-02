@@ -10,12 +10,12 @@ import { Loaded } from '../../components/States'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
-import { listOrgCourses, type OrgCourse } from '../../data/authoring'
+import { courseTasks, listOrgCourses, type OrgCourse } from '../../data/authoring'
 import { platformShell } from '../../navigation'
 import { useResource } from '../../useResource'
 import { CourseList } from '../teach/CourseList'
 import { CreateCourseForm } from '../teach/LiveInstructorDashboard'
-import { courseStatus } from '../teach/teach-data'
+import { courseStatus, withDeclines } from '../teach/teach-data'
 
 /*
  * Courses at /admin/courses. Platform courses (P1): Platform Admins create and approve them,
@@ -28,13 +28,14 @@ type Pending = { id: string; title: string; org_id: string }
 export default function LivePlatformCourses() {
   const [creating, setCreating] = useState(false)
   const data = useResource(async () => {
-    const [platform, pending] = await Promise.all([
+    const [platform, pending, { tasks }] = await Promise.all([
       listOrgCourses(null),
       query<Pending[]>((db) =>
         db.from('courses').select('id, title, org_id').eq('owner_type', 'organization').eq('status', 'draft').not('publication_requested_at', 'is', null),
       ),
+      courseTasks(null),
     ])
-    return { platform, pending }
+    return { platform: withDeclines(platform, tasks), pending }
   }, 'platform-courses', { keepAs: 'platform-courses' })
 
   const columns: Array<TableColumn<OrgCourse>> = [
