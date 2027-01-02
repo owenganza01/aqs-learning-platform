@@ -156,6 +156,23 @@ test('Home does not say that everything is finished while an unfinished course i
   await expect(page.getByText('You have 1 course to finish.')).toBeVisible()
 })
 
+/* Issue 100: the notice touched the large card, and a heading below it read as part of it. */
+for (const [what, others, next] of [['the large card', [B], 'Start learning'], ['the heading', [], 'My courses']] as const) {
+  test(`Home keeps 24 px between the notice and ${what}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await signIn(page)
+    await mockSupabase(page, withHidden('active', [...others]))
+    await page.goto('/learn')
+    const notice = page.getByRole('status').filter({ hasText: 'Zoning law is not available right now.' })
+    const below = page.getByRole('region', { name: next, exact: true })
+    await expect(below).toBeVisible()
+    await expect.poll(async () => {
+      const [top, bottom] = [(await notice.boundingBox())!, (await below.boundingBox())!]
+      return bottom.y - top.y - top.height
+    }).toBe(24)
+  })
+}
+
 /* Issue 93: the courses that can't be opened are named below the others, also while a filter matches nothing. */
 test('My courses names a course that is not available below the ones that are', async ({ page }) => {
   await signIn(page)

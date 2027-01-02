@@ -41,12 +41,14 @@ export default function LiveLearnerDashboard() {
       {overview.state === 'loading' ? <LoadingBlock label="Loading your dashboard" shape="cards" /> : null}
       {overview.state === 'error' ? <ErrorBanner error={overview.error} onRetry={overview.reload} /> : null}
       {overview.state === 'ready' && overview.data.unavailable.length > 0 ? (
-        <Banner tone="info">
-          {overview.data.unavailable.length === 1
-            ? `${overview.data.unavailable[0].title} is not available right now. `
-            : `${overview.data.unavailable.length} of your courses are not available right now. `}
-          Your records are kept. <Link to="/my-courses">See My courses</Link>
-        </Banner>
+        <div className={home.notice}>
+          <Banner tone="info">
+            {overview.data.unavailable.length === 1
+              ? `${overview.data.unavailable[0].title} is not available right now. `
+              : `${overview.data.unavailable.length} of your courses are not available right now. `}
+            Your records are kept. <Link to="/my-courses">See My courses</Link>
+          </Banner>
+        </div>
       ) : null}
       {overview.state === 'ready' ? (
         <DashboardBody {...overview.data} />
