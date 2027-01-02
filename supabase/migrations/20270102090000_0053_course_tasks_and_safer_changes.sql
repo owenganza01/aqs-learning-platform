@@ -122,6 +122,7 @@ declare
   v_min    integer := case when p_target = 'course_title' then 2 else 1 end;
   v_max    integer := case p_target when 'course_summary' then 2000 when 'lesson_body' then 200000 when 'quiz_question_prompt' then 2000
                                     when 'quiz_option_label' then 500 when 'question_explanation' then 5000 else 200 end;
+  v_seen   integer;
 begin
   select * into v_ref from private.correction_target_text(p_target, p_target_id);
   if v_ref.course_id is null then
@@ -144,10 +145,12 @@ begin
     raise exception 'AQS: the corrected text must differ from the current text' using errcode = '22023';
   end if;
   -- 0053: a correction never empties a text (P4), and keeps to the limits of the text it changes.
-  if v_new !~ '\S' then
+  -- Only characters that show something count. The others are named one by one: what \s covers depends on the server.
+  v_seen := char_length(regexp_replace(v_new, '[\u0001-\u0020\u007F-\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u17B4\u17B5\u180B-\u180F\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFE00-\uFE0F\uFEFF\uFFA0]', '', 'g'));
+  if v_seen = 0 then
     raise exception 'AQS: write the corrected text; a correction cannot leave it empty' using errcode = '22023';
   end if;
-  if char_length(v_new) not between v_min and v_max then
+  if v_seen < v_min or char_length(v_new) > v_max then
     raise exception 'AQS: the corrected text needs % to % characters', v_min, to_char(v_max, 'FM999,999') using errcode = '22023';
   end if;
   if char_length(coalesce(p_note, '')) > 1000 then

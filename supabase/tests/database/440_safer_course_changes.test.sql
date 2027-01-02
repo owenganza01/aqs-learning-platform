@@ -40,7 +40,7 @@ create function pg_temp.propose(p_target text, p_id text, p_text text) returns t
 $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
-select plan(87);
+select plan(99);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (pg_temp.u('8a0'), 'spa@safer.example.test',  '{"full_name": "Pat Platform"}'),
@@ -161,6 +161,20 @@ select is(pg_temp.propose(t, i, repeat('x', n)), '22023 AQS: the corrected text 
 select is(pg_temp.propose(t, i, repeat('x', n)), 'ok', format('%s: %s is accepted', t, n))
   from (values ('course_title', 'c', 2), ('course_title', 'c', 200), ('module_title', 'm', 1), ('lesson_title', 'l', 200), ('course_summary', 'c', 2000),
                ('lesson_body', 'l', 200000), ('quiz_question_prompt', 'q1', 2000), ('quiz_option_label', 'o4', 500), ('question_explanation', 'q1', 5000)) v(t, i, n);
+-- Characters that show nothing do not count as text, whatever character table the server uses.
+select is(pg_temp.propose(t, i, x), want, t || ': ' || what)
+  from (values ('lesson_body', 'l', U&'\200B', 'a zero-width space is refused', '22023 AQS: write the corrected text; a correction cannot leave it empty'),
+               ('course_title', 'c', U&'\2060\FEFF', 'a word joiner and a byte order mark are refused', '22023 AQS: write the corrected text; a correction cannot leave it empty'),
+               ('quiz_option_label', 'o4', U&'\200B\00AD', 'a zero-width space and a soft hyphen are refused', '22023 AQS: write the corrected text; a correction cannot leave it empty'),
+               ('module_title', 'm', U&'\00A0\3000', 'only wide and fixed spaces are refused', '22023 AQS: write the corrected text; a correction cannot leave it empty'),
+               ('course_summary', 'c', U&'\2003\2028', 'an em space and a line separator are refused', '22023 AQS: write the corrected text; a correction cannot leave it empty'),
+               ('course_title', 'c', E'A\n', 'one letter and a line break are refused', '22023 AQS: the corrected text needs 2 to 200 characters'),
+               ('course_title', 'c', U&'A\200B', 'one letter and a zero-width space are refused', '22023 AQS: the corrected text needs 2 to 200 characters'),
+               ('quiz_option_label', 'o4', '42', 'a number is accepted', 'ok'),
+               ('quiz_option_label', 'o4', U&'\2026', 'an ellipsis is accepted', 'ok'),
+               ('quiz_option_label', 'o4', '%', 'a percent sign is accepted', 'ok'),
+               ('lesson_body', 'l', U&'\2764\FE0F', 'one emoji is accepted', 'ok'),
+               ('lesson_body', 'l', U&'\0646\200C\0627', 'letters joined by an invisible character are accepted', 'ok')) v(t, i, x, what, want);
 -- Undoing an approved correction stays possible, also back to an empty text.
 select pg_temp.act_as(pg_temp.u('8a2'));
 select set_config('t.k1', public.propose_course_correction('course_summary', pg_temp.id('c'), 'A summary', 'typo', true)::text, true);
