@@ -173,6 +173,48 @@ test('submission: a refused upload withdraws the submission, never finishes it a
   expect(names.filter((n) => LESSON_WRITES.includes(n))).toEqual([])
 })
 
+/* Issue 56: the reason stood above the form, out of sight of the person who had just pressed a button at its end. */
+for (const width of [1440, 390]) {
+  test(`submission: a file of a wrong type is refused at the field, before anything is sent, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    const mock = await openEditor(page, { visibility: 'public', rpc: { my_video_submissions: submissions([]) } })
+    await page.goto(`/o/abc/teach/courses/${COURSE_ID}?tab=content&lesson=${LESSON}`) // on a phone the outline opens first
+    const form = await fillSubmission(page)
+    await expect(form.getByText('Selected: lecture.mp4')).toBeVisible()
+    const field = form.locator('input[type=file]').first()
+    await field.setInputFiles({ name: 'lecture.mov', mimeType: 'video/quicktime', buffer: Buffer.from('fake mov') })
+    const reason = form.getByText('Wrong file type: Videos must be MP4 or WebM files.')
+    await expect(reason).toBeVisible()
+    await expect(field).toHaveAccessibleDescription('Wrong file type: Videos must be MP4 or WebM files.')
+    const zone = form.locator('label').filter({ hasText: 'Choose the video file' })
+    const [above, below] = [(await zone.boundingBox())!, (await reason.boundingBox())!]
+    expect(below.y - (above.y + above.height)).toBeCloseTo(8, 0)
+    // The refused file is not kept, so there is nothing to submit.
+    await expect(form.getByRole('button', { name: 'Submit for review' })).toBeDisabled()
+    expect(mock.calls.some((c) => c.name === 'begin_video_submission')).toBe(false)
+    await field.setInputFiles(video)
+    await expect(form.getByText('Selected: lecture.mp4')).toBeVisible()
+    await expect(reason).toHaveCount(0)
+  })
+
+  test(`submission: why submitting failed stands directly below the button, in view, at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await openEditor(page, { visibility: 'public', rpc: { my_video_submissions: submissions([]), begin_video_submission: () => ({ status: 400, json: { code: 'P0001', message: 'AQS: this lesson already has an open submission' } }) } })
+    await page.goto(`/o/abc/teach/courses/${COURSE_ID}?tab=content&lesson=${LESSON}`)
+    const form = await fillSubmission(page)
+    const button = form.getByRole('button', { name: 'Submit for review' })
+    await button.evaluate((b) => b.scrollIntoView({ block: 'center' }))
+    await button.click()
+    const message = form.getByRole('alert')
+    await expect(message).toBeVisible()
+    await expect(message).toBeInViewport({ ratio: 1 })
+    await settleAnimations(page)
+    const [above, below] = [(await button.boundingBox())!, (await message.boundingBox())!]
+    expect(below.y - (above.y + above.height)).toBeCloseTo(16, 0)
+    await expect(button).toBeFocused()
+  })
+}
+
 test('submission: a timed SRT caption file is converted to WebVTT and uploaded to its issued path before finish', async ({ page }) => {
   const rows: unknown[] = []
   let uploaded = ''
