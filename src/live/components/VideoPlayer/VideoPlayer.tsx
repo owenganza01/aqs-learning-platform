@@ -128,24 +128,31 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
   const storage = () => (keepPosition ? visitStorage() : null)
   // Where to continue after a URL refresh, and whether the video was playing.
   // (A first load reads the saved position when the media is ready: the learner's ID may arrive after the first render.)
-  const resume = useRef<{ time: number; playing: boolean }>({ time: 0, playing: false })
+  const resume = useRef({ time: 0, playing: false, captionsOff: false })
+  const remember = (video: HTMLVideoElement) => {
+    // Only a loaded element knows where playback is; before that, keep the saved position.
+    if (video.readyState > 0) resume.current = { time: video.currentTime, playing: !video.paused, captionsOff: video.textTracks[0]?.mode === 'disabled' }
+  }
   const lastSave = useRef(0)
 
   useEffect(() => {
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    let worksUntil = 0
     const fetchUrls = async () => {
       try {
         const signed = await signBoth(lessonId, spoken !== null)
         if (cancelled) return
-        const video = videoRef.current
-        // Only a loaded element knows where playback is; before that, keep the saved position.
-        if (video && video.readyState > 0) resume.current = { time: video.currentTime, playing: !video.paused }
+        if (videoRef.current) remember(videoRef.current)
         setSource(signed)
         setFailed(false)
+        worksUntil = signed.expiresAt
         timer = setTimeout(fetchUrls, Math.max(30_000, signed.expiresAt - Date.now() - 60_000))
       } catch {
-        if (!cancelled) setFailed(true)
+        if (cancelled) return
+        // Issue 102: while the present address works, the video stays and the renewal is tried again.
+        if (Date.now() < worksUntil) timer = setTimeout(fetchUrls, 10_000)
+        else setFailed(true)
       }
     }
     void fetchUrls()
@@ -156,8 +163,6 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
   }, [lessonId, spoken, attempt])
 
   const retry = () => {
-    const video = videoRef.current
-    if (video && video.currentTime > 0) resume.current = { time: video.currentTime, playing: false }
     setFailed(false)
     setSource(null)
     setAttempt((n) => n + 1)
@@ -184,18 +189,23 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
           crossOrigin="anonymous"
           aria-label={`Video: ${title}`}
           onLoadedMetadata={(event) => {
-            const { playing } = resume.current
+            const { playing, captionsOff } = resume.current
             const time = resume.current.time || readPosition(storage(), key)
             if (time > 0 && time < event.currentTarget.duration) event.currentTarget.currentTime = time
+            if (captionsOff && event.currentTarget.textTracks[0]) event.currentTarget.textTracks[0].mode = 'disabled'
             if (playing) void event.currentTarget.play().catch(() => undefined)
           }}
           onTimeUpdate={(event) => {
+            remember(event.currentTarget)
             const now = Date.now()
             if (now - lastSave.current < 5000) return
             lastSave.current = now
             savePosition(storage(), key, event.currentTarget.currentTime, event.currentTarget.duration)
           }}
-          onPause={(event) => savePosition(storage(), key, event.currentTarget.currentTime, event.currentTarget.duration)}
+          onPause={(event) => {
+            remember(event.currentTarget)
+            savePosition(storage(), key, event.currentTarget.currentTime, event.currentTarget.duration)
+          }}
           onEnded={(event) => savePosition(storage(), key, event.currentTarget.duration, event.currentTarget.duration)}
           controls
           controlsList="nodownload"

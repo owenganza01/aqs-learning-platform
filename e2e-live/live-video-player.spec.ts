@@ -34,16 +34,16 @@ function silentWav(seconds = 3, rate = 8000): Buffer {
   return Buffer.concat([header, data])
 }
 
-async function openLesson(page: Page, content: { video_path: string | null; youtube_id: string | null }, extra: { rpc?: Record<string, Handler>; functions?: Record<string, Handler> } = {}) {
+async function openLesson(page: Page, content: { video_path: string | null; youtube_id: string | null }, extra: { rpc?: Record<string, Handler>; functions?: Record<string, Handler>; seconds?: number } = {}) {
   await signIn(page)
   // The YouTube frame and the signed media, answered locally.
   await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>player</title>' }))
   // Signed media with CORS and byte ranges (as Supabase Storage serves them), so it can be seeked.
   await page.route('https://media.test/**', (route) => {
-    const captions = route.request().url().endsWith('.vtt')
+    const captions = new URL(route.request().url()).pathname.endsWith('.vtt')
     const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges' }
     if (captions) return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'text/vtt' }, body: 'WEBVTT\n\n00:00.000 --> 00:02.000\nMuraho\n' })
-    const wav = silentWav()
+    const wav = silentWav(extra.seconds)
     const range = /bytes=(\d+)-(\d*)/.exec(route.request().headers()['range'] ?? '')
     if (!range) return route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'audio/wav', 'Accept-Ranges': 'bytes' }, body: wav })
     const start = Number(range[1])
@@ -179,3 +179,98 @@ for (const width of [1440, 390]) {
     }
   })
 }
+
+/* Issue 102: a renewal of the signed address that fails must not take the video away while the present address works. */
+test.describe('stored video: renewing its address', () => {
+  const STORED = { video_path: `${COURSE.id}/${VIDEO_LESSON.id}/0000-org.mp4`, youtube_id: null }
+  const alert = (page: Page) => page.getByRole('alert').getByText('The video could not be loaded.')
+  const state = (page: Page) => page.locator('video').evaluate((v: HTMLVideoElement) => ({ time: v.currentTime, playing: !v.paused, ready: v.readyState > 0, captions: v.textTracks[0]?.mode }))
+
+  /** Addresses that work for 95 seconds, so the page asks for new ones after 35. The page's clock is the test's. */
+  async function openWith95Seconds(page: Page) {
+    let skipped = 0
+    const server = {
+      down: false,
+      asked: 0,
+      wait: async (ms: number) => {
+        skipped += ms
+        await page.clock.runFor(ms)
+      },
+    }
+    await page.clock.install()
+    await openLesson(page, STORED, {
+      seconds: 60,
+      functions: {
+        'media-url': ({ body }) => {
+          const kind = (body as { kind: string }).kind
+          if (kind === 'video') server.asked++
+          if (server.down) return { status: 503, json: { error: { kind: 'unavailable', message: 'Not now' } } }
+          return { json: { url: `${kind === 'lesson-captions' ? SIGNED_CAPTIONS : SIGNED_VIDEO}?n=${server.asked}`, expiresAt: new Date(Date.now() + skipped + 95_000).toISOString() } }
+        },
+      },
+    })
+    await expect.poll(async () => (await state(page)).ready).toBe(true)
+    return server
+  }
+
+  test('a failed renewal leaves the video alone and is tried again', async ({ page }) => {
+    const server = await openWith95Seconds(page)
+    const before = await page.locator('video').getAttribute('src')
+    await page.locator('video').evaluate((v: HTMLVideoElement) => void (v.currentTime = 20))
+    server.down = true
+    const asked = server.asked
+    await server.wait(36_000)
+    await expect.poll(() => server.asked).toBe(asked + 1)
+    await server.wait(11_000)
+    await expect.poll(() => server.asked).toBe(asked + 2)
+    await expect(alert(page)).toHaveCount(0)
+    await expect(page.locator('video')).toHaveAttribute('src', before!)
+    server.down = false
+    await server.wait(11_000)
+    await expect(page.locator('video')).not.toHaveAttribute('src', before!)
+    await expect.poll(async () => Math.round((await state(page)).time)).toBe(20)
+    await expect(alert(page)).toHaveCount(0)
+  })
+
+  test('after the address has run out the failure shows, and Retry goes on playing at the newest position', async ({ page }) => {
+    const server = await openWith95Seconds(page)
+    await page.locator('video').evaluate(async (v: HTMLVideoElement) => {
+      v.muted = true
+      v.currentTime = 30
+      await v.play()
+    })
+    await expect.poll(async () => (await state(page)).time).toBeGreaterThan(30.5)
+    server.down = true
+    for (let step = 0; step < 7; step++) await server.wait(10_000)
+    await expect(page.locator('video')).toBeVisible()
+    for (let step = 0; step < 4; step++) await server.wait(10_000)
+    await expect(alert(page)).toBeVisible()
+    server.down = false
+    await page.getByRole('button', { name: 'Retry' }).click()
+    await expect.poll(async () => (await state(page)).ready).toBe(true)
+    await expect.poll(async () => (await state(page)).time).toBeGreaterThan(30.5)
+    expect((await state(page)).playing).toBe(true)
+  })
+
+  test('captions that were switched off stay off after a renewal and after Retry', async ({ page }) => {
+    const server = await openWith95Seconds(page)
+    const before = await page.locator('video').getAttribute('src')
+    await expect.poll(async () => (await state(page)).captions).toBe('showing')
+    await page.locator('video').evaluate((v: HTMLVideoElement) => void (v.textTracks[0].mode = 'disabled'))
+    await server.wait(36_000)
+    await expect(page.locator('video')).not.toHaveAttribute('src', before!)
+    await expect.poll(async () => (await state(page)).ready).toBe(true)
+    await server.wait(1_000)
+    await page.waitForTimeout(500)
+    expect((await state(page)).captions).toBe('disabled')
+
+    server.down = true
+    for (let step = 0; step < 11; step++) await server.wait(10_000)
+    await expect(alert(page)).toBeVisible()
+    server.down = false
+    await page.getByRole('button', { name: 'Retry' }).click()
+    await expect.poll(async () => (await state(page)).ready).toBe(true)
+    await page.waitForTimeout(500)
+    expect((await state(page)).captions).toBe('disabled')
+  })
+})
