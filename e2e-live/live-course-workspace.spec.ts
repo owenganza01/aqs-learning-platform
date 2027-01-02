@@ -293,6 +293,31 @@ test('the course staff keep the real warnings about a quiz', async ({ page }) =>
   await expect(editor(page).getByText(/^Only the course staff see the correct answers/)).toHaveCount(0)
 })
 
+test('two answers that are the same can’t be saved (issue 49)', async ({ page }) => {
+  const s = draft()
+  const mock = await open(page, s, '?lesson=l8')
+  const first = editor(page).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Actions for question 1' }) })
+  const toggle = first.locator('button[aria-expanded]').first()
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+  const second = first.getByRole('textbox', { name: 'Answer B' })
+  const message = 'Two answers are the same. Change one of them, or remove it.'
+  await second.fill('Refuse, and report the call ')
+  await expect(first.getByText(message, { exact: true })).toBeVisible()
+  await bar(page).getByRole('button', { name: 'Save question 1' }).click()
+  await expect(page.getByRole('alert')).toContainText(`Question 1: ${message}`)
+  await toggle.click()
+  await expect(first.getByText(message, { exact: true }).filter({ visible: true })).toHaveCount(1)
+  expect(mock.calls.filter((c) => c.name === 'update_quiz_option')).toEqual([])
+
+  // Capital letters can be a real difference.
+  await toggle.click()
+  await second.fill('refuse, and report the call')
+  await expect(first.getByText(message, { exact: true })).toHaveCount(0)
+  await bar(page).getByRole('button', { name: 'Save question 1' }).click()
+  await expect(bar(page).getByRole('status')).toHaveText('Question 1 saved.')
+  expect(s.quizzes.l8.questions[0].options.map((o) => o.label)).toEqual(['Refuse, and report the call', 'refuse, and report the call'])
+})
+
 test('a copy gets its own address, also with a title that was used before', async ({ page }) => {
   const s = finished()
   s.course.status = 'published'

@@ -44,6 +44,7 @@ function questionProblem({ prompt, type, options }: QuestionDraft, keysHidden = 
   const correct = options.filter((o) => o.isCorrect).length
   if (!prompt.trim()) return { text: 'Write the question.', blocks: true }
   if (options.some((o) => !o.label.trim())) return { text: 'Write every answer, or remove the empty ones.', blocks: true }
+  if (new Set(options.map((o) => o.label.trim())).size < options.length) return { text: 'Two answers are the same. Change one of them, or remove it.', blocks: true }
   if (options.length < 2) return { text: 'Add at least two answers.', blocks: false }
   if (keysHidden) return null
   if (type === 'single' && correct !== 1) return { text: 'Mark exactly one correct answer.', blocks: false }
