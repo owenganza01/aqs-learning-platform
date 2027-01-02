@@ -263,7 +263,10 @@ function QuizFlow({
             if (unanswered.length > 0) {
               const ok = await confirm({
                 title: `Submit with ${countOf(unanswered.length, 'unanswered question')}?`,
-                message: `Unanswered questions count as wrong, and submitting uses one of your attempts (${status.attemptsLeft} left).`,
+                message:
+                  lost.length > 0
+                    ? 'Unanswered questions count as wrong.'
+                    : `Unanswered questions count as wrong, and submitting uses one of your attempts (${status.attemptsLeft} left).`,
                 confirmLabel: 'Submit anyway',
                 cancelLabel: 'Go to the question',
               })

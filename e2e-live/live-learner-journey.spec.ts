@@ -189,6 +189,27 @@ test('after a lost reply, the learner is told before and after that the first an
   await expect(leave).toContainText("Leaving doesn't use an attempt.")
 })
 
+test('after a lost reply, the question about unanswered questions says nothing of using an attempt', async ({ page }) => {
+  const s = state()
+  const mock = await setup(page, s, QUIZ)
+  loseReplies(mock, 1)
+  await begin(page)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await answer(page, 'Fire service')
+  await page.getByRole('button', { name: 'Check your answers' }).click()
+  const submit = page.getByRole('button', { name: 'Submit answers' })
+  const dialog = page.getByRole('dialog', { name: 'Submit with 1 unanswered question?' })
+  await submit.click()
+  await expect(dialog).toContainText('Unanswered questions count as wrong, and submitting uses one of your attempts (3 left).')
+  await dialog.getByRole('button', { name: 'Submit anyway' }).click()
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(MAYBE)
+  await submit.click()
+  await expect(dialog).toContainText('Unanswered questions count as wrong.')
+  await expect(dialog).not.toContainText('attempt')
+  await dialog.getByRole('button', { name: 'Submit anyway' }).click()
+  await expect(page.getByText('You scored 50%.')).toBeVisible()
+})
+
 test('the note about the first answers stays after the review', async ({ page }) => {
   const s = state({ attempts: [0, 0] })
   const mock = await setup(page, s, QUIZ)
