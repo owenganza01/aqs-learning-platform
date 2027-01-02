@@ -16,7 +16,7 @@ import { learnerShell } from '../../navigation'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
 import { ACTION_LABEL, COURSE_COLUMNS } from './course-columns'
-import { loadLearnerOverview, type EnrolledCourse } from './learner-overview'
+import { loadLearnerOverview, type EnrolledCourse, type LearnerOverview } from './learner-overview'
 import { formatDueDate, isOverdue } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
 
@@ -32,11 +32,11 @@ export default function LiveLearnerDashboard() {
   const overview = useResource(() => loadLearnerOverview(userId ?? ''), `overview:${userId}`, { keepAs: 'learner-overview' })
   const firstName = me.state === 'ready' && me.data ? me.data.fullName.split(' ')[0] || me.data.email : ''
 
-  const greeting = overview.state === 'ready' && overview.data.enrolled.length === 0 ? 'Welcome' : 'Welcome back'
+  const greeting = overview.state === 'ready' && overview.data.enrolled.length === 0 && overview.data.unavailable.length === 0 ? 'Welcome' : 'Welcome back'
 
   return (
     <LiveShell shell={learnerShell()}>
-      <PageHeader title={`${greeting}${firstName ? `, ${firstName}` : ''}`} description={toFinish(overview.state === 'ready' ? overview.data.enrolled : [])} />
+      <PageHeader title={`${greeting}${firstName ? `, ${firstName}` : ''}`} description={overview.state === 'ready' ? toFinish(overview.data) : undefined} />
 
       {overview.state === 'loading' ? <LoadingBlock label="Loading your dashboard" shape="cards" /> : null}
       {overview.state === 'error' ? <ErrorBanner error={overview.error} onRetry={overview.reload} /> : null}
@@ -49,7 +49,7 @@ export default function LiveLearnerDashboard() {
         </Banner>
       ) : null}
       {overview.state === 'ready' ? (
-        <DashboardBody enrolled={overview.data.enrolled} others={overview.data.others} />
+        <DashboardBody {...overview.data} />
       ) : null}
     </LiveShell>
   )
@@ -61,10 +61,11 @@ function isOpen(c: EnrolledCourse): boolean {
 }
 
 /** One line under the greeting: what is left, in words. */
-function toFinish(enrolled: EnrolledCourse[]): string | undefined {
-  if (enrolled.length === 0) return undefined
+function toFinish({ enrolled, unavailable }: LearnerOverview): string | undefined {
+  if (enrolled.length === 0 && unavailable.length === 0) return undefined
   const open = enrolled.filter((c) => isOpen(c) && !c.progress.blocked).length
-  if (open === 0 && enrolled.some((c) => c.progress.blocked)) return 'You have no courses to finish right now.'
+  const waiting = enrolled.some((c) => c.progress.blocked) || unavailable.some((c) => c.enrollment.status !== 'completed')
+  if (open === 0 && waiting) return 'You have no courses to finish right now.'
   if (open === 0 && enrolled.some((c) => c.status === 'closed')) return 'You have no courses to finish.'
   return open === 0 ? 'You have finished all your courses.' : `You have ${countOf(open, 'course')} to finish.`
 }
@@ -81,7 +82,7 @@ function byUrgency(a: EnrolledCourse, b: EnrolledCourse): number {
 const HOME_ROWS = 5
 
 /** Home of a learner (redesign, 25 December 2026; Figma page 12, screen C): the next lesson, then the courses. */
-function DashboardBody({ enrolled, others }: { enrolled: EnrolledCourse[]; others: CourseSummary[] }) {
+function DashboardBody({ enrolled, unavailable, others }: LearnerOverview) {
   const ordered = enrolled.slice().sort(byUrgency)
   const next = ordered.find((c) => isOpen(c) && c.progress.next) ?? null
   const rest = ordered.filter((c) => c !== next)
@@ -104,8 +105,12 @@ function DashboardBody({ enrolled, others }: { enrolled: EnrolledCourse[]; other
         >
           {enrolled.length === 0 ? (
             <EmptyState
-              title="Start your first course"
-              description="Courses your organization assigns to you appear here. You can also join an open course."
+              title={unavailable.length > 0 ? 'No courses to continue right now' : 'Start your first course'}
+              description={
+                unavailable.length > 0
+                  ? 'You can join a course that is open to everyone.'
+                  : 'Courses your organization assigns to you appear here. You can also join an open course.'
+              }
               action={<ButtonLink to="/catalog">Browse courses</ButtonLink>}
             />
           ) : (

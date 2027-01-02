@@ -111,3 +111,47 @@ test('before migration 0016 a hidden course simply stays hidden (transition fall
   await expect(page.getByRole('heading', { name: 'Start your first course' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Not available right now' })).toHaveCount(0)
 })
+
+/* Issue 94: a course that can't be opened right now is neither finished nor the first one still to come. */
+const HIDDEN = { ...A, title: 'Zoning law' }
+function withHidden(hidden: 'active' | 'completed', others: Array<typeof B> = []) {
+  const completedAt = '2026-10-20T00:00:00Z'
+  const enrolment = (course: typeof A, status: string) => ({ id: course.id, course_id: course.id, status, source: 'self', enrolled_at: '2026-10-01T00:00:00Z', due_at: null, completed_at: status === 'completed' ? completedAt : null })
+  return {
+    tables: {
+      ...suspendedTables(),
+      courses: ({ url }: { url: URL }) => ({ json: url.searchParams.has('id') ? [] : others }),
+      enrollments: () => ({ json: [enrolment(HIDDEN, hidden), ...others.map((c) => enrolment(c, c.id === C.id ? 'completed' : 'active'))] }),
+      lesson_progress: () => ({ json: others.filter((c) => c.id === C.id).flatMap((c) => LESSONS.map((lesson_id) => ({ course_id: c.id, lesson_id }))) }),
+      quiz_attempts: () => ({ json: [] }),
+    },
+    rpc: { my_enrolled_course_titles: () => ({ json: [{ course_id: HIDDEN.id, title: HIDDEN.title, status: 'published', org_is_active: false }] }) },
+  }
+}
+
+test('Home welcomes someone back whose only course is not available right now', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, withHidden('active'))
+  await page.goto('/learn')
+  await expect(page.getByText('You have no courses to finish right now.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No courses to continue right now' })).toBeVisible()
+  await expect(page.getByText('You can join a course that is open to everyone.')).toBeVisible()
+  await expect(page.getByRole('main').getByRole('link', { name: 'Browse courses' })).toHaveAttribute('href', '/catalog')
+  await expect(page.getByText('Start your first course')).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Welcome back, Ada')
+})
+
+test('Home does not say that everything is finished while an unfinished course is not available', async ({ page }) => {
+  await signIn(page)
+  const mock = await mockSupabase(page, withHidden('active', [C]))
+  await page.goto('/learn')
+  await expect(page.getByText('You have no courses to finish right now.')).toBeVisible()
+  await expect(page.getByText('You have finished all your courses.')).toHaveCount(0)
+  // With the hidden course finished too, or another one open, the sentence is the usual one.
+  Object.assign(mock, withHidden('completed', [C]))
+  await page.reload()
+  await expect(page.getByText('You have finished all your courses.')).toBeVisible()
+  Object.assign(mock, withHidden('active', [B]))
+  await page.reload()
+  await expect(page.getByText('You have 1 course to finish.')).toBeVisible()
+})
