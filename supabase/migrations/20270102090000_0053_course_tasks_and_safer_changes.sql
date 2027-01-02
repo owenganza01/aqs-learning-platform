@@ -63,7 +63,7 @@ begin
   select course_id into v_course from public.lessons where id = p_lesson;
   perform private.lock_course_for_edit(v_course);
   select title into v_title from public.lessons where id = p_lesson;
-  if p_expected is not null and v_title is distinct from p_expected and v_title is distinct from btrim(p_title) then
+  if p_expected is not null and v_title is distinct from btrim(p_expected) and v_title is distinct from btrim(p_title) then
     raise exception 'AQS: this lesson has a newer version, so your changes are not saved yet' using errcode = 'PT409';
   end if;
   update public.lessons set title = btrim(p_title), updated_at = now() where id = p_lesson;

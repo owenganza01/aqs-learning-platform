@@ -40,7 +40,7 @@ create function pg_temp.propose(p_target text, p_id text, p_text text) returns t
 $$;
 grant execute on all functions in schema pg_temp to anon, authenticated;
 
-select plan(86);
+select plan(87);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   (pg_temp.u('8a0'), 'spa@safer.example.test',  '{"full_name": "Pat Platform"}'),
@@ -94,6 +94,7 @@ select throws_ok($$ select public.rename_lesson(pg_temp.id('r'), 'Third title', 
   'PT409', 'AQS: this lesson has a newer version, so your changes are not saved yet', 'a title opened before a newer one was saved is refused');
 select is((select title from public.lessons where id = pg_temp.id('r')), 'Second title', 'and the newer title stays');
 select lives_ok($$ select public.rename_lesson(pg_temp.id('r'), ' Second title ', 'First title') $$, 'the same title sent again is accepted, spaces around it aside');
+select lives_ok($$ select public.rename_lesson(pg_temp.id('r'), 'Next title', ' Second title ') $$, 'also around the expected one, which an app may still hold as it was typed');
 select lives_ok($$ select public.rename_lesson(pg_temp.id('r'), 'Third title') $$, 'without an expected title it works as before');
 select is((select title from public.lessons where id = pg_temp.id('r')), 'Third title', 'and saves');
 
