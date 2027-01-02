@@ -304,7 +304,7 @@ function CoverImage({ course, editable, onChanged }: { course: AuthoringCourse; 
         Cover image
       </h2>
       <p className={styles.quiet}>
-        {!course.thumbnailPath ? 'Optional. Without one, the course shows this AQS artwork.' : publicThumbnailUrl(course.thumbnailPath) ? 'A cover image is set.' : 'A cover image is set. Only members see it, so it isn’t shown here.'}
+        {!course.thumbnailPath ? 'Optional. Without one, the course shows this AQS artwork.' : publicThumbnailUrl(course.thumbnailPath) ? 'A cover image is set.' : 'A cover image is set. Only members see it.'}
       </p>
       {mismatch ? <Banner tone="warning">Who can take this course changed after the image was added. Add the image again, or remove it, before you propose the course.</Banner> : null}
       <ActionFeedback error={run.error} success={saved} />

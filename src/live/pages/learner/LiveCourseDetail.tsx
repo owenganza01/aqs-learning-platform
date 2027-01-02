@@ -20,13 +20,13 @@ import {
   getCourseDocuments,
   myCompletedLessons,
   myEnrollmentFor,
-  publicThumbnailUrl,
   type CourseDetail,
   type LessonContent,
   type Enrollment,
 } from '../../data/learning'
 import { formatCompletionDate, formatDueDate, formatEnrollmentDate, lessonHref, progressOf } from '../../learner-model'
 import { isOverdue } from '../../../lib/format-date'
+import { useCourseCover } from '../../useCourseCover'
 import { useAction, useResource } from '../../useResource'
 import { Attachments } from './Attachments'
 import { CourseOutline } from './CourseOutline'
@@ -130,7 +130,7 @@ function DetailContent(props: ContentProps) {
 function Deciding({ data, signedIn, onChanged }: ContentProps) {
   const { course, outline } = data.detail
   const facts = courseFacts(course)
-  const thumbnail = publicThumbnailUrl(course.thumbnailPath)
+  const cover = useCourseCover(course)
   return (
     <div className={cx(styles.container, styles.deciding)}>
       <header className={styles.intro}>
@@ -143,7 +143,7 @@ function Deciding({ data, signedIn, onChanged }: ContentProps) {
 
       <section className={styles.panel} aria-label="Join this course">
         <div className={styles.cover} aria-hidden="true">
-          {thumbnail ? <img src={thumbnail} alt="" /> : <CourseArtwork title={course.title} summary={course.summary} category={course.category} />}
+          {cover.url ? <img src={cover.url} alt="" onError={cover.onError} /> : cover.artwork ? <CourseArtwork title={course.title} summary={course.summary} category={course.category} /> : null}
         </div>
         <div className={styles.panelBody}>
           <JoinControl data={data} signedIn={signedIn} onChanged={onChanged} />

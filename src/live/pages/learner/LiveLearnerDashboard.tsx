@@ -9,7 +9,8 @@ import home from './LearnerHome.module.css'
 import { DashboardSection, SectionHeading } from '../../components/Dashboard/Dashboard'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
-import { publicThumbnailUrl, type CourseSummary } from '../../data/learning'
+import type { CourseSummary } from '../../data/learning'
+import { useCourseCover } from '../../useCourseCover'
 import { lessonHref } from '../../learner-model'
 import { learnerShell } from '../../navigation'
 import { useSession } from '../../session-context'
@@ -137,19 +138,20 @@ function DashboardBody({ enrolled, others }: { enrolled: EnrolledCourse[]; other
 }
 
 function CourseImage({ course, tint, wide = false }: { course: CourseSummary; tint: string; wide?: boolean }) {
-  const url = publicThumbnailUrl(course.thumbnailPath)
+  const cover = useCourseCover(course)
   const className = cx(styles.image, tint, wide && styles.imageWide)
-  if (url) {
+  if (cover.url) {
     return (
       <div className={className} aria-hidden="true">
-        <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} />
+        {/* Out of the flow, so a tall picture never makes the box taller. */}
+        <img src={cover.url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} onError={cover.onError} />
       </div>
     )
   }
   // Task 8-2: no thumbnail yet, so the course's own artwork in AQS colours, not an empty box.
   return (
     <div className={className} aria-hidden="true">
-      <CourseArtwork title={course.title} summary={course.summary} category={course.category} />
+      {cover.artwork ? <CourseArtwork title={course.title} summary={course.summary} category={course.category} /> : null}
     </div>
   )
 }
