@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import { useLocation } from 'react-router'
 import { PageTrail } from '../../../../components/layout/PageTrail'
 import { Badge, Banner, Button, Select, Tabs, TextField } from '../../../../components/ui'
@@ -65,6 +65,36 @@ export function DesignEditor({ design, org, onSaved }: { design: CertificateTemp
         <Editor design={design} org={org} added={added} />
       </SaveArea>
     </div>
+  )
+}
+
+/**
+ * A number with limits. While it is typed, the field shows it as typed and passes on only what is allowed (the "2" of
+ * "24" is not a size); the limit applies when the field is left or saved with the keyboard (issue 46).
+ */
+function NumberField({ value, min, max, onValue, ...rest }: { value: number; min: number; max: number; onValue: (value: number) => void } & Omit<ComponentProps<typeof TextField>, 'value' | 'min' | 'max'>) {
+  const [typed, setTyped] = useState<string | null>(null)
+  const settle = () => {
+    if (typed) onValue(Number(typed))
+    setTyped(null)
+  }
+  return (
+    <TextField
+      {...rest}
+      type="number"
+      min={min}
+      max={max}
+      value={typed ?? value}
+      onChange={(e) => {
+        setTyped(e.target.value)
+        const next = Number(e.target.value)
+        if (e.target.value !== '' && next >= min && next <= max) onValue(next)
+      }}
+      onBlur={settle}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's')) settle()
+      }}
+    />
   )
 }
 
@@ -192,7 +222,7 @@ function Editor({ design, org, added }: { design: CertificateTemplate; org: { sl
               <TextField id="signatory-text" label="Signatory line" hint="For example: Name, Head of Training" value={placements.signatory.text} maxLength={120} onChange={(e) => update('signatory', { text: e.target.value })} />
             ) : null}
             <div className={styles.pair}>
-              <TextField id="detail-size" label="Text size (pt)" type="number" min={6} max={96} step={1} value={current.size} onChange={(e) => update(chosen, { size: Number(e.target.value) })} />
+              <NumberField key={`${chosen}-size`} id="detail-size" label="Text size (pt)" min={6} max={96} step={1} value={current.size} onValue={(size) => update(chosen, { size })} />
               <Select id="detail-font" label="Font" value={current.font} onChange={(e) => update(chosen, { font: e.target.value as Placement['font'] })} options={FONTS} />
               <Select id="detail-align" label="Alignment" value={current.align} onChange={(e) => update(chosen, { align: e.target.value as Placement['align'] })} options={ALIGN_OPTIONS} />
               <label className={styles.color}>
@@ -203,9 +233,9 @@ function Editor({ design, org, added }: { design: CertificateTemplate; org: { sl
             <details className={styles.exact}>
               <summary>Exact position and width</summary>
               <div className={styles.pair}>
-                <TextField id="detail-x" label="Across (%)" type="number" min={0} max={100} step={0.5} value={pct(current.x)} onChange={(e) => update(chosen, { x: Number(e.target.value) / 100 })} />
-                <TextField id="detail-y" label="Down (%)" type="number" min={0} max={100} step={0.5} value={pct(current.y)} onChange={(e) => update(chosen, { y: Number(e.target.value) / 100 })} />
-                <TextField id="detail-width" label="Maximum width (%)" type="number" min={5} max={100} step={1} value={pct(current.max_width)} onChange={(e) => update(chosen, { max_width: Number(e.target.value) / 100 })} />
+                <NumberField key={`${chosen}-x`} id="detail-x" label="Across (%)" min={0} max={100} step={0.5} value={pct(current.x)} onValue={(n) => update(chosen, { x: n / 100 })} />
+                <NumberField key={`${chosen}-y`} id="detail-y" label="Down (%)" min={0} max={100} step={0.5} value={pct(current.y)} onValue={(n) => update(chosen, { y: n / 100 })} />
+                <NumberField key={`${chosen}-max_width`} id="detail-width" label="Maximum width (%)" min={5} max={100} step={1} value={pct(current.max_width)} onValue={(n) => update(chosen, { max_width: n / 100 })} />
               </div>
               <p className={styles.quiet}>Long text shrinks to fit the maximum width, then ends with “…”.</p>
             </details>
