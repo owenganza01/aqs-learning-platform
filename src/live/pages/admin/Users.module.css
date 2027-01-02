@@ -23,3 +23,8 @@
   font-size: var(--text-caption);
   line-height: var(--leading-caption);
 }
+
+/* A long address breaks instead of pushing "Revoke" out of view, but not after every letter. */
+.invited {
+  min-width: 11rem;
+}

@@ -165,6 +165,66 @@ test('support lookup: what was found is said beside the button, in view on a pho
   await expect(count).toHaveText('No invitations match.')
 })
 
+/* Issue 34: the results didn't say which organization had invited the person, and it couldn't be searched for. */
+const SECOND = { ...REPORT, org_id: '00000000-0000-4000-8000-0000000000b2', org_name: 'ZZ Second Org' }
+const LONG = 'firstname.middlename.lastname-of-the-safety-team@training.zz-test.example'
+
+for (const width of [1440, 1024, 390]) {
+  test(`support lookup: each result names its organization, and Revoke stays in reach at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await platform(page, {
+      rpc: {
+        platform_report: () => ({ json: [REPORT, SECOND] }),
+        platform_find_invitations: () => ({ json: [invite('i1', LONG, FUTURE), { ...invite('i2', 'two@zz-test.example', FUTURE), org_id: SECOND.org_id }, { ...invite('i3', 'three@zz-test.example', PAST), org_id: 'gone' }] }),
+      },
+    })
+    await page.goto('/admin/users')
+    await page.getByLabel('Case reference').fill('CASE-1')
+    await page.getByLabel('Reason').fill('Support ticket')
+    await page.getByLabel('Email address').fill(LONG)
+    await page.getByRole('button', { name: 'Look up' }).click()
+    const table = page.getByRole('table')
+    const row = (email: string) => table.getByRole('row').filter({ hasText: email })
+    await expect(row(LONG).getByRole('link', { name: ORG.name })).toHaveAttribute('href', `/admin/organizations/${ORG.id}`)
+    await expect(row('two@zz-test.example').getByRole('link', { name: 'ZZ Second Org' })).toHaveAttribute('href', `/admin/organizations/${SECOND.org_id}`)
+    await expect(row('three@zz-test.example')).toContainText('Organization name not available')
+    await expect(row('three@zz-test.example').getByRole('link')).toHaveCount(0)
+    await expect(table.getByRole('columnheader')).toHaveCount(6)
+    // The whole table fits, so nothing has to be scrolled sideways for the button.
+    const revoke = (await table.getByRole('button', { name: `Revoke ${LONG}` }).boundingBox())!
+    const around = (await page.getByRole('region', { name: 'Lookup results' }).boundingBox())!
+    expect(revoke.x + revoke.width).toBeLessThanOrEqual(around.x + around.width)
+  })
+}
+
+test('support lookup: an organization is enough to search by, with a case reference and a reason', async ({ page }) => {
+  const mock = await platform(page, { rpc: { platform_report: () => ({ json: [REPORT, SECOND, { ...REPORT, org_id: null, org_name: null }] }), platform_find_invitations: () => ({ json: [] }) } })
+  await page.goto('/admin/users')
+  const organization = page.getByLabel('Organization')
+  await expect(organization.locator('option')).toHaveText(['Any organization', ORG.name, 'ZZ Second Org'])
+  await organization.selectOption({ label: 'ZZ Second Org' })
+  const search = page.getByRole('button', { name: 'Look up' })
+  await expect(search).toBeDisabled()
+  await page.getByLabel('Case reference').fill('CASE-1')
+  await expect(search).toBeDisabled()
+  await page.getByLabel('Reason').fill('Support ticket')
+  await search.click()
+  await expect(page.getByText('Check what you entered. An email address must be complete.')).toBeVisible()
+  expect(mock.calls.find((c) => c.name === 'platform_find_invitations')?.body).toEqual({ p_case_ref: 'CASE-1', p_reason: 'Support ticket', p_org: SECOND.org_id, p_email: null, p_invitation: null })
+})
+
+test('support lookup: without the list of organizations the lookup still works', async ({ page }) => {
+  await platform(page, { rpc: { platform_report: () => FAIL, platform_find_invitations: () => ({ json: [invite('i1', 'one@zz-test.example', FUTURE)] }) } })
+  await page.goto('/admin/users')
+  await expect(page.getByLabel('Organization').locator('option')).toHaveText(['Any organization'])
+  await page.getByLabel('Case reference').fill('CASE-1')
+  await page.getByLabel('Reason').fill('Support ticket')
+  await page.getByLabel('Email address').fill('one@zz-test.example')
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await expect(page.getByRole('table').getByRole('row').filter({ hasText: 'one@zz-test.example' })).toContainText('Organization name not available')
+  await expect(page.getByRole('button', { name: 'Revoke one@zz-test.example' })).toBeVisible()
+})
+
 test('organization page: a failed refresh keeps the page, and says so', async ({ page }) => {
   let down = false
   await platform(page, { tables: { invitations: () => (down ? FAIL : { json: [invite('i1', 'admin.one@zz-test.example', FUTURE)] }) } })
