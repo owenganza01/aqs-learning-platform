@@ -152,6 +152,36 @@ test('completion page: Download certificate when the course issued one', async (
   expect(mock.calls.find((c) => c.name === 'certificate-url')?.body).toEqual({ kind: 'certificate', id: CERT_ID })
 })
 
+/* Issue 73: the drawn certificate showed today's profile name; the file keeps the name it was issued with. */
+test('learner: the drawn certificate keeps the name it was issued with, here and on the completion page', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, {
+    tables: {
+      ...sessionTables(),
+      courses: () => ({ json: [{ ...COURSE }] }),
+      course_instructor_names: () => ({ json: [] }),
+      enrollments: () => ({ json: [{ id: 'e1', course_id: COURSE.id, status: 'completed', source: 'self', enrolled_at: '2026-11-01T00:00:00Z', due_at: null, completed_at: '2026-11-20T10:00:00Z' }] }),
+    },
+    rpc: { my_certificates: () => ({ json: [{ ...CERT, participant_name: 'Ada Before' }] }), claim_domain_membership: () => ({ json: { status: 'not_eligible' } }) },
+  })
+  await page.goto(`/certificates/${CERT_ID}`)
+  const summary = page.getByRole('region', { name: 'Certificate summary' })
+  await expect(summary).toContainText('Ada Before')
+  await expect(summary).not.toContainText('Ada Learner')
+  await page.goto('/certificates')
+  await expect(page.getByRole('list', { name: 'Your certificates' })).toContainText('Ada Before')
+  await page.goto(`/learn/courses/${COURSE.id}/complete`)
+  const own = page.getByRole('region', { name: 'Your certificate' })
+  await expect(own).toContainText('Ada Before')
+  await expect(own).not.toContainText('Ada Learner')
+})
+
+test('learner: the profile says that certificates keep their name', async ({ page }) => {
+  await asLearner(page)
+  await page.goto('/profile')
+  await expect(page.getByLabel('Display name')).toHaveAccessibleDescription('Certificates you already have keep the name printed on them.')
+})
+
 test('org admin: a design is placed (keyboard and exact numbers), tried, saved and put to use', async ({ page }) => {
   const mock = await asOrgAdmin(page)
   await page.goto(`/o/${ORG.slug}/manage/certificates`)

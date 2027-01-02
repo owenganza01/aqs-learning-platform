@@ -7,15 +7,16 @@ import styles from './CertificateSheet.module.css'
 /*
  * What a certificate says, drawn here from the same record. The certificate itself is the file the
  * organization's design produces, which Download opens. The small one is a picture beside words that say
- * the same, so screen readers skip it.
+ * the same, so screen readers skip it. `name` is drawn only while the stored name is unknown (before 0053).
  */
 export function CertificateSheet({ certificate: c, name, small = false }: { certificate: MyCertificate; name: string; small?: boolean }) {
+  const drawn = c.participantName ?? name
   if (small) {
     return (
       <div className={cx(styles.sheet, styles.small)} aria-hidden="true">
         <LogoMark size={20} />
         <p className={styles.kicker}>Certificate of completion</p>
-        <p className={styles.name}>{name}</p>
+        <p className={styles.name}>{drawn}</p>
         <p className={styles.course}>{c.courseTitle}</p>
       </div>
     )
@@ -26,7 +27,7 @@ export function CertificateSheet({ certificate: c, name, small = false }: { cert
         <LogoMark size={24} /> AQS E-Learning
       </span>
       <p className={styles.kicker}>Certificate of completion</p>
-      <p className={styles.name}>{name}</p>
+      <p className={styles.name}>{drawn}</p>
       <p className={styles.line}>has successfully completed</p>
       <p className={styles.course}>{c.courseTitle}</p>
       <p className={styles.line}>

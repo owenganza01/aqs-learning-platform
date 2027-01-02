@@ -79,6 +79,7 @@ export default function LiveProfile() {
             <TextField
               id="profile-name"
               label="Display name"
+              hint="Certificates you already have keep the name printed on them."
               value={name}
               maxLength={200}
               error={nameError ?? undefined}

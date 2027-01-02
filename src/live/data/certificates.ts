@@ -19,6 +19,8 @@ export interface MyCertificate {
   organizationName: string
   completedAt: string
   status: CertificateStatus
+  /** The name on the certificate itself; null before migration 0053. */
+  participantName: string | null
 }
 
 export interface OrgCertificate {
@@ -55,10 +57,10 @@ async function rpcOrMissing<T>(fn: string, args: Record<string, unknown>): Promi
 }
 
 export async function myCertificates(): Promise<MyCertificate[] | null> {
-  const rows = await rpcOrMissing<Array<{ id: string; code: string; course_id: string; course_title: string; organization_name: string; completed_at: string; status: CertificateStatus }>>('my_certificates', {})
+  const rows = await rpcOrMissing<Array<{ id: string; code: string; course_id: string; course_title: string; organization_name: string; completed_at: string; status: CertificateStatus; participant_name?: string | null }>>('my_certificates', {})
   return rows === null
     ? null
-    : rows.map((r) => ({ id: r.id, code: r.code, courseId: r.course_id, courseTitle: r.course_title, organizationName: r.organization_name, completedAt: r.completed_at, status: r.status }))
+    : rows.map((r) => ({ id: r.id, code: r.code, courseId: r.course_id, courseTitle: r.course_title, organizationName: r.organization_name, completedAt: r.completed_at, status: r.status, participantName: r.participant_name ?? null }))
 }
 
 export async function orgCertificates(orgId: string): Promise<OrgCertificate[] | null> {
