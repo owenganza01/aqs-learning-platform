@@ -27,6 +27,7 @@ import {
   type WorkspaceRequestForm,
 } from '../lib/workspace-request'
 import { AppError, toAppError } from '../live/api'
+import { useUnsavedChanges } from '../live/unsaved-context'
 import styles from './RequestWorkspacePage.module.css'
 
 /*
@@ -102,6 +103,7 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey,
   const [step, setStep] = useState<Step>('form')
   const [sending, setSending] = useState(false)
   const [result, setResult] = useState<SubmitResult | null>(null)
+  useUnsavedChanges(!result && (files.length > 0 || JSON.stringify(form) !== JSON.stringify(EMPTY_REQUEST)))
   // UAT-D01: asked for once when the page opens, and again after a failed send. A failure here is
   // silent until Send, which tries once more and otherwise says the request couldn't be sent.
   const startToken = useRef<Promise<StartToken | null> | null>(null)
@@ -439,7 +441,15 @@ export default function RequestWorkspacePage({ submit, notice, challengeSiteKey,
                       <label className={styles.check}>
                         <input id={FIELD_IDS.terms_accepted} type="checkbox" checked={form.terms_accepted} onChange={(e) => set('terms_accepted', e.target.checked)} aria-invalid={errors.terms_accepted ? true : undefined} aria-describedby={errors.terms_accepted ? 'req-terms-error' : undefined} />
                         <span>
-                          I accept the <Link to="/terms">Terms of Use</Link>, I have read the <Link to="/privacy">Privacy Policy</Link>, and I may make this request for my organization.
+                          I accept the{' '}
+                          <Link to="/terms" target="_blank" rel="noopener noreferrer">
+                            Terms of Use<span className="visually-hidden"> (opens in a new tab)</span>
+                          </Link>
+                          , I have read the{' '}
+                          <Link to="/privacy" target="_blank" rel="noopener noreferrer">
+                            Privacy Policy<span className="visually-hidden"> (opens in a new tab)</span>
+                          </Link>
+                          , and I may make this request for my organization.
                         </span>
                       </label>
                       {errors.terms_accepted ? (
