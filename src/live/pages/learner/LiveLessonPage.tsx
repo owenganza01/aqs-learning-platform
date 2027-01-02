@@ -23,6 +23,7 @@ import {
   type LessonContent,
   type OutlineModule,
 } from '../../data/learning'
+import { myUsedUpQuizzes } from '../../data/quizzes'
 import { lessonKind, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
@@ -38,18 +39,21 @@ type LessonData = {
   detail: CourseDetail
   enrollment: Enrollment | null
   done: Set<string>
+  /** Issue 68: lessons whose quiz has no attempts left. */
+  usedUp: Set<string>
   content: LessonContent
 }
 
 async function loadLesson(courseId: string, lessonId: string, userId: string): Promise<LessonData | null> {
-  const [detail, enrollment, done, content] = await Promise.all([
+  const [detail, enrollment, done, content, usedUp] = await Promise.all([
     getCourseDetail(courseId),
     myEnrollmentFor(userId, courseId),
     myCompletedLessons(userId, [courseId]),
     getLessonContent(lessonId),
+    myUsedUpQuizzes(userId, courseId),
   ])
   if (!detail) return null
-  return { detail, enrollment, done: done.get(courseId) ?? new Set(), content }
+  return { detail, enrollment, done: done.get(courseId) ?? new Set(), usedUp, content }
 }
 
 export default function LiveLessonPage() {
@@ -119,7 +123,9 @@ function LessonContentView({
   const percent = lessons.length ? Math.round((data.done.size / lessons.length) * 100) : 0
   const readOnly = course.status === 'archived'
   // WP-5: at the end of the course, go to what is still unfinished instead of a dead end.
-  const unfinished = readOnly ? null : unfinishedElsewhere(outline, data.done, lesson.id)
+  const unfinished = readOnly ? null : unfinishedElsewhere(outline, data.done, lesson.id, data.usedUp)
+  // Issue 68: a quiz with no attempts left is passed over while another lesson is open, and else shows its result.
+  const nextUsedUp = !readOnly && next !== null && data.usedUp.has(next.id)
   const [outlineOpen, setOutlineOpen] = useState(false)
   const outlineId = useId()
   // A long outline scrolls on its own; bring the current lesson into it without moving the page.
@@ -185,13 +191,17 @@ function LessonContentView({
         <ButtonLink variant="primary" to={`/learn/courses/${course.id}/complete`} iconEnd="arrowRight">
           Finish course
         </ButtonLink>
-      ) : next ? (
+      ) : next && !(nextUsedUp && unfinished) ? (
         <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, next)} iconEnd="arrowRight">
-          {next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
+          {nextUsedUp ? 'See result' : next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
         </ButtonLink>
       ) : unfinished ? (
         <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">
           Next unfinished lesson
+        </ButtonLink>
+      ) : !readOnly && data.usedUp.size > 0 ? (
+        <ButtonLink variant={settled ? 'primary' : 'secondary'} to={`/courses/${course.id}`}>
+          Back to course
         </ButtonLink>
       ) : (
         <Button variant="primary" disabled iconEnd="arrowRight">

@@ -4,11 +4,13 @@ import { Button, ButtonLink, Icon, ProgressBar } from '../../../components/ui'
 import { certificateWait, isIssued } from '../../certificate-model'
 import { CertificateSheet } from '../../components/CertificateSheet/CertificateSheet'
 import { lessonKind, formatCompletionDate, lessonHref, orderedLessons, progressOf } from '../../learner-model'
+import { AttemptsHelp } from './AttemptsHelp'
 import styles from './CourseCompletion.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
 import { downloadCertificate, myCertificates } from '../../data/certificates'
 import { getCourseDetail, myCompletedLessons, myEnrollmentFor } from '../../data/learning'
+import { myUsedUpQuizzes } from '../../data/quizzes'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
 import { countOf } from '../../../lib/plural'
@@ -35,8 +37,10 @@ export default function LiveCompletion() {
           : null
       // WP-5: an unfinished course says what is left and leads there.
       const open = enrollment?.status === 'active' && detail.course.status !== 'archived'
-      const done = open ? await myCompletedLessons(userId ?? '', [courseId]).catch(() => null) : null
-      const progress = done ? progressOf(detail.outline, done.get(courseId) ?? new Set()) : null
+      const [done, usedUp] = open
+        ? await Promise.all([myCompletedLessons(userId ?? '', [courseId]).catch(() => null), myUsedUpQuizzes(userId ?? '', courseId)])
+        : [null, undefined]
+      const progress = done ? progressOf(detail.outline, done.get(courseId) ?? new Set(), usedUp) : null
       return {
         title: detail.course.title,
         outcomes: detail.course.outcomes,
@@ -46,6 +50,7 @@ export default function LiveCompletion() {
         enrollment,
         certificate,
         next: progress?.next ?? null,
+        blocked: progress?.blocked ?? null,
         left: progress ? progress.total - progress.done : 0,
       }
     },
@@ -62,7 +67,7 @@ export default function LiveCompletion() {
     )
   }
   if (!data.data) return <NotFound />
-  const { title, enrollment, certificate, outcomes, lessons, next, left, remaining, percent } = data.data
+  const { title, enrollment, certificate, outcomes, lessons, next, blocked, left, remaining, percent } = data.data
 
   if (enrollment?.status !== 'completed') {
     return (
@@ -71,16 +76,27 @@ export default function LiveCompletion() {
           <div>
             <h1 className={styles.title}>{title}</h1>
             <p className={styles.meta}>
-              This course isn't complete yet. {next ? `You have ${countOf(left, 'lesson')} left to finish.` : 'Finish every lesson and quiz to complete it.'}
+              This course isn't complete yet.{' '}
+              {blocked ? (
+                <>
+                  You have no attempts left for {blocked.title}. <AttemptsHelp source={enrollment?.source} />
+                </>
+              ) : next ? (
+                `You have ${countOf(left, 'lesson')} left to finish.`
+              ) : (
+                'Finish every lesson and quiz to complete it.'
+              )}
             </p>
           </div>
-          {next ? (
+          {next || blocked ? (
             <>
               <ProgressBar label={`${lessons - left} of ${countOf(lessons, 'lesson')} done`} value={percent} />
               <div className={styles.actions}>
-                <ButtonLink to={lessonHref(courseId, next.lesson)} iconEnd="arrowRight">
-                  Continue with {next.lesson.title}
-                </ButtonLink>
+                {next ? (
+                  <ButtonLink to={lessonHref(courseId, next.lesson)} iconEnd="arrowRight">
+                    Continue with {next.lesson.title}
+                  </ButtonLink>
+                ) : null}
                 <ButtonLink variant="secondary" to={`/courses/${courseId}`}>
                   Back to the course
                 </ButtonLink>
@@ -93,7 +109,10 @@ export default function LiveCompletion() {
                   {remaining.map((lesson) => (
                     <li key={lesson.id}>
                       <Link to={lessonHref(courseId, lesson)}>{lesson.title}</Link>
-                      <span>{lessonKind(lesson)}</span>
+                      <span>
+                        {lessonKind(lesson)}
+                        {blocked ? ' · No attempts left' : ''}
+                      </span>
                     </li>
                   ))}
                 </ul>

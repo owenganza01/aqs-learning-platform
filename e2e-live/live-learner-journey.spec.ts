@@ -340,6 +340,177 @@ test('passing a quiz that is not the last in order, but the last to finish, offe
   await expect(page.getByText('You have now finished every lesson in this course.')).toHaveCount(0)
 })
 
+/* Issue 68: with no quiz attempts left, every page says so and none leads back into the quiz as if it could be taken. */
+const OTHER_QUIZ = { ...QUIZ_LESSON, id: '00000000-0000-4000-8000-0000000000e5', title: 'Fire safety quiz' }
+const courseOf = (...lessons: Array<typeof READING>) => ({ ...COURSE, course_modules: [{ ...COURSE.course_modules[0], lessons: lessons.map((l, position) => ({ ...l, position })) }] })
+const FAILED = [0, 0, 50]
+const ASK_ORGANIZATION = 'Ask your organization administrator what you can do next.'
+
+/** The journey's learner, with the attempts at `quiz` readable and the given course. */
+async function withAttempts(page: Page, s: State, path: string, { course = COURSE, source = 'assigned', quiz = QUIZ_LESSON.id } = {}) {
+  const mock = await setup(page, s, '/help')
+  mock.tables.quiz_attempts = () => ({ json: (quiz === QUIZ_LESSON.id ? s.attempts : FAILED).map((score) => ({ passed: score >= 70, quizzes: { lesson_id: quiz, max_attempts: 3 } })) })
+  mock.tables.courses = () => ({ json: [{ ...course, status: s.courseStatus }] })
+  const enrolments = mock.tables.enrollments
+  mock.tables.enrollments = (request) => ({ json: (enrolments(request)!.json as object[]).map((row) => ({ ...row, source })) })
+  await page.goto(path)
+  return mock
+}
+const blue = 'rgb(29, 78, 216)'
+/** Asked once with the enrollments (development draws every page twice), and never again. */
+const askedOnce = (mock: Mock) => {
+  const times = (name: string) => mock.calls.filter((c) => c.name === name).length
+  expect(times('quiz_attempts')).toBeGreaterThan(0)
+  expect(times('quiz_attempts')).toBe(times('enrollments'))
+}
+
+for (const path of ['/learn', '/my-courses'])
+  test(`no attempts left: ${path} says so and leads to the result`, async ({ page }) => {
+    const mock = await withAttempts(page, state({ attempts: FAILED, done: [READING.id] }), path)
+    const row = page.getByRole('row', { name: new RegExp(COURSE.title) })
+    await expect(row).toContainText('2 lessons · No quiz attempts left')
+    await expect(row.getByRole('link', { name: `See result ${COURSE.title}` })).toHaveAttribute('href', QUIZ)
+    await expect(page.getByRole('link', { name: /^Continue/ })).toHaveCount(0)
+    if (path === '/learn') {
+      await expect(page.getByText('You have no courses to finish right now.')).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Continue learning' })).toHaveCount(0)
+    }
+    askedOnce(mock)
+  })
+
+test('no attempts left: Home leads to another course that can be continued', async ({ page }) => {
+  const mock = await withAttempts(page, state({ attempts: FAILED, done: [READING.id] }), '/help')
+  const other = { ...COURSE, id: '00000000-0000-4000-8000-0000000000c2', title: 'Working at height', course_modules: [{ ...COURSE.course_modules[0], id: 'm9', lessons: [{ ...READING, id: '00000000-0000-4000-8000-0000000000e9' }] }] }
+  const [courses, enrolments] = [mock.tables.courses, mock.tables.enrollments]
+  mock.tables.courses = (request) => ({ json: [...(courses(request)!.json as object[]), other] })
+  mock.tables.enrollments = (request) => {
+    const rows = enrolments(request)!.json as object[]
+    return { json: [...rows, { ...rows[0], id: 'en2', course_id: other.id }] }
+  }
+  await page.goto('/learn')
+  await expect(page.getByText('You have 1 course to finish.')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Start learning' }).getByRole('heading', { level: 3 })).toHaveText(other.title)
+  await expect(page.getByRole('row', { name: new RegExp(COURSE.title) })).toContainText('No quiz attempts left')
+})
+
+test('no attempts left: the course page names the quiz and whom to ask', async ({ page }) => {
+  await withAttempts(page, state({ attempts: FAILED, done: [READING.id] }), `/courses/${COURSE.id}`)
+  const band = page.getByRole('region', { name: 'Your progress' })
+  await expect(band).toContainText('No attempts left')
+  await expect(band.getByRole('heading', { level: 2 })).toHaveText(QUIZ_LESSON.title)
+  await expect(band).toContainText(`You have used all your attempts. ${ASK_ORGANIZATION} You finished 1 of 2 lessons.`)
+  await expect(band.getByRole('progressbar')).toHaveCount(0)
+  await expect(band.getByRole('link', { name: 'See result' })).toHaveAttribute('href', QUIZ)
+  await expect(page.getByText('Every lesson is done')).toHaveCount(0)
+})
+
+test('no attempts left: someone who enrolled themselves is sent to AQS', async ({ page }) => {
+  await withAttempts(page, state({ attempts: FAILED, done: [READING.id] }), `/courses/${COURSE.id}`, { source: 'self' })
+  const text = 'You have used all your attempts. Contact AQS if you need help.'
+  const contact = page.getByRole('main').getByRole('link', { name: 'Contact AQS' })
+  await expect(page.getByRole('region', { name: 'Your progress' })).toContainText(`${text} You finished 1 of 2 lessons.`)
+  await expect(contact).toHaveAttribute('href', '/contact')
+  await page.goto(QUIZ)
+  await expect(page.getByText(text)).toBeVisible()
+  await expect(contact).toHaveAttribute('href', '/contact')
+  await page.goto(COMPLETE)
+  await expect(page.getByText(`You have no attempts left for ${QUIZ_LESSON.title}. Contact AQS if you need help.`)).toBeVisible()
+  await expect(contact).toHaveAttribute('href', '/contact')
+})
+
+test('no attempts left: the lesson before the quiz leads to its result, the last lesson back to the course', async ({ page }) => {
+  const s = state({ attempts: FAILED, done: [READING.id] })
+  const mock = await withAttempts(page, s, LESSON)
+  const result = page.getByRole('link', { name: 'See result' })
+  await expect(result).toHaveAttribute('href', QUIZ)
+  await expect(result).toHaveCSS('background-color', blue)
+  await expect(page.getByRole('link', { name: 'Go to quiz' })).toHaveCount(0)
+
+  s.done = []
+  mock.tables.courses = () => ({ json: [QUIZ_FIRST] })
+  await page.goto(LESSON)
+  const back = page.getByRole('region', { name: 'Page actions' }).getByRole('link', { name: 'Back to course' })
+  await expect(back).toHaveAttribute('href', `/courses/${COURSE.id}`)
+  await expect(back).not.toHaveCSS('background-color', blue)
+  await page.getByRole('button', { name: 'Mark as done' }).click()
+  await expect(back).toHaveCSS('background-color', blue)
+  await expect(page.getByRole('button', { name: 'Next lesson' })).toHaveCount(0)
+})
+
+test('no attempts left: the quiz result says whom to ask', async ({ page }) => {
+  await withAttempts(page, state({ attempts: FAILED, done: [READING.id] }), QUIZ)
+  await expect(page.getByText(`You have used all your attempts. ${ASK_ORGANIZATION}`)).toBeVisible()
+  await expect(page.getByText(/Contact your instructor/)).toHaveCount(0)
+})
+
+test('no attempts left for one quiz: passing another does not promise the end of the course', async ({ page }) => {
+  await withAttempts(page, state(), QUIZ, { course: courseOf(OTHER_QUIZ, QUIZ_LESSON), quiz: OTHER_QUIZ.id })
+  await begin(page)
+  await answerAll(page)
+  await expect(page.getByRole('heading', { name: 'You passed', exact: true })).toBeVisible()
+  await expect(page.getByText(`This course isn't complete yet. You have no attempts left for ${OTHER_QUIZ.title}.`)).toBeVisible()
+  const back = page.getByRole('main').getByRole('link', { name: 'Back to course' })
+  await expect(back).toHaveAttribute('href', `/courses/${COURSE.id}`)
+  await expect(back).toHaveCSS('background-color', blue)
+  await expect(page.getByRole('link', { name: /Continue with|Finish course|Next lesson/ })).toHaveCount(0)
+})
+
+test('no attempts left: the completion page says so, with the list and the way back', async ({ page }) => {
+  await withAttempts(page, state({ attempts: FAILED, done: [READING.id] }), COMPLETE)
+  await expect(page.getByText(`This course isn't complete yet. You have no attempts left for ${QUIZ_LESSON.title}. ${ASK_ORGANIZATION}`)).toBeVisible()
+  await expect(page.getByRole('progressbar')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Still to finish' }).getByRole('listitem')).toHaveText([`${QUIZ_LESSON.title}Quiz · No attempts left`])
+  await expect(page.getByRole('main').getByRole('link', { name: 'Back to the course' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Continue with/ })).toHaveCount(0)
+})
+
+test('while another lesson is open, a used-up quiz is passed over and the course stays "Continue"', async ({ page }) => {
+  const last = { ...READING, id: '00000000-0000-4000-8000-0000000000e6', title: 'After the quiz' }
+  const LAST = `/learn/courses/${COURSE.id}/lessons/${last.id}`
+  await withAttempts(page, state({ attempts: FAILED, done: [READING.id] }), '/learn', { course: courseOf(READING, QUIZ_LESSON, last) })
+  await expect(page.getByText('You have 1 course to finish.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Continue', exact: true })).toHaveAttribute('href', LAST)
+  await page.goto('/my-courses')
+  await expect(page.getByRole('link', { name: `Continue ${COURSE.title}` })).toHaveAttribute('href', LAST)
+  await expect(page.getByText(/No quiz attempts left/)).toHaveCount(0)
+  await page.goto(`/courses/${COURSE.id}`)
+  await expect(page.getByRole('link', { name: 'Continue course' })).toHaveAttribute('href', LAST)
+  await page.goto(COMPLETE)
+  await expect(page.getByRole('link', { name: `Continue with ${last.title}` })).toHaveAttribute('href', LAST)
+  await page.goto(LESSON)
+  await expect(page.getByRole('link', { name: 'Next unfinished lesson' })).toHaveAttribute('href', LAST)
+  await expect(page.getByRole('link', { name: 'See result' })).toHaveCount(0)
+})
+
+test('a passed quiz is not "no attempts left", and an archived course stays as it is', async ({ page }) => {
+  const s = state({ attempts: [0, 0, 100], done: [READING.id] })
+  await withAttempts(page, s, '/learn')
+  await expect(page.getByRole('link', { name: 'Continue', exact: true })).toHaveAttribute('href', QUIZ)
+  s.attempts = FAILED
+  s.courseStatus = 'archived'
+  await page.goto('/my-courses')
+  await expect(page.getByRole('link', { name: `View ${COURSE.title}` })).toBeVisible()
+  await expect(page.getByText(/No quiz attempts left/)).toHaveCount(0)
+  await page.goto(LESSON)
+  await expect(page.getByRole('link', { name: 'Go to quiz' })).toBeVisible()
+})
+
+test('when the attempts cannot be read, the pages are as before and are not held up', async ({ page }) => {
+  const mock = await withAttempts(page, state({ attempts: FAILED, done: [READING.id] }), '/help')
+  mock.tables.quiz_attempts = () => ({ status: 503, json: { message: 'down' } })
+  await page.goto('/learn')
+  await expect(page.getByRole('link', { name: 'Continue', exact: true })).toHaveAttribute('href', QUIZ)
+  askedOnce(mock) // A second try would keep Home waiting.
+  await page.goto(`/courses/${COURSE.id}`)
+  await expect(page.getByRole('link', { name: 'Continue course' })).toHaveAttribute('href', QUIZ)
+  await page.goto(LESSON)
+  await expect(page.getByRole('link', { name: 'Go to quiz' })).toBeVisible()
+  await page.goto(COMPLETE)
+  await expect(page.getByRole('link', { name: `Continue with ${QUIZ_LESSON.title}` })).toBeVisible()
+  await page.goto(QUIZ)
+  await expect(page.getByRole('heading', { name: 'Not passed', exact: true })).toBeVisible()
+})
+
 test('failing a retake after passing still lets the learner continue', async ({ page }) => {
   await setup(page, state({ retake: true, attempts: [100], done: [READING.id, QUIZ_LESSON.id] }), QUIZ)
   await page.getByRole('button', { name: 'Try again' }).click()

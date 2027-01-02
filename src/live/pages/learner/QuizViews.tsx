@@ -9,6 +9,7 @@ import { lessonKind, lessonHref, orderedLessons, unfinishedElsewhere } from '../
 import { useSession } from '../../session-context'
 import { inAttemptOrder } from '../../shuffle'
 import { useResource } from '../../useResource'
+import { AttemptsHelp } from './AttemptsHelp'
 import type { QuizData } from './LiveQuizPage'
 import styles from './Quiz.module.css'
 
@@ -182,9 +183,12 @@ export function QuizResult({
   const attemptsLeft = result ? Math.min(status.attemptsLeft, quiz.maxAttempts - result.attemptNumber) : status.attemptsLeft
   const canRetake = !archived && attemptsLeft > 0 && (!passedEver || quiz.retakeAfterPass)
   // After the last lesson: what is still unfinished, or else the completion page.
-  const open = archived ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId)
-  const unfinished = next ? null : open
-  const finishedNow = wasOpen && passedEver && !archived && !open
+  const open = archived ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId, data.usedUp)
+  // Issue 68: a quiz with no attempts left is passed over; when nothing else is open, the course can't be finished.
+  const blocked = archived || open ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId)
+  const onward = next && (archived || !data.usedUp.has(next.id)) ? next : null
+  const unfinished = onward ? null : open
+  const finishedNow = wasOpen && passedEver && !archived && !open && !blocked
   const module = detail.outline.find((m) => m.lessons.some((l) => l.id === quiz.lessonId))
   const again = passedEver ? [] : (module?.lessons.filter((l) => l.type !== 'quiz') ?? [])
   const scored = result ? `You scored ${score}%.` : status.attemptsUsed > 1 ? `Your best score from ${countOf(status.attemptsUsed, 'attempt')} is ${score}%.` : `You scored ${score}%.`
@@ -201,20 +205,22 @@ export function QuizResult({
         <p className={styles.message}>
           {scored} {passed ? `You needed ${quiz.passMark}%.` : `You need ${quiz.passMark}% to pass.`}{' '}
           {passed
-            ? unfinished
-              ? 'You still have other lessons to finish in this course.'
-              : next || archived
-                ? finishedNow
+            ? blocked
+              ? `This course isn't complete yet. You have no attempts left for ${blocked.title}.`
+              : unfinished
+                ? 'You still have other lessons to finish in this course.'
+                : finishedNow && next
                   ? 'You have now finished every lesson in this course.'
-                  : null
-                : 'That was the last lesson of the course.'
+                  : next || archived
+                    ? null
+                    : 'That was the last lesson of the course.'
             : passedEver
               ? 'You passed this quiz earlier, so it still counts as completed.'
               : canRetake
                 ? `You have ${countOf(attemptsLeft, 'attempt')} left.`
                 : archived
                   ? 'This course is archived, so its quizzes can no longer be taken.'
-                  : 'You have used all your attempts. Contact your instructor if you need help.'}
+                  : <>You have used all your attempts. <AttemptsHelp source={data.enrollment?.source} /></>}
         </p>
       </div>
 
@@ -229,9 +235,11 @@ export function QuizResult({
       </div>
 
       <div className={styles.actions}>
-        {passedEver ? (
-          <ButtonLink to={!finishedNow && (next || unfinished) ? lessonHref(courseId, (next ?? unfinished)!) : `/learn/courses/${courseId}/complete`}>
-            {finishedNow ? 'Finish course' : next ? 'Next lesson' : unfinished ? `Continue with ${unfinished.title}` : 'Finish course'}
+        {passedEver && blocked ? (
+          <ButtonLink to={`/courses/${courseId}`}>Back to course</ButtonLink>
+        ) : passedEver ? (
+          <ButtonLink to={!finishedNow && (onward || unfinished) ? lessonHref(courseId, (onward ?? unfinished)!) : `/learn/courses/${courseId}/complete`}>
+            {finishedNow ? 'Finish course' : onward ? 'Next lesson' : unfinished ? `Continue with ${unfinished.title}` : 'Finish course'}
           </ButtonLink>
         ) : null}
         {canRetake ? (

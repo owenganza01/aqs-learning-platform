@@ -12,6 +12,7 @@ import { getCourseDetail, myCompletedLessons, myEnrollmentFor, type CourseDetail
 import {
   getQuizForLesson,
   getQuizStatus,
+  myUsedUpQuizzes,
   newSubmissionKey,
   submitAttempt,
   type AttemptResult,
@@ -39,6 +40,8 @@ export type QuizData = {
   detail: CourseDetail
   enrollment: Enrollment | null
   done: Set<string>
+  /** Issue 68: the other lessons whose quiz has no attempts left. */
+  usedUp: Set<string>
   quiz: LearnerQuiz
   status: QuizStatus
 }
@@ -51,8 +54,11 @@ async function loadQuiz(courseId: string, lessonId: string, userId: string): Pro
     getQuizForLesson(lessonId),
   ])
   if (!detail || !quiz) return null
-  const status = await getQuizStatus(quiz.id)
-  return { detail, enrollment, done: done.get(courseId) ?? new Set(), quiz, status }
+  const finished = done.get(courseId) ?? new Set<string>()
+  // Only the course's other quizzes matter here: this one's attempts are in its status.
+  const otherQuiz = orderedLessons(detail.outline).some((l) => l.type === 'quiz' && l.id !== lessonId && !finished.has(l.id))
+  const [status, usedUp] = await Promise.all([getQuizStatus(quiz.id), otherQuiz ? myUsedUpQuizzes(userId, courseId) : new Set<string>()])
+  return { detail, enrollment, done: finished, usedUp, quiz, status }
 }
 
 export default function LiveQuizPage() {

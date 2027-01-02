@@ -24,11 +24,13 @@ import {
   type LessonContent,
   type Enrollment,
 } from '../../data/learning'
+import { myUsedUpQuizzes } from '../../data/quizzes'
 import { formatCompletionDate, formatDueDate, formatEnrollmentDate, lessonHref, progressOf } from '../../learner-model'
 import { isOverdue } from '../../../lib/format-date'
 import { useCourseCover } from '../../useCourseCover'
 import { useAction, useResource } from '../../useResource'
 import { Attachments } from './Attachments'
+import { AttemptsHelp } from './AttemptsHelp'
 import { CourseOutline } from './CourseOutline'
 
 /*
@@ -44,6 +46,8 @@ type DetailData = {
   detail: CourseDetail
   enrollment: Enrollment | null
   done: Set<string>
+  /** Issue 68: lessons whose quiz has no attempts left. */
+  usedUp: Set<string>
   previews: Map<string, string>
   /** A10: course documents the database lets this person see (none when signed out or not enrolled). */
   documents: LessonContent['resources']
@@ -63,7 +67,7 @@ async function loadDetail(courseId: string, userId: string | null): Promise<Deta
   const aboutLesson = detail.outline[0]?.lessons[0]
   // 0046: a course with its own outcomes needs no second look; an older one lists them in its first lesson.
   const aboutId = detail.course.outcomes.length === 0 && aboutLesson && ABOUT_LESSON.test(aboutLesson.title.trim()) ? aboutLesson.id : null
-  const [enrollment, done, previews, documents, about] = await Promise.all([
+  const [enrollment, done, previews, documents, about, usedUp] = await Promise.all([
     userId ? myEnrollmentFor(userId, courseId) : Promise.resolve(null),
     userId ? myCompletedLessons(userId, [courseId]) : Promise.resolve(new Map<string, Set<string>>()),
     previewIds.length
@@ -76,6 +80,7 @@ async function loadDetail(courseId: string, userId: string | null): Promise<Deta
     aboutId
       ? query<Array<{ body: string }>>((db) => db.from('lesson_contents').select('body').eq('lesson_id', aboutId))
       : Promise.resolve([]),
+    userId ? myUsedUpQuizzes(userId, courseId) : Promise.resolve(new Set<string>()),
   ])
   const certificates = userId && enrollment?.status === 'completed' ? ((await myCertificates()) ?? []) : []
   const certificate = certificates.find((c) => c.courseId === courseId)
@@ -83,6 +88,7 @@ async function loadDetail(courseId: string, userId: string | null): Promise<Deta
     detail,
     enrollment,
     done: done.get(courseId) ?? new Set(),
+    usedUp,
     previews: new Map(previews.map((p) => [p.lesson_id, p.body])),
     documents,
     objectives: detail.course.outcomes.length > 0 ? detail.course.outcomes : objectivesFrom(about[0]?.body),
@@ -213,7 +219,7 @@ function MyCourse({ data, enrollment }: { data: DetailData; enrollment: Enrollme
   const { course, outline } = data.detail
   const facts = courseFacts(course)
   const completed = enrollment.status === 'completed'
-  const progress = progressOf(outline, data.done)
+  const progress = progressOf(outline, data.done, data.usedUp)
   const next = completed || course.status === 'archived' ? null : (progress.next?.lesson ?? null)
   const overdue = isOverdue(enrollment.dueAt, completed)
   return (
@@ -265,6 +271,17 @@ function MyCourse({ data, enrollment }: { data: DetailData; enrollment: Enrollme
               </ButtonLink>
             </div>
           ) : null}
+        </Band>
+      ) : progress.blocked ? (
+        <Band eyebrow="No attempts left" heading={progress.blocked.title} label="Your progress">
+          <p className={styles.bandText}>
+            You have used all your attempts. <AttemptsHelp source={enrollment.source} /> You finished {progress.done} of {countOf(progress.total, 'lesson')}.
+          </p>
+          <div className={styles.bandActions}>
+            <ButtonLink to={lessonHref(course.id, progress.blocked)} variant="secondary">
+              See result
+            </ButtonLink>
+          </div>
         </Band>
       ) : (
         <Band

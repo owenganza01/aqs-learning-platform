@@ -107,6 +107,27 @@ export async function getQuizStatus(quizId: string): Promise<QuizStatus> {
   }
 }
 
+/**
+ * Issue 68: the lessons whose quiz this person has not passed and has no attempts left for, in every course or in one.
+ * Empty when it can't be read, and asked only once: the pages then work as they did without it, and never wait for it.
+ */
+export async function myUsedUpQuizzes(userId: string, courseId?: string): Promise<Set<string>> {
+  const rows = await query<Array<{ passed: boolean; quizzes: { lesson_id: string; max_attempts: number } | null }>>((db) => {
+    const q = db.from('quiz_attempts').select('passed, quizzes(lesson_id, max_attempts)').eq('user_id', userId).retry(false)
+    return courseId ? q.eq('course_id', courseId) : q
+  }).catch(() => [])
+  // Every attempt counts toward the limit, so as many failed ones as the limit means that none was passed.
+  const failed = new Map<string, number>()
+  const usedUp = new Set<string>()
+  for (const { passed, quizzes } of rows) {
+    if (passed || !quizzes) continue
+    const count = (failed.get(quizzes.lesson_id) ?? 0) + 1
+    failed.set(quizzes.lesson_id, count)
+    if (count >= quizzes.max_attempts) usedUp.add(quizzes.lesson_id)
+  }
+  return usedUp
+}
+
 /** A fresh key per attempt; resending the same key returns the stored result (D19). */
 export function newSubmissionKey(): string {
   return `attempt-${crypto.randomUUID()}`

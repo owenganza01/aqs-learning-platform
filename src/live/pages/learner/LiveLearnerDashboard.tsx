@@ -63,7 +63,8 @@ function isOpen(c: EnrolledCourse): boolean {
 /** One line under the greeting: what is left, in words. */
 function toFinish(enrolled: EnrolledCourse[]): string | undefined {
   if (enrolled.length === 0) return undefined
-  const open = enrolled.filter(isOpen).length
+  const open = enrolled.filter((c) => isOpen(c) && !c.progress.blocked).length
+  if (open === 0 && enrolled.some((c) => c.progress.blocked)) return 'You have no courses to finish right now.'
   if (open === 0 && enrolled.some((c) => c.status === 'closed')) return 'You have no courses to finish.'
   return open === 0 ? 'You have finished all your courses.' : `You have ${countOf(open, 'course')} to finish.`
 }
