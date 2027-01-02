@@ -46,6 +46,10 @@
   gap: var(--space-12);
 }
 
+.captionsFailed {
+  margin-top: var(--space-8);
+}
+
 .note {
   margin-top: var(--space-8);
   color: var(--color-text-muted);

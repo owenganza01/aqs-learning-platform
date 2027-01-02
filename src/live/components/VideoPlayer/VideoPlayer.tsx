@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '../../../components/ui'
+import { Banner, Button } from '../../../components/ui'
 import { callFunction, rpc } from '../../api'
+import { useAction } from '../../useResource'
 import { positionKey, readPosition, savePosition, visitStorage, youtubeEmbedUrl } from './player-model'
 import styles from './VideoPlayer.module.css'
 
@@ -103,18 +104,20 @@ function YouTubeEmbed({ youtubeId, spoken, title, className }: { youtubeId: stri
   )
 }
 
-type Signed = { video: string; captions: string | null; expiresAt: number }
+/** `captionsFailed` (issue 98): the lesson has captions, but they could not be loaded. */
+type Signed = { video: string; captions: string | null; captionsFailed: boolean; expiresAt: number }
+
+const signCaptions = (lessonId: string) => callFunction<{ url: string; expiresAt: string }>('media-url', { kind: 'lesson-captions', id: lessonId })
 
 async function signBoth(lessonId: string, withCaptions: boolean): Promise<Signed> {
   const [video, captions] = await Promise.all([
     callFunction<{ url: string; expiresAt: string }>('media-url', { kind: 'video', id: lessonId }),
-    withCaptions
-      ? callFunction<{ url: string; expiresAt: string }>('media-url', { kind: 'lesson-captions', id: lessonId }).catch(() => null)
-      : Promise.resolve(null),
+    withCaptions ? signCaptions(lessonId).catch(() => null) : Promise.resolve(null),
   ])
   return {
     video: video.url,
     captions: captions?.url ?? null,
+    captionsFailed: withCaptions && !captions,
     expiresAt: Math.min(new Date(video.expiresAt).getTime(), captions ? new Date(captions.expiresAt).getTime() : Infinity),
   }
 }
@@ -168,6 +171,13 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
     setAttempt((n) => n + 1)
   }
 
+  // Only the captions: the video keeps its address, so it goes on playing. The button goes away, so the video takes its focus.
+  const captionsAgain = useAction(async () => {
+    const { url } = await signCaptions(lessonId)
+    setSource((now) => now && { ...now, captions: url, captionsFailed: false })
+    videoRef.current?.focus()
+  })
+
   if (failed) {
     return (
       <div className={`${className} ${styles.failed}`} role="alert">
@@ -213,10 +223,34 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
           className={styles.media}
           onError={() => setFailed(true)}
         >
-          {source.captions && spoken ? <track kind="captions" src={source.captions} srcLang={spoken} label={`Captions (${spoken})`} default /> : null}
+          {source.captions && spoken ? (
+            <track
+              kind="captions"
+              src={source.captions}
+              srcLang={spoken}
+              label={`Captions (${spoken})`}
+              default
+              // React calls a plain onError only for the tags it knows to fail, and a track isn't one of them.
+              onErrorCapture={() => setSource((now) => now && { ...now, captions: null, captionsFailed: true })}
+            />
+          ) : null}
           Your browser cannot play this video.
         </video>
       </div>
+      {source.captionsFailed ? (
+        <div className={styles.captionsFailed}>
+          <Banner
+            tone="warning"
+            action={
+              <Button variant="secondary" size="sm" loading={captionsAgain.busy} onClick={() => void captionsAgain.run()}>
+                Try again
+              </Button>
+            }
+          >
+            The captions could not be loaded.
+          </Banner>
+        </div>
+      ) : null}
       <figcaption className={styles.note}>{RETRY_LINE}</figcaption>
     </figure>
   )

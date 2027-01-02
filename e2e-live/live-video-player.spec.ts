@@ -297,3 +297,78 @@ test.describe('stored video: its box', () => {
     await expect(page.getByRole('alert').filter({ hasText: 'The video could not be loaded.' })).toHaveCSS('padding', '24px')
   })
 })
+
+/* Issue 98: captions that don't load are missed by the people who need them, so the page says it and offers them again. */
+test.describe('stored video: captions that do not load', () => {
+  const STORED = { video_path: `${COURSE.id}/${VIDEO_LESSON.id}/0000-org.mp4`, youtube_id: null }
+  const notice = (page: Page) => page.getByRole('status').filter({ hasText: 'The captions could not be loaded.' })
+  const again = (page: Page) => notice(page).getByRole('button', { name: 'Try again' })
+  const captions = (page: Page) => page.locator('video').evaluate((v: HTMLVideoElement) => `${v.textTracks[0]?.mode}, ${v.textTracks[0]?.cues?.length ?? 0}`)
+
+  /** `server.down`: the address of the captions is refused; the video's own address always comes. */
+  async function open(page: Page, server: { down: boolean; url: string }) {
+    const mock = await openLesson(page, STORED, {
+      seconds: 60,
+      functions: {
+        'media-url': ({ body }) => {
+          const ofCaptions = (body as { kind: string }).kind === 'lesson-captions'
+          if (ofCaptions && server.down) return { status: 503, json: { error: { kind: 'unavailable', message: 'Not now' } } }
+          return { json: { url: ofCaptions ? server.url : SIGNED_VIDEO, expiresAt: new Date(Date.now() + 9e5).toISOString() } }
+        },
+      },
+    })
+    return () => mock.calls.filter((c) => c.name === 'media-url').map((c) => (c.body as { kind: string }).kind)
+  }
+
+  test('the page says so under the video; Try again brings them while the video goes on playing', async ({ page }) => {
+    const server = { down: true, url: SIGNED_CAPTIONS }
+    const asked = await open(page, server)
+    const video = page.locator('video')
+    await expect(notice(page)).toBeVisible()
+    await settleAnimations(page)
+    const [box, banner, line] = [(await video.boundingBox())!, (await notice(page).boundingBox())!, (await page.getByText('If the video does not play, tell your course team.').boundingBox())!]
+    expect(banner.y - (box.y + box.height)).toBeCloseTo(8, 0)
+    expect(line.y - (banner.y + banner.height)).toBeCloseTo(8, 0)
+    const axe = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
+    expect(axe.violations.map((v) => v.id)).toEqual([])
+
+    await video.evaluate(async (v: HTMLVideoElement) => {
+      v.muted = true
+      v.currentTime = 20
+      await v.play()
+    })
+    // Refused once more: the message stays, and so does the video.
+    const before = asked().length
+    await again(page).click()
+    await expect.poll(() => asked().length).toBe(before + 1)
+    await expect(again(page)).toBeEnabled()
+
+    server.down = false
+    await again(page).click()
+    await expect(notice(page)).toHaveCount(0)
+    await expect.poll(() => captions(page)).toBe('showing, 1')
+    await expect(video).toBeFocused()
+    expect(asked().slice(before)).toEqual(['lesson-captions', 'lesson-captions'])
+    await expect(video).toHaveAttribute('src', SIGNED_VIDEO)
+    const now = await video.evaluate((v: HTMLVideoElement) => ({ time: v.currentTime, playing: !v.paused }))
+    expect(now.playing).toBe(true)
+    expect(now.time).toBeGreaterThan(20)
+  })
+
+  test('a captions file that does not arrive says so too, and can be asked for again', async ({ page }) => {
+    let missing = true
+    const headers = { 'Access-Control-Allow-Origin': '*' }
+    await page.route('https://captions.test/**', (route) =>
+      missing
+        ? route.fulfill({ status: 400, headers, json: { statusCode: '404', error: 'not_found', message: 'Object not found' } })
+        : route.fulfill({ status: 200, headers, contentType: 'text/vtt', body: 'WEBVTT\n\n00:00.000 --> 00:02.000\nMuraho\n' }),
+    )
+    await open(page, { down: false, url: 'https://captions.test/captions.vtt' })
+    await expect(notice(page)).toBeVisible()
+    await expect(page.locator('video')).toBeVisible()
+    missing = false
+    await again(page).click()
+    await expect(notice(page)).toHaveCount(0)
+    await expect.poll(() => captions(page)).toBe('showing, 1')
+  })
+})
