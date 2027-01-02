@@ -708,6 +708,24 @@ export async function getBuilderQuiz(lessonId: string, courseId: string): Promis
   }
 }
 
+export interface QuestionTexts {
+  id: string
+  quizId: string
+  prompt: string
+  /** Empty when there is none, or when this person may not read it (G8). */
+  explanation: string
+  options: Array<{ id: string; label: string }>
+}
+
+/** The texts of a course's quiz questions, in order; never which answers are correct. */
+export async function courseQuestions(courseId: string): Promise<QuestionTexts[]> {
+  const rows = await query<Array<QuestionRow & { quiz_id: string }>>((db) => db.from('quiz_questions').select(`quiz_id, ${QUESTION_COLUMNS}`).eq('course_id', courseId))
+  return rows
+    .map((row) => ({ quizId: row.quiz_id, ...questionOf(row, []) }))
+    .sort((a, b) => a.position - b.position)
+    .map(({ id, quizId, prompt, explanation, options }) => ({ id, quizId, prompt, explanation, options: options.map((o) => ({ id: o.id, label: o.label })) }))
+}
+
 export const quizAuthoring = {
   saveSettings: (lessonId: string, s: { passMark: number; maxAttempts: number; retakeAfterPass: boolean; revealPolicy: string }) =>
     rpc<string>('set_quiz_settings', {

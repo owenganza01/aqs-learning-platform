@@ -172,6 +172,7 @@ function tables(s: AuthoringDb): Record<string, Handler> {
       return { json: quiz ? [{ ...quiz, questions: undefined, quiz_questions: quiz.questions.map(questionRow) }] : [] }
     },
     quiz_questions: ({ url }) => {
+      if (url.searchParams.has('course_id')) return { json: Object.values(s.quizzes).flatMap((quiz) => quiz.questions.map((q, i) => ({ quiz_id: quiz.id, ...questionRow(q, i) }))) }
       const found = questionsOf(s).find((q) => `eq.${q.id}` === url.searchParams.get('id'))
       return { json: found ? [questionRow(found, 0)] : [] }
     },

@@ -141,12 +141,22 @@ export function TextArea({ label, hint, error, optional, id, className, ...rest 
 
 type SelectProps = FieldProps &
   SelectHTMLAttributes<HTMLSelectElement> & {
-    options: Array<{ value: string; label: string }>
+    /** Choices with the same `group` stand under it in the browser's own list, after the choices without one. */
+    options: Array<{ value: string; label: string; group?: string }>
   }
 
 export function Select({ label, hint, error, optional, id, className, options, ...rest }: SelectProps) {
   const autoId = useId()
   const fieldId = id ?? autoId
+  const groups = [...new Set(options.flatMap((option) => option.group ?? []))]
+  const choices = (group?: string) =>
+    options
+      .filter((option) => option.group === group)
+      .map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))
   return (
     <FieldWrapper id={fieldId} label={label} hint={hint} error={error} optional={optional}>
       {(describedBy) => (
@@ -158,10 +168,11 @@ export function Select({ label, hint, error, optional, id, className, options, .
             aria-describedby={describedBy}
             {...rest}
           >
-            {options.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+            {choices()}
+            {groups.map((group) => (
+              <optgroup key={group} label={group}>
+                {choices(group)}
+              </optgroup>
             ))}
           </select>
           <Icon name="chevronDown" size={18} className={styles.selectIcon} />

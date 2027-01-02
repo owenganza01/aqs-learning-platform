@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { settleAnimations } from '../e2e/settle-animations.js'
-import { COURSE_ID, COURSE_URL, draft, lessonOf, openWorkspace, type AuthoringDb } from './authoring-db.js'
+import { COURSE_ID, COURSE_URL, draft, lessonOf, openWorkspace, PEOPLE, type AuthoringDb } from './authoring-db.js'
 import type { Handler } from './mock-supabase.js'
 
 /* Corrections to a published course (P4, G4), in Review and publish. The database's own rules are proven by pgTAP 075. */
@@ -21,9 +21,9 @@ function published(changes: Partial<AuthoringDb> = {}): AuthoringDb {
   s.course.status = 'published'
   return s
 }
-const open = async (page: Page, s: AuthoringDb, { width = 1440, rpc = {} }: { width?: number; rpc?: Record<string, Handler> } = {}) => {
+const open = async (page: Page, s: AuthoringDb, { width = 1440, rpc = {}, tables = {} }: { width?: number; rpc?: Record<string, Handler>; tables?: Record<string, Handler> } = {}) => {
   await page.setViewportSize({ width, height: 900 })
-  const mock = await openWorkspace(page, s, `${COURSE_URL}?tab=review`, { rpc })
+  const mock = await openWorkspace(page, s, `${COURSE_URL}?tab=review`, { rpc, tables })
   await expect(page.getByRole('heading', { name: 'Corrections', exact: true })).toBeVisible()
   return mock
 }
@@ -197,4 +197,94 @@ test('a list that could not be refreshed stays, with the result, and says it may
   await panel(page).getByRole('button', { name: 'Try again' }).click()
   await expect(notice).toHaveCount(0)
   await expect(rows(page).getByText('Applied', { exact: true })).toBeVisible()
+})
+
+/* Issue 81: the page promised corrections of quiz questions, answers and explanations (Q-P4-2), and the form had none. */
+const QUIZ = 'Check your knowledge: threats'
+const chooseQuiz = async (page: Page) => {
+  await panel(page).getByRole('button', { name: 'Suggest a correction' }).click()
+  await page.getByLabel('Where', { exact: true }).selectOption('l4')
+}
+
+test('the course staff correct a question, an answer and an explanation', async ({ page }) => {
+  const s = published()
+  const mock = await open(page, s, { rpc: { propose_course_correction: () => ({ json: 'c9' }) } })
+  await chooseQuiz(page)
+  const what = page.getByLabel('What to correct')
+  await expect(what.locator('option')).toHaveText([
+    `Lesson title: ${QUIZ}`,
+    'Module: Everyday threats',
+    `Question 1: ${QUIZ}`,
+    `Question 1, answer A: ${QUIZ}`,
+    `Question 1, answer B: ${QUIZ}`,
+    `Question 1, answer C: ${QUIZ}`,
+    `Question 1, explanation: ${QUIZ}`,
+    `Question 2: ${QUIZ}`,
+    `Question 2, answer A: ${QUIZ}`,
+    `Question 2, answer B: ${QUIZ}`,
+    `Question 2, answer C: ${QUIZ}`,
+  ])
+  // By question, with its words, so that a letter alone need not be enough.
+  expect(await what.locator('optgroup').evaluateAll((all) => all.map((g) => (g as HTMLOptGroupElement).label))).toEqual([
+    'Question 1: You receive a message from a supplier with new bank details.…',
+    'Question 2: Which of these are signs of a suspicious message?',
+  ])
+  await expect(what).toHaveAccessibleDescription('')
+  await expect(page.getByLabel('Corrected text')).toHaveValue(QUIZ)
+
+  const sent = () => mock.calls.filter((c) => c.name === 'propose_course_correction').map((c) => c.body as { p_target: string; p_target_id: string; p_new_text: string })
+  for (const [choice, before, kind, id] of [
+    ['Question 1', 'You receive a message from a supplier with new bank details. What should you do first?', 'quiz_question_prompt', 'qq1'],
+    ['Question 1, answer B', 'Call the supplier on a number you already have', 'quiz_option_label', 'qq1-o2'],
+    ['Question 1, explanation', 'Attackers can read replies to a stolen account, so use another way to check.', 'question_explanation', 'qq1'],
+  ]) {
+    await what.selectOption({ label: `${choice}: ${QUIZ}` })
+    await expect(page.getByLabel('Corrected text')).toHaveValue(before)
+    await page.getByLabel('Corrected text').fill(`${before} (corrected)`)
+    await attest(page).check()
+    await page.getByRole('button', { name: 'Propose correction' }).click()
+    await expect(panel(page).getByText('Correction proposed. Another person must approve it.')).toBeVisible()
+    expect(sent().at(-1)).toMatchObject({ p_target: kind, p_target_id: id, p_new_text: `${before} (corrected)` })
+    await panel(page).getByRole('button', { name: 'Suggest a correction' }).click()
+  }
+  // Nothing here needs to know which answers are correct.
+  expect(mock.calls.some((c) => c.name === 'quiz_option_keys')).toBe(false)
+})
+
+test('an admin who is not on the course staff is told who can correct explanations, and still knows a waiting one by name', async ({ page }) => {
+  const s = published({ staff: [PEOPLE[1].user_id] })
+  s.corrections = [correction('question_explanation', 'qq1'), correction('quiz_option_label', 'qq3-o2')]
+  await open(page, s)
+  await expect(rows(page).locator('strong')).toHaveText(['Question 1, answer B: Final quiz', `Question 1, explanation: ${QUIZ}`])
+  await chooseQuiz(page)
+  const what = page.getByLabel('What to correct')
+  await expect(what).toHaveAccessibleDescription('Only the course staff can correct explanations.')
+  await expect(what.locator('option', { hasText: 'Question 1, answer A' })).toHaveCount(1)
+  await expect(what.locator('option', { hasText: 'explanation' })).toHaveCount(0)
+  // Only where there are explanations at all.
+  await page.getByLabel('Where', { exact: true }).selectOption('l1')
+  await expect(what).toHaveAccessibleDescription('')
+})
+
+test('without the quiz questions the titles can still be corrected', async ({ page }) => {
+  const s = published()
+  let down = true
+  // The same questions as the stand-in gives, once the server is back.
+  const questions = [{ quiz_id: 'q4', id: 'qq1', prompt: 'What first?', type: 'single', position: 0, quiz_options: [{ id: 'qq1-o1', label: 'Pay', position: 0 }], quiz_question_explanations: [] }]
+  await open(page, s, { tables: { quiz_questions: () => (down ? { status: 500, json: { message: 'down' } } : { json: questions }) } })
+  const problem = panel(page).getByRole('status').filter({ hasText: 'We couldn’t load the quiz questions just now. You can still correct the titles.' })
+  await panel(page).getByRole('button', { name: 'Suggest a correction' }).click()
+  await page.getByLabel('Where', { exact: true }).selectOption('l1')
+  await expect(problem).toHaveCount(0)
+  await page.getByLabel('Where', { exact: true }).selectOption('l4')
+  await expect(problem).toBeVisible()
+  await expect(page.getByLabel('What to correct').locator('option')).toHaveText([`Lesson title: ${QUIZ}`, 'Module: Everyday threats'])
+  await page.getByLabel('Corrected text').fill('Check your knowledge: dangers')
+  await attest(page).check()
+  await expect(page.getByRole('button', { name: 'Propose correction' })).toBeEnabled()
+  down = false
+  await problem.getByRole('button', { name: 'Try again' }).click()
+  await expect(problem).toHaveCount(0)
+  await expect(page.getByLabel('What to correct').locator('option')).toHaveCount(4)
+  await expect(page.getByLabel('Corrected text')).toHaveValue('Check your knowledge: dangers')
 })

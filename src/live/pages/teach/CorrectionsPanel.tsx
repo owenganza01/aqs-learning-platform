@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Badge, Button, Select, TextArea, TextField, useConfirm, useTextPrompt } from '../../../components/ui'
+import { Badge, Banner, Button, Select, TextArea, TextField, useConfirm, useTextPrompt } from '../../../components/ui'
 import { rpc, type AppError } from '../../api'
 import { ActionFeedback, Loaded, ReloadFailed } from '../../components/States'
-import type { AuthoringCourse, AuthoringLesson } from '../../data/authoring'
+import { courseQuestions, type AuthoringCourse, type AuthoringLesson, type QuestionTexts } from '../../data/authoring'
 import { formatDate } from '../../learner-model'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
@@ -16,7 +16,7 @@ import styles from './Workspace.module.css'
  * answer keys never change (P5): clone the course instead.
  */
 
-type Target = 'course_title' | 'course_summary' | 'module_title' | 'lesson_title' | 'lesson_body'
+type Target = 'course_title' | 'course_summary' | 'module_title' | 'lesson_title' | 'lesson_body' | 'quiz_question_prompt' | 'quiz_option_label' | 'question_explanation'
 type Row = {
   id: string
   target: string
@@ -49,8 +49,8 @@ const STATUS_LABEL = { pending: 'Waiting for approval', applied: 'Applied', decl
 const REASON_LABEL: Record<string, string> = { typo: 'Typo', formatting: 'Formatting', broken_link: 'Broken link replaced' }
 const STATUS_TONE = { pending: 'warning', applied: 'success', declined: 'neutral', withdrawn: 'neutral' } as const
 
-/** What can be corrected in one place: the course page, or a lesson and its module. */
-function targetsFor(course: AuthoringCourse, lesson: AuthoringLesson | null): Array<{ value: Target; label: string; id: string; text: string }> {
+/** What can be corrected in one place: the course page, or a lesson with its module and its quiz questions (Q-P4-2). */
+function targetsFor(course: AuthoringCourse, lesson: AuthoringLesson | null, questions: QuestionTexts[]): Array<{ value: Target; label: string; id: string; text: string; group?: string }> {
   if (!lesson)
     return [
       { value: 'course_title', label: 'Course title', id: course.id, text: course.title },
@@ -61,6 +61,18 @@ function targetsFor(course: AuthoringCourse, lesson: AuthoringLesson | null): Ar
     ...(lesson.type !== 'quiz' ? [{ value: 'lesson_body' as const, label: `Lesson text: ${lesson.title}`, id: lesson.id, text: lesson.body }] : []),
     { value: 'lesson_title', label: `Lesson title: ${lesson.title}`, id: lesson.id, text: lesson.title },
     ...(module ? [{ value: 'module_title' as const, label: `Module: ${module.title}`, id: module.id, text: module.title }] : []),
+    ...questions
+      .filter((q) => q.quizId === lesson.quizId)
+      .flatMap((q, index) => {
+        const name = `Question ${index + 1}`
+        const group = `${name}: ${q.prompt.length > 60 ? `${q.prompt.slice(0, 60)}…` : q.prompt}`
+        return [
+          { value: 'quiz_question_prompt' as const, label: `${name}: ${lesson.title}`, id: q.id, text: q.prompt, group },
+          ...q.options.map((o, i) => ({ value: 'quiz_option_label' as const, label: `${name}, answer ${String.fromCharCode(65 + i)}: ${lesson.title}`, id: o.id, text: o.label, group })),
+          // An explanation is stored under its question.
+          { value: 'question_explanation' as const, label: `${name}, explanation: ${lesson.title}`, id: q.id, text: q.explanation, group },
+        ]
+      }),
   ]
 }
 
@@ -80,21 +92,27 @@ function Outcome({ error, message, shown }: { error: AppError | null; message: s
 export function CorrectionsPanel({
   course,
   lesson: opened,
+  isStaff,
   canDecide,
   canPropose,
 }: {
   course: AuthoringCourse
   /** The lesson that was open in the course: a correction starts there. */
   lesson: AuthoringLesson | null
+  /** Only the course staff read, and so correct, explanations (G8). */
+  isStaff: boolean
   canDecide: boolean
   canPropose: boolean
 }) {
   const [lessonId, setLessonId] = useState(opened?.id ?? '')
   const lesson = course.modules.flatMap((m) => m.lessons).find((l) => l.id === lessonId) ?? null
   const list = useResource(() => rpc<Row[]>('course_corrections', { p_course: course.id }), course.id, { keepOnReloadError: true })
-  const targets = targetsFor(course, lesson)
+  const hasQuiz = course.modules.some((m) => m.lessons.some((l) => l.quizId))
+  const questions = useResource(() => (hasQuiz ? courseQuestions(course.id) : Promise.resolve([])), `${course.id}:${hasQuiz}`)
+  const questionTexts = questions.data ?? []
+  const targets = targetsFor(course, lesson, questionTexts).filter((t) => t.value !== 'question_explanation' || (isStaff && t.text !== ''))
   // Issue 78: a row carries the name its text has in the form.
-  const names = new Map([null, ...course.modules.flatMap((m) => m.lessons)].flatMap((l) => targetsFor(course, l)).map((t) => [`${t.value}:${t.id}`, t.label]))
+  const names = new Map([null, ...course.modules.flatMap((m) => m.lessons)].flatMap((l) => targetsFor(course, l, questionTexts)).map((t) => [`${t.value}:${t.id}`, t.label]))
   const [targetIndex, setTargetIndex] = useState(0)
   const target = targets[Math.min(targetIndex, targets.length - 1)]
   const [text, setText] = useState(target.text)
@@ -256,13 +274,14 @@ export function CorrectionsPanel({
               const next = course.modules.flatMap((m) => m.lessons).find((l) => l.id === id) ?? null
               setLessonId(id)
               setTargetIndex(0)
-              setText(targetsFor(course, next)[0].text)
+              setText(targetsFor(course, next, questionTexts)[0].text)
             }}
             options={[{ value: '', label: 'The course page' }, ...course.modules.flatMap((m, index) => m.lessons.map((l) => ({ value: l.id, label: `${index + 1}. ${m.title}: ${l.title}` })))]}
           />
           <Select
             id="correction-target"
             label="What to correct"
+            hint={lesson?.type === 'quiz' && !isStaff ? 'Only the course staff can correct explanations.' : undefined}
             error={waiting ? 'A correction of this text is already waiting for approval.' : undefined}
             value={String(targetIndex)}
             onChange={async (e) => {
@@ -271,8 +290,20 @@ export function CorrectionsPanel({
               setTargetIndex(index)
               setText(targets[index].text)
             }}
-            options={targets.map((t, index) => ({ value: String(index), label: t.label }))}
+            options={targets.map((t, index) => ({ value: String(index), label: t.label, group: t.group }))}
           />
+          {lesson?.type === 'quiz' && questions.state === 'error' ? (
+            <Banner
+              tone="warning"
+              action={
+                <Button variant="secondary" size="sm" onClick={questions.reload}>
+                  Try again
+                </Button>
+              }
+            >
+              We couldn’t load the quiz questions just now. You can still correct the titles.
+            </Banner>
+          ) : null}
           <TextArea id="correction-text" label="Corrected text" rows={target.value === 'lesson_body' ? 10 : 3} value={text} onChange={(e) => setText(e.target.value)} />
           <Select
             id="correction-reason"
