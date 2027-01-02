@@ -350,3 +350,65 @@ test('a file the server refuses says why; any other failure asks to try again', 
   await expect(page.getByText('The file could not be downloaded. Please try again.')).toBeVisible()
   await expect(page.getByText(reason)).toHaveCount(0)
 })
+
+/* Issue 69: the second press of a double click belongs to the question it was made on, not to the next one. */
+test.describe('a double press in the quiz', () => {
+  test.use({ hasTouch: true })
+  const options = (id: string, count: number) => Array.from({ length: count }, (_, i) => ({ id: `${id}-${i}`, label: `Answer ${i + 1} of ${id}`, position: i }))
+  const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true })
+  const next = (page: Page) => page.getByRole('button', { name: 'Next' })
+  /** A short first question, so that Next stands where the answers of the long second one come. */
+  const openQuiz = async (page: Page) => {
+    const mock = await setup(page, state(), COMPLETE)
+    mock.tables.quizzes = () => ({ json: [{
+      id: 'q1', lesson_id: QUIZ_LESSON.id, pass_mark: 70, max_attempts: 3, retake_after_pass: false, reveal_policy: 'after_final_attempt',
+      quiz_questions: [['First', 2], ['Second', 8], ['Third', 8]].map(([id, count], position) => ({ id, prompt: id, type: 'single', position, quiz_options: options(id as string, count as number) })),
+    }] })
+    await page.goto(QUIZ)
+    await begin(page)
+    await expect(heading(page, 'First')).toBeVisible()
+  }
+  const middleOf = async (page: Page) => {
+    const box = (await next(page).boundingBox())!
+    return [box.x + box.width / 2, box.y + box.height / 2] as const
+  }
+
+  for (const width of [1440, 390]) {
+    test(`a double click on Next moves one question and ticks nothing at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await openQuiz(page)
+      await next(page).dblclick()
+      await expect(heading(page, 'Second')).toBeVisible()
+      await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+      await next(page).dblclick()
+      await expect(heading(page, 'Third')).toBeVisible()
+      await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+    })
+
+    test(`two quick taps on Next move one question and tick nothing at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await openQuiz(page)
+      const [x, y] = await middleOf(page)
+      await page.touchscreen.tap(x, y)
+      await page.touchscreen.tap(x, y)
+      await expect(heading(page, 'Second')).toBeVisible()
+      await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+    })
+  }
+
+  test('two separate clicks move two questions, an answer and Next follow each other at once, and Enter works', async ({ page }) => {
+    await openQuiz(page)
+    await next(page).click()
+    await next(page).click()
+    await expect(heading(page, 'Third')).toBeVisible()
+    await page.getByRole('button', { name: 'Previous' }).click()
+    await page.getByText('Answer 1 of Second', { exact: true }).click()
+    await next(page).click()
+    await expect(heading(page, 'Third')).toBeVisible()
+    await page.getByRole('button', { name: 'Previous' }).press('Enter')
+    await expect(page.getByRole('radio', { name: 'Answer 1 of Second' })).toBeChecked()
+    await page.getByRole('button', { name: 'Previous' }).press('Enter')
+    await next(page).press('Enter')
+    await expect(heading(page, 'Second')).toBeVisible()
+  })
+})

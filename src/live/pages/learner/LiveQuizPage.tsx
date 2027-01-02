@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type MouseEvent, type ReactNode, type SetStateAction } from 'react'
 import { useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, useConfirm } from '../../../components/ui'
@@ -154,9 +154,27 @@ function QuizFlow({
     window.scrollTo(0, 0)
   }, [step])
 
+  // Issue 69: the second press of a double click was made on the step before, so it does nothing on this one. A mouse says
+  // which press that is (`detail`); for touch, the same spot within half a second counts. The keyboard has no `detail`.
+  const press = useRef({ at: 0, x: 0, y: 0, step: '' })
+  const oncePerStep = (event: MouseEvent) => {
+    if (event.detail === 0) return
+    const last = press.current
+    const near = event.timeStamp - last.at < 500 && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 24
+    const again = event.detail > 1 || (near && (event.nativeEvent as PointerEvent).pointerType !== 'mouse')
+    if (again && last.step !== step) {
+      event.preventDefault()
+      event.stopPropagation()
+      return
+    }
+    press.current = { at: event.timeStamp, x: event.clientX, y: event.clientY, step }
+  }
+
   const frame = (children: ReactNode, progress?: { label: string; value?: number }) => (
     <FocusLayout back={back} eyebrow={lesson?.title} title={detail.course.title} titleLevel="h2" progress={progress} user={user}>
-      <div className={styles.content}>{children}</div>
+      <div className={styles.content} onClickCapture={oncePerStep}>
+        {children}
+      </div>
     </FocusLayout>
   )
 
