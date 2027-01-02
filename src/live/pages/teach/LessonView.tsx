@@ -1,13 +1,15 @@
-import { useState, type ReactNode } from 'react'
-import { Banner, Button, Icon, TextArea, TextField } from '../../../components/ui'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Banner, Button, ConfirmDialog, Icon, TextArea, TextField } from '../../../components/ui'
+import { cx } from '../../../lib/cx'
 import { countOf } from '../../../lib/plural'
+import { toAppError } from '../../api'
 import { FocusOnOpen } from '../../components/FocusOnOpen'
 import { LessonText } from '../../components/LessonText'
 import { SaveArea } from '../../components/SaveBar/SaveBar'
 import { useSaveable } from '../../components/SaveBar/save-context'
 import { ActionFeedback } from '../../components/States'
 import { readingMinutes } from '../../course-presentation'
-import { authoring, type AuthoringCourse, type AuthoringLesson, type AuthoringModule } from '../../data/authoring'
+import { authoring, getAuthoringCourse, type AuthoringCourse, type AuthoringLesson, type AuthoringModule } from '../../data/authoring'
 import type { CaptionStatus } from '../../data/video'
 import { LESSON_TYPE_LABEL } from '../../learner-model'
 import { useDraft } from '../../useDraft'
@@ -108,7 +110,9 @@ export function LessonView({
               <Banner tone="info">{LESSON_WITHHELD}</Banner>
             </>
           ) : editable ? (
-            <LessonForm lesson={lesson}>{video}</LessonForm>
+            <LessonForm courseId={course.id} lesson={lesson} onChanged={onChanged}>
+              {video}
+            </LessonForm>
           ) : (
             <ReadLesson lesson={lesson} published={course.status === 'published'}>
               {video}
@@ -122,10 +126,83 @@ export function LessonView({
   )
 }
 
+type Answer = 'replace' | 'see' | 'keep'
+
+/** Issue 84: what to do when the lesson was saved elsewhere since it was opened. `dialog` belongs in the form. */
+function useNewerVersionQuestion() {
+  /** `title`: the other title, when only that changed. */
+  const [question, setQuestion] = useState<{ title?: string } | null>(null)
+  const resolver = useRef<((answer: Answer) => void) | null>(null)
+  // A save that waits for the answer ends when the form goes.
+  useEffect(() => () => resolver.current?.('keep'), [])
+  const settle = (answer: Answer) => {
+    resolver.current?.(answer)
+    resolver.current = null
+    setQuestion(null)
+  }
+  return {
+    ask: (title?: string) => {
+      setQuestion({ title })
+      return new Promise<Answer>((resolve) => {
+        resolver.current = resolve
+      })
+    },
+    dialog: (
+      <ConfirmDialog
+        open={question !== null}
+        title="Replace the newer version?"
+        message={
+          question?.title !== undefined
+            ? `The lesson title was changed to “${question.title}” in another tab or by someone else. Saving yours replaces it.`
+            : "This lesson was saved in another tab or by someone else after you opened it. Saving yours replaces that version, and it can't be brought back."
+        }
+        confirmLabel="Replace it"
+        cancelLabel="Keep editing"
+        instead={question?.title === undefined ? { label: 'See the saved version', busy: false, onSelect: () => settle('see') } : undefined}
+        onConfirm={() => settle('replace')}
+        onCancel={() => settle('keep')}
+      />
+    ),
+  }
+}
+
+/** The text someone else saved, as it was typed, so that copied parts keep their lists. */
+function SavedText({ heading, text, arrived }: { heading: string; text: string; /** Opened from the question: the keyboard goes there too. */ arrived: boolean }) {
+  const title = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (!arrived) return
+    const focus = () => title.current?.focus()
+    // "Leave without saving?" may be open under the question. It closes a moment later and takes the focus with it.
+    const open = document.querySelector('dialog[open]')
+    if (open) open.addEventListener('close', focus, { once: true })
+    else focus()
+  }, [arrived])
+  return (
+    <div>
+      <p ref={title} tabIndex={-1} className={cx(styles.fieldTitle, styles.savedTitle)}>
+        {heading}
+      </p>
+      <p className={styles.quiet}>To use this version, choose Discard. To use parts of it, copy them into your text under Write.</p>
+      <div className={styles.paper}>{text.trim() ? <div className={cx(styles.prose, styles.asTyped)}>{text}</div> : <p className={styles.quiet}>Nothing written yet.</p>}</div>
+    </div>
+  )
+}
+
 /** `children`: the video, between the title and its description. */
-function LessonForm({ lesson, children }: { lesson: AuthoringLesson; children: ReactNode }) {
-  const { draft, base, dirty, edit, markSaved, discard } = useDraft({ title: lesson.title, body: lesson.body })
-  const [preview, setPreview] = useState(false)
+function LessonForm({ courseId, lesson, onChanged, children }: { courseId: string; lesson: AuthoringLesson; onChanged: () => void; children: ReactNode }) {
+  const { draft, base, opened, dirty, edit, markSaved, discard, found, replaces } = useDraft({ title: lesson.title, body: lesson.body })
+  const [chosen, setChosen] = useState<'write' | 'preview' | 'saved'>('write')
+  const { ask, dialog } = useNewerVersionQuestion()
+  // "Saved" is offered once the person was told of the newer text, until they replace it or take it.
+  const [told, setTold] = useState(false)
+  const [arrived, setArrived] = useState(false)
+  const newerText = draft.body !== base.body && opened.body !== base.body
+  if (told && !newerText) setTold(false)
+  const view = chosen === 'saved' && !(told && newerText) ? 'write' : chosen
+  const show = (next: typeof chosen) => {
+    setArrived(false)
+    setChosen(next)
+  }
   const hasText = lesson.type !== 'quiz'
   const { save } = useSaveable({
     label: 'Save lesson',
@@ -138,13 +215,48 @@ function LessonForm({ lesson, children }: { lesson: AuthoringLesson; children: R
       if (!draft.title.trim()) document.getElementById(`title-${lesson.id}`)?.focus()
     },
     save: async () => {
-      if (draft.title !== base.title) {
-        await authoring.renameLesson(lesson.id, draft.title.trim())
-        markSaved({ title: draft.title })
-      }
-      if (hasText && draft.body !== base.body) {
-        await authoring.setBody(lesson.id, draft.body)
-        markSaved({ body: draft.body })
+      let titleLeft = draft.title !== base.title
+      const textLeft = hasText && draft.body !== base.body
+      // What the person started from, and the newest saved version that is known: a refresh may have found one first.
+      let from = opened
+      let saved = base
+      let refused = false
+      for (;;) {
+        const titleNewer = titleLeft && from.title.trim() !== saved.title.trim()
+        const textNewer = textLeft && from.body !== saved.body
+        if (refused || titleNewer || textNewer) {
+          // One question for the lesson, also when both were changed.
+          const about = textNewer || !titleLeft ? 'text' : 'title'
+          if (about === 'text') setTold(true)
+          const answer = await ask(about === 'title' ? saved.title : undefined)
+          if (answer === 'see') {
+            setChosen('saved')
+            setArrived(true)
+          }
+          if (answer !== 'replace') throw toAppError({ code: 'PT409' }) // the same words as the database's refusal
+          from = saved
+          replaces({ ...(titleLeft && { title: saved.title }), ...(textLeft && { body: saved.body }) })
+        }
+        try {
+          if (titleLeft) {
+            await authoring.renameLesson(lesson.id, draft.title.trim(), from.title)
+            markSaved({ title: draft.title })
+            titleLeft = false
+          }
+          if (textLeft) {
+            await authoring.setBody(lesson.id, draft.body, from.body)
+            markSaved({ body: draft.body })
+          }
+          return
+        } catch (caught) {
+          if (toAppError(caught).kind !== 'changed') throw caught
+          const fresh = (await getAuthoringCourse(courseId).catch(() => null))?.modules.flatMap((m) => m.lessons).find((l) => l.id === lesson.id)
+          if (!fresh) throw caught
+          refused = true
+          saved = { title: fresh.title, body: fresh.body }
+          found({ ...(titleLeft && { title: saved.title }), ...(textLeft && { body: saved.body }) })
+          onChanged()
+        }
       }
     },
   })
@@ -153,6 +265,7 @@ function LessonForm({ lesson, children }: { lesson: AuthoringLesson; children: R
 
   return (
     <>
+      {dialog}
       <TextField
         id={`title-${lesson.id}`}
         label="Lesson title"
@@ -168,15 +281,20 @@ function LessonForm({ lesson, children }: { lesson: AuthoringLesson; children: R
       {children}
       {hasText ? (
         <div className={styles.textField}>
-          <div className={styles.switch} role="group" aria-label="Write or preview">
-            <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>
+          <div className={styles.switch} role="group" aria-label={told ? 'Write, preview or see the saved version' : 'Write or preview'}>
+            <button type="button" aria-pressed={view === 'write'} onClick={() => show('write')}>
               Write
             </button>
-            <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>
+            <button type="button" aria-pressed={view === 'preview'} onClick={() => show('preview')}>
               Preview
             </button>
+            {told ? (
+              <button type="button" aria-pressed={view === 'saved'} onClick={() => show('saved')}>
+                Saved
+              </button>
+            ) : null}
           </div>
-          <div hidden={preview}>
+          <div hidden={view !== 'write'}>
             <TextArea
               id={`body-${lesson.id}`}
               className={lesson.type === 'video' ? styles.shortText : styles.longText}
@@ -188,7 +306,8 @@ function LessonForm({ lesson, children }: { lesson: AuthoringLesson; children: R
               onChange={(e) => edit({ body: e.target.value })}
             />
           </div>
-          {preview ? (
+          {view === 'saved' ? <SavedText heading={`${textLabel}, the saved version`} text={base.body} arrived={arrived} /> : null}
+          {view === 'preview' ? (
             <div>
               <p className={styles.fieldTitle}>{textLabel}, as learners see it</p>
               <div className={styles.paper}>{draft.body.trim() ? <LessonText body={draft.body} className={styles.prose} /> : <p className={styles.quiet}>Nothing written yet.</p>}</div>

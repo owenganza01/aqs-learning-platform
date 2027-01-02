@@ -500,6 +500,12 @@
   position: relative;
 }
 
+/* Beside the switch with its three parts. */
+.savedTitle {
+  min-height: 28px;
+  padding-right: 216px;
+}
+
 /* The switch sits on the line of the field's label. */
 .switch {
   position: absolute;
@@ -559,6 +565,11 @@
   max-width: 68ch;
   line-height: 1.65;
   overflow-wrap: anywhere;
+}
+
+/* Plain text with its own line breaks. */
+.asTyped {
+  white-space: pre-wrap;
 }
 
 .prose h3 {

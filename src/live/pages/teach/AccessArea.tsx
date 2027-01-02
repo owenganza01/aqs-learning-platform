@@ -97,7 +97,7 @@ function AccessChoice({ course, orgName, editable }: { course: AuthoringCourse; 
     dirty: editable && dirty,
     discard,
     save: async () => {
-      await authoring.updateDetails(course.id, { title: course.title, summary: course.summary, visibility: draft.visibility, enrollmentPolicy: draft.policy })
+      await authoring.updateDetails(course.id, { visibility: draft.visibility, enrollmentPolicy: draft.policy })
       markSaved(draft)
     },
   })

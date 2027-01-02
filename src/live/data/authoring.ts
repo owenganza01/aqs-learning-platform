@@ -416,13 +416,14 @@ const courseSlug = (title: string) => [slugify(title, 71), crypto.randomUUID().s
 export const authoring = {
   createCourse: (orgId: string | null, title: string) =>
     rpc<string>('create_course', { p_org: orgId, p_title: title, p_slug: courseSlug(title) }),
-  updateDetails: (courseId: string, d: { title: string; summary: string; visibility: string; enrollmentPolicy: string }) =>
+  /** What is left out stays as it is (0053), so a form sends only its own fields. */
+  updateDetails: (courseId: string, d: { title?: string; summary?: string; visibility?: string; enrollmentPolicy?: string }) =>
     rpc('update_course_details', {
       p_course: courseId,
-      p_title: d.title,
-      p_summary: d.summary,
-      p_visibility: d.visibility,
-      p_enrollment_policy: d.enrollmentPolicy,
+      p_title: d.title ?? null,
+      p_summary: d.summary ?? null,
+      p_visibility: d.visibility ?? null,
+      p_enrollment_policy: d.enrollmentPolicy ?? null,
     }),
   setFacts: (courseId: string, f: { category: string; level: string; durationMinutes: number | null; outcomes: string[] }) =>
     rpc('set_course_facts', {
@@ -442,7 +443,8 @@ export const authoring = {
   reorderModules: (courseId: string, ids: string[]) => rpc('reorder_course_modules', { p_course: courseId, p_modules: ids }),
   addLesson: (moduleId: string, title: string, type: LessonType) =>
     rpc<string>('add_lesson', { p_module: moduleId, p_title: title, p_type: type }),
-  renameLesson: (lessonId: string, title: string) => rpc('rename_lesson', { p_lesson: lessonId, p_title: title }),
+  /** `opened`: the saved title the person started from. Refused ('changed') when someone saved another one since (0053); so is setBody. Without it, the last save wins. */
+  renameLesson: (lessonId: string, title: string, opened?: string) => rpc('rename_lesson', { p_lesson: lessonId, p_title: title, p_expected: opened }),
   deleteLesson: (lessonId: string) => rpc('delete_lesson', { p_lesson: lessonId }),
   reorderLessons: (moduleId: string, ids: string[]) => rpc('reorder_lessons', { p_module: moduleId, p_lessons: ids }),
   /** 0051: to the end of another module of the same course. */
@@ -450,7 +452,7 @@ export const authoring = {
     const result = await rpcIfPresent('move_lesson', { p_lesson: lessonId, p_module: moduleId })
     if (result.missing) throw new AppError('invalid', "Moving a lesson to another module isn't available here yet. Nothing was changed.")
   },
-  setBody: (lessonId: string, body: string) => rpc('set_lesson_body', { p_lesson: lessonId, p_body: body }),
+  setBody: (lessonId: string, body: string, opened: string) => rpc('set_lesson_body', { p_lesson: lessonId, p_body: body, p_expected: opened }),
 
   /**
    * Add one document to a lesson (A10; 0027). The file is checked first (type and size, the

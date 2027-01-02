@@ -115,15 +115,16 @@ export function SaveArea({
   const waiting = Object.values(shown).filter((s) => s.dirty)
   const unsaved = waiting.length > 0
   useEffect(() => onUnsaved?.(unsaved), [onUnsaved, unsaved])
-  // Save and Discard leave with the last change; keyboard focus then goes to the bar's message, not nowhere.
+  // Save and Discard leave with the last change, and a question during a save can't give the focus back to the busy
+  // button; keyboard focus then goes to the bar's message, not nowhere.
   const text = useRef<HTMLParagraphElement>(null)
   const pressed = useRef(false)
   const finished = waiting.length === 0 && !busy
   useEffect(() => {
-    if (!pressed.current || !finished) return
-    pressed.current = false
+    if (!pressed.current || busy) return
+    if (finished) pressed.current = false
     if (document.activeElement === document.body || document.activeElement === null) text.current?.focus()
-  }, [finished])
+  }, [finished, busy])
   const visible = waiting.length > 0 || busy || errors.length > 0 || message !== null
 
   return (

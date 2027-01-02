@@ -10,7 +10,7 @@ import { refusalText } from './refusal-text'
  * control: a refused call comes back as AppError('forbidden').
  */
 
-export type AppErrorKind = 'forbidden' | 'invalid' | 'rule' | 'not-found' | 'network' | 'unavailable' | 'unknown'
+export type AppErrorKind = 'forbidden' | 'invalid' | 'rule' | 'changed' | 'not-found' | 'network' | 'unavailable' | 'unknown'
 
 export class AppError extends Error {
   readonly kind: AppErrorKind
@@ -25,6 +25,7 @@ const GENERIC: Record<AppErrorKind, string> = {
   forbidden: 'You do not have permission to do that.',
   invalid: 'Please check what you entered and try again.',
   rule: "That didn't work. Please try again.",
+  changed: 'This lesson has a newer version, so your changes are not saved yet.',
   'not-found': "We couldn't find what you were looking for.",
   network: 'We could not reach the server. Check your connection and try again.',
   unavailable: "This feature isn't available on this site right now.",
@@ -63,6 +64,8 @@ export function toAppError(error: unknown): AppError {
       return new AppError('unknown', text ?? (db.message?.includes('organizations_slug') ? 'That web address is already in use. Choose another.' : GENERIC.unknown))
     case 'P0001':
       return new AppError('rule', text ?? GENERIC.rule)
+    case 'PT409': // 0053: someone saved another version since this one was opened (issue 84)
+      return new AppError('changed', GENERIC.changed)
     case 'PGRST116':
       return new AppError('not-found', GENERIC['not-found'])
     default:
