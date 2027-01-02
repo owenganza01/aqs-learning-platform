@@ -360,7 +360,7 @@ export async function publicationChecklist(courseId: string): Promise<ChecklistI
   return answer.value.map((r) => ({ code: r.code, moduleId: r.module_id, lessonId: r.lesson_id, lessonTitle: r.lesson_title, detail: r.detail, message: r.message }))
 }
 
-/** 0047: why the last request to publish this draft was declined, until it is proposed again. */
+/** 0047: why this draft was last declined, while it is not proposed again. Withdrawing a new request brings it back (0053). */
 export async function lastDecline(courseId: string): Promise<{ reason: string; declinedAt: string } | null> {
   const answer = await rpcIfPresent<Array<{ reason: string; declined_at: string }>>('course_last_decline', { p_course: courseId })
   const row = answer.missing ? undefined : answer.value[0]
