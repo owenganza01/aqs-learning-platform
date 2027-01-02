@@ -287,7 +287,8 @@ begin
       cross join lateral (
         select v_admin and c.status = 'draft' and c.publication_requested_at is not null
                  and c.publication_requested_by is distinct from v_uid as to_approve,   -- P22
-               case when c.status = 'draft' then (select d.declined_at from public.course_last_decline(c.id) d) end as declined_at,
+               case when c.status = 'draft' and c.publication_requested_at is null
+                    then (select d.declined_at from public.course_last_decline(c.id) d) end as declined_at,
                -- lesson_caption_status refuses people without access, so it is only asked for the organization's admin.
                case when v_admin and c.owner_type = 'organization' and c.status = 'draft' and c.visibility = 'organization'
                          and c.publication_requested_at is null
@@ -300,8 +301,12 @@ begin
                     then (select count(*)::integer
                             from private.course_corrections k
                            where k.course_id = c.id and k.status = 'pending' and k.proposed_by <> v_uid)   -- G4
-                    else 0 end as corrections) t
+                    else 0 end as corrections
+         -- "offset 0" keeps this apart: the rights below are checked first, and each part is worked out once. Without it the
+         -- time taken tells an outsider that an organization exists.
+        offset 0) t
      where c.org_id is not distinct from p_org
+       and (v_admin or c.id in (select s.course_id from public.course_staff s where s.user_id = v_uid))
        and (t.to_approve or t.declined_at is not null or t.captions > 0 or t.corrections > 0)
      order by c.title, c.id;
 end;

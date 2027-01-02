@@ -48,7 +48,7 @@ begin
 end $$;
 grant execute on function pg_temp.course(text, text, uuid, text) to authenticated;
 
-select plan(38);
+select plan(43);
 
 select ok(to_regprocedure('public.course_tasks(uuid)') is not null, 'the function exists');
 
@@ -150,6 +150,22 @@ select pg_temp.act_as(pg_temp.u('8b2'));
 select set_config('t.k', public.propose_course_correction('lesson_body', pg_temp.id('own_l'), 'The text', 'typo', true)::text, true);
 select is(pg_temp.tasks(who, pg_temp.id('org_a')), want, 'corrections: ' || who)
   from (values ('8b1', 'Back: declined, Own: 1 corrections'), ('8b5', 'Back: declined, Own: 2 corrections'), ('8b2', 'Back: declined'), ('8b6', 'nothing'), ('8b0', 'nothing')) v(who, want);
+-- The costly parts are read only for courses the caller may see tasks of, and once: otherwise the time taken tells an outsider
+-- that an organization exists. Counted in calls of course_last_decline; Org A has two open drafts here (Quiet, Back).
+reset role;
+set local track_functions = 'all';
+create function pg_temp.reads(p_who text) returns bigint language plpgsql as $$
+declare
+  v_before bigint := coalesce(pg_stat_get_xact_function_calls('public.course_last_decline(uuid)'::regprocedure), 0);
+begin
+  perform pg_temp.act_as(pg_temp.u(p_who));
+  perform * from public.course_tasks(pg_temp.id('org_a'));
+  return coalesce(pg_stat_get_xact_function_calls('public.course_last_decline(uuid)'::regprocedure), 0) - v_before;
+end $$;
+grant execute on function pg_temp.reads(text) to authenticated;
+set local role authenticated;
+select is(pg_temp.reads(who), want::bigint, 'drafts read for ' || who || ': ' || want)
+  from (values ('8b3', 0), ('8b4', 0), ('8b6', 0), ('8b0', 0), ('8b1', 2)) v(who, want);
 select pg_temp.act_as(pg_temp.u('8b5'));
 select public.decide_course_correction(pg_temp.id('k'), true);
 select is(pg_temp.tasks('8b5', pg_temp.id('org_a')), 'Back: declined, Own: 1 corrections', 'a decided correction no longer counts');
