@@ -72,6 +72,16 @@ test('an empty status filter does not say there are no organizations at all', as
   await expect(page.getByText('Create the first organization for a client.')).toHaveCount(0)
 })
 
+/* Issue 30: the suggestion was cut in the middle of a word break and ended with a hyphen, which the form refuses. */
+test('new organization: a long name suggests an address that is accepted', async ({ page }) => {
+  const mock = await platform(page, { rpc: { create_organization: () => ({ json: ORG.id }) } })
+  await page.goto('/admin/organizations/new')
+  await page.getByLabel('Organization name').fill(`${'a'.repeat(62)} Training`)
+  await page.getByRole('button', { name: 'Create organization' }).click()
+  await expect(page).toHaveURL(`/admin/organizations/${ORG.id}`)
+  expect(mock.calls.find((c) => c.name === 'create_organization')?.body).toMatchObject({ p_slug: 'a'.repeat(62) })
+})
+
 test('support lookup uses plain words, shows an expired invitation as expired, and clears old results', async ({ page }) => {
   let down = false
   await platform(page, { rpc: { platform_find_invitations: () => (down ? FAIL : { json: [invite('i1', 'late@zz-test.example', PAST)] }) } })

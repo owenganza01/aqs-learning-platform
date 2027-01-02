@@ -8,10 +8,10 @@ import sectionStyles from './Sections.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
-import { slugify } from '../../data/authoring'
 import { platformActions, platformReport, type ReportRow } from '../../data/platform'
 import { platformShell } from '../../navigation'
 import type { OrgStatus } from '../../session-context'
+import { suggestSlug } from '../../slug'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { ORG_STATUS } from './org-status'
@@ -229,7 +229,8 @@ function CreateOrganization() {
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const release = useUnsavedChanges(name.trim() !== '' || slug !== '')
-  const create = useAction(() => platformActions.createOrganization(name.trim(), slug || slugify(name).slice(0, 63)))
+  const address = slug || (name.trim() ? suggestSlug(name) : '')
+  const create = useAction(() => platformActions.createOrganization(name.trim(), address))
   return (
     <>
       <PageHeader title="New organization" description="Create the organization in draft. Invite its Organization Admin next." />
@@ -250,7 +251,7 @@ function CreateOrganization() {
               id="org-slug"
               label="Web address"
               hint="Used in links such as /o/your-name. Lowercase letters, numbers and hyphens."
-              value={slug || slugify(name).slice(0, 63)}
+              value={address}
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
               onChange={(e) => setSlug(e.target.value)}
             />

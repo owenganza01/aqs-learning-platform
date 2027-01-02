@@ -1,5 +1,6 @@
 import { AppError, client, query, rpc, rpcIfPresent, toAppError } from '../api'
 import { resumeOptions, type OptionDraft, type SaveProgress } from './quiz-save'
+import { slugify } from '../slug'
 import { checkDocument, contentMatches, DOCUMENT_MESSAGES, SNIFF_BYTES } from '../components/DocumentUpload/document-files'
 import type { ChecklistItem } from '../pages/teach/publication-checklist'
 import type { LessonType } from './learning'
@@ -410,7 +411,7 @@ function splitFull(full: string): { bucket: string; path: string } {
 }
 
 /** A course address that can't be refused (0007: 3 to 80 characters, used once). Nobody sees it: courses open by ID. */
-const courseSlug = (title: string) => [slugify(title).slice(0, 71).replace(/-$/, ''), crypto.randomUUID().slice(0, 8)].filter(Boolean).join('-')
+const courseSlug = (title: string) => [slugify(title, 71), crypto.randomUUID().slice(0, 8)].filter(Boolean).join('-')
 
 export const authoring = {
   createCourse: (orgId: string | null, title: string) =>
@@ -596,17 +597,6 @@ export const authoring = {
 
   addStaff: (courseId: string, userId: string) => rpc('add_course_staff', { p_course: courseId, p_user: userId }),
   removeStaff: (courseId: string, userId: string) => rpc('remove_course_staff', { p_course: courseId, p_user: userId }),
-}
-
-/** A URL-safe slug from a title (the database checks the format again). */
-export function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80)
 }
 
 export interface BuilderOption {
