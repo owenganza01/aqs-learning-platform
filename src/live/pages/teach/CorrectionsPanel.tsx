@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Badge, Button, Select, TextArea, TextField, useConfirm, useTextPrompt } from '../../../components/ui'
-import { rpc } from '../../api'
-import { ActionFeedback, Loaded } from '../../components/States'
+import { rpc, type AppError } from '../../api'
+import { ActionFeedback, Loaded, ReloadFailed } from '../../components/States'
 import type { AuthoringCourse, AuthoringLesson } from '../../data/authoring'
 import { formatDate } from '../../learner-model'
 import { useUnsavedChanges } from '../../unsaved-context'
@@ -64,6 +64,19 @@ function targetsFor(course: AuthoringCourse, lesson: AuthoringLesson | null): Ar
   ]
 }
 
+/** What an action did, below its buttons (issue 77). It takes the focus when the button that was pressed is gone. */
+function Outcome({ error, message, shown }: { error: AppError | null; message: string | null; /** Changes when the buttons above do. */ shown: unknown }) {
+  const result = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (message && (document.activeElement === document.body || document.activeElement === null)) result.current?.focus()
+  }, [message, shown])
+  return (
+    <div ref={result} tabIndex={-1} className={styles.result}>
+      <ActionFeedback error={error} success={message} />
+    </div>
+  )
+}
+
 export function CorrectionsPanel({
   course,
   lesson: opened,
@@ -78,7 +91,7 @@ export function CorrectionsPanel({
 }) {
   const [lessonId, setLessonId] = useState(opened?.id ?? '')
   const lesson = course.modules.flatMap((m) => m.lessons).find((l) => l.id === lessonId) ?? null
-  const list = useResource(() => rpc<Row[]>('course_corrections', { p_course: course.id }), course.id)
+  const list = useResource(() => rpc<Row[]>('course_corrections', { p_course: course.id }), course.id, { keepOnReloadError: true })
   const targets = targetsFor(course, lesson)
   // Issue 78: a row carries the name its text has in the form.
   const names = new Map([null, ...course.modules.flatMap((m) => m.lessons)].flatMap((l) => targetsFor(course, l)).map((t) => [`${t.value}:${t.id}`, t.label]))
@@ -104,11 +117,22 @@ export function CorrectionsPanel({
     }))
   const textEdited = text !== target.text && text !== proposed
   useUnsavedChanges(canPropose && (textEdited || note.trim() !== ''))
-  const act = useAction(async (work: () => Promise<unknown>, done: string) => {
+  // Where the last action started: the ID of a correction, or the form.
+  const [place, setPlace] = useState('form')
+  const act = useAction(async (from: string, work: () => Promise<unknown>, done: string) => {
+    setPlace(from)
+    setMessage(null)
     await work()
     setMessage(done)
     list.reload()
   })
+  const outcome = (of: string) => (place === of ? { error: act.error, message } : { error: null, message: null })
+  const openForm = (now: boolean) => {
+    setMessage(null)
+    act.clearError()
+    setWriting(now)
+  }
+  const waiting = list.state === 'ready' && list.data.some((row) => row.status === 'pending' && row.target === target.value && row.target_id === target.id)
 
   return (
     <section aria-label="Corrections" className={styles.panel}>
@@ -116,7 +140,7 @@ export function CorrectionsPanel({
       {confirmDialog}
       <h2 className={styles.panelTitle}>Corrections</h2>
       <p className={styles.panelText}>Fix a typo, formatting or a broken link. Another person checks it before learners see it.</p>
-      <ActionFeedback error={act.error} success={message} />
+      {list.state === 'ready' && list.reloadError ? <ReloadFailed error={list.reloadError} onRetry={list.reload} /> : null}
 
       <Loaded resource={list} label="Loading corrections" loading="table">
         {(rows) =>
@@ -153,7 +177,7 @@ export function CorrectionsPanel({
                     <div className={styles.row}>
                       {row.status === 'pending' && canDecide && !row.proposed_by_me ? (
                         <>
-                          <Button size="sm" onClick={() => act.run(() => rpc('decide_course_correction', { p_correction: row.id, p_approve: true }), 'Correction applied.')}>
+                          <Button size="sm" onClick={() => act.run(row.id, () => rpc('decide_course_correction', { p_correction: row.id, p_approve: true }), 'Correction applied.')}>
                             Approve
                           </Button>
                           <Button
@@ -162,7 +186,7 @@ export function CorrectionsPanel({
                             onClick={async () => {
                               const why = await ask({ title: 'Decline this correction?', label: 'Reason for declining', confirmLabel: 'Decline correction', maxLength: 1000 })
                               if (why)
-                                void act.run(() => rpc('decide_course_correction', { p_correction: row.id, p_approve: false, p_reason: why }), 'Correction declined.')
+                                void act.run(row.id, () => rpc('decide_course_correction', { p_correction: row.id, p_approve: false, p_reason: why }), 'Correction declined.')
                             }}
                           >
                             Decline
@@ -170,16 +194,17 @@ export function CorrectionsPanel({
                         </>
                       ) : null}
                       {row.status === 'pending' && row.proposed_by_me ? (
-                        <Button size="sm" variant="text" onClick={() => act.run(() => rpc('withdraw_course_correction', { p_correction: row.id }), 'Correction withdrawn.')}>
+                        <Button size="sm" variant="text" onClick={() => act.run(row.id, () => rpc('withdraw_course_correction', { p_correction: row.id }), 'Correction withdrawn.')}>
                           Withdraw
                         </Button>
                       ) : null}
                       {row.status === 'applied' && !row.reverted_by_id && canPropose ? (
-                        <Button size="sm" variant="text" onClick={() => act.run(() => rpc('propose_correction_revert', { p_correction: row.id }), 'Revert proposed.')}>
+                        <Button size="sm" variant="text" onClick={() => act.run(row.id, () => rpc('propose_correction_revert', { p_correction: row.id }), 'Revert proposed.')}>
                           Propose revert
                         </Button>
                       ) : null}
                     </div>
+                    <Outcome {...outcome(row.id)} shown={rows} />
                   </li>
                 ))}
             </ul>
@@ -188,7 +213,7 @@ export function CorrectionsPanel({
       </Loaded>
       {canPropose && !writing ? (
         <div>
-          <Button variant="secondary" size="sm" onClick={() => setWriting(true)}>
+          <Button variant="secondary" size="sm" onClick={() => openForm(true)}>
             Suggest a correction
           </Button>
         </div>
@@ -199,8 +224,8 @@ export function CorrectionsPanel({
           className={styles.stack}
           onSubmit={async (event) => {
             event.preventDefault()
-            setMessage(null)
             const done = await act.run(
+              'form',
               () =>
                 rpc('propose_course_correction', {
                   p_target: target.value,
@@ -238,6 +263,7 @@ export function CorrectionsPanel({
           <Select
             id="correction-target"
             label="What to correct"
+            error={waiting ? 'A correction of this text is already waiting for approval.' : undefined}
             value={String(targetIndex)}
             onChange={async (e) => {
               const index = Number(e.target.value)
@@ -266,7 +292,7 @@ export function CorrectionsPanel({
             <span>I confirm this correction does not change the meaning.</span>
           </label>
           <div className={styles.row}>
-            <Button type="submit" size="sm" disabled={!attest || text === target.text} loading={act.busy}>
+            <Button type="submit" size="sm" disabled={!attest || text === target.text || waiting} loading={act.busy}>
               Propose correction
             </Button>
             <Button
@@ -276,7 +302,7 @@ export function CorrectionsPanel({
                 if (!(await mayReplaceText())) return
                 setText(target.text)
                 setNote('')
-                setWriting(false)
+                openForm(false)
               }}
             >
               Cancel
@@ -284,6 +310,7 @@ export function CorrectionsPanel({
           </div>
         </form>
       ) : null}
+      <Outcome {...outcome('form')} shown={writing} />
     </section>
   )
 }
