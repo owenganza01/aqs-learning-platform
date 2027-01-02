@@ -274,3 +274,26 @@ test.describe('stored video: renewing its address', () => {
     expect((await state(page)).captions).toBe('disabled')
   })
 })
+
+/* Issue 99: the box's padding is for its texts; around a stored video it was a blue border. */
+test.describe('stored video: its box', () => {
+  const STORED = { video_path: `${COURSE.id}/${VIDEO_LESSON.id}/0000-org.mp4`, youtube_id: null }
+  for (const width of [1280, 390])
+    test(`the video fills its box at ${width} px, and the focus ring around it is not cut off`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await openLesson(page, STORED)
+      const video = page.locator('video')
+      const box = video.locator('..')
+      await expect(video).toBeVisible()
+      const [inner, outer] = [(await video.boundingBox())!, (await box.boundingBox())!]
+      expect(inner.width).toBeCloseTo(outer.width, 0)
+      expect(inner.height).toBeCloseTo(outer.height, 0)
+      expect(await video.evaluate((v) => getComputedStyle(v).borderRadius)).not.toBe('0px')
+      await expect(box).toHaveCSS('overflow', 'visible')
+    })
+
+  test('the box of a failed video keeps the room around its text', async ({ page }) => {
+    await openLesson(page, STORED, { functions: { 'media-url': () => ({ status: 503, json: { error: { kind: 'unavailable', message: 'Not now' } } }) } })
+    await expect(page.getByRole('alert').filter({ hasText: 'The video could not be loaded.' })).toHaveCSS('padding', '24px')
+  })
+})

@@ -181,7 +181,7 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
   if (!source) return <Placeholder className={className} label="Loading video" />
   return (
     <figure className={styles.figure}>
-      <div className={className}>
+      <div className={`${className} ${styles.filled}`}>
         {/* Keeps the playback position when the URLs are refreshed: the element is reused. */}
         <video
           ref={videoRef}
