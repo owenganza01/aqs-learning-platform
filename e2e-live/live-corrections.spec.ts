@@ -349,3 +349,78 @@ test('a correction being written is kept when another one is approved, also when
   await expect(panel(page).getByText(/We couldn't refresh this page/)).toHaveCount(0)
   await expect(page.getByLabel('Corrected text')).toHaveValue('Pay the invoice')
 })
+
+/* Issue 76: a correction that could never be right was accepted, and failed for the person who approved it. */
+const EMPTIED = "Write the corrected text. A correction can't leave it empty."
+for (const width of [1440, 390])
+  test(`a correction that empties a text or is too long says so as it is typed, at ${width} px`, async ({ page }) => {
+    const s = published()
+    s.course.summary = ''
+    const mock = await open(page, s, { width, rpc: { propose_course_correction: () => ({ json: 'c9' }) } })
+    await panel(page).getByRole('button', { name: 'Suggest a correction' }).click()
+    const field = page.getByLabel('Corrected text')
+    const what = page.getByLabel('What to correct')
+    const propose = page.getByRole('button', { name: 'Propose correction' })
+    await attest(page).check()
+    const says = async (text: string, error: string) => {
+      await field.fill(text)
+      await expect(field).toHaveAccessibleDescription(error)
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      await expect(propose).toBeDisabled()
+    }
+    const accepts = async (text: string) => {
+      await field.fill(text)
+      await expect(field).toHaveAccessibleDescription('')
+      await expect(propose).toBeEnabled()
+    }
+    // The course title
+    await expect(field).toHaveAccessibleDescription('')
+    await says('', EMPTIED)
+    await says('   ', EMPTIED)
+    await says('x', 'Use 2 to 200 characters.')
+    await says('x'.repeat(201), 'Use 2 to 200 characters.')
+    await accepts('xy')
+    await accepts(` ${'x'.repeat(200)} `)
+    await field.fill(s.course.title)
+    // An empty published summary is no mistake of the person who opens it.
+    await what.selectOption({ label: 'Course summary' })
+    await expect(field).toHaveValue('')
+    await expect(field).toHaveAccessibleDescription('')
+    await expect(propose).toBeDisabled()
+    await says(' ', EMPTIED)
+    await says('x'.repeat(2140), 'Use at most 2,000 characters. You have 2,140.')
+    await settleAnimations(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
+    await accepts('x'.repeat(2000))
+    await propose.click()
+    await expect(panel(page).getByText('Correction proposed. Another person must approve it.')).toBeVisible()
+    expect(mock.calls.filter((c) => c.name === 'propose_course_correction')).toHaveLength(1)
+  })
+
+test('each text of a lesson and a quiz has its own limit', async ({ page }) => {
+  await open(page, published())
+  await chooseQuiz(page)
+  const field = page.getByLabel('Corrected text')
+  const what = page.getByLabel('What to correct')
+  for (const [choice, length, error] of [
+    [`Lesson title: ${QUIZ}`, 201, 'Use at most 200 characters.'],
+    ['Module: Everyday threats', 201, 'Use at most 200 characters.'],
+    [`Question 1: ${QUIZ}`, 2001, 'Use at most 2,000 characters. You have 2,001.'],
+    [`Question 1, answer B: ${QUIZ}`, 501, 'Use at most 500 characters. You have 501.'],
+    [`Question 1, explanation: ${QUIZ}`, 5001, 'Use at most 5,000 characters. You have 5,001.'],
+  ] as const) {
+    await what.selectOption({ label: choice })
+    const before = await field.inputValue()
+    await field.fill('x'.repeat(length))
+    await expect(field).toHaveAccessibleDescription(error)
+    await field.fill('x'.repeat(length - 1))
+    await expect(field).toHaveAccessibleDescription('')
+    await field.fill('')
+    await expect(field).toHaveAccessibleDescription(EMPTIED)
+    await field.fill(before)
+  }
+  await page.getByLabel('Where', { exact: true }).selectOption('l1')
+  await what.selectOption({ label: 'Lesson text: How attackers think' })
+  await field.fill('x'.repeat(200_001))
+  await expect(field).toHaveAccessibleDescription('Use at most 200,000 characters. You have 200,001.')
+})

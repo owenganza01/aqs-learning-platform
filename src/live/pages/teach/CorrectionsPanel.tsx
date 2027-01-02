@@ -49,6 +49,31 @@ const STATUS_LABEL = { pending: 'Waiting for approval', applied: 'Applied', decl
 const REASON_LABEL: Record<string, string> = { typo: 'Typo', formatting: 'Formatting', broken_link: 'Broken link replaced' }
 const STATUS_TONE = { pending: 'warning', applied: 'success', declined: 'neutral', withdrawn: 'neutral' } as const
 
+/** The database's limits (0053). Summary, lesson text and explanation count as typed, the others without spaces around them. */
+const LIMIT: Record<Target, number> = {
+  course_title: 200,
+  course_summary: 2000,
+  module_title: 200,
+  lesson_title: 200,
+  lesson_body: 200_000,
+  quiz_question_prompt: 2000,
+  quiz_option_label: 500,
+  question_explanation: 5000,
+}
+const AS_TYPED: Target[] = ['course_summary', 'lesson_body', 'question_explanation']
+
+/** Issue 76: what the database would refuse, said while it is typed. */
+function textProblem(target: Target, text: string): string | undefined {
+  const trimmed = text.trim()
+  if (!trimmed) return "Write the corrected text. A correction can't leave it empty."
+  // The database counts characters, not the two halves of an emoji.
+  const length = [...(AS_TYPED.includes(target) ? text : trimmed)].length
+  if (target === 'course_title') return length < 2 || length > 200 ? 'Use 2 to 200 characters.' : undefined
+  if (length <= LIMIT[target]) return undefined
+  if (LIMIT[target] === 200) return 'Use at most 200 characters.'
+  return `Use at most ${LIMIT[target].toLocaleString('en-GB')} characters. You have ${length.toLocaleString('en-GB')}.`
+}
+
 /** What can be corrected in one place: the course page, or a lesson with its module and its quiz questions (Q-P4-2). */
 function targetsFor(course: AuthoringCourse, lesson: AuthoringLesson | null, questions: QuestionTexts[]): Array<{ value: Target; label: string; id: string; text: string; group?: string }> {
   if (!lesson)
@@ -167,6 +192,7 @@ export function CorrectionsPanel({
     act.clearError()
     setWriting(now)
   }
+  const problem = text === target.text ? undefined : textProblem(target.value, text)
   const waiting = list.state === 'ready' && list.data.some((row) => row.status === 'pending' && row.target === target.value && row.target_id === target.id)
 
   return (
@@ -329,7 +355,7 @@ export function CorrectionsPanel({
               We couldn’t load the quiz questions just now. You can still correct the titles.
             </Banner>
           ) : null}
-          <TextArea id="correction-text" label="Corrected text" rows={target.value === 'lesson_body' ? 10 : 3} value={text} onChange={(e) => setText(e.target.value)} />
+          <TextArea id="correction-text" label="Corrected text" rows={target.value === 'lesson_body' ? 10 : 3} value={text} error={problem} onChange={(e) => setText(e.target.value)} />
           <Select
             id="correction-reason"
             label="Reason"
@@ -348,7 +374,7 @@ export function CorrectionsPanel({
             <span>I confirm this correction does not change the meaning.</span>
           </label>
           <div className={styles.row}>
-            <Button type="submit" size="sm" disabled={!attest || text === target.text || waiting} loading={act.busy}>
+            <Button type="submit" size="sm" disabled={!attest || text === target.text || problem !== undefined || waiting} loading={act.busy}>
               Propose correction
             </Button>
             <Button
