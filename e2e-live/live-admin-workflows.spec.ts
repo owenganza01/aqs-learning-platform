@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { settleAnimations } from '../e2e/settle-animations.js'
 import { chooseAction, invite as sendInvitation } from './admin-steps.js'
 import { mockSupabase, sessionTables, signIn, USER, type Handler } from './mock-supabase.js'
 
@@ -130,6 +131,38 @@ test('support lookup uses plain words, shows an expired invitation as expired, a
   await page.getByRole('button', { name: 'Look up' }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.getByText('late@zz-test.example', { exact: true })).toHaveCount(0)
+})
+
+/* Issue 33: the results came below a tall form, and nothing near the button said that the lookup had finished. */
+test('support lookup: what was found is said beside the button, in view on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  let found = [invite('i1', 'one@zz-test.example', FUTURE)]
+  await platform(page, { rpc: { platform_find_invitations: () => ({ json: found }) } })
+  await page.goto('/admin/users')
+  const panel = page.getByRole('region', { name: 'Support lookup', exact: true })
+  const button = panel.getByRole('button', { name: 'Look up' })
+  const count = panel.getByRole('status').filter({ hasText: /invitation/i })
+  await page.getByLabel('Case reference').fill('CASE-1')
+  await page.getByLabel('Reason').fill('Support ticket')
+  await page.getByLabel('Email address').fill('one@zz-test.example')
+  await button.click()
+  await expect(count).toHaveText('1 invitation found. See it below.')
+  await expect(count).toBeInViewport({ ratio: 1 })
+  await settleAnimations(page)
+  const [line, beside] = [(await count.boundingBox())!, (await button.boundingBox())!]
+  expect(line.x).toBeGreaterThanOrEqual(beside.x + beside.width)
+  // "Was revoked" takes its place; the two never stand together.
+  await page.getByRole('button', { name: 'Revoke one@zz-test.example' }).click()
+  await confirmIn(page, 'Revoke invitation')
+  await expect(panel.getByText('The invitation for one@zz-test.example was revoked.')).toBeVisible()
+  await expect(panel.getByText('1 invitation found. See it below.')).toHaveCount(0)
+
+  found = ['i1', 'i2', 'i3'].map((id) => invite(id, 'one@zz-test.example', FUTURE))
+  await button.click()
+  await expect(count).toHaveText('3 invitations found. See them below.')
+  found = []
+  await button.click()
+  await expect(count).toHaveText('No invitations match.')
 })
 
 test('organization page: a failed refresh keeps the page, and says so', async ({ page }) => {

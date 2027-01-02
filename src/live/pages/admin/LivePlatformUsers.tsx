@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { Badge, Banner, Button, Card, CardHeader, EmptyState, Table, TextField, revokeInvitation, useConfirm, type TableColumn } from '../../../components/ui'
 import styles from './Users.module.css'
+import { countOf } from '../../../lib/plural'
 import { ActionFeedback } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { invitationActions } from '../../data/orgAdmin'
@@ -89,10 +90,14 @@ export default function LivePlatformUsers() {
           <TextField id="case-email" label="Email address" type="email" optional value={email} onChange={(e) => setEmail(e.target.value)} />
           <TextField id="case-invitation" label="Invitation ID" optional value={invitationId} onChange={(e) => setInvitationId(e.target.value)} />
           <ActionFeedback error={lookup.error ?? revoke.error} success={message} />
-          <div>
+          <div className={styles.lookup}>
             <Button type="submit" loading={lookup.busy} disabled={!caseRef.trim() || !reason.trim() || (!email.trim() && !invitationId.trim())}>
               Look up
             </Button>
+            {/* The results come below a tall form, so the button says that they are there. A revoke speaks for itself. */}
+            <p className={styles.count} role="status">
+              {!found || message ? '' : found.rows.length === 0 ? 'No invitations match.' : `${countOf(found.rows.length, 'invitation')} found. See ${found.rows.length === 1 ? 'it' : 'them'} below.`}
+            </p>
           </div>
         </form>
       </Card>
