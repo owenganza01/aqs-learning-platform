@@ -132,6 +132,7 @@ function LessonContentView({
     if (offset < 0 || offset > box.clientHeight - 80) box.scrollTop += offset - box.clientHeight / 3
   }, [lesson.id])
   const complete = useAction(() => completeLesson(lesson.id))
+  const [marked, setMarked] = useState(false)
   // CM2-4: the saved video position is kept per learner (browser storage only).
   const { userId: sessionUserId } = useSession()
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -172,18 +173,21 @@ function LessonContentView({
         disabled={settled}
         loading={complete.busy}
         onClick={async () => {
-          if ((await complete.run()).ok) onCompleted()
+          if (!(await complete.run()).ok) return
+          setMarked(true)
+          onCompleted()
         }}
       >
         {isDone ? 'Completed' : 'Mark as done'}
       </Button>
-      {next ? (
-        <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, next)} iconEnd="arrowRight">
-          {next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
-        </ButtonLink>
-      ) : data.enrollment.status === 'completed' ? (
+      {/* Issue 70: the last lesson to finish is not always the last in order. Looking back later still leads on. */}
+      {data.enrollment.status === 'completed' && (marked || !next) ? (
         <ButtonLink variant="primary" to={`/learn/courses/${course.id}/complete`} iconEnd="arrowRight">
           Finish course
+        </ButtonLink>
+      ) : next ? (
+        <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, next)} iconEnd="arrowRight">
+          {next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
         </ButtonLink>
       ) : unfinished ? (
         <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">

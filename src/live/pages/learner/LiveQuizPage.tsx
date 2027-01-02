@@ -118,6 +118,8 @@ function QuizFlow({
   const { detail, status } = data
   const lesson = orderedLessons(detail.outline).find((l) => l.id === data.quiz.lessonId)
   const finished = status.attemptsLeft === 0 || (status.passed && !data.quiz.retakeAfterPass)
+  // Issue 70: the course was still open when this page was opened, so passing may be what finishes it.
+  const [wasOpen] = useState(data.enrollment?.status === 'active')
   const [view, setView] = useState<View>(finished || status.attemptsUsed > 0 ? { kind: 'result', result: null } : { kind: 'start' })
   const [current, setCurrent] = useState(0)
   const [chosen, setChosen] = useState<Record<string, string[]>>({})
@@ -209,6 +211,7 @@ function QuizFlow({
         <QuizResult
           data={data}
           result={view.result}
+          wasOpen={wasOpen}
           headingRef={headingRef}
           onReview={() => setView({ kind: 'review' })}
           onRetry={() => {

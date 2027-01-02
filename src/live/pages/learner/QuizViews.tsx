@@ -163,10 +163,11 @@ export function CheckAnswers({
 export function QuizResult({
   data,
   result,
+  wasOpen,
   headingRef,
   onReview,
   onRetry,
-}: Heading & { data: QuizData; result: AttemptResult | null; onReview: () => void; onRetry: () => void }) {
+}: Heading & { data: QuizData; result: AttemptResult | null; wasOpen: boolean; onReview: () => void; onRetry: () => void }) {
   const { detail, quiz, status } = data
   const courseId = detail.course.id
   const lessons = orderedLessons(detail.outline)
@@ -181,7 +182,9 @@ export function QuizResult({
   const attemptsLeft = result ? Math.min(status.attemptsLeft, quiz.maxAttempts - result.attemptNumber) : status.attemptsLeft
   const canRetake = !archived && attemptsLeft > 0 && (!passedEver || quiz.retakeAfterPass)
   // After the last lesson: what is still unfinished, or else the completion page.
-  const unfinished = next || archived ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId)
+  const open = archived ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId)
+  const unfinished = next ? null : open
+  const finishedNow = wasOpen && passedEver && !archived && !open
   const module = detail.outline.find((m) => m.lessons.some((l) => l.id === quiz.lessonId))
   const again = passedEver ? [] : (module?.lessons.filter((l) => l.type !== 'quiz') ?? [])
   const scored = result ? `You scored ${score}%.` : status.attemptsUsed > 1 ? `Your best score from ${countOf(status.attemptsUsed, 'attempt')} is ${score}%.` : `You scored ${score}%.`
@@ -201,7 +204,9 @@ export function QuizResult({
             ? unfinished
               ? 'You still have other lessons to finish in this course.'
               : next || archived
-                ? null
+                ? finishedNow
+                  ? 'You have now finished every lesson in this course.'
+                  : null
                 : 'That was the last lesson of the course.'
             : passedEver
               ? 'You passed this quiz earlier, so it still counts as completed.'
@@ -225,8 +230,8 @@ export function QuizResult({
 
       <div className={styles.actions}>
         {passedEver ? (
-          <ButtonLink to={next || unfinished ? lessonHref(courseId, (next ?? unfinished)!) : `/learn/courses/${courseId}/complete`}>
-            {next ? 'Next lesson' : unfinished ? `Continue with ${unfinished.title}` : 'Finish course'}
+          <ButtonLink to={!finishedNow && (next || unfinished) ? lessonHref(courseId, (next ?? unfinished)!) : `/learn/courses/${courseId}/complete`}>
+            {finishedNow ? 'Finish course' : next ? 'Next lesson' : unfinished ? `Continue with ${unfinished.title}` : 'Finish course'}
           </ButtonLink>
         ) : null}
         {canRetake ? (

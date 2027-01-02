@@ -312,6 +312,34 @@ test('the last lesson leads to an earlier unfinished one', async ({ page }) => {
   }
 })
 
+/* Issue 70: the last lesson to be finished is not always the last in order. */
+const QUIZ_FIRST = { ...COURSE, course_modules: [{ ...COURSE.course_modules[0], lessons: [{ ...QUIZ_LESSON, position: 0 }, { ...READING, position: 1 }] }] }
+
+test('marking the last unfinished lesson as done offers to finish the course; looking back later does not', async ({ page }) => {
+  await setup(page, state({ attempts: [100], done: [QUIZ_LESSON.id] }), LESSON)
+  await page.getByRole('button', { name: 'Mark as done' }).click()
+  await expect(page.getByRole('link', { name: 'Finish course' })).toHaveAttribute('href', COMPLETE)
+  await expect(page.getByRole('link', { name: 'Go to quiz' })).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Go to quiz' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Finish course' })).toHaveCount(0)
+})
+
+test('passing a quiz that is not the last in order, but the last to finish, offers to finish the course', async ({ page }) => {
+  const mock = await setup(page, state({ done: [READING.id] }), COMPLETE)
+  mock.tables.courses = () => ({ json: [QUIZ_FIRST] })
+  await page.goto(QUIZ)
+  await begin(page)
+  await answerAll(page)
+  await expect(page.getByText('You have now finished every lesson in this course.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Finish course' })).toHaveAttribute('href', COMPLETE)
+  await expect(page.getByRole('link', { name: 'Next lesson' })).toHaveCount(0)
+  // Looking back later, the quiz leads on as before.
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Next lesson' })).toHaveAttribute('href', LESSON)
+  await expect(page.getByText('You have now finished every lesson in this course.')).toHaveCount(0)
+})
+
 test('failing a retake after passing still lets the learner continue', async ({ page }) => {
   await setup(page, state({ retake: true, attempts: [100], done: [READING.id, QUIZ_LESSON.id] }), QUIZ)
   await page.getByRole('button', { name: 'Try again' }).click()
