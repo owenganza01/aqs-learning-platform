@@ -331,7 +331,11 @@ function PlatformStaff({ course, userId }: { course: AuthoringCourse; userId: st
       <h2 id="course-staff" className={styles.panelTitle}>
         Course staff
       </h2>
-      <p className={styles.panelText}>Course staff write the lessons and propose the course. They can’t approve their own proposal.</p>
+      {course.status === 'draft' ? (
+        <p className={styles.panelText}>Course staff write the lessons and propose the course. They can’t approve their own proposal.</p>
+      ) : course.status === 'published' ? (
+        <p className={styles.panelText}>Course staff propose corrections. They can’t approve their own proposals.</p>
+      ) : null}
       <p>{text}</p>
     </section>
   )

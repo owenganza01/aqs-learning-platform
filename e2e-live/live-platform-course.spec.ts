@@ -9,7 +9,7 @@ import { mockSupabase, sessionTables, signIn, USER } from './mock-supabase.js'
 
 const COURSE = '00000000-0000-4000-8000-0000000000d7'
 
-function platformDraft(policy: 'assigned' | 'open', staff: string[]) {
+function platformDraft(policy: 'assigned' | 'open', staff: string[], status: 'draft' | 'published' | 'archived') {
   return {
     id: COURSE,
     org_id: null,
@@ -18,7 +18,7 @@ function platformDraft(policy: 'assigned' | 'open', staff: string[]) {
     slug: 'data-literacy',
     summary: '',
     thumbnail_path: null,
-    status: 'draft',
+    status,
     visibility: 'public',
     enrollment_policy: policy,
     publication_requested_at: null,
@@ -30,13 +30,13 @@ function platformDraft(policy: 'assigned' | 'open', staff: string[]) {
   }
 }
 
-async function open(page: import('@playwright/test').Page, policy: 'assigned' | 'open', staff: string[] = [USER.id]) {
+async function open(page: import('@playwright/test').Page, policy: 'assigned' | 'open', staff: string[] = [USER.id], status: 'draft' | 'published' | 'archived' = 'draft') {
   await signIn(page)
   await mockSupabase(page, {
     tables: {
       ...sessionTables(),
       platform_admins: () => ({ json: [{ user_id: USER.id }] }),
-      courses: () => ({ json: [platformDraft(policy, staff)] }),
+      courses: () => ({ json: [platformDraft(policy, staff, status)] }),
       enrollments: () => ({ json: [] }),
     },
     rpc: { course_people: () => ({ json: [] }) },
@@ -71,5 +71,17 @@ for (const [who, staff, text] of [
     await expect(panel.getByText('Course staff write the lessons and propose the course. They can’t approve their own proposal.')).toBeVisible()
     await expect(panel.getByText(text, { exact: true })).toBeVisible()
     await expect(panel.getByRole('button')).toHaveCount(0)
+  })
+}
+
+// Issue 104: the lessons of a published course are fixed, and an archived one takes no proposals.
+for (const [status, texts] of [
+  ['published', ['Course staff propose corrections. They can’t approve their own proposals.', 'You and 2 other people are on the course staff. Names aren’t shown here.']],
+  ['archived', ['You and 2 other people are on the course staff. Names aren’t shown here.']],
+] as const) {
+  test(`a platform course says what its staff can still do: ${status}`, async ({ page }) => {
+    await open(page, 'open', [USER.id, 'u2', 'u3'], status)
+    await page.getByRole('tab', { name: 'Access and people' }).click()
+    await expect(page.getByRole('region', { name: 'Course staff' }).getByRole('paragraph')).toHaveText([...texts])
   })
 }
