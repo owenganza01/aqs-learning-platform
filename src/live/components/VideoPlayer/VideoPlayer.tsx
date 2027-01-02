@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '../../../components/ui'
+import { Banner, Button } from '../../../components/ui'
 import { callFunction, rpc } from '../../api'
+import { useAction } from '../../useResource'
 import { positionKey, readPosition, savePosition, visitStorage, youtubeEmbedUrl } from './player-model'
 import styles from './VideoPlayer.module.css'
 
@@ -103,18 +104,20 @@ function YouTubeEmbed({ youtubeId, spoken, title, className }: { youtubeId: stri
   )
 }
 
-type Signed = { video: string; captions: string | null; expiresAt: number }
+/** `captionsFailed` (issue 98): the lesson has captions, but they could not be loaded. */
+type Signed = { video: string; captions: string | null; captionsFailed: boolean; expiresAt: number }
+
+const signCaptions = (lessonId: string) => callFunction<{ url: string; expiresAt: string }>('media-url', { kind: 'lesson-captions', id: lessonId })
 
 async function signBoth(lessonId: string, withCaptions: boolean): Promise<Signed> {
   const [video, captions] = await Promise.all([
     callFunction<{ url: string; expiresAt: string }>('media-url', { kind: 'video', id: lessonId }),
-    withCaptions
-      ? callFunction<{ url: string; expiresAt: string }>('media-url', { kind: 'lesson-captions', id: lessonId }).catch(() => null)
-      : Promise.resolve(null),
+    withCaptions ? signCaptions(lessonId).catch(() => null) : Promise.resolve(null),
   ])
   return {
     video: video.url,
     captions: captions?.url ?? null,
+    captionsFailed: withCaptions && !captions,
     expiresAt: Math.min(new Date(video.expiresAt).getTime(), captions ? new Date(captions.expiresAt).getTime() : Infinity),
   }
 }
@@ -128,24 +131,31 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
   const storage = () => (keepPosition ? visitStorage() : null)
   // Where to continue after a URL refresh, and whether the video was playing.
   // (A first load reads the saved position when the media is ready: the learner's ID may arrive after the first render.)
-  const resume = useRef<{ time: number; playing: boolean }>({ time: 0, playing: false })
+  const resume = useRef({ time: 0, playing: false, captionsOff: false })
+  const remember = (video: HTMLVideoElement) => {
+    // Only a loaded element knows where playback is; before that, keep the saved position.
+    if (video.readyState > 0) resume.current = { time: video.currentTime, playing: !video.paused, captionsOff: video.textTracks[0]?.mode === 'disabled' }
+  }
   const lastSave = useRef(0)
 
   useEffect(() => {
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    let worksUntil = 0
     const fetchUrls = async () => {
       try {
         const signed = await signBoth(lessonId, spoken !== null)
         if (cancelled) return
-        const video = videoRef.current
-        // Only a loaded element knows where playback is; before that, keep the saved position.
-        if (video && video.readyState > 0) resume.current = { time: video.currentTime, playing: !video.paused }
+        if (videoRef.current) remember(videoRef.current)
         setSource(signed)
         setFailed(false)
+        worksUntil = signed.expiresAt
         timer = setTimeout(fetchUrls, Math.max(30_000, signed.expiresAt - Date.now() - 60_000))
       } catch {
-        if (!cancelled) setFailed(true)
+        if (cancelled) return
+        // Issue 102: while the present address works, the video stays and the renewal is tried again.
+        if (Date.now() < worksUntil) timer = setTimeout(fetchUrls, 10_000)
+        else setFailed(true)
       }
     }
     void fetchUrls()
@@ -156,12 +166,17 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
   }, [lessonId, spoken, attempt])
 
   const retry = () => {
-    const video = videoRef.current
-    if (video && video.currentTime > 0) resume.current = { time: video.currentTime, playing: false }
     setFailed(false)
     setSource(null)
     setAttempt((n) => n + 1)
   }
+
+  // Only the captions: the video keeps its address, so it goes on playing. The button goes away, so the video takes its focus.
+  const captionsAgain = useAction(async () => {
+    const { url } = await signCaptions(lessonId)
+    setSource((now) => now && { ...now, captions: url, captionsFailed: false })
+    videoRef.current?.focus()
+  })
 
   if (failed) {
     return (
@@ -176,7 +191,7 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
   if (!source) return <Placeholder className={className} label="Loading video" />
   return (
     <figure className={styles.figure}>
-      <div className={className}>
+      <div className={`${className} ${styles.filled}`}>
         {/* Keeps the playback position when the URLs are refreshed: the element is reused. */}
         <video
           ref={videoRef}
@@ -184,18 +199,23 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
           crossOrigin="anonymous"
           aria-label={`Video: ${title}`}
           onLoadedMetadata={(event) => {
-            const { playing } = resume.current
+            const { playing, captionsOff } = resume.current
             const time = resume.current.time || readPosition(storage(), key)
             if (time > 0 && time < event.currentTarget.duration) event.currentTarget.currentTime = time
+            if (captionsOff && event.currentTarget.textTracks[0]) event.currentTarget.textTracks[0].mode = 'disabled'
             if (playing) void event.currentTarget.play().catch(() => undefined)
           }}
           onTimeUpdate={(event) => {
+            remember(event.currentTarget)
             const now = Date.now()
             if (now - lastSave.current < 5000) return
             lastSave.current = now
             savePosition(storage(), key, event.currentTarget.currentTime, event.currentTarget.duration)
           }}
-          onPause={(event) => savePosition(storage(), key, event.currentTarget.currentTime, event.currentTarget.duration)}
+          onPause={(event) => {
+            remember(event.currentTarget)
+            savePosition(storage(), key, event.currentTarget.currentTime, event.currentTarget.duration)
+          }}
           onEnded={(event) => savePosition(storage(), key, event.currentTarget.duration, event.currentTarget.duration)}
           controls
           controlsList="nodownload"
@@ -203,10 +223,34 @@ function StoredVideo({ lessonId, userId, title, spoken, className, keepPosition 
           className={styles.media}
           onError={() => setFailed(true)}
         >
-          {source.captions && spoken ? <track kind="captions" src={source.captions} srcLang={spoken} label={`Captions (${spoken})`} default /> : null}
+          {source.captions && spoken ? (
+            <track
+              kind="captions"
+              src={source.captions}
+              srcLang={spoken}
+              label={`Captions (${spoken})`}
+              default
+              // React calls a plain onError only for the tags it knows to fail, and a track isn't one of them.
+              onErrorCapture={() => setSource((now) => now && { ...now, captions: null, captionsFailed: true })}
+            />
+          ) : null}
           Your browser cannot play this video.
         </video>
       </div>
+      {source.captionsFailed ? (
+        <div className={styles.captionsFailed}>
+          <Banner
+            tone="warning"
+            action={
+              <Button variant="secondary" size="sm" loading={captionsAgain.busy} onClick={() => void captionsAgain.run()}>
+                Try again
+              </Button>
+            }
+          >
+            The captions could not be loaded.
+          </Banner>
+        </div>
+      ) : null}
       <figcaption className={styles.note}>{RETRY_LINE}</figcaption>
     </figure>
   )

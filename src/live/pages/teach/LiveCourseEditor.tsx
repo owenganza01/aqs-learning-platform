@@ -167,8 +167,9 @@ function Workspace({
 
   // What is left before the course can be proposed (WP-4); asked again after every change and when an area opens.
   const checklist = useResource(() => (editable ? publicationChecklist(course.id) : Promise.resolve(null)), `${course.id}:${editable}`)
-  // A failure here only leaves the notice out.
-  const declined = useResource(() => (editable ? lastDecline(course.id).catch(() => null) : Promise.resolve(null)), `${course.id}:${editable}`)
+  // Everyone who may read the draft reads why it was declined. A failure here only leaves the notice out.
+  const asksDecline = readable && course.status === 'draft' && course.publicationRequestedAt === null
+  const declined = useResource(() => (asksDecline ? lastDecline(course.id).catch(() => null) : Promise.resolve(null)), `${course.id}:${asksDecline}`)
   const unmet = editable && checklist.state === 'ready' ? (checklist.data ?? []) : []
   // One answer for the lesson's steps, the outline and the review area. Read only once a video is stored.
   const showsCaptions = course.visibility === 'organization' && (confirmsCaptions ? lessons.some((l) => l.videoPath) : Boolean(selected?.videoPath))
@@ -179,7 +180,7 @@ function Workspace({
     captions.reload()
   }
 
-  const status = courseStatus(course)
+  const status = courseStatus({ ...course, declinedAt: declined.data?.declinedAt })
   const coursesPath = `${teachBase}/courses`
   const coursePath = `${coursesPath}/${course.id}`
   const area = areaOf(params.get('tab'), hash)
@@ -258,7 +259,7 @@ function Workspace({
         {reloadError}
         {declined.data ? (
           <Banner tone="warning" icon="alert" live={false}>
-            <strong>Not approved on {formatDate(declined.data.declinedAt)}.</strong> The approver wrote: “{declined.data.reason}” Make the changes, then propose the course again.
+            <strong>Not approved on {formatDate(declined.data.declinedAt)}.</strong> The approver wrote: “{declined.data.reason}” {isStaff ? 'Make the changes, then propose the course again.' : 'The course staff can change it and propose it again.'}
           </Banner>
         ) : null}
       </header>

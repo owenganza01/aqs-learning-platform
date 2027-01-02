@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { countOf } from '../../../lib/plural'
 import { courseFacts } from '../../course-presentation'
-import { publicThumbnailUrl, type CourseSummary } from '../../data/learning'
+import type { CourseSummary } from '../../data/learning'
+import { useCourseCover } from '../../useCourseCover'
 import { CourseArtwork } from '../CourseArtwork/CourseArtwork'
 import styles from './CourseCard.module.css'
 
@@ -11,12 +12,12 @@ import styles from './CourseCard.module.css'
  */
 export function CourseCard({ course, headingLevel: Heading = 'h3' }: { course: CourseSummary; headingLevel?: 'h2' | 'h3' }) {
   const facts = courseFacts(course)
-  const image = publicThumbnailUrl(course.thumbnailPath)
+  const cover = useCourseCover(course)
   const line = [facts.level, facts.duration, countOf(course.lessonCount, 'lesson')].filter(Boolean).join(' · ')
   return (
     <article className={styles.card}>
       <div className={styles.cover} aria-hidden="true">
-        {image ? <img src={image} alt="" loading="lazy" /> : <CourseArtwork title={course.title} summary={course.summary} category={course.category} />}
+        {cover.url ? <img src={cover.url} alt="" loading="lazy" onError={cover.onError} /> : cover.artwork ? <CourseArtwork title={course.title} summary={course.summary} category={course.category} /> : null}
       </div>
       <div className={styles.copy}>
         <Heading className={styles.title}>
@@ -25,8 +26,8 @@ export function CourseCard({ course, headingLevel: Heading = 'h3' }: { course: C
           </Link>
         </Heading>
         {course.tagline ? <p className={styles.tagline}>{course.tagline}</p> : null}
-        {/* The cover already carries the subject; with an uploaded image it is written here. */}
-        {facts.category ? <p className={image ? styles.facts : 'visually-hidden'}>{facts.category}</p> : null}
+        {/* The artwork already carries the subject; with an uploaded image, also while it is on its way, it is written here. */}
+        {facts.category ? <p className={cover.artwork ? 'visually-hidden' : styles.facts}>{facts.category}</p> : null}
         <p className={styles.facts}>{line}</p>
         <p className={styles.join}>{joinLine(course)}</p>
       </div>

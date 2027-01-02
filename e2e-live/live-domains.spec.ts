@@ -272,3 +272,51 @@ test('4-5: after removing a domain, keyboard focus stays in the Email domains ca
   await expect(card.getByText('zz-new.example.test was removed.')).toBeVisible()
   await expect(card.getByRole('textbox', { name: 'Domain' })).toBeFocused()
 })
+
+/* Issue 92: the page took for granted that the organization had the DNS record, which only AQS can see. */
+test('4-5: the record is for AQS to send, and is copied in one go', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await asPlatformAdmin(page)
+  await page.goto(`/admin/organizations/${ORG.id}?tab=domains`)
+  const card = page.getByRole('region', { name: 'Email domains' })
+  const row = card.getByRole('listitem').filter({ hasText: 'zz-new.example.test' })
+  await expect(row.getByText('Send the three lines below to the organization. Whoever manages its domain adds them there as a DNS record. Then check it here.')).toBeVisible()
+  const copy = card.getByRole('button', { name: 'Copy the record for zz-new.example.test' })
+  await expect(card.getByRole('button', { name: /^Copy the record/ })).toHaveCount(1)
+  const [lines, below] = [(await row.locator('dl').boundingBox())!, (await copy.boundingBox())!]
+  expect(below.y).toBeGreaterThanOrEqual(lines.y + lines.height)
+  expect(below.x).toBeCloseTo(lines.x, 0)
+  expect(below.width).toBeLessThan(lines.width / 2)
+  await copy.click()
+  await expect(row.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, '')).toBe('Type: TXT\nName: _aqs-verification.zz-new.example.test\nValue: aqs-verification=zz-token')
+
+  await card.getByRole('textbox', { name: 'Domain' }).fill('zz-added.example.test')
+  await card.getByRole('button', { name: 'Add domain' }).click()
+  await expect(card.getByText('zz-added.example.test was added. Now send its DNS record to the organization.')).toBeVisible()
+})
+
+for (const [outcome, checked, turnedOn] of [
+  ['not_found', 'The DNS record for zz-new.example.test was not found. A new record can take a few hours to appear, sometimes up to two days. Check that it was added, or try again later.', 'Joining stays off: the DNS record for zz-off.example.test was not found just now.'],
+  ['error', 'We couldn’t look up zz-new.example.test just now. Try again in a few minutes.', 'Joining stays off: we couldn’t look up zz-off.example.test just now. Try again in a few minutes.'],
+]) {
+  test(`4-5: a check that ends with "${outcome}" says what that means`, async ({ page }) => {
+    const mock = await asPlatformAdmin(page)
+    mock.rpc.organization_domains = () => ({ json: [D_NEW, { ...D_ON, domain: 'zz-off.example.test', admission_enabled: false }] })
+    mock.functions['domain-verify'] = ({ body }) => ({ json: { domainId: (body as { domainId: string }).domainId, outcome, verified: false, admissionEnabled: false } })
+    await page.goto(`/admin/organizations/${ORG.id}?tab=domains`)
+    const card = page.getByRole('region', { name: 'Email domains' })
+    await card.getByRole('button', { name: 'Check the record for zz-new.example.test' }).click()
+    await expect(card.getByRole('alert')).toHaveText(checked)
+    await card.getByRole('button', { name: 'Turn on joining with zz-off.example.test' }).click()
+    await expect(card.getByRole('alert')).toHaveText(turnedOn)
+  })
+}
+
+test('4-6: an Org Admin is told that AQS sends the DNS record, and never sees it', async ({ page }) => {
+  await asMember(page, 'org_admin')
+  await page.goto('/o/abc/manage/members?tab=domains')
+  const row = page.getByRole('region', { name: 'Email domains' }).getByRole('listitem').filter({ hasText: 'zz-new.example.test' })
+  await expect(row.getByText('AQS still has to confirm that your organization owns this domain. AQS sends you a DNS record to add where your domain is managed.')).toBeVisible()
+  await expect(row.getByRole('button', { name: /Copy/ })).toHaveCount(0)
+})

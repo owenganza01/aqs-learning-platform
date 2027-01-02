@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { allLessons, checklistOf, COURSE_URL, draft, emptyDraft, finished, lessonOf, openWorkspace, PEOPLE, type AuthoringDb } from './authoring-db.js'
+import { allLessons, checklistOf, COURSE_ID, COURSE_URL, draft, emptyDraft, finished, lessonOf, openWorkspace, PEOPLE, type AuthoringDb } from './authoring-db.js'
 import { USER } from './mock-supabase.js'
 
 /*
@@ -235,5 +235,175 @@ for (const width of [1440, 820, 390]) {
       await tab(page, name).click()
       await check(String(name))
     }
+  })
+}
+
+test('before copying a course, people read what the copy leaves out', async ({ page }) => {
+  const s = finished()
+  s.course.status = 'published'
+  await open(page, s, '?tab=review')
+  await expect(page.getByRole('region', { name: 'Make a new version' })).toContainText('For larger changes. The copy has the outline, lesson texts and quizzes, but no files. This course stays as it is.')
+  await page.getByRole('button', { name: 'Copy to a new draft' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Copy to a new draft' })
+  await expect(dialog.getByText('You edit the copy, then propose it as a new course. At first, only you are on its course staff.', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Files, videos, captions, the cover image, the short line and free samples aren’t copied, so add them again.', { exact: true })).toBeVisible()
+})
+
+test('an admin who is not on the course staff can read later why a course was declined', async ({ page }) => {
+  const s = finished({ roles: ['org_admin'], staff: [GRACE], declined: { reason: 'The policy is out of date.', declined_at: '2026-12-21T09:00:00Z' } })
+  await open(page, s, '?tab=review')
+  const banner = page.getByText(/^Not approved on/).locator('..')
+  await expect(banner).toContainText('Not approved on 21 Dec 2026. The approver wrote: “The policy is out of date.” The course staff can change it and propose it again.')
+  const panel = page.getByRole('heading', { name: 'Not waiting for a decision' }).locator('..')
+  await expect(panel).toContainText('The course staff are working on this course. It appears here for a decision when they propose it.')
+
+  // The staff themselves are told what to do next.
+  Object.assign(s, { roles: ['instructor'], staff: [USER.id] })
+  await page.reload()
+  await expect(banner).toContainText('“The policy is out of date.” Make the changes, then propose the course again.')
+})
+
+test('an approver is told that the correct answers are kept back, not that they are missing', async ({ page }) => {
+  const s = finished({ roles: ['org_admin'], proposedBy: GRACE, staff: [GRACE] })
+  await open(page, s, '?lesson=l4')
+  const note = editor(page).getByText('Only the course staff see the correct answers and the explanations. Every question needs a correct answer before the course can be proposed.', { exact: true })
+  await expect(note).toBeVisible()
+  await expect(editor(page).getByText('Single choice. 3 answers.', { exact: true })).toBeVisible()
+  await expect(editor(page).getByText('Multiple choice. 3 answers.', { exact: true })).toBeVisible()
+  await expect(editor(page).getByText(/Mark (exactly|at least) one correct answer/)).toHaveCount(0)
+  await editor(page).getByRole('button', { name: /^1\. You receive a message/ }).click()
+  await expect(editor(page).getByText('Pay the invoice before the due date')).toBeVisible()
+  await expect(editor(page).getByText(/^Explanation:/)).toHaveCount(0)
+
+  // What is really missing is still said: a question with one answer, and one with none.
+  s.quizzes.l4.questions[0].options.length = 1
+  s.quizzes.l4.questions[1].options.length = 0
+  await page.reload()
+  await expect(note).toBeVisible()
+  await expect(editor(page).getByText('Add at least two answers.')).toHaveCount(2)
+})
+
+test('the course staff keep the real warnings about a quiz', async ({ page }) => {
+  const s = draft()
+  s.quizzes.l4.questions[0].options.forEach((o) => (o.correct = false))
+  s.quizzes.l4.questions[1].options.length = 0
+  await open(page, s, '?lesson=l4')
+  await expect(editor(page).getByText('Mark exactly one correct answer.').first()).toBeVisible()
+  await expect(editor(page).getByText('Add at least two answers.').first()).toBeVisible()
+  await expect(editor(page).getByText(/^Only the course staff see the correct answers/)).toHaveCount(0)
+})
+
+test('two answers that are the same can’t be saved (issue 49)', async ({ page }) => {
+  const s = draft()
+  const mock = await open(page, s, '?lesson=l8')
+  const first = editor(page).getByRole('listitem').filter({ has: page.getByRole('button', { name: 'Actions for question 1' }) })
+  const toggle = first.locator('button[aria-expanded]').first()
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+  const second = first.getByRole('textbox', { name: 'Answer B' })
+  const message = 'Two answers are the same. Change one of them, or remove it.'
+  await second.fill('Refuse, and report the call ')
+  await expect(first.getByText(message, { exact: true })).toBeVisible()
+  await bar(page).getByRole('button', { name: 'Save question 1' }).click()
+  await expect(page.getByRole('alert')).toContainText(`Question 1: ${message}`)
+  await toggle.click()
+  await expect(first.getByText(message, { exact: true }).filter({ visible: true })).toHaveCount(1)
+  expect(mock.calls.filter((c) => c.name === 'update_quiz_option')).toEqual([])
+
+  // Capital letters can be a real difference.
+  await toggle.click()
+  await second.fill('refuse, and report the call')
+  await expect(first.getByText(message, { exact: true })).toHaveCount(0)
+  await bar(page).getByRole('button', { name: 'Save question 1' }).click()
+  await expect(bar(page).getByRole('status')).toHaveText('Question 1 saved.')
+  expect(s.quizzes.l8.questions[0].options.map((o) => o.label)).toEqual(['Refuse, and report the call', 'refuse, and report the call'])
+})
+
+test('a copy gets its own address, also with a title that was used before', async ({ page }) => {
+  const s = finished()
+  s.course.status = 'published'
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const mock = await openWorkspace(page, s, `${COURSE_URL}?tab=review`, { rpc: { clone_course: () => ({ status: 400, json: { code: 'P0001', message: 'AQS: refused for this test' } }) } })
+  await page.getByRole('button', { name: 'Copy to a new draft' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Copy to a new draft' })
+  const copies = () => mock.calls.filter((c) => c.name === 'clone_course').map((c) => (c.body as { p_slug: string }).p_slug)
+  for (const count of [1, 2]) {
+    await dialog.getByRole('button', { name: 'Make the copy' }).click()
+    await expect.poll(() => copies().length).toBe(count)
+    await expect(dialog.getByRole('button', { name: 'Make the copy' })).toBeEnabled()
+  }
+  const [first, second] = copies()
+  expect(first).toMatch(/^cybersecurity-essentials-for-everyday-work-new-version-[0-9a-f]{8}$/)
+  expect(second).not.toBe(first)
+})
+
+/* Issue 63 (D51): the database lets an Organization Admin change the staff of a published course (P3); the page hid it. */
+const staffPanel = (page: Page) => page.getByRole('region', { name: 'Course staff' })
+const JOHN = { user_id: '00000000-0000-4000-8000-0000000000a4', full_name: 'John Habimana', email: 'john@example.test', roles: ['instructor'], status: 'active' }
+/** A course whose staff is Grace, opened by another Organization Admin. */
+function staffed(status: AuthoringDb['course']['status'], changes: Partial<AuthoringDb> = {}) {
+  const s = finished({ roles: ['org_admin'], staff: [GRACE], ...changes })
+  s.course.status = status
+  return s
+}
+const openAccess = async (page: Page, s: AuthoringDb, width = 1440) => {
+  await page.setViewportSize({ width, height: 900 })
+  return openWorkspace(page, s, `${COURSE_URL}?tab=access`, { rpc: { organization_members: () => ({ json: [...PEOPLE.map((p) => (p.user_id === USER.id ? { ...p, roles: s.roles } : p)), JOHN] }) } })
+}
+const LAST_ONE = 'To remove this person, add someone else first.'
+
+for (const width of [1440, 390]) {
+  test(`an admin changes the staff of a published course, but never to nobody, at ${width} px`, async ({ page }) => {
+    const s = staffed('published')
+    const mock = await openAccess(page, s, width)
+    const panel = staffPanel(page)
+    await expect(panel.getByText('Course staff propose corrections, and see every learner’s progress and quiz results. They can’t approve their own proposals.', { exact: true })).toBeVisible()
+    // One person: no Remove, and the way out stands between the list and the button.
+    await expect(panel.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+    const add = panel.getByRole('button', { name: 'Add a person' })
+    const hint = panel.getByText(LAST_ONE, { exact: true })
+    const [list, line, button] = [(await panel.getByRole('list').boundingBox())!, (await hint.boundingBox())!, (await add.boundingBox())!]
+    expect(line.y).toBeGreaterThanOrEqual(list.y + list.height)
+    expect(button.y).toBeGreaterThanOrEqual(line.y + line.height)
+
+    await add.click()
+    await panel.getByLabel('Person').selectOption({ label: 'John Habimana' })
+    await panel.getByRole('button', { name: 'Add to the course' }).click()
+    await expect(panel.getByRole('status')).toHaveText('John Habimana is now on the course staff.')
+    await expect(hint).toHaveCount(0)
+    expect(s.staff).toEqual([GRACE, JOHN.user_id])
+
+    await panel.getByRole('button', { name: 'Remove Grace Uwase' }).click()
+    await expect(panel.getByRole('status')).toHaveText('Grace Uwase is no longer on the course staff.')
+    await expect(hint).toBeVisible()
+    await expect(panel.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+    expect(s.staff).toEqual([JOHN.user_id])
+    expect(mock.calls.filter((c) => c.name.endsWith('_course_staff')).map((c) => c.body)).toEqual([{ p_course: COURSE_ID, p_user: JOHN.user_id }, { p_course: COURSE_ID, p_user: GRACE }])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+}
+
+test('the staff of a draft keep their sentence, and an admin is told the same about the last person', async ({ page }) => {
+  await openAccess(page, staffed('draft'))
+  await expect(staffPanel(page).getByText('Course staff write the lessons and propose the course. They can’t approve their own proposal.', { exact: true })).toBeVisible()
+  await expect(staffPanel(page).getByText(LAST_ONE, { exact: true })).toBeVisible()
+  await expect(staffPanel(page).getByRole('button', { name: 'Add a person' })).toBeVisible()
+})
+
+test('an instructor of a published course reads who changes its staff, and gets no buttons', async ({ page }) => {
+  await openAccess(page, staffed('published', { roles: ['instructor'], staff: [USER.id] }))
+  const panel = staffPanel(page)
+  await expect(panel.getByText('An Organization Admin adds and removes course staff.', { exact: true })).toBeVisible()
+  await expect(panel.getByText(LAST_ONE)).toHaveCount(0)
+  await expect(panel.getByRole('button')).toHaveCount(0)
+})
+
+for (const roles of [['org_admin'], ['instructor']]) {
+  test(`the staff of an archived course can't be changed, and the page says only that (${roles[0]})`, async ({ page }) => {
+    await openAccess(page, staffed('archived', { roles, staff: [GRACE, USER.id] }))
+    const panel = staffPanel(page)
+    await expect(panel.getByRole('listitem')).toHaveCount(2)
+    await expect(panel.getByText('The course is archived, so its staff can’t be changed.', { exact: true })).toBeVisible()
+    await expect(panel.getByText(/An Organization Admin adds|Course staff (propose|write)/)).toHaveCount(0)
+    await expect(panel.getByRole('button')).toHaveCount(0)
   })
 }

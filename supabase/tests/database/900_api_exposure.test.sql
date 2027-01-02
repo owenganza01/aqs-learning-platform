@@ -203,11 +203,11 @@ select set_eq(
             ('public.delete_course_module(uuid)'),
             ('public.reorder_course_modules(uuid, uuid[])'),
             ('public.add_lesson(uuid, text, lesson_type)'),
-            ('public.rename_lesson(uuid, text)'),
+            ('public.rename_lesson(uuid, text, text)'),  -- 0053
             ('public.delete_lesson(uuid)'),
             ('public.reorder_lessons(uuid, uuid[])'),
             ('public.move_lesson(uuid, uuid)'),  -- 0051
-            ('public.set_lesson_body(uuid, text)'),
+            ('public.set_lesson_body(uuid, text, text)'),  -- 0053
             ('public.add_lesson_resource(uuid, text, text, bigint, boolean)'),
             ('public.update_lesson_resource(uuid, text, boolean)'),
             ('public.delete_lesson_resource(uuid)'),
@@ -230,6 +230,7 @@ select set_eq(
             ('public.course_learners(uuid)'),
             ('public.course_people(uuid[])'),  -- 0014 (Q-07-12)
             ('public.course_last_decline(uuid)'),  -- 0047
+            ('public.course_tasks(uuid)'),  -- 0053
             ('public.my_enrolled_course_titles()'),  -- 0016 (D38 #10, Q-08-1)
             ('public.begin_lesson_video_upload(uuid, text, text, bigint)'),  -- 0018 (N1)
             ('public.finish_lesson_video_upload(uuid, text)'),  -- 0018 (N1)
@@ -315,6 +316,7 @@ select set_eq(
             ('public.activate_certificate_template(uuid)'),  -- 0026 (A11)
             ('public.deactivate_certificate_template(uuid)'),  -- 0026 (A11)
             ('public.my_certificates()'),  -- 0026 (A11)
+            ('public.my_organization_names()'),  -- 0053
             ('public.org_certificates(uuid)'),  -- 0026 (A11)
             ('public.certificate_file_access(text, uuid)'),  -- 0026 (A11)
             ('authz.can_upload_certificate_template(text)'),  -- 0026 (A11)
@@ -368,11 +370,11 @@ select set_eq(
             ('public.delete_course_module(uuid)'),
             ('public.reorder_course_modules(uuid, uuid[])'),
             ('public.add_lesson(uuid, text, lesson_type)'),
-            ('public.rename_lesson(uuid, text)'),
+            ('public.rename_lesson(uuid, text, text)'),  -- 0053
             ('public.delete_lesson(uuid)'),
             ('public.reorder_lessons(uuid, uuid[])'),
             ('public.move_lesson(uuid, uuid)'),  -- 0051
-            ('public.set_lesson_body(uuid, text)'),
+            ('public.set_lesson_body(uuid, text, text)'),  -- 0053
             ('public.add_lesson_resource(uuid, text, text, bigint, boolean)'),
             ('public.update_lesson_resource(uuid, text, boolean)'),
             ('public.delete_lesson_resource(uuid)'),
@@ -395,6 +397,7 @@ select set_eq(
             ('public.course_learners(uuid)'),
             ('public.course_people(uuid[])'),  -- 0014 (Q-07-12)
             ('public.course_last_decline(uuid)'),  -- 0047
+            ('public.course_tasks(uuid)'),  -- 0053
             ('public.my_enrolled_course_titles()'),  -- 0016 (D38 #10, Q-08-1)
             ('public.begin_lesson_video_upload(uuid, text, text, bigint)'),  -- 0018 (N1)
             ('public.finish_lesson_video_upload(uuid, text)'),  -- 0018 (N1)
@@ -459,6 +462,7 @@ select set_eq(
             ('public.activate_certificate_template(uuid)'),  -- 0026 (A11)
             ('public.deactivate_certificate_template(uuid)'),  -- 0026 (A11)
             ('public.my_certificates()'),  -- 0026 (A11)
+            ('public.my_organization_names()'),  -- 0053
             ('public.org_certificates(uuid)'),  -- 0026 (A11)
             ('public.certificate_file_access(text, uuid)'),  -- 0026 (A11)
             ('authz.can_upload_certificate_template(text)'),  -- 0026 (A11)

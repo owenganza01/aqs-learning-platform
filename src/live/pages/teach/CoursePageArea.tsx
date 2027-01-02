@@ -124,7 +124,8 @@ function CourseForm({
     // Three checked functions; each part counts as saved as soon as it is, so a failure leaves only the rest.
     save: async () => {
       if (editable && detailsChanged) {
-        await authoring.updateDetails(course.id, { title: draft.title.trim(), summary: draft.summary, visibility: course.visibility, enrollmentPolicy: course.enrollmentPolicy })
+        // Only what changed, so that a change made elsewhere stays (issue 84). Labels left out of an older summary (above) count as one.
+        await authoring.updateDetails(course.id, { title: draft.title !== base.title ? draft.title.trim() : undefined, summary: draft.summary !== course.summary ? draft.summary : undefined })
         markSaved({ title: draft.title, summary: draft.summary })
       }
       if (factsChanged) {
@@ -304,7 +305,7 @@ function CoverImage({ course, editable, onChanged }: { course: AuthoringCourse; 
         Cover image
       </h2>
       <p className={styles.quiet}>
-        {!course.thumbnailPath ? 'Optional. Without one, the course shows this AQS artwork.' : publicThumbnailUrl(course.thumbnailPath) ? 'A cover image is set.' : 'A cover image is set. Only members see it, so it isn’t shown here.'}
+        {!course.thumbnailPath ? 'Optional. Without one, the course shows this AQS artwork.' : publicThumbnailUrl(course.thumbnailPath) ? 'A cover image is set.' : 'A cover image is set. Only members see it.'}
       </p>
       {mismatch ? <Banner tone="warning">Who can take this course changed after the image was added. Add the image again, or remove it, before you propose the course.</Banner> : null}
       <ActionFeedback error={run.error} success={saved} />

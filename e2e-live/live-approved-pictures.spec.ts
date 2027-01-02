@@ -79,6 +79,7 @@ async function setup(page: Page, who: Who) {
       my_enrolled_course_titles: () => ({ json: [] }),
       claim_domain_membership: () => ({ json: { status: 'not_eligible' } }),
       course_people: () => ({ json: [] }),
+      course_tasks: () => ({ json: [] }),
       lesson_caption_status: () => ({ json: [] }),
       lesson_spoken_language: () => ({ json: [] }),
       organization_members: () => ({ json: PEOPLE }),

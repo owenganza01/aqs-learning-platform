@@ -39,12 +39,14 @@ const rulesText = (r: Rules) =>
     .filter(Boolean)
     .join(' ')
 
-/** What a question still needs, and whether it can be saved as it is. */
-function questionProblem({ prompt, type, options }: QuestionDraft): { text: string; blocks: boolean } | null {
+/** What a question still needs, and whether it can be saved as it is. `keysHidden`: whether an answer is marked correct is not known. */
+function questionProblem({ prompt, type, options }: QuestionDraft, keysHidden = false): { text: string; blocks: boolean } | null {
   const correct = options.filter((o) => o.isCorrect).length
   if (!prompt.trim()) return { text: 'Write the question.', blocks: true }
   if (options.some((o) => !o.label.trim())) return { text: 'Write every answer, or remove the empty ones.', blocks: true }
+  if (new Set(options.map((o) => o.label.trim())).size < options.length) return { text: 'Two answers are the same. Change one of them, or remove it.', blocks: true }
   if (options.length < 2) return { text: 'Add at least two answers.', blocks: false }
+  if (keysHidden) return null
   if (type === 'single' && correct !== 1) return { text: 'Mark exactly one correct answer.', blocks: false }
   if (type === 'multiple' && correct < 1) return { text: 'Mark at least one correct answer.', blocks: false }
   return null
@@ -140,6 +142,7 @@ function Questions({ lessonId, quiz, editable, onReload, onChanged }: { lessonId
         {message}
       </p>
       {questions.length === 0 && !editable ? <p className={styles.quiet}>This quiz has no questions.</p> : null}
+      {quiz?.keysHidden ? <p className={styles.quiet}>Only the course staff see the correct answers and the explanations. Every question needs a correct answer before the course can be proposed.</p> : null}
       <ol className={styles.questions}>
         {questions.map((question, index) => (
           <QuestionCard
@@ -148,6 +151,7 @@ function Questions({ lessonId, quiz, editable, onReload, onChanged }: { lessonId
             index={index}
             count={questions.length}
             editable={editable}
+            keysHidden={quiz?.keysHidden ?? false}
             open={openId === question.id}
             focus={added === question.id}
             onFocused={() => setAdded(null)}
@@ -224,6 +228,7 @@ function QuestionCard({
   index,
   count,
   editable,
+  keysHidden,
   open,
   focus,
   onFocused,
@@ -236,6 +241,7 @@ function QuestionCard({
   index: number
   count: number
   editable: boolean
+  keysHidden: boolean
   open: boolean
   /** Just added: its text takes the focus. */
   focus: boolean
@@ -260,7 +266,7 @@ function QuestionCard({
   const [explaining, setExplaining] = useState(false)
   const label = `Question ${index + 1}`
   const locked = !editable || busy || savedFrom === question
-  const problem = questionProblem(draft)
+  const problem = questionProblem(draft, keysHidden)
   const card = useRef<HTMLLIElement>(null)
   const [focusOption, setFocusOption] = useState<number | null>(null)
   useEffect(() => {
@@ -319,7 +325,7 @@ function QuestionCard({
       {!open ? (
         <p className={cx(styles.quiet, styles.questionLine)}>
           {type === 'single' ? 'Single choice' : 'Multiple choice'}.{' '}
-          {problem ? <span className={styles.needs}>{problem.text}</span> : `Correct: ${correct.join('; ')}`}
+          {problem ? <span className={styles.needs}>{problem.text}</span> : keysHidden ? `${countOf(options.length, 'answer')}.` : `Correct: ${correct.join('; ')}`}
           {editable && dirty && savedFrom !== question ? <strong> Not saved yet.</strong> : null}
         </p>
       ) : null}

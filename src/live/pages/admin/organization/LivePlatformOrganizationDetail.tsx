@@ -41,7 +41,7 @@ type View = (typeof VIEWS)[number]
 export default function LivePlatformOrganizationDetail() {
   return (
     <LiveShell shell={platformShell()}>
-      <UnsavedChanges message="Your changes to this organization's details aren't saved yet.">
+      <UnsavedChanges>
         <OrganizationPage />
       </UnsavedChanges>
     </LiveShell>

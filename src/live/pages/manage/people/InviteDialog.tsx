@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Banner, ChoiceCards, FormDialog, TextArea } from '../../../../components/ui'
+import { Banner, ChoiceCards, FormDialog, TextArea, useConfirm } from '../../../../components/ui'
 import { countOf } from '../../../../lib/plural'
 import { toAppError } from '../../../api'
 import { invitationActions, type InvitationSent } from '../../../data/orgAdmin'
 import { MOST_ADDRESSES, readAddresses } from '../../../invite-addresses'
+import { useUnsavedChanges } from '../../../unsaved-context'
 import styles from './People.module.css'
 
 export type SentInvitation = { email: string; result: InvitationSent }
@@ -27,6 +28,22 @@ export function InviteDialog({ orgId, admins = false, startWith = '', startRole 
   const stopped = useRef(false)
   const field = useRef<HTMLDivElement>(null)
   const { valid } = readAddresses(text)
+  const typed = sending === null && text.trim() !== startWith.trim()
+  useUnsavedChanges(typed, '*')
+  const { confirm, dialog } = useConfirm()
+
+  // Escape and Cancel lose the same text as Back, so they ask the same question.
+  const close = async () => {
+    const leave =
+      !typed ||
+      (await confirm({
+        title: 'Leave without sending?',
+        message: "The addresses you typed aren't sent yet. If you leave now, they're lost.",
+        confirmLabel: 'Leave without sending',
+        cancelLabel: 'Keep editing',
+      }))
+    if (leave) onClose()
+  }
 
   // Closing the dialog ends the sending after the invitation that is already on its way to the server.
   useEffect(() => {
@@ -76,50 +93,63 @@ export function InviteDialog({ orgId, admins = false, startWith = '', startRole 
   }
 
   return (
-    <FormDialog
-      title={admins ? 'Invite Organization Admins' : 'Invite people'}
-      description={`They get an email with a link that works for seven days.${admins ? ' They sign in with Google to accept, and can then run this organization.' : ''}`}
-      submitLabel={valid.length > 1 ? `Send ${countOf(valid.length, 'invitation')}` : 'Send invitation'}
-      busy={sending !== null}
-      onSubmit={() => void submit()}
-      onCancel={onClose}
-    >
-      {outcome ? (
-        <Banner tone="danger">
-          {outcome.sent > 0 ? `${countOf(outcome.sent, 'invitation')} sent. ` : ''}
-          {outcome.refused.length === 1 ? 'This one was not sent:' : 'These were not sent:'}
-          <ul className={styles.refused}>
-            {outcome.refused.map((r) => (
-              <li key={r.email}>
-                <strong>{r.email}</strong>: {r.reason}
-              </li>
-            ))}
-          </ul>
-        </Banner>
-      ) : null}
-      <div ref={field}>
-        <TextArea
-          id="invite-emails"
-          label="Email addresses"
-          hint="One on each line, or separated by commas."
-          rows={3}
-          autoFocus
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          readOnly={sending !== null}
-          value={text}
-          error={error}
-          onChange={(e) => {
-            setText(e.target.value)
-            setError(undefined)
-          }}
-        />
+    <>
+      {/* After a few Escapes in a row Chrome closes a dialog by itself, without asking the page, and the text would be out of reach. */}
+      <div
+        style={{ display: 'contents' }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+          event.preventDefault()
+          void close()
+        }}
+      >
+        <FormDialog
+          title={admins ? 'Invite Organization Admins' : 'Invite people'}
+          description={`They get an email with a link that works for seven days.${admins ? ' They sign in with Google to accept, and can then run this organization.' : ''}`}
+          submitLabel={valid.length > 1 ? `Send ${countOf(valid.length, 'invitation')}` : 'Send invitation'}
+          busy={sending !== null}
+          onSubmit={() => void submit()}
+          onCancel={() => void close()}
+        >
+          {outcome ? (
+            <Banner tone="danger">
+              {outcome.sent > 0 ? `${countOf(outcome.sent, 'invitation')} sent. ` : ''}
+              {outcome.refused.length === 1 ? 'This one was not sent:' : 'These were not sent:'}
+              <ul className={styles.refused}>
+                {outcome.refused.map((r) => (
+                  <li key={r.email}>
+                    <strong>{r.email}</strong>: {r.reason}
+                  </li>
+                ))}
+              </ul>
+            </Banner>
+          ) : null}
+          <div ref={field}>
+            <TextArea
+              id="invite-emails"
+              label="Email addresses"
+              hint="One on each line, or separated by commas."
+              rows={3}
+              autoFocus
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              readOnly={sending !== null}
+              value={text}
+              error={error}
+              onChange={(e) => {
+                setText(e.target.value)
+                setError(undefined)
+              }}
+            />
+          </div>
+          {admins ? null : <ChoiceCards legend="Role" options={ROLES} value={role} onChange={setRole} disabled={sending !== null} />}
+          <p role="status" className={styles.quiet}>
+            {sending && sending.total > 1 ? `Sending ${sending.now} of ${sending.total}…` : ''}
+          </p>
+        </FormDialog>
       </div>
-      {admins ? null : <ChoiceCards legend="Role" options={ROLES} value={role} onChange={setRole} disabled={sending !== null} />}
-      <p role="status" className={styles.quiet}>
-        {sending && sending.total > 1 ? `Sending ${sending.now} of ${sending.total}…` : ''}
-      </p>
-    </FormDialog>
+      {dialog}
+    </>
   )
 }

@@ -1,5 +1,5 @@
 import { Select, TextField } from '../../../../components/ui'
-import { ORGANIZATION_TYPE_OPTIONS } from '../../../../lib/workspace-request'
+import { ORGANIZATION_TYPE_OPTIONS, validEmail, validWebsite } from '../../../../lib/workspace-request'
 import { SaveArea } from '../../../components/SaveBar/SaveBar'
 import { useSaveable } from '../../../components/SaveBar/save-context'
 import { setOrganizationProfile, type OrganizationProfile } from '../../../data/onboarding'
@@ -67,12 +67,15 @@ function Profile({ orgId, profile }: { orgId: string; profile: OrganizationProfi
     contactName: profile?.contactName ?? '',
     contactEmail: profile?.contactEmail ?? '',
   })
-  // The fields to complete, in the order they are shown.
+  const email = draft.contactEmail.trim()
+  const website = draft.website.trim()
+  // The fields to complete or correct, in the order they are shown.
   const missing: Array<{ id: string; text: string }> = [
     ...(draft.organizationType ? [] : [{ id: 'profile-type', text: 'Choose the type of organization.' }]),
     ...(draft.country.trim().length >= 2 ? [] : [{ id: 'profile-country', text: 'Enter the country.' }]),
     ...(draft.contactName.trim().length >= 2 ? [] : [{ id: 'profile-contact-name', text: 'Enter the contact’s name.' }]),
-    ...(draft.contactEmail.includes('@') ? [] : [{ id: 'profile-contact-email', text: 'Enter the contact’s email address.' }]),
+    ...(validEmail(email) ? [] : [{ id: 'profile-contact-email', text: email ? 'Enter a valid email address, like name@example.com.' : 'Enter the contact’s email address.' }]),
+    ...(!website || validWebsite(website) ? [] : [{ id: 'profile-website', text: 'Enter a web address starting with http:// or https://.' }]),
   ]
   const errorOf = (id: string) => (dirty ? missing.find((m) => m.id === id)?.text : undefined)
   const { save } = useSaveable({
@@ -81,13 +84,15 @@ function Profile({ orgId, profile }: { orgId: string; profile: OrganizationProfi
     dirty,
     problem: missing.length > 0 ? missing.map((m) => m.text).join(' ') : null,
     save: async () => {
-      const values = { organizationType: draft.organizationType, country: draft.country.trim(), website: draft.website.trim(), contactName: draft.contactName.trim(), contactEmail: draft.contactEmail.trim() }
+      const values = { organizationType: draft.organizationType, country: draft.country.trim(), website, contactName: draft.contactName.trim(), contactEmail: email }
       await setOrganizationProfile(orgId, { ...values, website: values.website || null })
       edit(values)
       markSaved(values)
     },
     discard,
-    reveal: () => document.getElementById(missing[0]?.id ?? 'profile-type')?.focus(),
+    reveal: () => {
+      if (missing[0]) document.getElementById(missing[0].id)?.focus()
+    },
   })
   return (
     <form
@@ -111,10 +116,10 @@ function Profile({ orgId, profile }: { orgId: string; profile: OrganizationProfi
           onChange={(e) => edit({ organizationType: e.target.value })}
           options={[{ value: '', label: 'Choose a type' }, ...ORGANIZATION_TYPE_OPTIONS]}
         />
-        <TextField id="profile-country" label="Country" value={draft.country} error={errorOf('profile-country')} onChange={(e) => edit({ country: e.target.value })} />
-        <TextField id="profile-contact-name" label="Primary contact name" value={draft.contactName} error={errorOf('profile-contact-name')} onChange={(e) => edit({ contactName: e.target.value })} />
-        <TextField id="profile-contact-email" label="Primary contact email" type="email" value={draft.contactEmail} error={errorOf('profile-contact-email')} onChange={(e) => edit({ contactEmail: e.target.value })} />
-        <TextField id="profile-website" label="Website" optional type="url" value={draft.website} onChange={(e) => edit({ website: e.target.value })} />
+        <TextField id="profile-country" label="Country" maxLength={100} value={draft.country} error={errorOf('profile-country')} onChange={(e) => edit({ country: e.target.value })} />
+        <TextField id="profile-contact-name" label="Primary contact name" maxLength={200} value={draft.contactName} error={errorOf('profile-contact-name')} onChange={(e) => edit({ contactName: e.target.value })} />
+        <TextField id="profile-contact-email" label="Primary contact email" type="email" maxLength={254} value={draft.contactEmail} error={errorOf('profile-contact-email')} onChange={(e) => edit({ contactEmail: e.target.value })} />
+        <TextField id="profile-website" label="Website" hint="Starting with http:// or https://." optional type="url" maxLength={300} value={draft.website} error={errorOf('profile-website')} onChange={(e) => edit({ website: e.target.value })} />
       </div>
       <button type="submit" hidden />
     </form>

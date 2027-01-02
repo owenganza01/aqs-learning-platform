@@ -1,4 +1,4 @@
-import { AppError, callFunction, client, query, rpc, toAppError } from '../api'
+import { AppError, callFunction, client, query, rpc, rpcIfPresent, toAppError } from '../api'
 import { anyOfContains, closestFirst, likePattern, searchWords, tellingWords } from './search-filter'
 
 /*
@@ -408,4 +408,10 @@ export async function myEnrolledCourseTitles(): Promise<Map<string, { title: str
       { title: r.title, orgActive: r.org_is_active },
     ]),
   )
+}
+
+/** Names of the caller's own organizations, also of those whose row they can't read (0053); empty before that migration. */
+export async function myOrganizationNames(): Promise<Map<string, string>> {
+  const answer = await rpcIfPresent<Array<{ org_id: string; name: string }>>('my_organization_names', {})
+  return new Map(answer.missing ? [] : answer.value.map((r) => [r.org_id, r.name]))
 }

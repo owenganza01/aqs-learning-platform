@@ -7,11 +7,12 @@ import { DashboardSection, Figures, type Figure } from '../../components/Dashboa
 import table from '../../components/Dashboard/HomeTable.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
-import { authoring, slugify } from '../../data/authoring'
+import { authoring } from '../../data/authoring'
 import { percent } from '../../summary-charts'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useSession } from '../../session-context'
+import { mayLeave, useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { courseStatus, loadTeachCourses, type TeachCourse } from './teach-data'
 import teach from './CourseEditor.module.css'
@@ -144,35 +145,34 @@ export function CreateCourseForm({
 }) {
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
-  const [slug, setSlug] = useState('')
-  const create = useAction(() => authoring.createCourse(orgId, title.trim(), slug || slugify(title)))
+  const release = useUnsavedChanges(title.trim() !== '', '*')
+  const create = useAction(() => authoring.createCourse(orgId, title.trim()))
   return (
     <form
       id="new"
       onSubmit={async (event) => {
         event.preventDefault()
         const result = await create.run()
-        if (result.ok) navigate(`${base}/courses/${result.value}`)
+        if (!result.ok) return
+        release()
+        navigate(`${base}/courses/${result.value}`)
       }}
       className={teach.createForm}
       aria-label="Create a course"
     >
       <TextField id="course-title" label="Course title" autoFocus={autoFocus} value={title} required minLength={2} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
-      <TextField
-        id="course-slug"
-        label="Web address"
-        hint="Lowercase letters, numbers and hyphens."
-        value={slug || slugify(title)}
-        pattern="[a-z0-9]+(-[a-z0-9]+)*"
-        onChange={(e) => setSlug(e.target.value)}
-      />
       <ActionFeedback error={create.error} />
       <div className={teach.formActions}>
         <Button type="submit" loading={create.busy}>
           Create draft course
         </Button>
         {onCancel ? (
-          <Button variant="neutral" onClick={onCancel}>
+          <Button
+            variant="neutral"
+            onClick={async () => {
+              if (await mayLeave()) onCancel()
+            }}
+          >
             Cancel
           </Button>
         ) : null}

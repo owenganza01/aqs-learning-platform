@@ -152,6 +152,36 @@ test('completion page: Download certificate when the course issued one', async (
   expect(mock.calls.find((c) => c.name === 'certificate-url')?.body).toEqual({ kind: 'certificate', id: CERT_ID })
 })
 
+/* Issue 73: the drawn certificate showed today's profile name; the file keeps the name it was issued with. */
+test('learner: the drawn certificate keeps the name it was issued with, here and on the completion page', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, {
+    tables: {
+      ...sessionTables(),
+      courses: () => ({ json: [{ ...COURSE }] }),
+      course_instructor_names: () => ({ json: [] }),
+      enrollments: () => ({ json: [{ id: 'e1', course_id: COURSE.id, status: 'completed', source: 'self', enrolled_at: '2026-11-01T00:00:00Z', due_at: null, completed_at: '2026-11-20T10:00:00Z' }] }),
+    },
+    rpc: { my_certificates: () => ({ json: [{ ...CERT, participant_name: 'Ada Before' }] }), claim_domain_membership: () => ({ json: { status: 'not_eligible' } }) },
+  })
+  await page.goto(`/certificates/${CERT_ID}`)
+  const summary = page.getByRole('region', { name: 'Certificate summary' })
+  await expect(summary).toContainText('Ada Before')
+  await expect(summary).not.toContainText('Ada Learner')
+  await page.goto('/certificates')
+  await expect(page.getByRole('list', { name: 'Your certificates' })).toContainText('Ada Before')
+  await page.goto(`/learn/courses/${COURSE.id}/complete`)
+  const own = page.getByRole('region', { name: 'Your certificate' })
+  await expect(own).toContainText('Ada Before')
+  await expect(own).not.toContainText('Ada Learner')
+})
+
+test('learner: the profile says that certificates keep their name', async ({ page }) => {
+  await asLearner(page)
+  await page.goto('/profile')
+  await expect(page.getByLabel('Display name')).toHaveAccessibleDescription('Certificates you already have keep the name printed on them.')
+})
+
 test('org admin: a design is placed (keyboard and exact numbers), tried, saved and put to use', async ({ page }) => {
   const mock = await asOrgAdmin(page)
   await page.goto(`/o/${ORG.slug}/manage/certificates`)
@@ -195,6 +225,58 @@ test('org admin: a design is placed (keyboard and exact numbers), tried, saved a
   await designs.getByRole('button', { name: 'Stop using it ZZ Classic' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   expect(mock.calls.filter((c) => c.name === 'deactivate_certificate_template')).toEqual([])
+})
+
+/* Issue 46: the limit was applied on every key, so 24 became 64. `fill` enters a number in one go and hides that. */
+test('org admin: numbers of a design can be typed key by key; a limit applies when the field is left', async ({ page }) => {
+  const mock = await asOrgAdmin(page)
+  await page.goto(`/o/${ORG.slug}/manage/certificates/${TEMPLATE.id}`)
+  const number = (name: string) => page.getByRole('spinbutton', { name })
+  const type = async (name: string, text: string) => {
+    await number(name).press('ControlOrMeta+a')
+    await number(name).pressSequentially(text)
+  }
+  const size = number('Text size (pt)')
+  await type('Text size (pt)', '24')
+  await expect(size).toHaveValue('24')
+  await page.getByText('Exact position and width').click()
+  await type('Maximum width (%)', '40')
+  await expect(number('Maximum width (%)')).toHaveValue('40')
+  await type('Across (%)', '33.5')
+  await expect(page.getByRole('button', { name: /^Participant name: 33.5% across/ })).toBeVisible()
+
+  // Emptied: the last number stays until a new one is there, and comes back if none is.
+  await size.press('ControlOrMeta+a')
+  await size.press('Delete')
+  await expect(size).toHaveValue('')
+  await size.press('Tab')
+  await expect(size).toHaveValue('24')
+  await size.press('ControlOrMeta+a')
+  await size.press('Delete')
+  await size.pressSequentially('30')
+  await expect(size).toHaveValue('30')
+
+  await type('Text size (pt)', '150')
+  await expect(size).toHaveValue('150')
+  await size.press('Tab')
+  await expect(size).toHaveValue('96')
+  // Each detail has its own numbers.
+  await page.getByRole('button', { name: 'Course title', exact: true }).click()
+  await expect(size).toHaveValue('18')
+  await page.getByRole('button', { name: 'Participant name', exact: true }).click()
+  await expect(size).toHaveValue('96')
+
+  // What is saved is what the field then shows, with the button and with the keyboard.
+  const saved = () => (mock.calls.filter((c) => c.name === 'update_certificate_template').at(-1)?.body as { p_placements: { participant_name: unknown } } | undefined)?.p_placements.participant_name
+  await type('Text size (pt)', '4')
+  await page.getByRole('button', { name: 'Save design' }).click()
+  await expect(page.getByText('Design saved.')).toBeVisible()
+  await expect(size).toHaveValue('6')
+  expect(saved()).toMatchObject({ size: 6, x: 0.335, max_width: 0.4 })
+  await type('Text size (pt)', '120')
+  await size.press('ControlOrMeta+s')
+  await expect(size).toHaveValue('96')
+  await expect.poll(saved).toMatchObject({ size: 96 })
 })
 
 // Audit of 30 December 2026: migration 0052 counts the certificates of current members only, so the page says that.

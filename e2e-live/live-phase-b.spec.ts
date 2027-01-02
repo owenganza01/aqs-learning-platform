@@ -135,6 +135,26 @@ test('B.2 "Create course" is the one primary action and opens the form; a succes
   expect(mock.calls.filter((c) => c.name === 'create_course')).toHaveLength(1)
 })
 
+test('B.2 no title is refused because of a web address nobody sees (issue 83)', async ({ page }) => {
+  const mock = await studio(page)
+  const titles = ['ZZ New course', 'ZZ New course', 'Fire '.repeat(20).trim(), 'Безпека на роботі']
+  for (const title of titles) {
+    await page.goto('/o/abc/teach/courses')
+    await page.getByRole('button', { name: 'Create course' }).click()
+    const form = page.getByRole('form', { name: 'Create a course' })
+    await expect(form.getByLabel('Course title')).toBeFocused()
+    await expect.soft(form.getByLabel('Web address')).toHaveCount(0)
+    await form.getByLabel('Course title').fill(title)
+    await form.getByRole('button', { name: 'Create draft course' }).click()
+    await expect(page).toHaveURL(new RegExp(`/o/abc/teach/courses/${NEW_ID}$`))
+  }
+  const sent = mock.calls.filter((c) => c.name === 'create_course').map((c) => c.body as { p_title: string; p_slug: string })
+  expect(sent.map((b) => b.p_title)).toEqual(titles)
+  // The database's rule for a course address (0007): letters, digits and single hyphens, 3 to 80 characters.
+  for (const { p_slug } of sent) expect.soft(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(p_slug) && p_slug.length >= 3 && p_slug.length <= 80, `"${p_slug}"`).toBe(true)
+  expect(new Set(sent.map((b) => b.p_slug)).size, 'every address is different').toBe(titles.length)
+})
+
 test('B.2 the dashboard\'s Create course opens the form on the Courses page', async ({ page }) => {
   await studio(page)
   await page.goto('/o/abc/teach')

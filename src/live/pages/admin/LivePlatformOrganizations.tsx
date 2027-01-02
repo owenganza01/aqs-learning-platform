@@ -7,10 +7,13 @@ import createStyles from './OrganizationCreate.module.css'
 import sectionStyles from './Sections.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
-import { slugify } from '../../data/authoring'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
+import { courseTasks, type CourseTask } from '../../data/authoring'
 import { platformActions, platformReport, type ReportRow } from '../../data/platform'
 import { platformShell } from '../../navigation'
 import type { OrgStatus } from '../../session-context'
+import { suggestSlug } from '../../slug'
+import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { ORG_STATUS } from './org-status'
 import { formatDate } from '../../../lib/format-date'
@@ -54,8 +57,8 @@ const sumOf = (rows: ReportRow[], pick: (r: ReportRow) => number | null) => rows
 const countIf = (n: number | null, noun: string) => (n ? countOf(n, noun) : '')
 const openInvites = (r: ReportRow) => (r.pendingOrgAdminInvites ?? 0) + (r.pendingInstructorInvites ?? 0) + (r.pendingLearnerInvites ?? 0)
 
-/** What a Platform Admin has to decide. The two queues may be refused or late; the overview still works. */
-function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: QueueRow[]): AttentionItem[] {
+/** What a Platform Admin has to decide. The queues and the courses may be refused or late; the overview still works. */
+function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: QueueRow[], courses: CourseTask[]): AttentionItem[] {
   const items: AttentionItem[] = []
   const oldest = requests.map((r) => r.submittedAt).sort()[0]
   if (requests.length > 0) {
@@ -78,6 +81,17 @@ function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: Qu
       action: { label: videos.length === 1 ? 'Review video' : 'Review videos', to: '/admin/video-reviews' },
     })
   }
+  if (courses.length > 0) {
+    const one = courses.length === 1
+    items.push({
+      key: 'courses',
+      icon: 'bookOpen',
+      tone: 'notice',
+      title: `${countOf(courses.length, 'platform course')} waiting for approval`,
+      detail: one ? `${courses[0].title} · decided by a Platform Admin who didn't propose it` : "Decided by a Platform Admin who didn't propose them",
+      action: one ? { label: 'Review course', to: `/admin/courses/${courses[0].courseId}?tab=review` } : { label: 'Review courses', to: '/admin/courses' },
+    })
+  }
   for (const org of orgs.filter((r) => r.orgStatus !== 'suspended' && r.activeOrgAdmins === 0)) {
     const invited = (org.pendingOrgAdminInvites ?? 0) > 0
     items.push({
@@ -97,12 +111,13 @@ export function LivePlatformOverview() {
   const report = useResource(() => platformReport(), 'report', { keepAs: 'platform-report' })
   const queues = useResource(
     async () => {
-      const [fresh, inReview, videos] = await Promise.all([
+      const [fresh, inReview, videos, { tasks, failed }] = await Promise.all([
         requestQueue('new').catch(() => null),
         requestQueue('in_review').catch(() => null),
         reviewQueue('submitted').catch(() => null),
+        courseTasks(null),
       ])
-      return { requests: [...(fresh ?? []), ...(inReview ?? [])], videos: videos ?? [], incomplete: !fresh || !inReview || !videos }
+      return { requests: [...(fresh ?? []), ...(inReview ?? [])], videos: videos ?? [], courses: tasks.filter((t) => t.toApprove), incomplete: !fresh || !inReview || !videos, coursesFailed: failed }
     },
     'overview-queues',
     { keepAs: 'platform-queues' },
@@ -123,16 +138,16 @@ export function LivePlatformOverview() {
           const orgs = rows.filter((r) => r.orgId)
           const by = (s: OrgStatus) => orgs.filter((r) => r.orgStatus === s).length
           const states = [`${by('active')} active`, by('draft') ? `${by('draft')} draft` : '', by('suspended') ? `${by('suspended')} suspended` : '']
-          const ready = queues.state === 'ready' ? queues.data : { requests: [], videos: [], incomplete: queues.state === 'error' }
+          const ready = queues.state === 'ready' ? queues.data : { requests: [], videos: [], courses: [], incomplete: queues.state === 'error', coursesFailed: false }
           const invites = sumOf(orgs, openInvites)
           return (
             <>
-              {ready.incomplete ? (
+              {ready.incomplete || ready.coursesFailed ? (
                 <div className={sectionStyles.notice}>
-                  <Banner tone="warning">We couldn't check every waiting request and video just now. Open Workspace requests and Video reviews to see them.</Banner>
+                  <Banner tone="warning">We couldn't check everything that is waiting just now. Open Workspace requests, Video reviews and Courses to see it.</Banner>
                 </div>
               ) : null}
-              <Attention items={platformAttention(orgs, ready.requests, ready.videos)} />
+              <Attention items={platformAttention(orgs, ready.requests, ready.videos, ready.courses)} />
               <Figures
                 label="Platform figures"
                 items={[
@@ -213,12 +228,25 @@ export default function LivePlatformOrganizations() {
 }
 
 export function LiveOrganizationCreate() {
+  return (
+    <LiveShell shell={platformShell()}>
+      <UnsavedChanges>
+        <CreateOrganization />
+      </UnsavedChanges>
+    </LiveShell>
+  )
+}
+
+function CreateOrganization() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
-  const create = useAction(() => platformActions.createOrganization(name.trim(), slug || slugify(name).slice(0, 63)))
+  const [nameless, setNameless] = useState(false)
+  const release = useUnsavedChanges(name.trim() !== '' || slug !== '')
+  const address = slug || (name.trim() ? suggestSlug(name) : '')
+  const create = useAction(() => platformActions.createOrganization(name.trim(), address))
   return (
-    <LiveShell shell={platformShell()}>
+    <>
       <PageHeader title="New organization" description="Create the organization in draft. Invite its Organization Admin next." />
       <div className={createStyles.layout}>
         <Card padding="lg" className={createStyles.card}>
@@ -226,17 +254,39 @@ export function LiveOrganizationCreate() {
             className={createStyles.form}
             onSubmit={async (event) => {
               event.preventDefault()
+              if (name.trim().length < 2) {
+                setNameless(true)
+                document.getElementById('org-name')?.focus()
+                return
+              }
               const result = await create.run()
-              if (result.ok) navigate(`/admin/organizations/${result.value}`)
+              if (!result.ok) return
+              release()
+              navigate(`/admin/organizations/${result.value}`)
             }}
           >
-            <TextField id="org-name" label="Organization name" required minLength={2} maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+            <TextField
+              id="org-name"
+              label="Organization name"
+              required
+              minLength={2}
+              maxLength={200}
+              value={name}
+              error={nameless ? "Enter the organization's name." : undefined}
+              onChange={(e) => {
+                setName(e.target.value)
+                setNameless(false)
+              }}
+            />
             <TextField
               id="org-slug"
               label="Web address"
-              hint="Used in links such as /o/your-name. Lowercase letters, numbers and hyphens."
-              value={slug || slugify(name).slice(0, 63)}
+              hint="Used in links such as /o/your-name. 3 to 63 lowercase letters, numbers and hyphens."
+              value={address}
+              minLength={3}
+              maxLength={63}
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              title="Start and end with a letter or number, and don't put two hyphens together."
               onChange={(e) => setSlug(e.target.value)}
             />
             <ActionFeedback error={create.error} />
@@ -254,7 +304,7 @@ export function LiveOrganizationCreate() {
           <p>It starts as a draft. Activate it after its Organization Admin accepts the invitation.</p>
         </aside>
       </div>
-    </LiveShell>
+    </>
   )
 }
 

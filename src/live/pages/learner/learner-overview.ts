@@ -8,6 +8,7 @@ import {
   type Enrollment,
   type OutlineModule,
 } from '../../data/learning'
+import { myUsedUpQuizzes } from '../../data/quizzes'
 import { progressOf, type Progress } from '../../learner-model'
 
 /** `closed`: the course was archived before the learner finished it, so it can be read but not completed (L13). */
@@ -42,7 +43,7 @@ export interface LearnerOverview {
  * not in the catalog (archived, or hidden) needs a second request.
  */
 export async function loadLearnerOverview(userId: string): Promise<LearnerOverview> {
-  const [enrollments, catalog, done] = await Promise.all([myEnrollments(userId), listCatalog(), myCompletedLessons(userId)])
+  const [enrollments, catalog, done, usedUp] = await Promise.all([myEnrollments(userId), listCatalog(), myCompletedLessons(userId), myUsedUpQuizzes(userId)])
   const byId = new Map(catalog.map((c) => [c.id, c]))
   for (const course of await listCoursesWithOutline(enrollments.map((e) => e.courseId).filter((id) => !byId.has(id)))) byId.set(course.id, course)
   const enrolled: EnrolledCourse[] = []
@@ -53,7 +54,8 @@ export async function loadLearnerOverview(userId: string): Promise<LearnerOvervi
       hidden.push(enrollment) // not visible right now (e.g. organization suspended, P11)
       continue
     }
-    const progress = progressOf(course.outline, done.get(course.id) ?? new Set())
+    const open = enrollment.status === 'active' && course.status !== 'archived'
+    const progress = progressOf(course.outline, done.get(course.id) ?? new Set(), open ? usedUp : undefined)
     const status: LearningStatus =
       enrollment.status === 'completed' ? 'completed' : course.status === 'archived' ? 'closed' : progress.done === 0 ? 'not-started' : 'in-progress'
     enrolled.push({ course, outline: course.outline, enrollment, progress, status })

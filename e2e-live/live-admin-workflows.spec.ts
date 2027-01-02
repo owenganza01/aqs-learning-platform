@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { settleAnimations } from '../e2e/settle-animations.js'
 import { chooseAction, invite as sendInvitation } from './admin-steps.js'
 import { mockSupabase, sessionTables, signIn, USER, type Handler } from './mock-supabase.js'
 
@@ -72,6 +73,48 @@ test('an empty status filter does not say there are no organizations at all', as
   await expect(page.getByText('Create the first organization for a client.')).toHaveCount(0)
 })
 
+/* Issue 30: the suggestion was cut in the middle of a word break and ended with a hyphen, which the form refuses. */
+test('new organization: a long name suggests an address that is accepted', async ({ page }) => {
+  const mock = await platform(page, { rpc: { create_organization: () => ({ json: ORG.id }) } })
+  await page.goto('/admin/organizations/new')
+  await page.getByLabel('Organization name').fill(`${'a'.repeat(62)} Training`)
+  await page.getByRole('button', { name: 'Create organization' }).click()
+  await expect(page).toHaveURL(`/admin/organizations/${ORG.id}`)
+  expect(mock.calls.find((c) => c.name === 'create_organization')?.body).toMatchObject({ p_slug: 'a'.repeat(62) })
+})
+
+/* Issue 28: a taken address said "Something went wrong", and a name of spaces or a short address was refused only after sending. */
+test('new organization: a taken web address says so above the button', async ({ page }) => {
+  const taken = { status: 409, json: { code: '23505', message: 'duplicate key value violates unique constraint "organizations_slug_key"' } }
+  await platform(page, { rpc: { create_organization: () => taken } })
+  await page.goto('/admin/organizations/new')
+  await page.getByLabel('Organization name').fill('ZZ Training Co')
+  await page.getByRole('button', { name: 'Create organization' }).click()
+  await expect(page.getByRole('alert')).toHaveText('That web address is already in use. Choose another.')
+  await expect(page.getByLabel('Web address')).toHaveValue('zz-training-co')
+})
+
+test('new organization: a name of spaces and a short address are refused before anything is sent', async ({ page }) => {
+  const mock = await platform(page, { rpc: { create_organization: () => ({ json: ORG.id }) } })
+  await page.goto('/admin/organizations/new')
+  const name = page.getByLabel('Organization name')
+  const address = page.getByLabel('Web address')
+  const create = page.getByRole('button', { name: 'Create organization' })
+  await expect(address).toHaveAccessibleDescription('Used in links such as /o/your-name. 3 to 63 lowercase letters, numbers and hyphens.')
+  await name.fill('   ')
+  await address.fill('zz-training')
+  await create.click()
+  await expect(name).toHaveAccessibleDescription("Enter the organization's name.")
+  await expect(name).toBeFocused()
+  await name.fill('ZZ Training Co')
+  await expect(name).toHaveAccessibleDescription('')
+  await address.fill('zz')
+  await create.click()
+  await expect(address).toBeFocused()
+  expect(await address.evaluate((field: HTMLInputElement) => field.validity.tooShort)).toBe(true)
+  expect(mock.calls.some((c) => c.name === 'create_organization')).toBe(false)
+})
+
 test('support lookup uses plain words, shows an expired invitation as expired, and clears old results', async ({ page }) => {
   let down = false
   await platform(page, { rpc: { platform_find_invitations: () => (down ? FAIL : { json: [invite('i1', 'late@zz-test.example', PAST)] }) } })
@@ -88,6 +131,98 @@ test('support lookup uses plain words, shows an expired invitation as expired, a
   await page.getByRole('button', { name: 'Look up' }).click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.getByText('late@zz-test.example', { exact: true })).toHaveCount(0)
+})
+
+/* Issue 33: the results came below a tall form, and nothing near the button said that the lookup had finished. */
+test('support lookup: what was found is said beside the button, in view on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  let found = [invite('i1', 'one@zz-test.example', FUTURE)]
+  await platform(page, { rpc: { platform_find_invitations: () => ({ json: found }) } })
+  await page.goto('/admin/users')
+  const panel = page.getByRole('region', { name: 'Support lookup', exact: true })
+  const button = panel.getByRole('button', { name: 'Look up' })
+  const count = panel.getByRole('status').filter({ hasText: /invitation/i })
+  await page.getByLabel('Case reference').fill('CASE-1')
+  await page.getByLabel('Reason').fill('Support ticket')
+  await page.getByLabel('Email address').fill('one@zz-test.example')
+  await button.click()
+  await expect(count).toHaveText('1 invitation found. See it below.')
+  await expect(count).toBeInViewport({ ratio: 1 })
+  await settleAnimations(page)
+  const [line, beside] = [(await count.boundingBox())!, (await button.boundingBox())!]
+  expect(line.x).toBeGreaterThanOrEqual(beside.x + beside.width)
+  // "Was revoked" takes its place; the two never stand together.
+  await page.getByRole('button', { name: 'Revoke one@zz-test.example' }).click()
+  await confirmIn(page, 'Revoke invitation')
+  await expect(panel.getByText('The invitation for one@zz-test.example was revoked.')).toBeVisible()
+  await expect(panel.getByText('1 invitation found. See it below.')).toHaveCount(0)
+
+  found = ['i1', 'i2', 'i3'].map((id) => invite(id, 'one@zz-test.example', FUTURE))
+  await button.click()
+  await expect(count).toHaveText('3 invitations found. See them below.')
+  found = []
+  await button.click()
+  await expect(count).toHaveText('No invitations match.')
+})
+
+/* Issue 34: the results didn't say which organization had invited the person, and it couldn't be searched for. */
+const SECOND = { ...REPORT, org_id: '00000000-0000-4000-8000-0000000000b2', org_name: 'ZZ Second Org' }
+const LONG = 'firstname.middlename.lastname-of-the-safety-team@training.zz-test.example'
+
+for (const width of [1440, 1024, 390]) {
+  test(`support lookup: each result names its organization, and Revoke stays in reach at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await platform(page, {
+      rpc: {
+        platform_report: () => ({ json: [REPORT, SECOND] }),
+        platform_find_invitations: () => ({ json: [invite('i1', LONG, FUTURE), { ...invite('i2', 'two@zz-test.example', FUTURE), org_id: SECOND.org_id }, { ...invite('i3', 'three@zz-test.example', PAST), org_id: 'gone' }] }),
+      },
+    })
+    await page.goto('/admin/users')
+    await page.getByLabel('Case reference').fill('CASE-1')
+    await page.getByLabel('Reason').fill('Support ticket')
+    await page.getByLabel('Email address').fill(LONG)
+    await page.getByRole('button', { name: 'Look up' }).click()
+    const table = page.getByRole('table')
+    const row = (email: string) => table.getByRole('row').filter({ hasText: email })
+    await expect(row(LONG).getByRole('link', { name: ORG.name })).toHaveAttribute('href', `/admin/organizations/${ORG.id}`)
+    await expect(row('two@zz-test.example').getByRole('link', { name: 'ZZ Second Org' })).toHaveAttribute('href', `/admin/organizations/${SECOND.org_id}`)
+    await expect(row('three@zz-test.example')).toContainText('Organization name not available')
+    await expect(row('three@zz-test.example').getByRole('link')).toHaveCount(0)
+    await expect(table.getByRole('columnheader')).toHaveCount(6)
+    // The whole table fits, so nothing has to be scrolled sideways for the button.
+    const revoke = (await table.getByRole('button', { name: `Revoke ${LONG}` }).boundingBox())!
+    const around = (await page.getByRole('region', { name: 'Lookup results' }).boundingBox())!
+    expect(revoke.x + revoke.width).toBeLessThanOrEqual(around.x + around.width)
+  })
+}
+
+test('support lookup: an organization is enough to search by, with a case reference and a reason', async ({ page }) => {
+  const mock = await platform(page, { rpc: { platform_report: () => ({ json: [REPORT, SECOND, { ...REPORT, org_id: null, org_name: null }] }), platform_find_invitations: () => ({ json: [] }) } })
+  await page.goto('/admin/users')
+  const organization = page.getByLabel('Organization')
+  await expect(organization.locator('option')).toHaveText(['Any organization', ORG.name, 'ZZ Second Org'])
+  await organization.selectOption({ label: 'ZZ Second Org' })
+  const search = page.getByRole('button', { name: 'Look up' })
+  await expect(search).toBeDisabled()
+  await page.getByLabel('Case reference').fill('CASE-1')
+  await expect(search).toBeDisabled()
+  await page.getByLabel('Reason').fill('Support ticket')
+  await search.click()
+  await expect(page.getByText('Check what you entered. An email address must be complete.')).toBeVisible()
+  expect(mock.calls.find((c) => c.name === 'platform_find_invitations')?.body).toEqual({ p_case_ref: 'CASE-1', p_reason: 'Support ticket', p_org: SECOND.org_id, p_email: null, p_invitation: null })
+})
+
+test('support lookup: without the list of organizations the lookup still works', async ({ page }) => {
+  await platform(page, { rpc: { platform_report: () => FAIL, platform_find_invitations: () => ({ json: [invite('i1', 'one@zz-test.example', FUTURE)] }) } })
+  await page.goto('/admin/users')
+  await expect(page.getByLabel('Organization').locator('option')).toHaveText(['Any organization'])
+  await page.getByLabel('Case reference').fill('CASE-1')
+  await page.getByLabel('Reason').fill('Support ticket')
+  await page.getByLabel('Email address').fill('one@zz-test.example')
+  await page.getByRole('button', { name: 'Look up' }).click()
+  await expect(page.getByRole('table').getByRole('row').filter({ hasText: 'one@zz-test.example' })).toContainText('Organization name not available')
+  await expect(page.getByRole('button', { name: 'Revoke one@zz-test.example' })).toBeVisible()
 })
 
 test('organization page: a failed refresh keeps the page, and says so', async ({ page }) => {
@@ -132,6 +267,45 @@ test('organization page: details that are not saved are asked about before anoth
   await page.getByRole('tab', { name: 'Overview' }).click()
   await confirmIn(page, 'Leave without saving')
   await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true')
+})
+
+/* Issue 91: the database refused these, and the page then pointed at "Type of organization". */
+test('organization page: a website or email in the wrong form is refused at its field, before it is sent', async ({ page }) => {
+  const mock = await platform(page, { rpc: { set_organization_profile: () => ({ json: null }) } })
+  await page.goto(`/admin/organizations/${ORG.id}?tab=details`)
+  const website = page.getByLabel('Website')
+  const email = page.getByLabel('Primary contact email')
+  const save = page.getByRole('button', { name: 'Save profile' })
+  await expect(website).toHaveAccessibleDescription('Starting with http:// or https://.')
+  await website.fill('www.zz-test.example')
+  await expect(website).toHaveAccessibleDescription(/Enter a web address starting with http:\/\/ or https:\/\/\./)
+  await save.click()
+  await expect(website).toBeFocused()
+  await website.fill(' https://zz-test.example ')
+  await expect(website).toHaveAccessibleDescription('Starting with http:// or https://.')
+
+  await email.fill('zz-contact@zz')
+  await expect(email).toHaveAccessibleDescription('Enter a valid email address, like name@example.com.')
+  await save.click()
+  await expect(email).toBeFocused()
+  await email.fill('')
+  await expect(email).toHaveAccessibleDescription('Enter the contact’s email address.')
+  expect(mock.calls.some((c) => c.name === 'set_organization_profile')).toBe(false)
+
+  await email.fill('zz-contact@zz-test.example')
+  await save.click()
+  await expect(page.getByText('The organization profile was saved.')).toBeVisible()
+  expect(mock.calls.find((c) => c.name === 'set_organization_profile')?.body).toMatchObject({ p_website: 'https://zz-test.example', p_contact_email: 'zz-contact@zz-test.example' })
+})
+
+/* A refusal that names no field doesn't move the focus to one. */
+test('organization page: a failed save of the profile leaves the focus where it was', async ({ page }) => {
+  await platform(page, { rpc: { set_organization_profile: () => FAIL } })
+  await page.goto(`/admin/organizations/${ORG.id}?tab=details`)
+  await page.getByLabel('Country').fill('Uganda')
+  await page.getByLabel('Country').press('ControlOrMeta+s')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(page.getByLabel('Country')).toBeFocused()
 })
 
 test("organization page: a Platform Admin corrects the organization's name", async ({ page }) => {

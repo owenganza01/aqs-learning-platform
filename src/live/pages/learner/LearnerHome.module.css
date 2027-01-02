@@ -1,4 +1,8 @@
 /* Learner home (redesign, 25 December 2026; Figma page 12, screen C): the next lesson. */
+.notice {
+  margin-bottom: var(--space-24);
+}
+
 .hero {
   display: grid;
   grid-template-columns: minmax(240px, 36%) minmax(0, 1fr);

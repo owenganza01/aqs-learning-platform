@@ -1,20 +1,23 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Button, Card, CardHeader, EmptyState, type TableColumn } from '../../../components/ui'
+import { Badge, Banner, Button, Card, CardHeader, EmptyState, type TableColumn } from '../../../components/ui'
 import styles from '../teach/Courses.module.css'
+import sectionStyles from './Sections.module.css'
 import { query } from '../../api'
-import { Attention } from '../../components/Dashboard/Dashboard'
+import { Attention, type AttentionItem } from '../../components/Dashboard/Dashboard'
 import homeTable from '../../components/Dashboard/HomeTable.module.css'
 import { Loaded } from '../../components/States'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
-import { listOrgCourses, type OrgCourse } from '../../data/authoring'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
+import { courseTasks, listOrgCourses, type CourseTask, type OrgCourse } from '../../data/authoring'
 import { platformShell } from '../../navigation'
-import { useResource } from '../../useResource'
+import { countOf } from '../../../lib/plural'
+import { useResource, useTryAgain } from '../../useResource'
 import { CourseList } from '../teach/CourseList'
 import { CreateCourseForm } from '../teach/LiveInstructorDashboard'
-import { courseStatus } from '../teach/teach-data'
+import { courseStatus, withDeclines } from '../teach/teach-data'
 
 /*
  * Courses at /admin/courses. Platform courses (P1): Platform Admins create and approve them,
@@ -24,17 +27,51 @@ import { courseStatus } from '../teach/teach-data'
 
 type Pending = { id: string; title: string; org_id: string }
 
+function attention(pending: Pending[], tasks: CourseTask[]): AttentionItem[] {
+  const items: AttentionItem[] = pending.map((p) => ({
+    key: p.id,
+    icon: 'bookOpen',
+    tone: 'notice',
+    title: p.title,
+    detail: "Organization course awaiting approval · usually decided by the organization's own admins",
+    action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=review`, about: p.title },
+  }))
+  for (const task of tasks.filter((t) => t.toApprove)) {
+    items.push({
+      key: task.courseId,
+      icon: 'bookOpen',
+      tone: 'notice',
+      title: task.title,
+      detail: "Platform course awaiting approval · decided by a Platform Admin who didn't propose it",
+      action: { label: 'Review course', to: `/admin/courses/${task.courseId}?tab=review`, about: task.title },
+    })
+  }
+  for (const task of tasks.filter((t) => t.correctionsToDecide > 0)) {
+    items.push({
+      key: `corrections-${task.courseId}`,
+      icon: 'fileText',
+      tone: 'notice',
+      title: task.title,
+      detail: `Platform course · ${countOf(task.correctionsToDecide, 'correction')} waiting for approval`,
+      action: { label: 'Review corrections', to: `/admin/courses/${task.courseId}?tab=review#corrections`, about: `of ${task.title}` },
+    })
+  }
+  return items
+}
+
 export default function LivePlatformCourses() {
   const [creating, setCreating] = useState(false)
   const data = useResource(async () => {
-    const [platform, pending] = await Promise.all([
+    const [platform, pending, { tasks, failed }] = await Promise.all([
       listOrgCourses(null),
       query<Pending[]>((db) =>
         db.from('courses').select('id, title, org_id').eq('owner_type', 'organization').eq('status', 'draft').not('publication_requested_at', 'is', null),
       ),
+      courseTasks(null),
     ])
-    return { platform, pending }
+    return { platform: withDeclines(platform, tasks), waiting: attention(pending, tasks), tasksFailed: failed }
   }, 'platform-courses', { keepAs: 'platform-courses' })
+  const tryAgain = useTryAgain(data.state === 'ready' && !data.data.tasksFailed, data.reload)
 
   const columns: Array<TableColumn<OrgCourse>> = [
     {
@@ -65,26 +102,33 @@ export default function LivePlatformCourses() {
           )
         }
       />
-      {creating ? (
-        <Card padding="lg" as="section" aria-label="New platform course" className={styles.newCourse}>
-          <CardHeader title="New platform course" subtitle="Another Platform Admin approves its publication." headingLevel="h2" size="md" />
-          <CreateCourseForm orgId={null} base="/admin" autoFocus onCancel={() => setCreating(false)} />
-        </Card>
-      ) : null}
+      <UnsavedChanges>
+        {creating ? (
+          <Card padding="lg" as="section" aria-label="New platform course" className={styles.newCourse}>
+            <CardHeader title="New platform course" subtitle="Another Platform Admin approves its publication." headingLevel="h2" size="md" />
+            <CreateCourseForm orgId={null} base="/admin" autoFocus onCancel={() => setCreating(false)} />
+          </Card>
+        ) : null}
+      </UnsavedChanges>
       <Loaded resource={data} label="Loading courses" loading="table">
-        {({ platform, pending }) => (
+        {({ platform, waiting, tasksFailed }) => (
           <>
-            <Attention
-              items={pending.map((p) => ({
-                key: p.id,
-                icon: 'bookOpen',
-                tone: 'notice',
-                title: p.title,
-                detail: "Organization course awaiting approval · usually decided by the organization's own admins",
-                action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=review`, about: p.title },
-              }))}
-            />
-            <div className={pending.length > 0 ? styles.afterAttention : undefined}>
+            {tasksFailed ? (
+              <div className={sectionStyles.notice}>
+                <Banner
+                  tone="warning"
+                  action={
+                    <Button variant="secondary" size="sm" onClick={tryAgain}>
+                      Try again
+                    </Button>
+                  }
+                >
+                  We couldn't check for waiting platform courses and corrections just now.
+                </Banner>
+              </div>
+            ) : null}
+            <Attention items={waiting} />
+            <div className={waiting.length > 0 ? styles.afterAttention : undefined}>
               <CourseList
                 list={platform}
                 columns={columns}

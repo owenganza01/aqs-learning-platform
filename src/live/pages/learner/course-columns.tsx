@@ -22,6 +22,7 @@ export const COURSE_COLUMNS: Array<TableColumn<EnrolledCourse>> = [
         <p className={table.meta}>
           {countOf(progress.total, 'lesson')}
           {course.status === 'archived' ? ' · Archived (read only)' : ''}
+          {progress.blocked ? ' · No quiz attempts left' : ''}
         </p>
       </CourseThumbRow>
     ),
@@ -62,15 +63,14 @@ export const COURSE_COLUMNS: Array<TableColumn<EnrolledCourse>> = [
     header: 'Action',
     hideHeader: true,
     align: 'right',
-    render: ({ course, progress, status }) => (
-      <ButtonLink
-        variant="secondary"
-        size="sm"
-        to={progress.next && status !== 'completed' ? lessonHref(course.id, progress.next.lesson) : `/learn/courses/${course.id}/complete`}
-      >
-        {ACTION_LABEL[status]}
-        <span className="visually-hidden"> {course.title}</span>
-      </ButtonLink>
-    ),
+    render: ({ course, progress, status }) => {
+      const lesson = progress.blocked ?? progress.next?.lesson
+      return (
+        <ButtonLink variant="secondary" size="sm" to={lesson && status !== 'completed' ? lessonHref(course.id, lesson) : `/learn/courses/${course.id}/complete`}>
+          {progress.blocked ? 'See result' : ACTION_LABEL[status]}
+          <span className="visually-hidden"> {course.title}</span>
+        </ButtonLink>
+      )
+    },
   },
 ]

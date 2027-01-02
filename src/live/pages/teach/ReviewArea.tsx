@@ -5,7 +5,7 @@ import { formatDate } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
 import { query } from '../../api'
 import { ActionFeedback } from '../../components/States'
-import { authoring, slugify, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
+import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
 import type { CaptionStatus } from '../../data/video'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource, type Resource } from '../../useResource'
@@ -131,8 +131,8 @@ export function ReviewArea({
         {course.status === 'draft' && !pending && isStaff ? <LeftToDo course={course} checklist={checklist} busy={run.busy} onFix={onFix} onPropose={() => void run.run(() => authoring.requestPublication(course.id), 'Proposed. Another approver decides.')} /> : null}
         {course.status === 'draft' && !pending && !isStaff ? (
           <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Not proposed yet</h2>
-            <p className={styles.panelText}>The course staff are still writing this course. It appears here for a decision when they propose it.</p>
+            <h2 className={styles.panelTitle}>Not waiting for a decision</h2>
+            <p className={styles.panelText}>The course staff are working on this course. It appears here for a decision when they propose it.</p>
           </section>
         ) : null}
 
@@ -178,7 +178,7 @@ export function ReviewArea({
             <p className={styles.panelText}>It is closed to new learners. Enrolled learners keep read-only access.{canChange ? ' To use it again, make a new version.' : ''}</p>
           </section>
         ) : null}
-        {course.status === 'published' && canChange ? <CorrectionsPanel course={course} lesson={lesson} canDecide={canDecideCorrections} canPropose={canChange} /> : null}
+        {course.status === 'published' && canChange ? <CorrectionsPanel course={course} lesson={lesson} isStaff={isStaff} canDecide={canDecideCorrections} canPropose={canChange} onApplied={onReload} /> : null}
         {course.status !== 'draft' && canChange ? <NewVersion course={course} coursePath={coursePath} /> : null}
       </div>
 
@@ -463,7 +463,7 @@ function NewVersion({ course, coursePath }: { course: AuthoringCourse; coursePat
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState(`${course.title} (new version)`)
-  const clone = useAction(() => authoring.clone(course.id, title.trim(), slugify(title)))
+  const clone = useAction(() => authoring.clone(course.id, title.trim()))
   return (
     <section aria-labelledby="new-version" className={styles.panel}>
       <h2 id="new-version" className={styles.panelTitle}>
@@ -474,7 +474,7 @@ function NewVersion({ course, coursePath }: { course: AuthoringCourse; coursePat
           <Icon name="fileText" size={18} />
           <span className={styles.fileText}>
             <span className={styles.fileName}>Copy the course into a new draft</span>
-            <span className={styles.quiet}>For larger changes. The copy has the lessons, files and quizzes; this course stays as it is.</span>
+            <span className={styles.quiet}>For larger changes. The copy has the outline, lesson texts and quizzes, but no files. This course stays as it is.</span>
           </span>
           <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
             Copy to a new draft
@@ -484,7 +484,12 @@ function NewVersion({ course, coursePath }: { course: AuthoringCourse; coursePat
       {open ? (
         <FormDialog
           title="Copy to a new draft"
-          description="You edit the copy, then propose it as a new course."
+          description={
+            <>
+              <p>You edit the copy, then propose it as a new course. At first, only you are on its course staff.</p>
+              <p>Files, videos, captions, the cover image, the short line and free samples aren’t copied, so add them again.</p>
+            </>
+          }
           submitLabel="Make the copy"
           busy={clone.busy}
           disabled={title.trim().length < 2}

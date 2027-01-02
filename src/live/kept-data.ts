@@ -19,6 +19,7 @@ const READS = new Set([
   'course_learners',
   'course_publication_checklist',
   'course_last_decline',
+  'course_tasks',
   'quiz_results',
   'lesson_spoken_language',
   'my_video_submissions',

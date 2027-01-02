@@ -9,6 +9,11 @@
   overflow: hidden;
 }
 
+/* Issue 99: a stored video reaches the edge. Without overflow: hidden, which would cut off its focus ring. */
+.filled {
+  padding: 0;
+}
+
 .placeholder {
   position: absolute;
   inset: 0;
@@ -39,6 +44,10 @@
 .failed {
   flex-direction: column;
   gap: var(--space-12);
+}
+
+.captionsFailed {
+  margin-top: var(--space-8);
 }
 
 .note {
