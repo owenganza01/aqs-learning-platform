@@ -82,6 +82,38 @@ test('new organization: a long name suggests an address that is accepted', async
   expect(mock.calls.find((c) => c.name === 'create_organization')?.body).toMatchObject({ p_slug: 'a'.repeat(62) })
 })
 
+/* Issue 28: a taken address said "Something went wrong", and a name of spaces or a short address was refused only after sending. */
+test('new organization: a taken web address says so above the button', async ({ page }) => {
+  const taken = { status: 409, json: { code: '23505', message: 'duplicate key value violates unique constraint "organizations_slug_key"' } }
+  await platform(page, { rpc: { create_organization: () => taken } })
+  await page.goto('/admin/organizations/new')
+  await page.getByLabel('Organization name').fill('ZZ Training Co')
+  await page.getByRole('button', { name: 'Create organization' }).click()
+  await expect(page.getByRole('alert')).toHaveText('That web address is already in use. Choose another.')
+  await expect(page.getByLabel('Web address')).toHaveValue('zz-training-co')
+})
+
+test('new organization: a name of spaces and a short address are refused before anything is sent', async ({ page }) => {
+  const mock = await platform(page, { rpc: { create_organization: () => ({ json: ORG.id }) } })
+  await page.goto('/admin/organizations/new')
+  const name = page.getByLabel('Organization name')
+  const address = page.getByLabel('Web address')
+  const create = page.getByRole('button', { name: 'Create organization' })
+  await expect(address).toHaveAccessibleDescription('Used in links such as /o/your-name. 3 to 63 lowercase letters, numbers and hyphens.')
+  await name.fill('   ')
+  await address.fill('zz-training')
+  await create.click()
+  await expect(name).toHaveAccessibleDescription("Enter the organization's name.")
+  await expect(name).toBeFocused()
+  await name.fill('ZZ Training Co')
+  await expect(name).toHaveAccessibleDescription('')
+  await address.fill('zz')
+  await create.click()
+  await expect(address).toBeFocused()
+  expect(await address.evaluate((field: HTMLInputElement) => field.validity.tooShort)).toBe(true)
+  expect(mock.calls.some((c) => c.name === 'create_organization')).toBe(false)
+})
+
 test('support lookup uses plain words, shows an expired invitation as expired, and clears old results', async ({ page }) => {
   let down = false
   await platform(page, { rpc: { platform_find_invitations: () => (down ? FAIL : { json: [invite('i1', 'late@zz-test.example', PAST)] }) } })

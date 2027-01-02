@@ -228,6 +228,7 @@ function CreateOrganization() {
   const navigate = useNavigate()
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
+  const [nameless, setNameless] = useState(false)
   const release = useUnsavedChanges(name.trim() !== '' || slug !== '')
   const address = slug || (name.trim() ? suggestSlug(name) : '')
   const create = useAction(() => platformActions.createOrganization(name.trim(), address))
@@ -240,19 +241,39 @@ function CreateOrganization() {
             className={createStyles.form}
             onSubmit={async (event) => {
               event.preventDefault()
+              if (name.trim().length < 2) {
+                setNameless(true)
+                document.getElementById('org-name')?.focus()
+                return
+              }
               const result = await create.run()
               if (!result.ok) return
               release()
               navigate(`/admin/organizations/${result.value}`)
             }}
           >
-            <TextField id="org-name" label="Organization name" required minLength={2} maxLength={200} value={name} onChange={(e) => setName(e.target.value)} />
+            <TextField
+              id="org-name"
+              label="Organization name"
+              required
+              minLength={2}
+              maxLength={200}
+              value={name}
+              error={nameless ? "Enter the organization's name." : undefined}
+              onChange={(e) => {
+                setName(e.target.value)
+                setNameless(false)
+              }}
+            />
             <TextField
               id="org-slug"
               label="Web address"
-              hint="Used in links such as /o/your-name. Lowercase letters, numbers and hyphens."
+              hint="Used in links such as /o/your-name. 3 to 63 lowercase letters, numbers and hyphens."
               value={address}
+              minLength={3}
+              maxLength={63}
               pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              title="Start and end with a letter or number, and don't put two hyphens together."
               onChange={(e) => setSlug(e.target.value)}
             />
             <ActionFeedback error={create.error} />

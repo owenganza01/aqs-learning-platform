@@ -58,6 +58,9 @@ export function toAppError(error: unknown): AppError {
     case '22007': // invalid date or time format
     case '22008': // date or time out of range (for example the year 12027)
       return new AppError('invalid', text ?? 'Please check the date and try again.')
+    case '23505':
+      // Already there. Only an organization's web address is chosen by a person and can be changed by them (issue 28).
+      return new AppError('unknown', text ?? (db.message?.includes('organizations_slug') ? 'That web address is already in use. Choose another.' : GENERIC.unknown))
     case 'P0001':
       return new AppError('rule', text ?? GENERIC.rule)
     case 'PGRST116':
