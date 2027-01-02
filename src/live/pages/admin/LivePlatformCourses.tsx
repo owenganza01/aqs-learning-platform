@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Button, Card, CardHeader, EmptyState, type TableColumn } from '../../../components/ui'
+import { Badge, Banner, Button, Card, CardHeader, EmptyState, type TableColumn } from '../../../components/ui'
 import styles from '../teach/Courses.module.css'
+import sectionStyles from './Sections.module.css'
 import { query } from '../../api'
-import { Attention } from '../../components/Dashboard/Dashboard'
+import { Attention, type AttentionItem } from '../../components/Dashboard/Dashboard'
 import homeTable from '../../components/Dashboard/HomeTable.module.css'
 import { Loaded } from '../../components/States'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
-import { courseTasks, listOrgCourses, type OrgCourse } from '../../data/authoring'
+import { courseTasks, listOrgCourses, type CourseTask, type OrgCourse } from '../../data/authoring'
 import { platformShell } from '../../navigation'
+import { countOf } from '../../../lib/plural'
 import { useResource } from '../../useResource'
 import { CourseList } from '../teach/CourseList'
 import { CreateCourseForm } from '../teach/LiveInstructorDashboard'
@@ -25,17 +27,39 @@ import { courseStatus, withDeclines } from '../teach/teach-data'
 
 type Pending = { id: string; title: string; org_id: string }
 
+function attention(pending: Pending[], tasks: CourseTask[]): AttentionItem[] {
+  const items: AttentionItem[] = pending.map((p) => ({
+    key: p.id,
+    icon: 'bookOpen',
+    tone: 'notice',
+    title: p.title,
+    detail: "Organization course awaiting approval · usually decided by the organization's own admins",
+    action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=review`, about: p.title },
+  }))
+  for (const task of tasks.filter((t) => t.correctionsToDecide > 0)) {
+    items.push({
+      key: `corrections-${task.courseId}`,
+      icon: 'fileText',
+      tone: 'notice',
+      title: task.title,
+      detail: `Platform course · ${countOf(task.correctionsToDecide, 'correction')} waiting for approval`,
+      action: { label: 'Review corrections', to: `/admin/courses/${task.courseId}?tab=review#corrections`, about: `of ${task.title}` },
+    })
+  }
+  return items
+}
+
 export default function LivePlatformCourses() {
   const [creating, setCreating] = useState(false)
   const data = useResource(async () => {
-    const [platform, pending, { tasks }] = await Promise.all([
+    const [platform, pending, { tasks, failed }] = await Promise.all([
       listOrgCourses(null),
       query<Pending[]>((db) =>
         db.from('courses').select('id, title, org_id').eq('owner_type', 'organization').eq('status', 'draft').not('publication_requested_at', 'is', null),
       ),
       courseTasks(null),
     ])
-    return { platform: withDeclines(platform, tasks), pending }
+    return { platform: withDeclines(platform, tasks), waiting: attention(pending, tasks), tasksFailed: failed }
   }, 'platform-courses', { keepAs: 'platform-courses' })
 
   const columns: Array<TableColumn<OrgCourse>> = [
@@ -76,19 +100,24 @@ export default function LivePlatformCourses() {
         ) : null}
       </UnsavedChanges>
       <Loaded resource={data} label="Loading courses" loading="table">
-        {({ platform, pending }) => (
+        {({ platform, waiting, tasksFailed }) => (
           <>
-            <Attention
-              items={pending.map((p) => ({
-                key: p.id,
-                icon: 'bookOpen',
-                tone: 'notice',
-                title: p.title,
-                detail: "Organization course awaiting approval · usually decided by the organization's own admins",
-                action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=review`, about: p.title },
-              }))}
-            />
-            <div className={pending.length > 0 ? styles.afterAttention : undefined}>
+            {tasksFailed ? (
+              <div className={sectionStyles.notice}>
+                <Banner
+                  tone="warning"
+                  action={
+                    <Button variant="secondary" size="sm" onClick={data.reload}>
+                      Try again
+                    </Button>
+                  }
+                >
+                  We couldn’t check for waiting corrections just now.
+                </Banner>
+              </div>
+            ) : null}
+            <Attention items={waiting} />
+            <div className={waiting.length > 0 ? styles.afterAttention : undefined}>
               <CourseList
                 list={platform}
                 columns={columns}

@@ -64,6 +64,33 @@ test('a long name without spaces stays inside the panel on a phone', async ({ pa
   expect((await rows(page).getByText('Waiting for approval').boundingBox())!.y).toBeGreaterThanOrEqual(inner.y + inner.height)
 })
 
+/* Issue 86: "Review corrections" on the overview leads here; the panel is the third box on the page. */
+for (const width of [1440, 390]) {
+  test(`the link from the overview lands on the corrections at ${width} px`, async ({ page }) => {
+    const s = published()
+    s.corrections = ['l1', 'l2', 'l5', 'l7'].map((id) => correction('lesson_title', id))
+    await page.setViewportSize({ width, height: 900 })
+    await openWorkspace(page, s, `${COURSE_URL}?tab=review#corrections`, { rpc: { decide_course_correction: applies(s) } })
+    const heading = page.getByRole('heading', { name: 'Corrections', exact: true })
+    await expect(heading).toBeFocused()
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    await expect(rows(page).first().locator('strong')).toBeInViewport({ ratio: 1 })
+    // Once only: a decision must not pull the page back.
+    await rows(page).last().getByRole('button', { name: 'Approve' }).click()
+    await expect(panel(page).getByText('Correction applied.')).toBeVisible()
+    await expect(heading).not.toBeFocused()
+  })
+}
+
+test('without that link the page opens at the top', async ({ page }) => {
+  const s = published()
+  s.corrections = [correction('lesson_title', 'l1')]
+  await open(page, s)
+  await expect(rows(page)).toHaveCount(1)
+  await expect(page.getByRole('heading', { name: 'Corrections', exact: true })).not.toBeFocused()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
 /* Issue 77: what an action did was said at the top of the panel, out of sight of its button. */
 const WAITING = 'A correction of this text is already waiting for approval.'
 const refused = (message: string): Handler => () => ({ status: 400, json: { code: 'P0001', message: `AQS: ${message}` } })

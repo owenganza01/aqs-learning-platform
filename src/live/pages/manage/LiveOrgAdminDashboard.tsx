@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Banner, ButtonLink, EmptyState, ProgressBar, Table, type TableColumn } from '../../../components/ui'
+import { Badge, Banner, Button, ButtonLink, EmptyState, ProgressBar, Table, type TableColumn } from '../../../components/ui'
 import { formatDate } from '../../../lib/format-date'
 import { countOf } from '../../../lib/plural'
 import { Attention, DashboardSection, Figures, type AttentionItem, type Figure } from '../../components/Dashboard/Dashboard'
@@ -8,7 +8,7 @@ import styles from '../../components/Dashboard/HomeTable.module.css'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
-import { courseTasks, listOrgCourses, type OrgCourse } from '../../data/authoring'
+import { courseTasks, listOrgCourses, type CourseTask, type OrgCourse } from '../../data/authoring'
 import { listInvitations, listMembers, type Invitation } from '../../data/orgAdmin'
 import { orgLearningSummary, type OrgCourseSummary } from '../../data/summaries'
 import { orgAdminShell } from '../../navigation'
@@ -16,6 +16,7 @@ import { useCurrentOrg } from '../../org-context'
 import { percent } from '../../summary-charts'
 import { useResource } from '../../useResource'
 import { courseStatus, withDeclines } from '../teach/teach-data'
+import sectionStyles from '../admin/Sections.module.css'
 
 /*
  * Home of an organization's workspace at /o/:orgSlug/manage (redesign, 25 December 2026; Figma page 12, screen B):
@@ -30,7 +31,7 @@ interface CourseRow {
   summary: OrgCourseSummary | null
 }
 
-function attention(base: string, courses: CourseRow[], pending: Invitation[], roles: { instructors: number; learners: number }, now: number): AttentionItem[] {
+function attention(base: string, courses: CourseRow[], tasks: CourseTask[], pending: Invitation[], roles: { instructors: number; learners: number }, now: number): AttentionItem[] {
   const items: AttentionItem[] = []
   const late = courses.filter((c) => (c.summary?.overdue ?? 0) > 0).sort((a, b) => b.summary!.overdue - a.summary!.overdue)
   if (late.length > 0) {
@@ -52,6 +53,26 @@ function attention(base: string, courses: CourseRow[], pending: Invitation[], ro
       title: 'A course is waiting for approval',
       detail: `${course.title} · proposed ${formatDate(course.publicationRequestedAt)}`,
       action: { label: 'Review course', to: `${base}/teach/courses/${course.id}?tab=review`, about: course.title },
+    })
+  }
+  for (const task of tasks.filter((t) => t.captionsToCheck > 0)) {
+    items.push({
+      key: `captions-${task.courseId}`,
+      icon: 'video',
+      tone: 'notice',
+      title: `${countOf(task.captionsToCheck, 'video')} with captions to check`,
+      detail: task.title,
+      action: { label: 'Check captions', to: `${base}/teach/courses/${task.courseId}?tab=review`, about: `of ${task.title}` },
+    })
+  }
+  for (const task of tasks.filter((t) => t.correctionsToDecide > 0)) {
+    items.push({
+      key: `corrections-${task.courseId}`,
+      icon: 'fileText',
+      tone: 'notice',
+      title: `${countOf(task.correctionsToDecide, 'correction')} waiting for approval`,
+      detail: task.title,
+      action: { label: 'Review corrections', to: `${base}/teach/courses/${task.courseId}?tab=review#corrections`, about: `of ${task.title}` },
     })
   }
   const expiring = pending.filter((i) => Date.parse(i.expiresAt) - now < TWO_DAYS)
@@ -77,14 +98,14 @@ function attention(base: string, courses: CourseRow[], pending: Invitation[], ro
 export default function LiveOrgAdminDashboard() {
   const org = useCurrentOrg()
   const data = useResource(async () => {
-    const [members, invitations, courses, summary, { tasks }] = await Promise.all([
+    const [members, invitations, courses, summary, { tasks, failed }] = await Promise.all([
       listMembers(org.id),
       listInvitations(org.id),
       listOrgCourses(org.id),
       orgLearningSummary(org.id).catch(() => null),
       courseTasks(org.id),
     ])
-    return { members, invitations, courses: withDeclines(courses, tasks), summary, loadedAt: Date.now() }
+    return { members, invitations, courses: withDeclines(courses, tasks), tasks, tasksFailed: failed, summary, loadedAt: Date.now() }
   }, org.id, { keepAs: 'org-dashboard' })
   const base = `/o/${org.slug}`
 
@@ -143,7 +164,7 @@ export default function LiveOrgAdminDashboard() {
         <Banner tone="info">This organization is being set up. Learners can join once a Platform Admin activates it.</Banner>
       ) : null}
       <Loaded resource={data} label="Loading your organization" loading="dashboard">
-        {({ members, invitations, courses, summary, loadedAt }) => {
+        {({ members, invitations, courses, tasks, tasksFailed, summary, loadedAt }) => {
           const pending = invitations.filter((i) => i.status === 'pending' && Date.parse(i.expiresAt) > loadedAt)
           const count = (role: string) => members.filter((m) => m.roles.includes(role as never)).length
           const byCourse = new Map((summary ?? []).map((s) => [s.courseId, s]))
@@ -164,7 +185,21 @@ export default function LiveOrgAdminDashboard() {
           if (pending.length > 0) figures.push({ label: 'Pending invitations', value: pending.length, note: 'Not accepted yet' })
           return (
             <>
-              <Attention items={attention(base, rows, pending, { instructors: count('instructor'), learners: count('learner') }, loadedAt)} />
+              {tasksFailed ? (
+                <div className={sectionStyles.notice}>
+                  <Banner
+                    tone="warning"
+                    action={
+                      <Button variant="secondary" size="sm" onClick={data.reload}>
+                        Try again
+                      </Button>
+                    }
+                  >
+                    We couldn’t check for waiting corrections and captions just now.
+                  </Banner>
+                </div>
+              ) : null}
+              <Attention items={attention(base, rows, tasks, pending, { instructors: count('instructor'), learners: count('learner') }, loadedAt)} />
               <Figures label="Organization figures" items={figures} />
               <DashboardSection
                 id="course-progress-heading"

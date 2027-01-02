@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { COURSE, mockSupabase, sessionTables, signIn, USER, type Mock } from './mock-supabase.js'
 
 /*
- * What course_tasks (0053) brings to the lists and home pages: a declined draft is told apart (issue 74).
+ * What course_tasks (0053) brings to the lists and home pages: a declined draft is told apart (issue 74), and
+ * captions and corrections that wait are listed (issues 61 and 86).
  * MOCKED Supabase API, synthetic data only. Who gets which row is decided by the database (pgTAP 441).
  */
 
@@ -132,3 +133,87 @@ test('the course itself carries the same badge as the lists', async ({ page }) =
   await page.goto(`/o/abc/teach/courses/${REFUSED.id}`)
   await expect(page.getByRole('heading', { level: 1 }).getByText('Not approved', { exact: true })).toBeVisible()
 })
+
+// Issues 61 and 86: captions and corrections waited without anyone being told.
+const attention = (page: Page) => page.getByRole('region', { name: 'Needs your attention' })
+const OVERVIEW_FAILED = 'We couldn’t check for waiting corrections and captions just now.'
+const COURSES_FAILED = 'We couldn’t check for waiting corrections just now.'
+const LIVE = course(5, 'ZZ Second published course', { status: 'published' })
+
+test('the organization overview lists captions and corrections that wait, in order', async ({ page }) => {
+  const mock = await setup(page, {
+    courses: [REFUSED, PROPOSED, PLAIN, PUBLISHED, LIVE],
+    rpc: {
+      org_learning_summary: () => ({ json: [{ course_id: PUBLISHED.id, course_title: PUBLISHED.title, course_status: 'published', learners: 3, completed: 1, overdue: 1 }] }),
+      course_tasks: () => ({ json: [task(PUBLISHED, { corrections_to_decide: 1 }), task(LIVE, { corrections_to_decide: 2 }), task(PLAIN, { captions_to_check: 1 }), task(REFUSED, { captions_to_check: 3 })] }),
+    },
+  })
+  mock.tables.invitations = () => ({ json: [{ id: 'i1', org_id: ORG.id, email: 'p@example.test', role: 'learner', status: 'pending', created_at: new Date(Date.now() - 6 * 86_400_000).toISOString(), expires_at: new Date(Date.now() + 86_400_000).toISOString(), accepted_at: null }] })
+  await page.goto('/o/abc/manage')
+  await expect(attention(page).getByRole('listitem')).toHaveText([
+    /^1 course assignment is overdue/,
+    /^A course is waiting for approvalZZ Proposed course/,
+    /^1 video with captions to checkZZ Plain course/,
+    /^3 videos with captions to checkZZ Refused course/,
+    /^1 correction waiting for approvalZZ Published course/,
+    /^2 corrections waiting for approvalZZ Second published course/,
+    /^1 invitation expires within two days/,
+  ])
+  const to = `/o/abc/teach/courses`
+  await expect(attention(page).getByRole('link', { name: 'Check captions of ZZ Plain course' })).toHaveAttribute('href', `${to}/${PLAIN.id}?tab=review`)
+  await expect(attention(page).getByRole('link', { name: 'Review corrections of ZZ Published course' })).toHaveAttribute('href', `${to}/${PUBLISHED.id}?tab=review#corrections`)
+})
+
+test('a course with nothing for this admin adds nothing to the overview', async ({ page }) => {
+  await setup(page, { courses: [PUBLISHED], rpc: { course_tasks: () => ({ json: [task(PUBLISHED)] }) } })
+  await page.goto('/o/abc/manage')
+  await expect(row(page, 'ZZ Published course')).toBeVisible()
+  await expect(attention(page)).toHaveCount(0)
+  await expect(page.getByText(OVERVIEW_FAILED)).toHaveCount(0)
+})
+
+test('the overview says when it could not check, and can try again', async ({ page }) => {
+  let answer: { status?: number; json: unknown } = FAILED
+  await setup(page, { rpc: { course_tasks: () => answer } })
+  await page.goto('/o/abc/manage')
+  const notice = page.getByRole('status').filter({ hasText: OVERVIEW_FAILED })
+  await expect(notice).toBeVisible()
+  await expect(attention(page)).toContainText('A course is waiting for approval')
+  expect((await notice.boundingBox())!.y).toBeLessThan((await attention(page).boundingBox())!.y)
+  answer = { json: [task(PUBLISHED, { corrections_to_decide: 1 })] }
+  await notice.getByRole('button', { name: 'Try again' }).click()
+  await expect(attention(page)).toContainText('1 correction waiting for approval')
+  await expect(page.getByText(OVERVIEW_FAILED)).toHaveCount(0)
+})
+
+test('the platform courses list corrections that wait, one item per course', async ({ page }) => {
+  await setup(page, { platform: true, rpc: { course_tasks: () => ({ json: [task(PUBLISHED, { corrections_to_decide: 1 }), task(REFUSED)] }) } })
+  await page.goto('/admin/courses')
+  await expect(attention(page).getByRole('listitem')).toHaveText([/^ZZ Published coursePlatform course · 1 correction waiting for approval/])
+  await expect(attention(page).getByRole('link', { name: 'Review corrections of ZZ Published course' })).toHaveAttribute('href', `/admin/courses/${PUBLISHED.id}?tab=review#corrections`)
+})
+
+test('the platform courses say when corrections could not be checked, and can try again', async ({ page }) => {
+  let answer: { status?: number; json: unknown } = FAILED
+  await setup(page, { platform: true, rpc: { course_tasks: () => answer } })
+  await page.goto('/admin/courses')
+  const notice = page.getByRole('status').filter({ hasText: COURSES_FAILED })
+  await expect(notice).toBeVisible()
+  await expect(row(page, 'ZZ Published course')).toBeVisible()
+  answer = { json: [] }
+  await notice.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText(COURSES_FAILED)).toHaveCount(0)
+})
+
+for (const { path, platform, failed } of [
+  { path: '/o/abc/manage', platform: false, failed: OVERVIEW_FAILED },
+  { path: '/admin/courses', platform: true, failed: COURSES_FAILED },
+]) {
+  test(`before migration 0053 ${path} says nothing of corrections or captions`, async ({ page }) => {
+    await setup(page, { platform, courses: [PUBLISHED], rpc: { course_tasks: () => MISSING } })
+    await page.goto(path)
+    await expect(row(page, 'ZZ Published course')).toBeVisible()
+    await expect(page.getByText(failed)).toHaveCount(0)
+    await expect(attention(page)).toHaveCount(0)
+  })
+}

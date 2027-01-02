@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router'
 import { Badge, Banner, Button, Select, TextArea, TextField, useConfirm, useTextPrompt } from '../../../components/ui'
 import { rpc, type AppError } from '../../api'
 import { ActionFeedback, Loaded, ReloadFailed } from '../../components/States'
@@ -185,6 +186,17 @@ export function CorrectionsPanel({
     onApplied()
     questions.reload()
   }
+  // From "Review corrections" (#corrections): bring the corrections into view. Once only.
+  const { hash } = useLocation()
+  const arrived = useRef(false)
+  const ready = list.state === 'ready'
+  useEffect(() => {
+    if (!ready || arrived.current || hash !== '#corrections') return
+    arrived.current = true
+    const heading = document.getElementById('corrections')
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'center' })
+  }, [ready, hash])
   const reloadError = list.state === 'ready' ? (list.reloadError ?? (questions.state === 'ready' ? questions.reloadError : undefined)) : undefined
   const outcome = (of: string) => (place === of ? { error: act.error, message } : { error: null, message: null })
   const openForm = (now: boolean) => {
@@ -199,7 +211,9 @@ export function CorrectionsPanel({
     <section aria-label="Corrections" className={styles.panel}>
       {declineDialog}
       {confirmDialog}
-      <h2 className={styles.panelTitle}>Corrections</h2>
+      <h2 id="corrections" tabIndex={-1} className={styles.panelTitle}>
+        Corrections
+      </h2>
       <p className={styles.panelText}>Fix a typo, formatting or a broken link. Another person checks it before learners see it.</p>
       {reloadError ? (
         <ReloadFailed
