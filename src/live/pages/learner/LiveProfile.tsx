@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { Badge, Button, Card, EmptyState, Table, TextField, type TableColumn } from '../../../components/ui'
 import styles from './LearnerProfile.module.css'
 import { query } from '../../api'
+import { myOrganizationNames } from '../../data/learning'
 import { forgetKept } from '../../kept-data'
 import { ActionFeedback } from '../../components/States'
 import { PageHeader } from '../../../components/layout/PageHeader'
 import { LiveShell } from '../../components/LiveShell'
 import { learnerShell } from '../../navigation'
 import { useSession, type Membership, type OrgRole } from '../../session-context'
-import { useAction } from '../../useResource'
+import { useAction, useResource } from '../../useResource'
 
 /*
  * Profile at /profile (profile draft). The display name is the one field a person may change
@@ -20,7 +21,18 @@ const NAME_REQUIRED = 'Enter a display name.'
 
 const ROLE_LABEL: Record<OrgRole, string> = { org_admin: 'Organization Admin', instructor: 'Instructor', learner: 'Learner' }
 
-type Row = { key: string; organization: string; roles: string; status: Membership['status'] }
+/** An active membership whose organization can't be read: the organization itself is closed (P11). */
+type RowStatus = Membership['status'] | 'unavailable'
+
+type Row = { key: string; organization: string; roles: string; status: RowStatus }
+
+const STATUS_LABEL: Record<RowStatus, string> = { active: 'Active', suspended: 'Suspended', removed: 'Removed', unavailable: 'Not available' }
+
+const EXPLAINED: Array<[RowStatus, string]> = [
+  ['suspended', 'Suspended: your access is paused.'],
+  ['removed', 'Removed: your access has ended.'],
+  ['unavailable', 'Not available: the organization is closed for the moment.'],
+]
 
 const columns: Array<TableColumn<Row>> = [
   { key: 'organization', header: 'Organization', render: (row) => <span className={styles.strong}>{row.organization}</span> },
@@ -28,7 +40,7 @@ const columns: Array<TableColumn<Row>> = [
   {
     key: 'status',
     header: 'Status',
-    render: (row) => (row.status === 'active' ? <Badge tone="success">Active</Badge> : <Badge>{row.status === 'suspended' ? 'Suspended' : 'Removed'}</Badge>),
+    render: (row) => <Badge tone={row.status === 'active' ? 'success' : undefined}>{STATUS_LABEL[row.status]}</Badge>,
   },
 ]
 
@@ -42,18 +54,22 @@ export default function LiveProfile() {
     await query((db) => db.from('profiles').update({ full_name: value.trim() }).eq('id', person?.id ?? ''))
     forgetKept()
   })
+  const unnamed = person?.memberships.some((m) => !m.org) ?? false
+  // Without an answer the rows say that the name is not available.
+  const names = useResource(() => (unnamed ? myOrganizationNames().catch(() => null) : Promise.resolve(null)), `${person?.id}:${unnamed}`)
   if (!person) return null
 
   const rows: Row[] = person.memberships.map((m) => ({
     key: m.membershipId,
-    organization: m.org?.name ?? 'Organization not available',
+    organization: m.org?.name ?? (names.state === 'loading' ? '' : (names.data?.get(m.orgId) ?? 'Organization name not available')),
     roles: m.roles.map((r) => ROLE_LABEL[r]).join(', '),
-    status: m.status,
+    status: m.status === 'active' && !m.org ? 'unavailable' : m.status,
   }))
+  const explained = EXPLAINED.filter(([status]) => rows.some((r) => r.status === status))
 
   return (
     <LiveShell shell={learnerShell()}>
-      <PageHeader title="Profile" description="Your account and the organizations you belong to." />
+      <PageHeader title="Profile" description="Your account and your organizations." />
 
       <div className={styles.grid}>
         <Card padding="lg" className={styles.card}>
@@ -111,6 +127,12 @@ export default function LiveProfile() {
               }
             />
           </div>
+          {explained.map(([status, text]) => (
+            <p key={status} className={styles.muted}>
+              {text}
+            </p>
+          ))}
+          {explained.length > 0 ? <p className={styles.muted}>Your records are kept. Ask the organization's administrator if you have questions.</p> : null}
         </Card>
       </div>
     </LiveShell>

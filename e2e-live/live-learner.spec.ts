@@ -321,4 +321,63 @@ test.describe('live mode, signed-in learner', () => {
     expect(patch?.body).toEqual({ full_name: 'Ada L.' })
     expect(patch?.url).toContain(`id=eq.${USER.id}`)
   })
+
+  // Issue 97: a membership whose organization can't be read said only "Organization not available".
+  const member = (n: number, status: string, org: string | null) => ({
+    id: `mem${n}`, org_id: `org${n}`, status, membership_roles: [{ role: 'learner' }],
+    organizations: org ? { id: `org${n}`, name: org, slug: `org-${n}`, status: 'active' } : null,
+  })
+  const KEPT = "Your records are kept. Ask the organization's administrator if you have questions."
+
+  test('the profile names every organization and explains each state', async ({ page }) => {
+    await signIn(page)
+    await mockSupabase(page, {
+      tables: sessionTables([member(1, 'active', 'ZZ Open Org'), member(2, 'suspended', null), member(3, 'removed', null), member(4, 'active', null)]),
+      rpc: { my_organization_names: () => ({ json: [{ org_id: 'org2', name: 'ZZ Paused Org' }, { org_id: 'org3', name: 'ZZ Former Org' }, { org_id: 'org4', name: 'ZZ Closed Org' }] }) },
+    })
+    await page.goto('/profile')
+    const row = (name: string) => page.getByRole('table', { name: 'Your organizations' }).getByRole('row').filter({ hasText: name })
+    await expect(row('ZZ Open Org')).toContainText('Active')
+    await expect(row('ZZ Paused Org')).toContainText('Suspended')
+    await expect(row('ZZ Former Org')).toContainText('Removed')
+    await expect(row('ZZ Closed Org')).toContainText('Not available')
+    await expect(row('ZZ Closed Org')).not.toContainText('Active')
+    await expect(page.getByText('Your account and your organizations.', { exact: true })).toBeVisible()
+    for (const text of ['Suspended: your access is paused.', 'Removed: your access has ended.', 'Not available: the organization is closed for the moment.', KEPT]) {
+      await expect(page.getByText(text, { exact: true })).toBeVisible()
+    }
+  })
+
+  test('the profile explains only the states that are there', async ({ page }) => {
+    await signIn(page)
+    const memberships = [member(1, 'active', 'ZZ Open Org'), member(2, 'suspended', null)]
+    const mock = await mockSupabase(page, {
+      tables: sessionTables(memberships),
+      rpc: { my_organization_names: () => ({ json: [{ org_id: 'org2', name: 'ZZ Paused Org' }] }) },
+    })
+    await page.goto('/profile')
+    await expect(page.getByText('Suspended: your access is paused.')).toBeVisible()
+    await expect(page.getByText(KEPT)).toBeVisible()
+    await expect(page.getByText(/^(Removed|Not available):/)).toHaveCount(0)
+    // With every organization open there is nothing to ask for and nothing to explain.
+    memberships.pop()
+    const asked = mock.calls.filter((c) => c.name === 'my_organization_names').length
+    await page.reload()
+    await expect(page.getByText('ZZ Open Org')).toBeVisible()
+    await expect(page.getByText(KEPT)).toHaveCount(0)
+    expect(mock.calls.filter((c) => c.name === 'my_organization_names')).toHaveLength(asked)
+  })
+
+  for (const [when, answer] of [
+    ['before migration 0053', { status: 404, json: { code: 'PGRST202', message: 'Could not find the function' } }],
+    ['when the names do not load', { status: 500, json: { code: 'XX000', message: 'failed' } }],
+  ] as const) {
+    test(`the profile says that a name is not available ${when}`, async ({ page }) => {
+      await signIn(page)
+      await mockSupabase(page, { tables: sessionTables([member(2, 'suspended', null)]), rpc: { my_organization_names: () => answer } })
+      await page.goto('/profile')
+      await expect(page.getByRole('table', { name: 'Your organizations' })).toContainText('Organization name not available')
+      await expect(page.getByText('Suspended: your access is paused.')).toBeVisible()
+    })
+  }
 })
