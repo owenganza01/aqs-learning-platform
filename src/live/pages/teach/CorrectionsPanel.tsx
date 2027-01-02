@@ -80,6 +80,8 @@ export function CorrectionsPanel({
   const lesson = course.modules.flatMap((m) => m.lessons).find((l) => l.id === lessonId) ?? null
   const list = useResource(() => rpc<Row[]>('course_corrections', { p_course: course.id }), course.id)
   const targets = targetsFor(course, lesson)
+  // Issue 78: a row carries the name its text has in the form.
+  const names = new Map([null, ...course.modules.flatMap((m) => m.lessons)].flatMap((l) => targetsFor(course, l)).map((t) => [`${t.value}:${t.id}`, t.label]))
   const [targetIndex, setTargetIndex] = useState(0)
   const target = targets[Math.min(targetIndex, targets.length - 1)]
   const [text, setText] = useState(target.text)
@@ -130,7 +132,7 @@ export function CorrectionsPanel({
                     <p className={styles.correctionTop}>
                       <strong>
                         {row.reverts_id ? 'Revert: ' : ''}
-                        {TARGET_LABEL[row.target] ?? row.target}
+                        {names.get(`${row.target}:${row.target_id}`) ?? TARGET_LABEL[row.target] ?? row.target}
                       </strong>
                       <Badge tone={STATUS_TONE[row.status]}>{row.reverted_by_id ? 'Reverted' : STATUS_LABEL[row.status]}</Badge>
                     </p>

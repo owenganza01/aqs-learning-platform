@@ -1240,7 +1240,9 @@
 }
 
 .correctionTop strong {
+  min-width: 0;
   font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
 }
 
 .change > summary {
