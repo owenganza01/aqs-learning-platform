@@ -302,8 +302,8 @@ begin
                             from private.course_corrections k
                            where k.course_id = c.id and k.status = 'pending' and k.proposed_by <> v_uid)   -- G4
                     else 0 end as corrections
-         -- "offset 0" keeps this apart: the rights below are checked first, and each part is worked out once. Without it the
-         -- time taken tells an outsider that an organization exists.
+         -- "offset 0" keeps this apart, so each part is worked out once, and only after the rights below are checked. The staff
+         -- condition below is what keeps the time taken from telling an outsider that an organization exists.
         offset 0) t
      where c.org_id is not distinct from p_org
        and (v_admin or c.id in (select s.course_id from public.course_staff s where s.user_id = v_uid))
