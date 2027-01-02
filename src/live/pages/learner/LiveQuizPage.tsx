@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { useParams } from 'react-router'
 import { FocusLayout } from '../../../components/layout/FocusLayout'
 import { Banner, Button, useConfirm } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
 import styles from './Quiz.module.css'
 import { NotFound } from '../../../pages/NotFound'
+import { toAppError } from '../../api'
 import { ErrorBanner, LoadingBlock, ReloadFailed } from '../../components/States'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { getCourseDetail, myCompletedLessons, myEnrollmentFor, type CourseDetail, type Enrollment } from '../../data/learning'
@@ -69,19 +70,33 @@ export default function LiveQuizPage() {
   }
   if (!data.data) return <NotFound />
   return (
-    <UnsavedChanges
+    <QuizAttempt
       key={lessonId}
+      data={data.data}
+      user={user}
+      onFinished={data.reload}
+      reloadFailed={data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
+    />
+  )
+}
+
+type FlowProps = { data: QuizData; user: { name: string; roleLabel: string }; onFinished: () => void; reloadFailed: ReactNode }
+
+/** Issue 67: after a lost reply the database may already have the answers, and it counts the first ones it got (D19). */
+function QuizAttempt(props: FlowProps) {
+  const [lost, setLost] = useState<string[]>([])
+  return (
+    <UnsavedChanges
       title="Leave this quiz?"
-      message="Your answers aren't submitted. If you leave now, they're lost. Leaving doesn't use an attempt."
+      message={
+        lost.length > 0
+          ? "We couldn't confirm that your answers arrived. If you leave now, you can't send them again."
+          : "Your answers aren't submitted. If you leave now, they're lost. Leaving doesn't use an attempt."
+      }
       leaveLabel="Leave quiz"
       stayLabel="Stay"
     >
-      <QuizFlow
-        data={data.data}
-        user={user}
-        onFinished={data.reload}
-        reloadFailed={data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
-      />
+      <QuizFlow {...props} lost={lost} setLost={setLost} />
     </UnsavedChanges>
   )
 }
@@ -93,11 +108,12 @@ function QuizFlow({
   user,
   onFinished,
   reloadFailed,
-}: {
-  data: QuizData
-  user: { name: string; roleLabel: string }
-  onFinished: () => void
-  reloadFailed: ReactNode
+  lost,
+  setLost,
+}: FlowProps & {
+  /** The answers of each submit of this attempt that got no reply. */
+  lost: string[]
+  setLost: Dispatch<SetStateAction<string[]>>
 }) {
   const { detail, status } = data
   const lesson = orderedLessons(detail.outline).find((l) => l.id === data.quiz.lessonId)
@@ -108,7 +124,18 @@ function QuizFlow({
   const [key, setKey] = useState(newSubmissionKey)
   const quiz = useMemo(() => inAttemptOrder(data.quiz, key), [data.quiz, key])
   const total = quiz.questions.length
-  const submit = useAction(() => submitAttempt(quiz.id, Object.values(chosen).flat(), key))
+  const answers = Object.values(chosen).flat()
+  const sent = [...answers].sort().join()
+  const submit = useAction(async () => {
+    try {
+      return await submitAttempt(quiz.id, answers, key)
+    } catch (caught) {
+      if (['network', 'unknown'].includes(toAppError(caught).kind)) setLost((before) => [...before, sent])
+      throw caught
+    }
+  })
+  // The result is for answers sent earlier, and others were sent after them.
+  const [firstCounted, setFirstCounted] = useState(false)
   const back = { label: 'course', to: `/courses/${detail.course.id}` }
   const archived = detail.course.status === 'archived'
   const { confirm, dialog } = useConfirm()
@@ -160,6 +187,7 @@ function QuizFlow({
     return frame(
       <>
         {reloadFailed}
+        {firstCounted ? <Banner tone="info">This result is for the first answers that reached us. Changes you made after that don't count.</Banner> : null}
         <QuizResult
           data={data}
           result={view.result}
@@ -169,6 +197,8 @@ function QuizFlow({
             setChosen({})
             setCurrent(0)
             setKey(newSubmissionKey())
+            setLost([])
+            setFirstCounted(false)
             setView({ kind: 'questions', checking: false })
           }}
         />
@@ -189,13 +219,23 @@ function QuizFlow({
     return frame(
       <>
         {dialog}
-        {submit.error ? <Banner tone="danger">{submit.error.message} Your answers are kept; you can submit again.</Banner> : null}
         <CheckAnswers
           quiz={quiz}
           chosen={chosen}
           attemptsLeft={status.attemptsLeft}
           headingRef={headingRef}
           busy={submit.busy}
+          unconfirmed={lost.length > 0}
+          problem={
+            submit.error && !['network', 'unknown'].includes(submit.error.kind) ? (
+              <Banner tone="danger">{submit.error.message} Your answers are kept; you can submit again.</Banner>
+            ) : lost.length > 0 ? (
+              // The key has each lost reply read out again.
+              <Banner key={lost.length} tone="danger">
+                We couldn't confirm that your answers arrived. Submit again to see your result. This doesn't use another attempt. If they did arrive, changes you make now don't count.
+              </Banner>
+            ) : null
+          }
           onOpen={open}
           onBack={() => {
             setCurrent(total - 1)
@@ -216,6 +256,8 @@ function QuizFlow({
             }
             const outcome = await submit.run()
             if (outcome.ok) {
+              setLost([])
+              setFirstCounted(outcome.value.replay && lost.some((list) => list !== sent))
               setView({ kind: 'result', result: outcome.value })
               onFinished()
             }

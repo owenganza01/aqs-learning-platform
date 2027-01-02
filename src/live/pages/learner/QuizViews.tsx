@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { Badge, Button, ButtonLink, Icon } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
@@ -80,6 +80,8 @@ export function CheckAnswers({
   chosen,
   attemptsLeft,
   busy,
+  unconfirmed,
+  problem,
   headingRef,
   onOpen,
   onBack,
@@ -89,6 +91,10 @@ export function CheckAnswers({
   chosen: Record<string, string[]>
   attemptsLeft: number
   busy: boolean
+  /** An earlier submit got no reply, so the answers may have arrived and the attempt may be used. */
+  unconfirmed: boolean
+  /** Why submitting didn't work, directly above its button. */
+  problem: ReactNode
   onOpen: (index: number) => void
   onBack: () => void
   onSubmit: () => void
@@ -101,8 +107,8 @@ export function CheckAnswers({
           Check your answers
         </h1>
         <p className={styles.lead}>
-          You haven't submitted yet.
-          {missing > 0 ? ` ${countOf(missing, 'question')} ${missing === 1 ? 'has' : 'have'} no answer, and would count as wrong.` : ' Every question has an answer.'}
+          {unconfirmed ? '' : "You haven't submitted yet. "}
+          {missing > 0 ? `${countOf(missing, 'question')} ${missing === 1 ? 'has' : 'have'} no answer, and would count as wrong.` : 'Every question has an answer.'}
         </p>
       </div>
       <ol className={styles.answers}>
@@ -137,9 +143,10 @@ export function CheckAnswers({
       </ol>
       <div className={styles.submit}>
         <p>
-          {attemptsLeft === 1 ? 'Submitting uses your last attempt.' : `Submitting uses 1 of your ${countOf(attemptsLeft, 'attempt')}.`} You can't change your
-          answers afterwards.
+          {unconfirmed ? '' : attemptsLeft === 1 ? 'Submitting uses your last attempt. ' : `Submitting uses 1 of your ${countOf(attemptsLeft, 'attempt')}. `}
+          You can't change your answers afterwards.
         </p>
+        {problem}
         <div className={styles.actions}>
           <Button loading={busy} onClick={onSubmit}>
             Submit answers

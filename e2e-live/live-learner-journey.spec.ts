@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { COURSE, mockSupabase, sessionTables, signIn } from './mock-supabase.js'
+import { COURSE, mockSupabase, sessionTables, signIn, type Mock } from './mock-supabase.js'
 
 /*
  * WP-5: from first sign-in to certificate. A quiz never costs an attempt by surprise, and no point of
@@ -135,6 +135,106 @@ test('unanswered questions are pointed out before an attempt is used', async ({ 
   await dialog.getByRole('button', { name: 'Submit anyway' }).click()
   await expect(page.getByRole('heading', { name: 'Not passed' })).toBeVisible()
   expect(s.attempts).toEqual([50])
+})
+
+/* Issue 67: the reply to the first submit is lost, although the database has the answers (D19 counts those). */
+const MAYBE = "We couldn't confirm that your answers arrived. Submit again to see your result. This doesn't use another attempt. If they did arrive, changes you make now don't count."
+const FIRST_COUNTS = "This result is for the first answers that reached us. Changes you made after that don't count."
+const loseReplies = (mock: Mock, lose: number) => {
+  const real = mock.rpc.submit_quiz_attempt
+  let first: Record<string, unknown> | null = null
+  mock.rpc.submit_quiz_attempt = (request) => {
+    const replay = first !== null
+    first ??= (real(request) as { json: Record<string, unknown> }).json
+    return lose-- > 0 ? { status: 504, json: { message: 'timeout' } } : { json: { ...first, replay } }
+  }
+}
+
+test('after a lost reply, the learner is told before and after that the first answers count', async ({ page }) => {
+  const s = state({ attempts: [0] })
+  const mock = await setup(page, s, QUIZ)
+  loseReplies(mock, 1)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await answerAll(page, 'Nobody')
+  const alert = page.getByRole('main').getByRole('alert')
+  await expect(alert).toHaveText(MAYBE)
+  // Directly above the buttons, where the person is.
+  const [above, below] = [await alert.boundingBox(), await page.getByRole('button', { name: 'Submit answers' }).boundingBox()]
+  expect(below!.y - (above!.y + above!.height)).toBeGreaterThanOrEqual(0)
+  expect(below!.y - (above!.y + above!.height)).toBeLessThanOrEqual(24)
+  await expect(page.getByText(/You haven't submitted yet/)).toHaveCount(0)
+  await expect(page.getByText(/Submitting uses/)).toHaveCount(0)
+  await expect(page.getByText("You can't change your answers afterwards.")).toBeVisible()
+
+  const leave = page.getByRole('dialog', { name: 'Leave this quiz?' })
+  await page.getByRole('link', { name: 'Back to course' }).click()
+  await expect(leave).toContainText("We couldn't confirm that your answers arrived. If you leave now, you can't send them again.")
+  await expect(leave).not.toContainText("doesn't use an attempt")
+  await leave.getByRole('button', { name: 'Stay' }).click()
+
+  await page.getByRole('button', { name: 'Change question 2' }).click()
+  await answer(page, 'Fire service')
+  await page.getByRole('button', { name: 'Back to your answers' }).click()
+  await expect(alert).toHaveText(MAYBE)
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  await expect(page.getByText('You scored 50%.')).toBeVisible()
+  await expect(page.getByText(FIRST_COUNTS)).toBeVisible()
+  await expect(alert).toHaveCount(0)
+
+  // A new attempt starts without either message.
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.getByText(FIRST_COUNTS)).toHaveCount(0)
+  await answer(page, 'Assembly point')
+  await page.getByRole('link', { name: 'Back to course' }).click()
+  await expect(leave).toContainText("Leaving doesn't use an attempt.")
+})
+
+test('the note about the first answers stays after the review', async ({ page }) => {
+  const s = state({ attempts: [0, 0] })
+  const mock = await setup(page, s, QUIZ)
+  loseReplies(mock, 1)
+  mock.rpc.quiz_review = () => ({ json: [] })
+  mock.tables.quiz_attempts = () => ({ json: [] })
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await answerAll(page, 'Nobody')
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText(MAYBE)
+  await page.getByRole('button', { name: 'Change question 2' }).click()
+  await answer(page, 'Fire service')
+  await page.getByRole('button', { name: 'Back to your answers' }).click()
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  await expect(page.getByText(FIRST_COUNTS)).toBeVisible()
+  await page.getByRole('button', { name: 'Review answers' }).click()
+  await expect(page.getByRole('heading', { name: 'Review your answers' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back to result' }).click()
+  await expect(page.getByText(FIRST_COUNTS)).toBeVisible()
+})
+
+test('the same answers sent again after a lost reply need no note', async ({ page }) => {
+  const s = state()
+  const mock = await setup(page, s, QUIZ)
+  loseReplies(mock, 2)
+  await begin(page)
+  await answerAll(page)
+  const alert = page.getByRole('main').getByRole('alert')
+  await expect(alert).toHaveText(MAYBE)
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  await expect(alert).toHaveText(MAYBE)
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  await expect(page.getByRole('heading', { name: 'You passed', exact: true })).toBeVisible()
+  await expect(page.getByText(FIRST_COUNTS)).toHaveCount(0)
+})
+
+test('an ordinary refusal keeps its own message, also above the buttons', async ({ page }) => {
+  const mock = await setup(page, state(), QUIZ)
+  mock.rpc.submit_quiz_attempt = () => ({ status: 400, json: { code: 'P0001', message: 'AQS: this course is archived' } })
+  await begin(page)
+  await answerAll(page)
+  const alert = page.getByRole('main').getByRole('alert')
+  await expect(alert).toContainText('Your answers are kept; you can submit again.')
+  const [above, below] = [await alert.boundingBox(), await page.getByRole('button', { name: 'Submit answers' }).boundingBox()]
+  expect(below!.y - (above!.y + above!.height)).toBeGreaterThanOrEqual(0)
+  expect(below!.y - (above!.y + above!.height)).toBeLessThanOrEqual(24)
+  await expect(page.getByText(/You haven't submitted yet/)).toBeVisible()
 })
 
 test('leaving a quiz with answers chosen asks first; without any, or after submitting, it does not', async ({ page }) => {
