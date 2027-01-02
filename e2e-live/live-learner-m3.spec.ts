@@ -155,3 +155,19 @@ test('Home does not say that everything is finished while an unfinished course i
   await page.reload()
   await expect(page.getByText('You have 1 course to finish.')).toBeVisible()
 })
+
+/* Issue 93: the courses that can't be opened are named below the others, also while a filter matches nothing. */
+test('My courses names a course that is not available below the ones that are', async ({ page }) => {
+  await signIn(page)
+  await mockSupabase(page, withHidden('active', [B]))
+  await page.goto('/my-courses')
+  const section = page.getByRole('region', { name: 'Not available right now' })
+  await expect(section).toContainText('The organization is closed for the moment, or your access to it is paused or has ended. Your records are kept.')
+  await expect(section.getByRole('heading', { level: 3 })).toHaveText([HIDDEN.title])
+  await expect(section.getByRole('link')).toHaveCount(0)
+  const table = (await page.getByRole('table', { name: 'My courses' }).boundingBox())!
+  expect((await section.boundingBox())!.y).toBeGreaterThanOrEqual(table.y + table.height + 32)
+  await page.getByRole('tab', { name: /^Completed/ }).click()
+  await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible()
+  await expect(section).toBeVisible()
+})

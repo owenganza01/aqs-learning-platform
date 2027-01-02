@@ -40,6 +40,9 @@ export function unfinishedElsewhere(outline: OutlineModule[], done: ReadonlySet<
   return orderedLessons(outline).find((lesson) => lesson.id !== lessonId && !done.has(lesson.id) && !usedUp.has(lesson.id)) ?? null
 }
 
+/** Why an own course can't be opened: true for a suspended organization, and for a suspended or a removed member (D51). */
+export const WHY_NOT_AVAILABLE = 'The organization is closed for the moment, or your access to it is paused or has ended. Your records are kept.'
+
 export const LESSON_TYPE_LABEL: Record<OutlineLesson['type'], string> = {
   reading: 'Reading',
   video: 'Video',

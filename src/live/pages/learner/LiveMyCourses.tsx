@@ -4,7 +4,7 @@ import { PageHeader } from '../../../components/layout/PageHeader'
 import styles from './MyCourses.module.css'
 import { LiveShell } from '../../components/LiveShell'
 import { Loaded } from '../../components/States'
-import { formatDueDate } from '../../learner-model'
+import { formatDueDate, WHY_NOT_AVAILABLE } from '../../learner-model'
 import { learnerShell } from '../../navigation'
 import { useSession } from '../../session-context'
 import { useResource } from '../../useResource'
@@ -66,7 +66,7 @@ function CourseList({ items }: { items: EnrolledCourse[] }) {
   )
 }
 
-/** D38 #10: courses whose organization is suspended right now, by title only (P11). */
+/** D38 #10, D51: own courses that can't be opened right now, by title only (P11). */
 function Unavailable({ items }: { items: UnavailableCourse[] }) {
   if (items.length === 0) return null
   return (
@@ -74,10 +74,7 @@ function Unavailable({ items }: { items: UnavailableCourse[] }) {
       <h2 id="unavailable-heading" className={styles.courseTitle}>
         Not available right now
       </h2>
-      <Banner tone="info">
-        The organization offering these courses is not available at the moment. Your enrollment and progress are kept and will be
-        there when it returns.
-      </Banner>
+      <Banner tone="info">{WHY_NOT_AVAILABLE}</Banner>
       <ul className={styles.list} aria-label="Courses not available right now">
         {items.map((item) => (
           <li key={item.courseId}>
@@ -138,18 +135,21 @@ export default function LiveMyCourses() {
             }
           })
           return (
-            <div className={styles.view}>
-              <div className={styles.sort}>
-                <Select label="Sort by" value={sort} options={SORTS} onChange={(event) => change({ sort: event.target.value === 'due' ? '' : event.target.value })} />
+            <>
+              <div className={styles.view}>
+                <div className={styles.sort}>
+                  <Select label="Sort by" value={sort} options={SORTS} onChange={(event) => change({ sort: event.target.value === 'due' ? '' : event.target.value })} />
+                </div>
+                <Tabs
+                  label="Filter my courses by status"
+                  variant="pill"
+                  items={items}
+                  value={filter}
+                  onChange={(id) => change({ show: id === 'all' ? '' : id })}
+                />
               </div>
-              <Tabs
-                label="Filter my courses by status"
-                variant="pill"
-                items={items}
-                value={filter}
-                onChange={(id) => change({ show: id === 'all' ? '' : id })}
-              />
-            </div>
+              <Unavailable items={unavailable} />
+            </>
           )
         }}
       </Loaded>
