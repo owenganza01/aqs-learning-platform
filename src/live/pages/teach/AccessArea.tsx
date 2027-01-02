@@ -69,7 +69,7 @@ export function AccessArea({
           </h2>
           {course.status === 'draft' ? <AccessChoice course={course} orgName={orgName} editable={editable} /> : <PublishedAccess course={course} canOpen={canOpen} onChanged={onReload} />}
         </section>
-        {platform ? <PlatformStaff course={course} userId={userId} /> : <CourseStaff course={course} userId={userId} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} />}
+        {platform ? <PlatformStaff course={course} userId={userId} /> : <CourseStaff course={course} userId={userId} isOrgAdmin={isOrgAdmin} editable={course.status !== 'archived'} onChanged={onChanged} />}
         {!platform ? <Learners course={course} userId={userId} isOrgAdmin={isOrgAdmin} learnersPath={learnersPath} /> : null}
       </SaveArea>
       <aside aria-label="About access" className={styles.side}>
@@ -230,9 +230,15 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
   return (
     <section aria-labelledby="course-staff" className={styles.panel}>
       <h2 id="course-staff" className={styles.panelTitle}>
-        Who can edit this course
+        Course staff
       </h2>
-      <p className={styles.panelText}>Course staff write the lessons and propose the course. They can’t approve their own proposal.</p>
+      <p className={styles.panelText}>
+        {course.status === 'draft'
+          ? 'Course staff write the lessons and propose the course. They can’t approve their own proposal.'
+          : course.status === 'published'
+            ? 'Course staff propose corrections, and see every learner’s progress and quiz results. They can’t approve their own proposals.'
+            : 'The course is archived, so its staff can’t be changed.'}
+      </p>
       <ActionFeedback error={run.error} success={message} />
       <Loaded resource={members} label="Loading staff" loading="rows">
         {(list) => {
@@ -255,14 +261,15 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
                       {known.has(s.userId) ? <span className={styles.quiet}>{known.get(s.userId)!.roles.includes('org_admin') ? 'Organization Admin' : 'Instructor'}</span> : null}
                     </span>
                     {manages && course.staff.length > 1 ? (
-                      <Button variant="text" size="sm" disabled={run.busy} onClick={() => run.run(() => authoring.removeStaff(course.id, s.userId), `${nameOf(s.userId)} can no longer edit this course.`)}>
+                      <Button variant="text" size="sm" disabled={run.busy} onClick={() => run.run(() => authoring.removeStaff(course.id, s.userId), `${nameOf(s.userId)} is no longer on the course staff.`)}>
                         Remove<span className="visually-hidden"> {nameOf(s.userId)}</span>
                       </Button>
                     ) : null}
                   </li>
                 ))}
               </ul>
-              {!isOrgAdmin ? <p className={styles.quiet}>An Organization Admin adds and removes course staff.</p> : null}
+              {manages && course.staff.length === 1 ? <p className={styles.quiet}>To remove this person, add someone else first.</p> : null}
+              {!isOrgAdmin && editable ? <p className={styles.quiet}>An Organization Admin adds and removes course staff.</p> : null}
               {manages && !adding ? (
                 <div>
                   <Button variant="secondary" size="sm" disabled={candidates.length === 0} onClick={() => setAdding(true)}>
@@ -276,7 +283,7 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
                   className={styles.inlineForm}
                   onSubmit={async (event) => {
                     event.preventDefault()
-                    if (choice && (await run.run(() => authoring.addStaff(course.id, choice), `${nameOf(choice)} can edit this course.`)).ok) {
+                    if (choice && (await run.run(() => authoring.addStaff(course.id, choice), `${nameOf(choice)} is now on the course staff.`)).ok) {
                       setChoice('')
                       setAdding(false)
                     }

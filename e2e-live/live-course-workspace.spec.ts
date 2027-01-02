@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { allLessons, checklistOf, COURSE_URL, draft, emptyDraft, finished, lessonOf, openWorkspace, PEOPLE, type AuthoringDb } from './authoring-db.js'
+import { allLessons, checklistOf, COURSE_ID, COURSE_URL, draft, emptyDraft, finished, lessonOf, openWorkspace, PEOPLE, type AuthoringDb } from './authoring-db.js'
 import { USER } from './mock-supabase.js'
 
 /*
@@ -335,3 +335,75 @@ test('a copy gets its own address, also with a title that was used before', asyn
   expect(first).toMatch(/^cybersecurity-essentials-for-everyday-work-new-version-[0-9a-f]{8}$/)
   expect(second).not.toBe(first)
 })
+
+/* Issue 63 (D51): the database lets an Organization Admin change the staff of a published course (P3); the page hid it. */
+const staffPanel = (page: Page) => page.getByRole('region', { name: 'Course staff' })
+const JOHN = { user_id: '00000000-0000-4000-8000-0000000000a4', full_name: 'John Habimana', email: 'john@example.test', roles: ['instructor'], status: 'active' }
+/** A course whose staff is Grace, opened by another Organization Admin. */
+function staffed(status: AuthoringDb['course']['status'], changes: Partial<AuthoringDb> = {}) {
+  const s = finished({ roles: ['org_admin'], staff: [GRACE], ...changes })
+  s.course.status = status
+  return s
+}
+const openAccess = async (page: Page, s: AuthoringDb, width = 1440) => {
+  await page.setViewportSize({ width, height: 900 })
+  return openWorkspace(page, s, `${COURSE_URL}?tab=access`, { rpc: { organization_members: () => ({ json: [...PEOPLE.map((p) => (p.user_id === USER.id ? { ...p, roles: s.roles } : p)), JOHN] }) } })
+}
+const LAST_ONE = 'To remove this person, add someone else first.'
+
+for (const width of [1440, 390]) {
+  test(`an admin changes the staff of a published course, but never to nobody, at ${width} px`, async ({ page }) => {
+    const s = staffed('published')
+    const mock = await openAccess(page, s, width)
+    const panel = staffPanel(page)
+    await expect(panel.getByText('Course staff propose corrections, and see every learner’s progress and quiz results. They can’t approve their own proposals.', { exact: true })).toBeVisible()
+    // One person: no Remove, and the way out stands between the list and the button.
+    await expect(panel.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+    const add = panel.getByRole('button', { name: 'Add a person' })
+    const hint = panel.getByText(LAST_ONE, { exact: true })
+    const [list, line, button] = [(await panel.getByRole('list').boundingBox())!, (await hint.boundingBox())!, (await add.boundingBox())!]
+    expect(line.y).toBeGreaterThanOrEqual(list.y + list.height)
+    expect(button.y).toBeGreaterThanOrEqual(line.y + line.height)
+
+    await add.click()
+    await panel.getByLabel('Person').selectOption({ label: 'John Habimana' })
+    await panel.getByRole('button', { name: 'Add to the course' }).click()
+    await expect(panel.getByRole('status')).toHaveText('John Habimana is now on the course staff.')
+    await expect(hint).toHaveCount(0)
+    expect(s.staff).toEqual([GRACE, JOHN.user_id])
+
+    await panel.getByRole('button', { name: 'Remove Grace Uwase' }).click()
+    await expect(panel.getByRole('status')).toHaveText('Grace Uwase is no longer on the course staff.')
+    await expect(hint).toBeVisible()
+    await expect(panel.getByRole('button', { name: /^Remove/ })).toHaveCount(0)
+    expect(s.staff).toEqual([JOHN.user_id])
+    expect(mock.calls.filter((c) => c.name.endsWith('_course_staff')).map((c) => c.body)).toEqual([{ p_course: COURSE_ID, p_user: JOHN.user_id }, { p_course: COURSE_ID, p_user: GRACE }])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  })
+}
+
+test('the staff of a draft keep their sentence, and an admin is told the same about the last person', async ({ page }) => {
+  await openAccess(page, staffed('draft'))
+  await expect(staffPanel(page).getByText('Course staff write the lessons and propose the course. They can’t approve their own proposal.', { exact: true })).toBeVisible()
+  await expect(staffPanel(page).getByText(LAST_ONE, { exact: true })).toBeVisible()
+  await expect(staffPanel(page).getByRole('button', { name: 'Add a person' })).toBeVisible()
+})
+
+test('an instructor of a published course reads who changes its staff, and gets no buttons', async ({ page }) => {
+  await openAccess(page, staffed('published', { roles: ['instructor'], staff: [USER.id] }))
+  const panel = staffPanel(page)
+  await expect(panel.getByText('An Organization Admin adds and removes course staff.', { exact: true })).toBeVisible()
+  await expect(panel.getByText(LAST_ONE)).toHaveCount(0)
+  await expect(panel.getByRole('button')).toHaveCount(0)
+})
+
+for (const roles of [['org_admin'], ['instructor']]) {
+  test(`the staff of an archived course can't be changed, and the page says only that (${roles[0]})`, async ({ page }) => {
+    await openAccess(page, staffed('archived', { roles, staff: [GRACE, USER.id] }))
+    const panel = staffPanel(page)
+    await expect(panel.getByRole('listitem')).toHaveCount(2)
+    await expect(panel.getByText('The course is archived, so its staff can’t be changed.', { exact: true })).toBeVisible()
+    await expect(panel.getByText(/An Organization Admin adds|Course staff (propose|write)/)).toHaveCount(0)
+    await expect(panel.getByRole('button')).toHaveCount(0)
+  })
+}
