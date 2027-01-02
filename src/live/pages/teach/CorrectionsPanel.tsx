@@ -366,7 +366,7 @@ export function CorrectionsPanel({
                 </Button>
               }
             >
-              We couldn’t load the quiz questions just now. You can still correct the titles.
+              We couldn't load the quiz questions just now. You can still correct the titles.
             </Banner>
           ) : null}
           <TextArea id="correction-text" label="Corrected text" rows={target.value === 'lesson_body' ? 10 : 3} value={text} error={problem} onChange={(e) => setText(e.target.value)} />

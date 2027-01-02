@@ -299,7 +299,7 @@ test('without the quiz questions the titles can still be corrected', async ({ pa
   // The same questions as the stand-in gives, once the server is back.
   const questions = [{ quiz_id: 'q4', id: 'qq1', prompt: 'What first?', type: 'single', position: 0, quiz_options: [{ id: 'qq1-o1', label: 'Pay', position: 0 }], quiz_question_explanations: [] }]
   await open(page, s, { tables: { quiz_questions: () => (down ? { status: 500, json: { message: 'down' } } : { json: questions }) } })
-  const problem = panel(page).getByRole('status').filter({ hasText: 'We couldn’t load the quiz questions just now. You can still correct the titles.' })
+  const problem = panel(page).getByRole('status').filter({ hasText: 'We couldn\'t load the quiz questions just now. You can still correct the titles.' })
   await panel(page).getByRole('button', { name: 'Suggest a correction' }).click()
   await page.getByLabel('Where', { exact: true }).selectOption('l1')
   await expect(problem).toHaveCount(0)
