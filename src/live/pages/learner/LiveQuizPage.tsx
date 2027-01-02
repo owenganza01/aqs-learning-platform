@@ -25,6 +25,7 @@ import { useSession } from '../../session-context'
 import { useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { countOf } from '../../../lib/plural'
+import { CourseNotFound } from './CourseNotFound'
 import { CheckAnswers, QuizResult, QuizReview, QuizStart } from './QuizViews'
 
 /*
@@ -46,14 +47,16 @@ export type QuizData = {
   status: QuizStatus
 }
 
-async function loadQuiz(courseId: string, lessonId: string, userId: string): Promise<QuizData | null> {
+/** Nothing when the course can't be read; 'no quiz' when it can, but has no such quiz. */
+async function loadQuiz(courseId: string, lessonId: string, userId: string): Promise<QuizData | 'no quiz' | null> {
   const [detail, enrollment, done, quiz] = await Promise.all([
     getCourseDetail(courseId),
     myEnrollmentFor(userId, courseId),
     myCompletedLessons(userId, [courseId]),
     getQuizForLesson(lessonId),
   ])
-  if (!detail || !quiz) return null
+  if (!detail) return null
+  if (!quiz) return 'no quiz'
   const finished = done.get(courseId) ?? new Set<string>()
   // Only the course's other quizzes matter here: this one's attempts are in its status.
   const otherQuiz = orderedLessons(detail.outline).some((l) => l.type === 'quiz' && l.id !== lessonId && !finished.has(l.id))
@@ -74,7 +77,8 @@ export default function LiveQuizPage() {
       </main>
     )
   }
-  if (!data.data) return <NotFound />
+  if (!data.data) return <CourseNotFound courseId={courseId} />
+  if (data.data === 'no quiz') return <NotFound />
   return (
     <QuizAttempt
       key={lessonId}

@@ -171,3 +171,74 @@ test('My courses names a course that is not available below the ones that are', 
   await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible()
   await expect(section).toBeVisible()
 })
+
+/* Issue 95: an address of an own course that can't be opened right now says so; to anyone else it is an unknown page. */
+const addresses = (id: string) => [`/courses/${id}`, `/learn/courses/${id}/lessons/${LESSONS[0]}`, `/learn/courses/${id}/quizzes/${LESSONS[1]}`, `/learn/courses/${id}/complete`]
+const NOT_FOUND = "We couldn't find that page"
+const UNREADABLE = { ...suspendedTables(), quizzes: () => ({ json: [] }), quiz_attempts: () => ({ json: [] }) }
+
+for (const path of addresses(HIDDEN.id))
+  test(`${path} names an own course that is not available right now`, async ({ page }) => {
+    await signIn(page)
+    await mockSupabase(page, { ...withHidden('active'), tables: UNREADABLE })
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText("This course isn't available right now")
+    const main = page.getByRole('main')
+    await expect(main).toHaveCount(1)
+    await expect(main.getByText('Course not available', { exact: true })).toBeVisible()
+    await expect(main.getByText(HIDDEN.title, { exact: true })).toBeVisible()
+    await expect(main).toContainText('The organization is closed for the moment, or your access to it is paused or has ended. Your records are kept.')
+    await expect(main).toContainText('Ask your organization administrator, or contact AQS, if you think this is a mistake.')
+    await expect(main.getByRole('link')).toHaveText(['Home', 'My courses'])
+    await expect(main.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/learn')
+    await expect(main.getByRole('link', { name: 'My courses' })).toHaveAttribute('href', '/my-courses')
+  })
+
+test('someone never enrolled sees and asks the same for a real closed course and an invented address', async ({ page }) => {
+  await signIn(page)
+  const real = '00000000-0000-4000-8000-0000000000f1' // not A: the test person has the same id
+  const invented = '00000000-0000-4000-8000-0000000000ff'
+  // The database hides the real course from this person, and their own titles hold another course.
+  const mock = await mockSupabase(page, {
+    tables: { ...UNREADABLE, enrollments: () => ({ json: [] }) },
+    rpc: { my_enrolled_course_titles: () => ({ json: [{ course_id: B.id, title: B.title, status: 'published', org_is_active: false }] }) },
+  })
+  for (const at of [0, 1, 2, 3]) {
+    const seen: Array<{ page: string; asked: string[] }> = []
+    for (const id of [real, invented]) {
+      mock.calls.length = 0
+      await page.goto(addresses(id)[at])
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOT_FOUND)
+      await page.waitForLoadState('networkidle')
+      const asked = mock.calls.map((c) => `${c.method} ${c.url} ${JSON.stringify(c.body)}`.replaceAll(id, 'the-course')).sort()
+      seen.push({ page: (await page.locator('body').innerHTML()).replaceAll(id, 'the-course'), asked })
+    }
+    expect(seen[0].asked.some((call) => call.includes('my_enrolled_course_titles'))).toBe(true)
+    expect(seen[1]).toEqual(seen[0])
+    await expect(page.getByText(B.title)).toHaveCount(0)
+  }
+})
+
+test('the titles are asked for only when a signed-in person opens a course that cannot be read', async ({ page }) => {
+  const mock = await mockSupabase(page, { ...withHidden('active'), tables: UNREADABLE })
+  const asked = () => mock.calls.filter((c) => c.name === 'my_enrolled_course_titles').length
+  await page.goto(`/courses/${HIDDEN.id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOT_FOUND)
+  await page.waitForLoadState('networkidle')
+  expect(asked()).toBe(0)
+  // Signed in: a wrong lesson or quiz of a course that can be read stays an unknown page.
+  await signIn(page)
+  mock.tables.courses = () => ({ json: [A] })
+  const wrong = '00000000-0000-4000-8000-0000000000fe'
+  for (const path of [`/learn/courses/${A.id}/lessons/${wrong}`, `/learn/courses/${A.id}/quizzes/${wrong}`]) {
+    await page.goto(path)
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOT_FOUND)
+  }
+  expect(asked()).toBe(0)
+  // When the titles can't be read, the page is the usual one.
+  mock.tables.courses = () => ({ json: [] })
+  mock.rpc.my_enrolled_course_titles = () => ({ status: 500, json: { message: 'down' } })
+  await page.goto(`/courses/${HIDDEN.id}`)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOT_FOUND)
+  expect(asked()).toBeGreaterThan(0)
+})

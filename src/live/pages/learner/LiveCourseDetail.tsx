@@ -9,7 +9,6 @@ import { CourseArtwork } from '../../components/CourseArtwork/CourseArtwork'
 import { courseFacts, courseStructure, objectivesFrom } from '../../course-presentation'
 import { myCertificates } from '../../data/certificates'
 import styles from './CourseDetail.module.css'
-import { NotFound } from '../../../pages/NotFound'
 import { query } from '../../api'
 import { LiveShell } from '../../components/LiveShell'
 import { ErrorBanner, LoadingBlock } from '../../components/States'
@@ -31,6 +30,7 @@ import { useCourseCover } from '../../useCourseCover'
 import { useAction, useResource } from '../../useResource'
 import { Attachments } from './Attachments'
 import { AttemptsHelp } from './AttemptsHelp'
+import { CourseNotFound } from './CourseNotFound'
 import { CourseOutline } from './CourseOutline'
 
 /*
@@ -102,7 +102,7 @@ export default function LiveCourseDetail() {
   const userId = session?.user.id ?? null
   const data = useResource(() => loadDetail(courseId, userId), `${courseId}:${userId}`)
 
-  if (data.state === 'ready' && !data.data) return <NotFound />
+  if (data.state === 'ready' && !data.data) return <CourseNotFound courseId={courseId} />
 
   const page = (
     <>

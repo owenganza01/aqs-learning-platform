@@ -6,7 +6,7 @@ import { CertificateSheet } from '../../components/CertificateSheet/CertificateS
 import { lessonKind, formatCompletionDate, lessonHref, orderedLessons, progressOf } from '../../learner-model'
 import { AttemptsHelp } from './AttemptsHelp'
 import styles from './CourseCompletion.module.css'
-import { NotFound } from '../../../pages/NotFound'
+import { CourseNotFound } from './CourseNotFound'
 import { ActionFeedback, ErrorBanner, LoadingBlock } from '../../components/States'
 import { downloadCertificate, myCertificates } from '../../data/certificates'
 import { getCourseDetail, myCompletedLessons, myEnrollmentFor } from '../../data/learning'
@@ -66,7 +66,7 @@ export default function LiveCompletion() {
       </main>
     )
   }
-  if (!data.data) return <NotFound />
+  if (!data.data) return <CourseNotFound courseId={courseId} />
   const { title, enrollment, certificate, outcomes, lessons, next, blocked, left, remaining, percent } = data.data
 
   if (enrollment?.status !== 'completed') {

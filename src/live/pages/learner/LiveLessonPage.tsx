@@ -7,6 +7,7 @@ import { countOf } from '../../../lib/plural'
 import styles from '../shared/Lesson.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ErrorBanner, ReloadFailed } from '../../components/States'
+import { CourseNotFound } from './CourseNotFound'
 import { Attachments } from './Attachments'
 import { LessonSheet } from '../../components/LessonSheet/LessonSheet'
 import sheetStyles from '../../components/LessonSheet/LessonSheet.module.css'
@@ -85,9 +86,10 @@ export default function LiveLessonPage() {
       </main>
     )
   }
-  const lessons = data.data ? orderedLessons(data.data.detail.outline) : []
+  if (!data.data) return <CourseNotFound courseId={courseId} />
+  const lessons = orderedLessons(data.data.detail.outline)
   const index = lessons.findIndex((l) => l.id === lessonId)
-  if (!data.data || index === -1 || lessons[index].type === 'quiz') return <NotFound />
+  if (index === -1 || lessons[index].type === 'quiz') return <NotFound />
   return (
     <LessonContentView
       key={lessonId}
