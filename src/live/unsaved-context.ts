@@ -18,7 +18,8 @@ export const UnsavedContext = createContext<UnsavedRegistry | null>(null)
 /**
  * Report this form's unsaved state. Returns `release`, for when the item being edited has been deleted.
  * `keptAcross` names an address parameter whose change leaves this form on screen, so it needs no question:
- * the outline of a course stays while the open lesson changes. `save` lets the question offer to save first;
+ * the outline of a course stays while the open lesson changes. '*' is for a form that stays whatever changes in the
+ * address of this page, such as one above a list with its search and filters there. `save` lets the question offer to save first;
  * forms with one save bar pass the same function, and it runs once.
  */
 export function useUnsavedChanges(dirty: boolean, keptAcross?: string, save?: SaveUnsaved): () => void {

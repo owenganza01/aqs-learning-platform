@@ -12,6 +12,7 @@ import { percent } from '../../summary-charts'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useSession } from '../../session-context'
+import { mayLeave, useUnsavedChanges } from '../../unsaved-context'
 import { useAction, useResource } from '../../useResource'
 import { courseStatus, loadTeachCourses, type TeachCourse } from './teach-data'
 import teach from './CourseEditor.module.css'
@@ -144,6 +145,7 @@ export function CreateCourseForm({
 }) {
   const navigate = useNavigate()
   const [title, setTitle] = useState('')
+  const release = useUnsavedChanges(title.trim() !== '', '*')
   const create = useAction(() => authoring.createCourse(orgId, title.trim()))
   return (
     <form
@@ -151,7 +153,9 @@ export function CreateCourseForm({
       onSubmit={async (event) => {
         event.preventDefault()
         const result = await create.run()
-        if (result.ok) navigate(`${base}/courses/${result.value}`)
+        if (!result.ok) return
+        release()
+        navigate(`${base}/courses/${result.value}`)
       }}
       className={teach.createForm}
       aria-label="Create a course"
@@ -163,7 +167,12 @@ export function CreateCourseForm({
           Create draft course
         </Button>
         {onCancel ? (
-          <Button variant="neutral" onClick={onCancel}>
+          <Button
+            variant="neutral"
+            onClick={async () => {
+              if (await mayLeave()) onCancel()
+            }}
+          >
             Cancel
           </Button>
         ) : null}

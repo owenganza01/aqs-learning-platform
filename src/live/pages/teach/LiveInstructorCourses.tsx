@@ -7,6 +7,7 @@ import homeTable from '../../components/Dashboard/HomeTable.module.css'
 import { Loaded } from '../../components/States'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { instructorShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { useSession } from '../../session-context'
@@ -61,12 +62,14 @@ export default function LiveInstructorCourses() {
           )
         }
       />
-      {creating ? (
-        <Card as="section" padding="lg" aria-label="New course" className={styles.newCourse}>
-          <CardHeader title="New course" subtitle="Start a draft. You become its course staff." headingLevel="h2" size="md" />
-          <CreateCourseForm orgId={org.id} base={base} autoFocus onCancel={() => setCreating(false)} />
-        </Card>
-      ) : null}
+      <UnsavedChanges>
+        {creating ? (
+          <Card as="section" padding="lg" aria-label="New course" className={styles.newCourse}>
+            <CardHeader title="New course" subtitle="Start a draft. You become its course staff." headingLevel="h2" size="md" />
+            <CreateCourseForm orgId={org.id} base={base} autoFocus onCancel={() => setCreating(false)} />
+          </Card>
+        ) : null}
+      </UnsavedChanges>
       <Loaded resource={courses} label="Loading courses" loading="table">
         {(list) => (
           <CourseList

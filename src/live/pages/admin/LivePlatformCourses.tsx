@@ -9,6 +9,7 @@ import homeTable from '../../components/Dashboard/HomeTable.module.css'
 import { Loaded } from '../../components/States'
 import { CourseThumbRow } from '../../components/CourseThumb/CourseThumb'
 import { LiveShell } from '../../components/LiveShell'
+import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { listOrgCourses, type OrgCourse } from '../../data/authoring'
 import { platformShell } from '../../navigation'
 import { useResource } from '../../useResource'
@@ -65,12 +66,14 @@ export default function LivePlatformCourses() {
           )
         }
       />
-      {creating ? (
-        <Card padding="lg" as="section" aria-label="New platform course" className={styles.newCourse}>
-          <CardHeader title="New platform course" subtitle="Another Platform Admin approves its publication." headingLevel="h2" size="md" />
-          <CreateCourseForm orgId={null} base="/admin" autoFocus onCancel={() => setCreating(false)} />
-        </Card>
-      ) : null}
+      <UnsavedChanges>
+        {creating ? (
+          <Card padding="lg" as="section" aria-label="New platform course" className={styles.newCourse}>
+            <CardHeader title="New platform course" subtitle="Another Platform Admin approves its publication." headingLevel="h2" size="md" />
+            <CreateCourseForm orgId={null} base="/admin" autoFocus onCancel={() => setCreating(false)} />
+          </Card>
+        ) : null}
+      </UnsavedChanges>
       <Loaded resource={data} label="Loading courses" loading="table">
         {({ platform, pending }) => (
           <>
