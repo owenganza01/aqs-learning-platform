@@ -14,7 +14,7 @@ import { orgLearningSummary, type OrgCourseSummary } from '../../data/summaries'
 import { orgAdminShell } from '../../navigation'
 import { useCurrentOrg } from '../../org-context'
 import { percent } from '../../summary-charts'
-import { useResource } from '../../useResource'
+import { useResource, useTryAgain } from '../../useResource'
 import { courseStatus, withDeclines } from '../teach/teach-data'
 import sectionStyles from '../admin/Sections.module.css'
 
@@ -107,6 +107,7 @@ export default function LiveOrgAdminDashboard() {
     ])
     return { members, invitations, courses: withDeclines(courses, tasks), tasks, tasksFailed: failed, summary, loadedAt: Date.now() }
   }, org.id, { keepAs: 'org-dashboard' })
+  const tryAgain = useTryAgain(data.state === 'ready' && !data.data.tasksFailed, data.reload)
   const base = `/o/${org.slug}`
 
   const columns: Array<TableColumn<CourseRow>> = [
@@ -190,12 +191,12 @@ export default function LiveOrgAdminDashboard() {
                   <Banner
                     tone="warning"
                     action={
-                      <Button variant="secondary" size="sm" onClick={data.reload}>
+                      <Button variant="secondary" size="sm" onClick={tryAgain}>
                         Try again
                       </Button>
                     }
                   >
-                    We couldn’t check for waiting corrections and captions just now.
+                    We couldn't check for waiting corrections and captions just now.
                   </Banner>
                 </div>
               ) : null}

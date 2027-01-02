@@ -136,8 +136,8 @@ test('the course itself carries the same badge as the lists', async ({ page }) =
 
 // Issues 61 and 86: captions and corrections waited without anyone being told.
 const attention = (page: Page) => page.getByRole('region', { name: 'Needs your attention' })
-const OVERVIEW_FAILED = 'We couldn’t check for waiting corrections and captions just now.'
-const COURSES_FAILED = 'We couldn’t check for waiting corrections just now.'
+const OVERVIEW_FAILED = "We couldn't check for waiting corrections and captions just now."
+const COURSES_FAILED = "We couldn't check for waiting platform courses and corrections just now."
 const LIVE = course(5, 'ZZ Second published course', { status: 'published' })
 
 test('the organization overview lists captions and corrections that wait, in order', async ({ page }) => {
@@ -215,6 +215,38 @@ for (const { path, platform, failed } of [
     await expect(row(page, 'ZZ Published course')).toBeVisible()
     await expect(page.getByText(failed)).toHaveCount(0)
     await expect(attention(page)).toHaveCount(0)
+  })
+}
+
+// The button goes away with the notice when it works: the focus goes to the page, without scrolling it.
+for (const { path, platform, failed } of [
+  { path: '/o/abc/manage', platform: false, failed: OVERVIEW_FAILED },
+  { path: '/admin/courses', platform: true, failed: COURSES_FAILED },
+]) {
+  test(`${path} keeps the focus on "Try again" when it fails again, and moves it to the page when it works`, async ({ page }) => {
+    let answer: { status?: number; json: unknown } = FAILED
+    await page.setViewportSize({ width: 1024, height: 500 })
+    const mock = await setup(page, { platform, rpc: { course_tasks: () => answer } })
+    const asked = () => mock.calls.filter((c) => c.name === 'course_tasks').length
+    await page.goto(path)
+    const again = page.getByRole('status').filter({ hasText: failed }).getByRole('button', { name: 'Try again' })
+    await expect(again).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    // Opening the page moves nothing.
+    await expect(page.locator('#main-content')).not.toBeFocused()
+
+    const before = asked()
+    await again.focus()
+    await page.keyboard.press('Enter')
+    await expect.poll(asked).toBeGreaterThan(before)
+    await page.waitForLoadState('networkidle')
+    await expect(again).toBeFocused()
+
+    answer = { json: [] }
+    await page.keyboard.press('Enter')
+    await expect(page.getByText(failed)).toHaveCount(0)
+    await expect(page.locator('#main-content')).toBeFocused()
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
   })
 }
 

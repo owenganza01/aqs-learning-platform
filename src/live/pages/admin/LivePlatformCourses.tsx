@@ -14,7 +14,7 @@ import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { courseTasks, listOrgCourses, type CourseTask, type OrgCourse } from '../../data/authoring'
 import { platformShell } from '../../navigation'
 import { countOf } from '../../../lib/plural'
-import { useResource } from '../../useResource'
+import { useResource, useTryAgain } from '../../useResource'
 import { CourseList } from '../teach/CourseList'
 import { CreateCourseForm } from '../teach/LiveInstructorDashboard'
 import { courseStatus, withDeclines } from '../teach/teach-data'
@@ -71,6 +71,7 @@ export default function LivePlatformCourses() {
     ])
     return { platform: withDeclines(platform, tasks), waiting: attention(pending, tasks), tasksFailed: failed }
   }, 'platform-courses', { keepAs: 'platform-courses' })
+  const tryAgain = useTryAgain(data.state === 'ready' && !data.data.tasksFailed, data.reload)
 
   const columns: Array<TableColumn<OrgCourse>> = [
     {
@@ -117,12 +118,12 @@ export default function LivePlatformCourses() {
                 <Banner
                   tone="warning"
                   action={
-                    <Button variant="secondary" size="sm" onClick={data.reload}>
+                    <Button variant="secondary" size="sm" onClick={tryAgain}>
                       Try again
                     </Button>
                   }
                 >
-                  We couldn’t check for waiting corrections just now.
+                  We couldn't check for waiting platform courses and corrections just now.
                 </Banner>
               </div>
             ) : null}
