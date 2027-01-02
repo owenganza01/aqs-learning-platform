@@ -206,7 +206,7 @@ test('7-5 Platform Admin: counts only from the platform report; no learning summ
   expect(await figure('Published courses')).toBe('6|1 draft in progress')
   expect(await figure('Open invitations')).toBe('4|Not accepted yet')
   // The waiting lists were not answered here: the page says so instead of claiming nothing waits.
-  await expect(page.getByText(/couldn't check every waiting request and video/)).toBeVisible()
+  await expect(page.getByText(/couldn't check everything that is waiting just now/)).toBeVisible()
   expect(mock.calls.filter((c) => c.kind === 'rpc' && c.name.endsWith('learning_summary'))).toEqual([])
 })
 

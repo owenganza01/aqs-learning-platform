@@ -7,6 +7,7 @@ import { countOf } from '../../../lib/plural'
 import styles from '../shared/Lesson.module.css'
 import { NotFound } from '../../../pages/NotFound'
 import { ErrorBanner, ReloadFailed } from '../../components/States'
+import { CourseNotFound } from './CourseNotFound'
 import { Attachments } from './Attachments'
 import { LessonSheet } from '../../components/LessonSheet/LessonSheet'
 import sheetStyles from '../../components/LessonSheet/LessonSheet.module.css'
@@ -23,6 +24,7 @@ import {
   type LessonContent,
   type OutlineModule,
 } from '../../data/learning'
+import { myUsedUpQuizzes } from '../../data/quizzes'
 import { lessonKind, lessonHref, orderedLessons, unfinishedElsewhere } from '../../learner-model'
 import { useSession } from '../../session-context'
 import { useAction, useResource } from '../../useResource'
@@ -38,18 +40,21 @@ type LessonData = {
   detail: CourseDetail
   enrollment: Enrollment | null
   done: Set<string>
+  /** Issue 68: lessons whose quiz has no attempts left. */
+  usedUp: Set<string>
   content: LessonContent
 }
 
 async function loadLesson(courseId: string, lessonId: string, userId: string): Promise<LessonData | null> {
-  const [detail, enrollment, done, content] = await Promise.all([
+  const [detail, enrollment, done, content, usedUp] = await Promise.all([
     getCourseDetail(courseId),
     myEnrollmentFor(userId, courseId),
     myCompletedLessons(userId, [courseId]),
     getLessonContent(lessonId),
+    myUsedUpQuizzes(userId, courseId),
   ])
   if (!detail) return null
-  return { detail, enrollment, done: done.get(courseId) ?? new Set(), content }
+  return { detail, enrollment, done: done.get(courseId) ?? new Set(), usedUp, content }
 }
 
 export default function LiveLessonPage() {
@@ -81,9 +86,10 @@ export default function LiveLessonPage() {
       </main>
     )
   }
-  const lessons = data.data ? orderedLessons(data.data.detail.outline) : []
+  if (!data.data) return <CourseNotFound courseId={courseId} />
+  const lessons = orderedLessons(data.data.detail.outline)
   const index = lessons.findIndex((l) => l.id === lessonId)
-  if (!data.data || index === -1 || lessons[index].type === 'quiz') return <NotFound />
+  if (index === -1 || lessons[index].type === 'quiz') return <NotFound />
   return (
     <LessonContentView
       key={lessonId}
@@ -119,7 +125,9 @@ function LessonContentView({
   const percent = lessons.length ? Math.round((data.done.size / lessons.length) * 100) : 0
   const readOnly = course.status === 'archived'
   // WP-5: at the end of the course, go to what is still unfinished instead of a dead end.
-  const unfinished = readOnly ? null : unfinishedElsewhere(outline, data.done, lesson.id)
+  const unfinished = readOnly ? null : unfinishedElsewhere(outline, data.done, lesson.id, data.usedUp)
+  // Issue 68: a quiz with no attempts left is passed over while another lesson is open, and else shows its result.
+  const nextUsedUp = !readOnly && next !== null && data.usedUp.has(next.id)
   const [outlineOpen, setOutlineOpen] = useState(false)
   const outlineId = useId()
   // A long outline scrolls on its own; bring the current lesson into it without moving the page.
@@ -132,6 +140,7 @@ function LessonContentView({
     if (offset < 0 || offset > box.clientHeight - 80) box.scrollTop += offset - box.clientHeight / 3
   }, [lesson.id])
   const complete = useAction(() => completeLesson(lesson.id))
+  const [marked, setMarked] = useState(false)
   // CM2-4: the saved video position is kept per learner (browser storage only).
   const { userId: sessionUserId } = useSession()
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -172,22 +181,29 @@ function LessonContentView({
         disabled={settled}
         loading={complete.busy}
         onClick={async () => {
-          if ((await complete.run()).ok) onCompleted()
+          if (!(await complete.run()).ok) return
+          setMarked(true)
+          onCompleted()
         }}
       >
         {isDone ? 'Completed' : 'Mark as done'}
       </Button>
-      {next ? (
-        <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, next)} iconEnd="arrowRight">
-          {next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
-        </ButtonLink>
-      ) : data.enrollment.status === 'completed' ? (
+      {/* Issue 70: the last lesson to finish is not always the last in order. Looking back later still leads on. */}
+      {data.enrollment.status === 'completed' && (marked || !next) ? (
         <ButtonLink variant="primary" to={`/learn/courses/${course.id}/complete`} iconEnd="arrowRight">
           Finish course
+        </ButtonLink>
+      ) : next && !(nextUsedUp && unfinished) ? (
+        <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, next)} iconEnd="arrowRight">
+          {nextUsedUp ? 'See result' : next.type === 'quiz' ? 'Go to quiz' : 'Next lesson'}
         </ButtonLink>
       ) : unfinished ? (
         <ButtonLink variant={settled ? 'primary' : 'secondary'} to={lessonHref(course.id, unfinished)} iconEnd="arrowRight">
           Next unfinished lesson
+        </ButtonLink>
+      ) : !readOnly && data.usedUp.size > 0 ? (
+        <ButtonLink variant={settled ? 'primary' : 'secondary'} to={`/courses/${course.id}`}>
+          Back to course
         </ButtonLink>
       ) : (
         <Button variant="primary" disabled iconEnd="arrowRight">

@@ -1,5 +1,6 @@
 import { AppError, client, query, rpc, rpcIfPresent, toAppError } from '../api'
 import { resumeOptions, type OptionDraft, type SaveProgress } from './quiz-save'
+import { slugify } from '../slug'
 import { checkDocument, contentMatches, DOCUMENT_MESSAGES, SNIFF_BYTES } from '../components/DocumentUpload/document-files'
 import type { ChecklistItem } from '../pages/teach/publication-checklist'
 import type { LessonType } from './learning'
@@ -36,6 +37,8 @@ export interface OrgCourse {
   summary: string | null
   category: string | null
   thumbnailPath: string | null
+  /** When the draft was last declined, if it was not proposed again; filled from courseTasks(). */
+  declinedAt?: string | null
 }
 
 type OrgCourseRow = {
@@ -359,11 +362,40 @@ export async function publicationChecklist(courseId: string): Promise<ChecklistI
   return answer.value.map((r) => ({ code: r.code, moduleId: r.module_id, lessonId: r.lesson_id, lessonTitle: r.lesson_title, detail: r.detail, message: r.message }))
 }
 
-/** 0047: why the last request to publish this draft was declined, until it is proposed again. */
+/** 0047: why this draft was last declined, while it is not proposed again. Withdrawing a new request brings it back (0053). */
 export async function lastDecline(courseId: string): Promise<{ reason: string; declinedAt: string } | null> {
   const answer = await rpcIfPresent<Array<{ reason: string; declined_at: string }>>('course_last_decline', { p_course: courseId })
   const row = answer.missing ? undefined : answer.value[0]
   return row ? { reason: row.reason, declinedAt: row.declined_at } : null
+}
+
+export interface CourseTask {
+  courseId: string
+  title: string
+  /** Proposed by someone else, for an admin to decide. */
+  toApprove: boolean
+  declinedAt: string | null
+  captionsToCheck: number
+  /** Never the caller's own corrections. */
+  correctionsToDecide: number
+}
+
+/**
+ * 0053: what waits on an organization's courses, or on the platform's when orgId is null. Only courses with something
+ * to tell this person. Never rejects: `failed` says that it could not be asked; before the migration nothing waits.
+ */
+export async function courseTasks(orgId: string | null): Promise<{ tasks: CourseTask[]; failed: boolean }> {
+  type Row = { course_id: string; course_title: string; to_approve: boolean; declined_at: string | null; captions_to_check: number; corrections_to_decide: number }
+  try {
+    const answer = await rpcIfPresent<Row[]>('course_tasks', { p_org: orgId })
+    const rows = answer.missing ? [] : answer.value
+    return {
+      tasks: rows.map((r) => ({ courseId: r.course_id, title: r.course_title, toApprove: r.to_approve, declinedAt: r.declined_at, captionsToCheck: r.captions_to_check, correctionsToDecide: r.corrections_to_decide })),
+      failed: false,
+    }
+  } catch {
+    return { tasks: [], failed: true }
+  }
 }
 
 function checkFile(file: File, types: string[], maxBytes: number, typeMessage: string, sizeMessage: string) {
@@ -409,16 +441,20 @@ function splitFull(full: string): { bucket: string; path: string } {
   return { bucket: full.slice(0, slash), path: full.slice(slash + 1) }
 }
 
+/** A course address that can't be refused (0007: 3 to 80 characters, used once). Nobody sees it: courses open by ID. */
+const courseSlug = (title: string) => [slugify(title, 71), crypto.randomUUID().slice(0, 8)].filter(Boolean).join('-')
+
 export const authoring = {
-  createCourse: (orgId: string | null, title: string, slug: string) =>
-    rpc<string>('create_course', { p_org: orgId, p_title: title, p_slug: slug }),
-  updateDetails: (courseId: string, d: { title: string; summary: string; visibility: string; enrollmentPolicy: string }) =>
+  createCourse: (orgId: string | null, title: string) =>
+    rpc<string>('create_course', { p_org: orgId, p_title: title, p_slug: courseSlug(title) }),
+  /** What is left out stays as it is (0053), so a form sends only its own fields. */
+  updateDetails: (courseId: string, d: { title?: string; summary?: string; visibility?: string; enrollmentPolicy?: string }) =>
     rpc('update_course_details', {
       p_course: courseId,
-      p_title: d.title,
-      p_summary: d.summary,
-      p_visibility: d.visibility,
-      p_enrollment_policy: d.enrollmentPolicy,
+      p_title: d.title ?? null,
+      p_summary: d.summary ?? null,
+      p_visibility: d.visibility ?? null,
+      p_enrollment_policy: d.enrollmentPolicy ?? null,
     }),
   setFacts: (courseId: string, f: { category: string; level: string; durationMinutes: number | null; outcomes: string[] }) =>
     rpc('set_course_facts', {
@@ -438,7 +474,8 @@ export const authoring = {
   reorderModules: (courseId: string, ids: string[]) => rpc('reorder_course_modules', { p_course: courseId, p_modules: ids }),
   addLesson: (moduleId: string, title: string, type: LessonType) =>
     rpc<string>('add_lesson', { p_module: moduleId, p_title: title, p_type: type }),
-  renameLesson: (lessonId: string, title: string) => rpc('rename_lesson', { p_lesson: lessonId, p_title: title }),
+  /** `opened`: the saved title the person started from. Refused ('changed') when someone saved another one since (0053); so is setBody. Without it, the last save wins. */
+  renameLesson: (lessonId: string, title: string, opened?: string) => rpc('rename_lesson', { p_lesson: lessonId, p_title: title, p_expected: opened }),
   deleteLesson: (lessonId: string) => rpc('delete_lesson', { p_lesson: lessonId }),
   reorderLessons: (moduleId: string, ids: string[]) => rpc('reorder_lessons', { p_module: moduleId, p_lessons: ids }),
   /** 0051: to the end of another module of the same course. */
@@ -446,7 +483,7 @@ export const authoring = {
     const result = await rpcIfPresent('move_lesson', { p_lesson: lessonId, p_module: moduleId })
     if (result.missing) throw new AppError('invalid', "Moving a lesson to another module isn't available here yet. Nothing was changed.")
   },
-  setBody: (lessonId: string, body: string) => rpc('set_lesson_body', { p_lesson: lessonId, p_body: body }),
+  setBody: (lessonId: string, body: string, opened: string) => rpc('set_lesson_body', { p_lesson: lessonId, p_body: body, p_expected: opened }),
 
   /**
    * Add one document to a lesson (A10; 0027). The file is checked first (type and size, the
@@ -588,22 +625,11 @@ export const authoring = {
   declinePublication: (courseId: string, reason: string) =>
     rpc('decline_course_publication', { p_course: courseId, p_reason: reason }),
   archive: (courseId: string, reason: string) => rpc('archive_course', { p_course: courseId, p_reason: reason }),
-  clone: (courseId: string, title: string, slug: string) =>
-    rpc<string>('clone_course', { p_course: courseId, p_title: title, p_slug: slug }),
+  clone: (courseId: string, title: string) =>
+    rpc<string>('clone_course', { p_course: courseId, p_title: title, p_slug: courseSlug(title) }),
 
   addStaff: (courseId: string, userId: string) => rpc('add_course_staff', { p_course: courseId, p_user: userId }),
   removeStaff: (courseId: string, userId: string) => rpc('remove_course_staff', { p_course: courseId, p_user: userId }),
-}
-
-/** A URL-safe slug from a title (the database checks the format again). */
-export function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80)
 }
 
 export interface BuilderOption {
@@ -629,6 +655,8 @@ export interface BuilderQuiz {
   retakeAfterPass: boolean
   revealPolicy: 'after_final_attempt' | 'never'
   questions: BuilderQuestion[]
+  /** This person doesn't get the answer keys: nothing here says which answers are correct. */
+  keysHidden: boolean
 }
 
 const QUESTION_COLUMNS = 'id, prompt, type, position, quiz_options(id, label, position), quiz_question_explanations(body)'
@@ -698,7 +726,27 @@ export async function getBuilderQuiz(lessonId: string, courseId: string): Promis
     retakeAfterPass: row.retake_after_pass,
     revealPolicy: row.reveal_policy,
     questions: (row.quiz_questions ?? []).map((q) => questionOf(q, keys)).sort((a, b) => a.position - b.position),
+    // Every answer is stored together with its key (0009), so answers without any key mean the keys were kept back.
+    keysHidden: keys.length === 0 && (row.quiz_questions ?? []).some((q) => (q.quiz_options ?? []).length > 0),
   }
+}
+
+export interface QuestionTexts {
+  id: string
+  quizId: string
+  prompt: string
+  /** Empty when there is none, or when this person may not read it (G8). */
+  explanation: string
+  options: Array<{ id: string; label: string }>
+}
+
+/** The texts of a course's quiz questions, in order; never which answers are correct. */
+export async function courseQuestions(courseId: string): Promise<QuestionTexts[]> {
+  const rows = await query<Array<QuestionRow & { quiz_id: string }>>((db) => db.from('quiz_questions').select(`quiz_id, ${QUESTION_COLUMNS}`).eq('course_id', courseId))
+  return rows
+    .map((row) => ({ quizId: row.quiz_id, ...questionOf(row, []) }))
+    .sort((a, b) => a.position - b.position)
+    .map(({ id, quizId, prompt, explanation, options }) => ({ id, quizId, prompt, explanation, options: options.map((o) => ({ id: o.id, label: o.label })) }))
 }
 
 export const quizAuthoring = {

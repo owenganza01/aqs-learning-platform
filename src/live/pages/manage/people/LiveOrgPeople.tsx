@@ -6,6 +6,7 @@ import { EmailDomains } from '../../../components/EmailDomains'
 import { FocusOnOpen } from '../../../components/FocusOnOpen'
 import { LiveShell } from '../../../components/LiveShell'
 import { Loaded, ReloadFailed } from '../../../components/States'
+import { UnsavedChanges } from '../../../components/UnsavedChanges'
 import { organizationDomains } from '../../../data/domains'
 import { countInactiveMemberships, listInvitations, listMembers, listSuspendedMembers } from '../../../data/orgAdmin'
 import { orgAdminShell } from '../../../navigation'
@@ -61,18 +62,24 @@ export default function LiveOrgPeople() {
       />
       {/* A link opened the dialog: the address says so only once, and closing it goes to the button above. */}
       {params.has('invite') ? <FocusOnOpen target="invite-people" onDone={() => go(view)} /> : null}
-      {inviting ? (
-        <InviteDialog
-          orgId={org.id}
-          startRole={params.get('invite') === 'instructor' ? 'instructor' : 'learner'}
-          onSent={(added) => {
-            setSent((before) => [...linksToCopy(before), ...added])
-            invitations.reload()
-            go('invitations')
-          }}
-          onClose={() => setInviting(false)}
-        />
-      ) : null}
+      <UnsavedChanges
+        title="Leave without sending?"
+        message="The addresses you typed aren't sent yet. If you leave now, they're lost."
+        leaveLabel="Leave without sending"
+      >
+        {inviting ? (
+          <InviteDialog
+            orgId={org.id}
+            startRole={params.get('invite') === 'instructor' ? 'instructor' : 'learner'}
+            onSent={(added) => {
+              setSent((before) => [...linksToCopy(before), ...added])
+              invitations.reload()
+              go('invitations')
+            }}
+            onClose={() => setInviting(false)}
+          />
+        ) : null}
+      </UnsavedChanges>
       <Tabs
         label="People"
         value={view}

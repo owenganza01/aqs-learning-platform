@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { PageHeader } from '../../../../components/layout/PageHeader'
 import { Badge, ButtonLink, EmptyState, Pagination, ProgressBar, Select, Table, Tabs, TextField, usePagination, type TableColumn } from '../../../../components/ui'
 import { isOverdue } from '../../../../lib/format-date'
+import { cx } from '../../../../lib/cx'
 import { countOf } from '../../../../lib/plural'
 import { rpc } from '../../../api'
 import { ListPanel } from '../../../components/ListPanel/ListPanel'
@@ -53,6 +54,8 @@ export default function LiveTeachLearners() {
   const taught = courses.state === 'ready' ? courses.data.filter((c) => c.status !== 'draft').sort((a, b) => Number(a.status === 'archived') - Number(b.status === 'archived')) : []
   const selected = taught.find((c) => c.id === params.get('course')) ?? taught[0] ?? null
   const canAssign = isAdmin && selected?.status === 'published'
+  // Issue 89: an admin who isn't on the course staff gets current members only (G1), whether or not someone is left out.
+  const membersOnly = isAdmin && selected !== null && !selected.staffIds.includes(userId ?? '')
 
   return (
     <LiveShell shell={instructorShell(org.slug, org.name)}>
@@ -74,6 +77,7 @@ export default function LiveTeachLearners() {
               key={selected.id}
               courseId={selected.id}
               canAssign={canAssign}
+              membersOnly={membersOnly}
               closed={selected.status === 'archived'}
               picker={
                 <Select
@@ -98,8 +102,8 @@ export default function LiveTeachLearners() {
   )
 }
 
-/** `closed`: the course is archived. It can no longer be finished, so nobody is late with it. */
-function CourseLearners({ courseId, canAssign, closed, picker }: { courseId: string; canAssign: boolean; closed: boolean; picker: ReactNode }) {
+/** `closed`: the course is archived. It can no longer be finished, so nobody is late with it. `membersOnly`: suspended and former members are left out. */
+function CourseLearners({ courseId, canAssign, membersOnly, closed, picker }: { courseId: string; canAssign: boolean; membersOnly: boolean; closed: boolean; picker: ReactNode }) {
   const [params, setParams] = useSearchParams()
   const view = params.get('tab') === 'results' ? 'results' : 'progress'
   const data = useResource(async () => {
@@ -130,6 +134,7 @@ function CourseLearners({ courseId, canAssign, closed, picker }: { courseId: str
           </p>
         ) : null}
       </div>
+      {membersOnly ? <p className={cx(styles.quiet, styles.note)}>This page shows your current members only. Records of suspended and former members are kept.</p> : null}
       {data.state === 'ready' && data.reloadError ? <ReloadFailed error={data.reloadError} onRetry={data.reload} /> : null}
       <Loaded resource={data} label="Loading learners" loading="table">
         {({ people: rows, results }) => (
@@ -143,8 +148,8 @@ function CourseLearners({ courseId, canAssign, closed, picker }: { courseId: str
               setParams(next, { replace: true })
             }}
             items={[
-              { id: 'progress', label: 'Progress', count: rows.length, content: <Progress people={rows} canAssign={canAssign} /> },
-              { id: 'results', label: 'Quiz results', count: results.length, countLabel: results.length === 1 ? 'quiz' : 'quizzes', content: <Results quizzes={results} /> },
+              { id: 'progress', label: 'Progress', count: rows.length, content: <Progress people={rows} canAssign={canAssign} membersOnly={membersOnly} /> },
+              { id: 'results', label: 'Quiz results', count: results.length, countLabel: results.length === 1 ? 'quiz' : 'quizzes', content: <Results quizzes={results} membersOnly={membersOnly} /> },
             ]}
           />
         )}
@@ -197,7 +202,7 @@ const PROGRESS_COLUMNS: Array<TableColumn<Person>> = [
   { key: 'status', header: 'Status', render: (r) => <StateBadge person={r} /> },
 ]
 
-function Progress({ people, canAssign }: { people: Person[]; canAssign: boolean }) {
+function Progress({ people, canAssign, membersOnly }: { people: Person[]; canAssign: boolean; membersOnly: boolean }) {
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<LearnerState | ''>('')
   const needle = query.trim().toLowerCase()
@@ -223,7 +228,7 @@ function Progress({ people, canAssign }: { people: Person[]; canAssign: boolean 
         getRowKey={(r) => r.user_id}
         emptyMessage={
           people.length === 0 ? (
-            <EmptyState title="No one is enrolled yet" description={canAssign ? 'Use Assign learners to give this course to your members.' : 'Learners appear here when they enroll, or when an Organization Admin assigns the course.'} />
+            <EmptyState title={membersOnly ? 'No current members are enrolled' : 'No one is enrolled yet'} description={canAssign ? 'Use Assign learners to give this course to your members.' : 'Learners appear here when they enroll, or when an Organization Admin assigns the course.'} />
           ) : (
             <EmptyState title="No learners match" description="Try another name, or show everyone." />
           )
@@ -242,7 +247,7 @@ const RESULT_COLUMNS: Array<TableColumn<ResultRow>> = [
   { key: 'last', header: 'Last attempt', render: (r) => formatDate(r.last_submitted_at) },
 ]
 
-function Results({ quizzes }: { quizzes: QuizResults[] }) {
+function Results({ quizzes, membersOnly }: { quizzes: QuizResults[]; membersOnly: boolean }) {
   const [chosen, setChosen] = useState('')
   const [query, setQuery] = useState('')
   const quiz = quizzes.find((q) => q.id === chosen) ?? quizzes[0] ?? null
@@ -269,7 +274,13 @@ function Results({ quizzes }: { quizzes: QuizResults[] }) {
           columns={RESULT_COLUMNS}
           rows={paged.items}
           getRowKey={(r) => r.user_id}
-          emptyMessage={quiz.rows.length === 0 ? <EmptyState title="No attempts yet" description="Results appear here after learners submit this quiz." /> : <EmptyState title="No learners match" description="Try another name." />}
+          emptyMessage={
+            quiz.rows.length === 0 ? (
+              <EmptyState title={membersOnly ? 'No attempts by current members' : 'No attempts yet'} description={`Results appear here after ${membersOnly ? 'they' : 'learners'} submit this quiz.`} />
+            ) : (
+              <EmptyState title="No learners match" description="Try another name." />
+            )
+          }
         />
         <Pagination label="Quiz results" noun="learners" singular="learner" page={paged.page} pageCount={paged.pageCount} start={paged.start} end={paged.end} total={paged.total} onPageChange={paged.setPage} />
       </ListPanel>

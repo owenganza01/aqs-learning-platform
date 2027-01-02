@@ -1,5 +1,5 @@
 import { query } from '../../api'
-import { listOrgCourses, type AuthoringCourse, type OrgCourse } from '../../data/authoring'
+import { courseTasks, listOrgCourses, type AuthoringCourse, type CourseTask, type OrgCourse } from '../../data/authoring'
 import { courseLearningSummary, type CourseSummary } from '../../data/summaries'
 
 export interface TeachCourse extends OrgCourse {
@@ -25,14 +25,21 @@ export async function myTeachCourses(orgId: string, userId: string, onlyMine: bo
  * The row count is kept only as a fallback for a database without 0023.
  */
 export async function loadTeachCourses(orgId: string, userId: string, onlyMine: boolean): Promise<TeachCourse[]> {
+  const asked = courseTasks(orgId)
   const courses = await myTeachCourses(orgId, userId, onlyMine)
   // Drafts have no learners: enrolment and assignment need a published course (0008).
-  const counts = await enrolmentCounts(courses.filter((c) => c.status !== 'draft').map((c) => c.id))
-  return courses.map((c) => {
+  const [counts, { tasks }] = await Promise.all([enrolmentCounts(courses.filter((c) => c.status !== 'draft').map((c) => c.id)), asked])
+  return withDeclines(courses, tasks).map((c) => {
     const { enrolled, completed, figures } = counts.get(c.id) ?? { enrolled: 0, completed: 0, figures: null }
     // An archived course can no longer be finished, so nothing in it is overdue.
     return { ...c, enrolled, completed, figures: figures && c.status === 'archived' ? { ...figures, overdue: 0 } : figures }
   })
+}
+
+/** Issue 74: marks the drafts that were declined and not proposed again. */
+export function withDeclines(courses: OrgCourse[], tasks: CourseTask[]): OrgCourse[] {
+  const declined = new Map(tasks.map((t) => [t.courseId, t.declinedAt]))
+  return courses.map((c) => ({ ...c, declinedAt: declined.get(c.id) ?? null }))
 }
 
 async function enrolmentCounts(ids: string[]): Promise<Map<string, Counts>> {
@@ -65,9 +72,10 @@ export function isOwnerAdmin(course: Pick<AuthoringCourse, 'ownerType' | 'orgId'
 
 export type StatusInfo = { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' }
 
-export function courseStatus(course: Pick<OrgCourse, 'status' | 'publicationRequestedAt'>): StatusInfo {
+export function courseStatus(course: Pick<OrgCourse, 'status' | 'publicationRequestedAt' | 'declinedAt'>): StatusInfo {
   if (course.status === 'published') return { label: 'Published', tone: 'info' }
   if (course.status === 'archived') return { label: 'Archived', tone: 'neutral' }
   if (course.publicationRequestedAt) return { label: 'Awaiting approval', tone: 'warning' }
+  if (course.declinedAt) return { label: 'Not approved', tone: 'warning' }
   return { label: 'Draft', tone: 'neutral' }
 }

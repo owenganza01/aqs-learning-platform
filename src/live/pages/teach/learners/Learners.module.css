@@ -36,6 +36,10 @@
   line-height: var(--leading-caption);
 }
 
+.note {
+  margin-bottom: var(--space-16);
+}
+
 .progress {
   display: grid;
   grid-template-columns: minmax(64px, 160px) auto;

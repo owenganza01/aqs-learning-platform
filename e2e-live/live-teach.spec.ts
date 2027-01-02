@@ -37,7 +37,7 @@ test('an instructor edits a draft and proposes it; the course then locks', async
         return { json: 'm2' }
       },
       set_lesson_body: ({ body }) => {
-        expect(body).toEqual({ p_lesson: 'l1', p_body: 'Know your exits and assembly points.' })
+        expect(body).toEqual({ p_lesson: 'l1', p_body: 'Know your exits and assembly points.', p_expected: 'Know your exits.' })
         return { json: null }
       },
       request_course_publication: () => {

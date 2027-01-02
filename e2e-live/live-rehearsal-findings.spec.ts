@@ -168,11 +168,14 @@ async function asOrg(page: Page, roles: string[], learners: unknown[] = []) {
 test('an Organization Admin gets from Learners, and from a published course, to the form that assigns it', async ({ page }) => {
   await asOrg(page, ['org_admin'])
   await page.goto('/o/larkfield/teach/learners')
-  await expect(page.getByText('No one is enrolled yet')).toBeVisible()
+  await expect(page.getByText('No current members are enrolled')).toBeVisible()
   await page.getByRole('link', { name: 'Assign learners' }).click()
   const form = page.getByRole('region', { name: 'Learners', exact: true })
   await expect(form.getByLabel('Member')).toBeFocused()
   await expect(form).toBeInViewport({ ratio: 0.9 })
+  // Issue 62: said before the person assigns, because neither can be changed afterwards.
+  await expect(form.getByLabel('Due date')).toHaveAccessibleDescription('You can’t add, change or remove it later.')
+  await expect(form.getByText('Members you assign see the course in My courses. You can’t undo an assignment.')).toBeVisible()
   await page.getByRole('tab', { name: 'Review and publish' }).click()
   await page.getByRole('region', { name: 'Learners can take this course' }).getByRole('link', { name: 'Assign learners' }).click()
   await expect(form.getByLabel('Member')).toBeFocused()
@@ -182,9 +185,50 @@ test('an Organization Admin gets from Learners, and from a published course, to 
 test('where a course is assigned, its enrolled learners lead to their progress', async ({ page }) => {
   await asOrg(page, ['org_admin'], [{ user_id: 'u2', display_name: 'Test Learner', source: 'assigned', status: 'active', enrolled_at: '2026-12-01T00:00:00Z', completed_at: null, due_at: null, lessons_done: 0, lessons_total: 1 }])
   await page.goto(`/o/larkfield/teach/courses/${TAUGHT.id}?tab=access`)
-  await expect(page.getByText('1 learner enrolled')).toBeVisible()
+  await expect(page.getByText('1 current member enrolled')).toBeVisible()
   await page.getByRole('link', { name: 'See their progress' }).click()
   await expect(page).toHaveURL(new RegExp(`/o/larkfield/teach/learners\\?course=${TAUGHT.id}$`))
+})
+
+/* Issue 89: the database gives an admin who is not on the course staff current members only (G1). Course staff see everyone. */
+const MEMBERS_ONLY = 'This page shows your current members only. Records of suspended and former members are kept.'
+const ENROLLED = { user_id: 'u2', display_name: 'Test Learner', source: 'assigned', status: 'active', enrolled_at: '2026-12-01T00:00:00Z', completed_at: null, due_at: null, lessons_completed: 0, lessons_total: 1 }
+const WITH_QUIZ = { ...TAUGHT, course_modules: [{ ...TAUGHT.course_modules[0], lessons: [{ ...TAUGHT.course_modules[0].lessons[0], type: 'quiz', quizzes: [{ id: 'q1' }] }] }] }
+
+for (const onStaff of [false, true]) {
+  const who = onStaff ? 'an admin on the course staff is not told' : 'an admin who is not on the course staff is told'
+  test(`${who} that only current members are shown`, async ({ page }) => {
+    const roles = onStaff ? ['org_admin', 'instructor'] : ['org_admin']
+    const mock = await asOrg(page, roles)
+    mock.tables.courses = () => ({ json: [{ ...WITH_QUIZ, course_staff: [{ user_id: onStaff ? USER.id : 'u9' }] }] })
+    const note = page.getByText(MEMBERS_ONLY, { exact: true })
+
+    await page.goto('/o/larkfield/teach/learners')
+    await expect(page.getByText(onStaff ? 'No one is enrolled yet' : 'No current members are enrolled', { exact: true })).toBeVisible()
+    await expect(note).toHaveCount(onStaff ? 0 : 1)
+    await page.getByRole('tab', { name: /^Quiz results/ }).click()
+    await expect(page.getByText(onStaff ? 'No attempts yet' : 'No attempts by current members', { exact: true })).toBeVisible()
+    await expect(page.getByText(onStaff ? 'Results appear here after learners submit this quiz.' : 'Results appear here after they submit this quiz.', { exact: true })).toBeVisible()
+    await expect(note).toHaveCount(onStaff ? 0 : 1)
+
+    const access = `/o/larkfield/teach/courses/${TAUGHT.id}?tab=access`
+    await page.goto(access)
+    await expect(page.getByText(onStaff ? 'Nobody enrolled yet' : 'No current members enrolled', { exact: true })).toBeVisible()
+
+    // With learners the note stays: if it came only with an empty list, it would say that someone is left out.
+    mock.rpc.course_learners = () => ({ json: [ENROLLED, { ...ENROLLED, user_id: 'u3', display_name: 'Test Teacher' }] })
+    await page.goto(access)
+    await expect(page.getByText(onStaff ? '2 learners enrolled' : '2 current members enrolled', { exact: true })).toBeVisible()
+    await page.goto('/o/larkfield/teach/learners')
+    await expect(page.getByRole('row', { name: /Test Learner/ })).toBeVisible()
+    await expect(note).toHaveCount(onStaff ? 0 : 1)
+  })
+}
+
+test('for the course staff the badge counts every learner', async ({ page }) => {
+  await asOrg(page, ['org_admin', 'instructor'], [ENROLLED])
+  await page.goto(`/o/larkfield/teach/courses/${TAUGHT.id}?tab=access`)
+  await expect(page.getByText('1 learner enrolled', { exact: true })).toBeVisible()
 })
 
 test('an instructor, who cannot assign, is not offered it', async ({ page }) => {

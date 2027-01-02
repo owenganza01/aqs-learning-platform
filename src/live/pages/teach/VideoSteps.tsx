@@ -4,6 +4,7 @@ import base from '../shared/Course.module.css'
 import { ActionFeedback } from '../../components/States'
 import { authoring, type AuthoringCourse, type AuthoringLesson } from '../../data/authoring'
 import {
+  checkVideoFile,
   mySubmissions,
   OPEN_STATUSES,
   submitVideo,
@@ -252,6 +253,7 @@ function SubmissionForm({
   onWithdraw?: () => void
 }) {
   const [file, setFile] = useState<File | null>(null)
+  const [fileCheck, setFileCheck] = useState<UploadState>({ phase: 'idle' })
   const [language, setLanguage] = useState(resume?.spokenLanguage ?? '')
   const [captionSource, setCaptionSource] = useState<'youtube_automatic' | 'file'>(resume?.captionSource ?? 'youtube_automatic')
   const [captionFile, setCaptionFile] = useState<File | null>(null)
@@ -308,20 +310,31 @@ function SubmissionForm({
           The upload of “{resume.fileName}” did not finish. Choose the same file to resume it, or withdraw it to start again.
         </Banner>
       ) : null}
-      <ActionFeedback error={submit.error} />
-      <label className={base.dropzone}>
-        {file ? `Selected: ${file.name} (${formatBytes(file.size)})` : resume ? 'Choose the same video file' : replacing ? 'Choose the replacement video file' : 'Choose the video file'}
-        <span className={base.dropzoneHint}>MP4 or WebM, up to 500 MB. The upload can be paused and resumed.</span>
-        <input
-          type="file"
-          accept="video/mp4,video/webm"
-          className="visually-hidden"
-          onChange={(event) => {
-            setFile(event.target.files?.[0] ?? null)
-            event.target.value = ''
-          }}
-        />
-      </label>
+      <div className={workspace.stackTight}>
+        <label className={base.dropzone}>
+          {file ? `Selected: ${file.name} (${formatBytes(file.size)})` : resume ? 'Choose the same video file' : replacing ? 'Choose the replacement video file' : 'Choose the video file'}
+          <span className={base.dropzoneHint}>MP4 or WebM, up to 500 MB. The upload can be paused and resumed.</span>
+          <input
+            type="file"
+            accept="video/mp4,video/webm"
+            className="visually-hidden"
+            onChange={(event) => {
+              const chosen = event.target.files?.[0] ?? null
+              event.target.value = ''
+              try {
+                if (chosen) checkVideoFile(chosen)
+                setFile(chosen)
+                setFileCheck({ phase: 'idle' })
+              } catch (error) {
+                setFile(null)
+                setFileCheck({ phase: 'failed', error: toAppError(error) })
+              }
+            }}
+            aria-describedby={`submission-file-${id}`}
+          />
+        </label>
+        <UploadStatus state={fileCheck} id={`submission-file-${id}`} />
+      </div>
       <TextField
         id={`lang-${id}`}
         label="Spoken language"
@@ -395,6 +408,7 @@ function SubmissionForm({
           </Button>
         ) : null}
       </div>
+      <ActionFeedback error={submit.error} />
       {!ready && !submit.busy ? <p className={styles.muted}>Choose the file, state the language and captions, and tick every item to submit.</p> : null}
     </form>
   )

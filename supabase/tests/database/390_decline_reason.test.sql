@@ -87,7 +87,7 @@ select pg_temp.act_as(pg_temp.u('7d2'));
 select public.request_course_publication(pg_temp.id('t'));
 select is(pg_temp.why(pg_temp.id('t')), 'nothing', 'proposing again clears it');
 select public.withdraw_course_publication_request(pg_temp.id('t'));
-select is(pg_temp.why(pg_temp.id('t')), 'nothing', 'withdrawing does not bring an old reason back');
+select is(pg_temp.why(pg_temp.id('t')), 'Add the emergency numbers.|true', 'withdrawing brings the reason back');
 select public.request_course_publication(pg_temp.id('t'));
 select pg_temp.act_as(pg_temp.u('7d1'));
 select public.decline_course_publication(pg_temp.id('t'), 'Second reason.');

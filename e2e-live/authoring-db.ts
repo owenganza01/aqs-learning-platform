@@ -154,7 +154,7 @@ export async function openWorkspace(page: Page, s: AuthoringDb, path = COURSE_UR
 
 function tables(s: AuthoringDb): Record<string, Handler> {
   const optionRow = (o: { id: string; label: string }, position: number) => ({ id: o.id, label: o.label, position })
-  const questionRow = (q: QuestionRow, position: number) => ({ id: q.id, prompt: q.prompt, type: q.type, position, quiz_options: q.options.map(optionRow), quiz_question_explanations: q.explanation ? [{ body: q.explanation }] : [] })
+  const questionRow = (q: QuestionRow, position: number) => ({ id: q.id, prompt: q.prompt, type: q.type, position, quiz_options: q.options.map(optionRow), quiz_question_explanations: q.explanation && s.staff.includes(USER.id) ? [{ body: q.explanation }] : [] })
   const courseRow = () => ({
     id: COURSE_ID, slug: 'cybersecurity-essentials', ...s.course, publication_requested_at: s.proposedBy ? '2026-12-20T09:00:00Z' : null, updated_at: '2026-12-20T09:00:00Z', published_at: s.course.status === 'draft' ? null : '2026-12-21T09:00:00Z',
     course_staff: s.staff.map((user_id) => ({ user_id })),
@@ -172,10 +172,12 @@ function tables(s: AuthoringDb): Record<string, Handler> {
       return { json: quiz ? [{ ...quiz, questions: undefined, quiz_questions: quiz.questions.map(questionRow) }] : [] }
     },
     quiz_questions: ({ url }) => {
+      if (url.searchParams.has('course_id')) return { json: Object.values(s.quizzes).flatMap((quiz) => quiz.questions.map((q, i) => ({ quiz_id: quiz.id, ...questionRow(q, i) }))) }
       const found = questionsOf(s).find((q) => `eq.${q.id}` === url.searchParams.get('id'))
       return { json: found ? [questionRow(found, 0)] : [] }
     },
-    quiz_option_keys: () => ({ json: questionsOf(s).flatMap((q) => q.options.map((o) => ({ option_id: o.id, is_correct: o.correct }))) }),
+    // As in the database: only the course staff get the answer keys (and the explanations, in questionRow).
+    quiz_option_keys: () => ({ json: !s.staff.includes(USER.id) ? [] : questionsOf(s).flatMap((q) => q.options.map((o) => ({ option_id: o.id, is_correct: o.correct }))) }),
     lesson_resources: () => ({ json: s.documents }),
     enrollments: () => ({ json: [] }),
   }
@@ -187,7 +189,8 @@ interface Args {
   p_category: string
   p_downloadable: boolean
   p_duration_minutes: number | null
-  p_enrollment_policy: 'open' | 'assigned'
+  p_enrollment_policy: 'open' | 'assigned' | null
+  p_expected?: string
   p_file_name: string
   p_is_correct: boolean
   p_label: string
@@ -211,12 +214,12 @@ interface Args {
   p_resource: string
   p_retake_after_pass: boolean
   p_reveal_policy: string
-  p_summary: string
+  p_summary: string | null
   p_tagline: string
   p_title: string
   p_type: string
   p_user: string
-  p_visibility: 'public' | 'organization'
+  p_visibility: 'public' | 'organization' | null
 }
 
 function functions(s: AuthoringDb): Record<string, Handler> {
@@ -224,6 +227,11 @@ function functions(s: AuthoringDb): Record<string, Handler> {
   const byId = <T extends { id: string }>(ids: string[], list: T[]) => ids.map((i) => list.find((x) => x.id === i)!)
   const optionOwner = (option: string) => questionsOf(s).find((q) => q.options.some((o) => o.id === option))!
   const quizOwner = (q: string) => Object.values(s.quizzes).find((x) => x.questions.some((y) => y.id === q))!
+  // 0053: refused when someone saved another version since; the same save sent again is accepted.
+  const checkVersion = (stored: string, { p_expected }: Args, next: string) => {
+    if (p_expected !== undefined && stored !== p_expected && stored !== next) throw { status: 409, json: { code: 'PT409', message: 'AQS: this lesson has a newer version, so your changes are not saved yet' } }
+    return next
+  }
   const work: Record<string, (a: Args) => unknown> = {
     claim_domain_membership: () => ({ status: "not_eligible" }),
     course_people: () => [{ course_id: COURSE_ID, created_by: USER.id, publication_requested_by: s.proposedBy, published_by: null, archived_by: null }],
@@ -235,7 +243,8 @@ function functions(s: AuthoringDb): Record<string, Handler> {
     organization_members: () => PEOPLE.map((p) => (p.user_id === USER.id ? { ...p, roles: s.roles } : p)),
     course_learners: () => s.learners.map((user_id) => ({ user_id })),
     course_corrections: () => s.corrections,
-    update_course_details: (a) => void Object.assign(s.course, { title: a.p_title, summary: a.p_summary, visibility: a.p_visibility, enrollment_policy: a.p_enrollment_policy }),
+    // 0053: what is left out (null) stays as it is.
+    update_course_details: (a) => void Object.assign(s.course, Object.fromEntries(Object.entries({ title: a.p_title, summary: a.p_summary, visibility: a.p_visibility, enrollment_policy: a.p_enrollment_policy }).filter(([, value]) => value !== null))),
     set_course_facts: (a) => void Object.assign(s.course, { category: a.p_category || null, level: a.p_level || null, duration_minutes: a.p_duration_minutes, outcomes: a.p_outcomes }),
     set_course_tagline: (a) => void (s.course.tagline = a.p_tagline || null),
     set_published_course_access: (a) => void Object.assign(s.course, a.p_public ? { visibility: 'public', enrollment_policy: 'open' } : { visibility: 'organization', enrollment_policy: 'assigned' }),
@@ -252,7 +261,7 @@ function functions(s: AuthoringDb): Record<string, Handler> {
       s.modules.find((m) => m.id === a.p_module)!.lessons.push(added)
       return added.id
     },
-    rename_lesson: (a) => void (lessonOf(s, a.p_lesson).title = a.p_title),
+    rename_lesson: (a) => void (lessonOf(s, a.p_lesson).title = checkVersion(lessonOf(s, a.p_lesson).title, a, a.p_title)),
     delete_lesson: (a) => void s.modules.forEach((m) => (m.lessons = m.lessons.filter((l) => l.id !== a.p_lesson))),
     reorder_lessons: (a) => {
       const module = s.modules.find((m) => m.id === a.p_module)!
@@ -263,7 +272,7 @@ function functions(s: AuthoringDb): Record<string, Handler> {
       s.modules.forEach((m) => (m.lessons = m.lessons.filter((l) => l !== moving)))
       s.modules.find((m) => m.id === a.p_module)!.lessons.push(moving)
     },
-    set_lesson_body: (a) => void (lessonOf(s, a.p_lesson).body = a.p_body),
+    set_lesson_body: (a) => void (lessonOf(s, a.p_lesson).body = checkVersion(lessonOf(s, a.p_lesson).body, a, a.p_body)),
     request_lesson_preview: (a) => void (lessonOf(s, a.p_lesson).requested = true),
     remove_lesson_preview: (a) => void Object.assign(lessonOf(s, a.p_lesson), { requested: false, preview: false }),
     approve_lesson_preview: (a) => void Object.assign(lessonOf(s, a.p_lesson), { requested: false, preview: true }),
@@ -321,7 +330,15 @@ function functions(s: AuthoringDb): Record<string, Handler> {
   return Object.fromEntries(
     Object.entries(work).map(([name, answer]) => [
       name,
-      (({ body }) => (s.refuse[name] ? { status: 400, json: { code: 'P0001', message: s.refuse[name] } } : { json: answer((body ?? {}) as Args) ?? null })) as Handler,
+      (({ body }) => {
+        if (s.refuse[name]) return { status: 400, json: { code: 'P0001', message: s.refuse[name] } }
+        try {
+          return { json: answer((body ?? {}) as Args) ?? null }
+        } catch (refused) {
+          if (refused instanceof Error) throw refused
+          return refused as { status: number; json: unknown }
+        }
+      }) as Handler,
     ]),
   )
 }

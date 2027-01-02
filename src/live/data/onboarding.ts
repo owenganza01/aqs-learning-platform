@@ -243,16 +243,3 @@ export function setOrganizationProfile(orgId: string, profile: Omit<Organization
     p_contact_email: profile.contactEmail,
   })
 }
-
-/** A web address (slug) suggested from a name: lower case, hyphens, 3 to 63 characters. */
-export function suggestSlug(name: string): string {
-  const slug = name
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 63)
-    .replace(/-+$/g, '')
-  return slug.length >= 3 ? slug : `${slug || 'org'}-workspace`.slice(0, 63)
-}

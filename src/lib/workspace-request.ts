@@ -118,6 +118,10 @@ export function validWebsite(value: string): boolean {
   return value.length >= 4 && value.length <= 300 && WEBSITE.test(value)
 }
 
+export function validEmail(value: string): boolean {
+  return value.length <= 254 && EMAIL.test(value)
+}
+
 /** Field errors, in form order. An empty object means the form can be sent. */
 export function checkRequest(form: WorkspaceRequestForm, files: File[] = []): Partial<Record<FieldName, string>> {
   const errors: Partial<Record<FieldName, string>> = {}
@@ -130,7 +134,7 @@ export function checkRequest(form: WorkspaceRequestForm, files: File[] = []): Pa
   if (!between(form.country, 2, 100)) errors.country = 'Enter the country.'
   if (t(form.website) && !validWebsite(t(form.website))) errors.website = 'Enter a web address starting with http:// or https://.'
   if (!between(form.contact_name, 2, 200)) errors.contact_name = 'Enter your full name.'
-  if (t(form.contact_email).length > 254 || !EMAIL.test(t(form.contact_email))) errors.contact_email = 'Enter a valid work email address.'
+  if (!validEmail(t(form.contact_email))) errors.contact_email = 'Enter a valid work email address.'
   if (!between(form.contact_role, 2, 120)) errors.contact_role = 'Enter your role.'
   if (t(form.contact_phone) && !validPhone(t(form.contact_phone))) errors.contact_phone = 'Enter a phone number with 7 to 15 digits, for example +250 788 123 456.'
   if (!between(form.representative_name, 2, 200)) errors.representative_name = 'Enter the name of the person authorized to act for the organization.'
@@ -138,7 +142,7 @@ export function checkRequest(form: WorkspaceRequestForm, files: File[] = []): Pa
   if (!form.learner_range) errors.learner_range = 'Choose the approximate number of learners.'
   if (form.training_needs.length > 1000) errors.training_needs = 'Keep this to 1,000 characters.'
   const admins = form.proposed_admins.map((a) => ({ name: t(a.name), email: t(a.email) }))
-  const bad = admins.find((a) => a.email && (a.email.length > 254 || !EMAIL.test(a.email)))
+  const bad = admins.find((a) => a.email && !validEmail(a.email))
   const nameless = admins.find((a) => a.email && a.name.length > 0 && (a.name.length < 2 || a.name.length > 200))
   const emailless = admins.find((a) => a.name && !a.email)
   if (bad) errors.proposed_admins = `${bad.email} is not a valid email address.`

@@ -30,6 +30,12 @@ test('a change forgets everything; a known read forgets nothing', () => {
   assert.equal(readKept('ann', 'courses'), null)
 })
 
+test('asking what waits on the courses is a read', () => {
+  keep('ann', 'courses', [1], keptGeneration())
+  noteCall('course_tasks')
+  assert.ok(readKept('ann', 'courses'))
+})
+
 test('an unknown call counts as a change', () => {
   keep('ann', 'courses', [1], keptGeneration())
   noteCall('a_function_added_later')

@@ -81,4 +81,5 @@ check 0049 "$R/0049_published_course_access.rollback.sql"      || status=1
 check 0050 "$R/0050_removed_members_return_by_invitation.rollback.sql" || status=1
 check 0051 "$R/0051_move_lesson.rollback.sql"                   || status=1
 check 0052 "$R/0052_current_access_and_member_counts.rollback.sql" || status=1
+check 0053 "$R/0053_course_tasks_and_safer_changes.rollback.sql" || status=1
 exit $status

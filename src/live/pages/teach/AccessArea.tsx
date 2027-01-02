@@ -69,8 +69,8 @@ export function AccessArea({
           </h2>
           {course.status === 'draft' ? <AccessChoice course={course} orgName={orgName} editable={editable} /> : <PublishedAccess course={course} canOpen={canOpen} onChanged={onReload} />}
         </section>
-        {!platform ? <CourseStaff course={course} userId={userId} isOrgAdmin={isOrgAdmin} editable={course.status === 'draft'} onChanged={onChanged} /> : null}
-        {!platform ? <Learners course={course} isOrgAdmin={isOrgAdmin} learnersPath={learnersPath} /> : null}
+        {platform ? <PlatformStaff course={course} userId={userId} /> : <CourseStaff course={course} userId={userId} isOrgAdmin={isOrgAdmin} editable={course.status !== 'archived'} onChanged={onChanged} />}
+        {!platform ? <Learners course={course} userId={userId} isOrgAdmin={isOrgAdmin} learnersPath={learnersPath} /> : null}
       </SaveArea>
       <aside aria-label="About access" className={styles.side}>
         <section>
@@ -97,7 +97,7 @@ function AccessChoice({ course, orgName, editable }: { course: AuthoringCourse; 
     dirty: editable && dirty,
     discard,
     save: async () => {
-      await authoring.updateDetails(course.id, { title: course.title, summary: course.summary, visibility: draft.visibility, enrollmentPolicy: draft.policy })
+      await authoring.updateDetails(course.id, { visibility: draft.visibility, enrollmentPolicy: draft.policy })
       markSaved(draft)
     },
   })
@@ -230,9 +230,15 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
   return (
     <section aria-labelledby="course-staff" className={styles.panel}>
       <h2 id="course-staff" className={styles.panelTitle}>
-        Who can edit this course
+        Course staff
       </h2>
-      <p className={styles.panelText}>Course staff write the lessons and propose the course. They can’t approve their own proposal.</p>
+      <p className={styles.panelText}>
+        {course.status === 'draft'
+          ? 'Course staff write the lessons and propose the course. They can’t approve their own proposal.'
+          : course.status === 'published'
+            ? 'Course staff propose corrections, and see every learner’s progress and quiz results. They can’t approve their own proposals.'
+            : 'The course is archived, so its staff can’t be changed.'}
+      </p>
       <ActionFeedback error={run.error} success={message} />
       <Loaded resource={members} label="Loading staff" loading="rows">
         {(list) => {
@@ -255,14 +261,15 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
                       {known.has(s.userId) ? <span className={styles.quiet}>{known.get(s.userId)!.roles.includes('org_admin') ? 'Organization Admin' : 'Instructor'}</span> : null}
                     </span>
                     {manages && course.staff.length > 1 ? (
-                      <Button variant="text" size="sm" disabled={run.busy} onClick={() => run.run(() => authoring.removeStaff(course.id, s.userId), `${nameOf(s.userId)} can no longer edit this course.`)}>
+                      <Button variant="text" size="sm" disabled={run.busy} onClick={() => run.run(() => authoring.removeStaff(course.id, s.userId), `${nameOf(s.userId)} is no longer on the course staff.`)}>
                         Remove<span className="visually-hidden"> {nameOf(s.userId)}</span>
                       </Button>
                     ) : null}
                   </li>
                 ))}
               </ul>
-              {!isOrgAdmin ? <p className={styles.quiet}>An Organization Admin adds and removes course staff.</p> : null}
+              {manages && course.staff.length === 1 ? <p className={styles.quiet}>To remove this person, add someone else first.</p> : null}
+              {!isOrgAdmin && editable ? <p className={styles.quiet}>An Organization Admin adds and removes course staff.</p> : null}
               {manages && !adding ? (
                 <div>
                   <Button variant="secondary" size="sm" disabled={candidates.length === 0} onClick={() => setAdding(true)}>
@@ -276,7 +283,7 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
                   className={styles.inlineForm}
                   onSubmit={async (event) => {
                     event.preventDefault()
-                    if (choice && (await run.run(() => authoring.addStaff(course.id, choice), `${nameOf(choice)} can edit this course.`)).ok) {
+                    if (choice && (await run.run(() => authoring.addStaff(course.id, choice), `${nameOf(choice)} is now on the course staff.`)).ok) {
                       setChoice('')
                       setAdding(false)
                     }
@@ -308,7 +315,33 @@ function CourseStaff({ course, userId, isOrgAdmin, editable, onChanged }: { cour
   )
 }
 
-function Learners({ course, isOrgAdmin, learnersPath }: { course: AuthoringCourse; isOrgAdmin: boolean; learnersPath: string | null }) {
+/** The staff of a platform course: how many, and whether you are one of them. The page has no names to show. */
+function PlatformStaff({ course, userId }: { course: AuthoringCourse; userId: string }) {
+  const others = course.staff.filter((s) => s.userId !== userId).length
+  const people = countOf(others, 'other person', 'other people')
+  const are = others === 1 ? 'is' : 'are'
+  const text =
+    others === course.staff.length
+      ? `You aren’t on the course staff. ${people} ${are}. Names aren’t shown here.`
+      : others === 0
+        ? 'You are the only person on the course staff.'
+        : `You and ${people} are on the course staff. Names aren’t shown here.`
+  return (
+    <section aria-labelledby="course-staff" className={styles.panel}>
+      <h2 id="course-staff" className={styles.panelTitle}>
+        Course staff
+      </h2>
+      {course.status === 'draft' ? (
+        <p className={styles.panelText}>Course staff write the lessons and propose the course. They can’t approve their own proposal.</p>
+      ) : course.status === 'published' ? (
+        <p className={styles.panelText}>Course staff propose corrections. They can’t approve their own proposals.</p>
+      ) : null}
+      <p>{text}</p>
+    </section>
+  )
+}
+
+function Learners({ course, userId, isOrgAdmin, learnersPath }: { course: AuthoringCourse; userId: string; isOrgAdmin: boolean; learnersPath: string | null }) {
   return (
     <section aria-labelledby="course-learners" id="assign" className={styles.panel}>
       <h2 id="course-learners" className={styles.panelTitle}>
@@ -319,7 +352,7 @@ function Learners({ course, isOrgAdmin, learnersPath }: { course: AuthoringCours
       ) : course.status === 'archived' ? (
         <p className={styles.panelText}>The course is archived. Enrolled learners keep read-only access, and nobody new can be added.</p>
       ) : isOrgAdmin ? (
-        <AssignForm course={course} learnersPath={learnersPath} />
+        <AssignForm course={course} userId={userId} learnersPath={learnersPath} />
       ) : (
         <p className={styles.panelText}>An Organization Admin assigns this course to members.</p>
       )}
@@ -328,7 +361,9 @@ function Learners({ course, isOrgAdmin, learnersPath }: { course: AuthoringCours
 }
 
 /** L5: an Organization Admin assigns a published organization course to members, with an optional due date. */
-function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learnersPath: string | null }) {
+function AssignForm({ course, userId, learnersPath }: { course: AuthoringCourse; userId: string; learnersPath: string | null }) {
+  // Issue 89: an admin who isn't on the course staff gets current members only (G1), so the number says so.
+  const membersOnly = !course.staff.some((s) => s.userId === userId)
   const data = useResource(async () => {
     const [members, learners] = await Promise.all([rpc<Member[]>('organization_members', { p_org: course.orgId }), rpc<Array<{ user_id: string }>>('course_learners', { p_course: course.id })])
     const enrolled = new Set(learners.map((l) => l.user_id))
@@ -353,7 +388,7 @@ function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learner
 
   return (
     <>
-      <p className={styles.panelText}>Members you assign see the course in My courses.</p>
+      <p className={styles.panelText}>Members you assign see the course in My courses. You can’t undo an assignment.</p>
       <ActionFeedback error={assign.error} success={message} />
       <Loaded resource={data} label="Loading members" loading="form">
         {({ candidates, enrolledCount }) => (
@@ -371,7 +406,7 @@ function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learner
             }}
           >
             <p>
-              <Badge>{enrolledCount === 0 ? 'Nobody enrolled yet' : `${countOf(enrolledCount, 'learner')} enrolled`}</Badge> {enrolledCount > 0 && learnersPath ? <Link to={learnersPath}>See their progress</Link> : null}
+              <Badge>{enrolledCount === 0 ? (membersOnly ? 'No current members enrolled' : 'Nobody enrolled yet') : `${countOf(enrolledCount, membersOnly ? 'current member' : 'learner')} enrolled`}</Badge> {enrolledCount > 0 && learnersPath ? <Link to={learnersPath}>See their progress</Link> : null}
             </p>
             {candidates.length === 0 ? <Banner tone="info">Every learner of the organization already has this course.</Banner> : null}
             <div className={styles.two}>
@@ -382,7 +417,7 @@ function AssignForm({ course, learnersPath }: { course: AuthoringCourse; learner
                 onChange={(e) => setPerson(e.target.value)}
                 options={[{ value: '', label: candidates.length ? 'Choose a member' : 'Everyone is already enrolled' }, ...candidates.map((m) => ({ value: m.user_id, label: `${m.full_name || m.email} (${m.email})` }))]}
               />
-              <TextField id="assign-due" label="Due date" type="date" optional value={due} onChange={(e) => setDue(e.target.value)} />
+              <TextField id="assign-due" label="Due date" hint="You can’t add, change or remove it later." type="date" optional value={due} onChange={(e) => setDue(e.target.value)} />
             </div>
             <div>
               <Button type="submit" disabled={!person} loading={assign.busy}>

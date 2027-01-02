@@ -6,6 +6,7 @@ import { isStartingDownload, setLeaveQuestion, UnsavedContext, type SaveUnsaved,
 /** True when going from one address to the other discards a form that stays while `keptAcross` changes. */
 function discards(from: Location, to: Location, keptAcross: string | undefined) {
   if (from.pathname !== to.pathname) return true
+  if (keptAcross === '*') return false
   if (!keptAcross) return from.search !== to.search
   const [a, b] = [from, to].map((location) => {
     const params = new URLSearchParams(location.search)

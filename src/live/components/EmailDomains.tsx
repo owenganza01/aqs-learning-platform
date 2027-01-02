@@ -7,6 +7,7 @@ import { domainActions, type OrgDomain } from '../data/domains'
 import { domainState } from '../domain-state'
 import styles from '../pages/manage/people/People.module.css'
 import { useAction, type Resource } from '../useResource'
+import { CopyButton } from './CopyButton'
 import { ActionFeedback, Loaded } from './States'
 
 /*
@@ -18,7 +19,7 @@ import { ActionFeedback, Loaded } from './States'
 export type DomainsFor = 'platform' | 'org_admin'
 
 function explanation(d: OrgDomain, platform: boolean): string {
-  if (!d.verifiedAt) return platform ? 'The organization publishes this DNS record. Then check it here.' : 'AQS still has to confirm that your organization owns this domain.'
+  if (!d.verifiedAt) return platform ? 'Send the three lines below to the organization. Whoever manages its domain adds them there as a DNS record. Then check it here.' : 'AQS still has to confirm that your organization owns this domain. AQS sends you a DNS record to add where your domain is managed.'
   if (!d.admissionEnabled) return platform ? 'The domain is confirmed. Turn on joining when the organization is ready.' : 'AQS has confirmed this domain. Joining isn’t turned on.'
   if (d.admissionPaused) return platform ? 'The organization paused joining. Its admins can resume it.' : 'Nobody new can join with this domain until you resume it.'
   return 'Anyone who signs in with this email domain joins as a learner.'
@@ -44,13 +45,20 @@ export function EmailDomains({ orgId, list, view }: { orgId: string; list: Resou
   const check = (d: OrgDomain) =>
     act.run(async () => {
       const r = await domainActions.verify(d.id)
-      if (!r.verified) throw new AppError('rule', `The DNS record for ${d.domain} was not found. Check the record and try again.`)
+      if (!r.verified)
+        throw new AppError(
+          'rule',
+          r.outcome === 'error'
+            ? `We couldn’t look up ${d.domain} just now. Try again in a few minutes.`
+            : `The DNS record for ${d.domain} was not found. A new record can take a few hours to appear, sometimes up to two days. Check that it was added, or try again later.`,
+        )
     }, `${d.domain} is confirmed.`)
 
   const turnOn = (d: OrgDomain) =>
     act.run(async () => {
       const r = await domainActions.verify(d.id, true)
-      if (!r.admissionEnabled) throw new AppError('rule', `Joining stays off: the DNS record for ${d.domain} was not found just now.`)
+      if (!r.admissionEnabled)
+        throw new AppError('rule', r.outcome === 'error' ? `Joining stays off: we couldn’t look up ${d.domain} just now. Try again in a few minutes.` : `Joining stays off: the DNS record for ${d.domain} was not found just now.`)
     }, `People can now join with ${d.domain}. They join as learners.`)
 
   const turnOff = async (d: OrgDomain) => {
@@ -139,7 +147,7 @@ export function EmailDomains({ orgId, list, view }: { orgId: string; list: Resou
                 onSubmit={async (event) => {
                   event.preventDefault()
                   const value = domain.trim().toLowerCase()
-                  const result = await act.run(() => domainActions.add(orgId, value), `${value} was added. The organization now publishes its DNS record.`)
+                  const result = await act.run(() => domainActions.add(orgId, value), `${value} was added. Now send its DNS record to the organization.`)
                   if (result.ok) setDomain('')
                 }}
               >
@@ -182,6 +190,11 @@ export function EmailDomains({ orgId, list, view }: { orgId: string; list: Resou
                               <code>{d.txtValue}</code>
                             </dd>
                           </dl>
+                          <div>
+                            <CopyButton text={`Type: TXT\nName: ${d.txtName}\nValue: ${d.txtValue}`} variant="secondary" size="sm">
+                              Copy the record<span className="visually-hidden"> for {d.domain}</span>
+                            </CopyButton>
+                          </div>
                         </div>
                       ) : null}
                     </li>

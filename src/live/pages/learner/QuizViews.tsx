@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { Badge, Button, ButtonLink, Icon } from '../../../components/ui'
 import { cx } from '../../../lib/cx'
@@ -9,6 +9,7 @@ import { lessonKind, lessonHref, orderedLessons, unfinishedElsewhere } from '../
 import { useSession } from '../../session-context'
 import { inAttemptOrder } from '../../shuffle'
 import { useResource } from '../../useResource'
+import { AttemptsHelp } from './AttemptsHelp'
 import type { QuizData } from './LiveQuizPage'
 import styles from './Quiz.module.css'
 
@@ -80,6 +81,8 @@ export function CheckAnswers({
   chosen,
   attemptsLeft,
   busy,
+  unconfirmed,
+  problem,
   headingRef,
   onOpen,
   onBack,
@@ -89,6 +92,10 @@ export function CheckAnswers({
   chosen: Record<string, string[]>
   attemptsLeft: number
   busy: boolean
+  /** An earlier submit got no reply, so the answers may have arrived and the attempt may be used. */
+  unconfirmed: boolean
+  /** Why submitting didn't work, directly above its button. */
+  problem: ReactNode
   onOpen: (index: number) => void
   onBack: () => void
   onSubmit: () => void
@@ -101,8 +108,8 @@ export function CheckAnswers({
           Check your answers
         </h1>
         <p className={styles.lead}>
-          You haven't submitted yet.
-          {missing > 0 ? ` ${countOf(missing, 'question')} ${missing === 1 ? 'has' : 'have'} no answer, and would count as wrong.` : ' Every question has an answer.'}
+          {unconfirmed ? '' : "You haven't submitted yet. "}
+          {missing > 0 ? `${countOf(missing, 'question')} ${missing === 1 ? 'has' : 'have'} no answer, and would count as wrong.` : 'Every question has an answer.'}
         </p>
       </div>
       <ol className={styles.answers}>
@@ -137,9 +144,10 @@ export function CheckAnswers({
       </ol>
       <div className={styles.submit}>
         <p>
-          {attemptsLeft === 1 ? 'Submitting uses your last attempt.' : `Submitting uses 1 of your ${countOf(attemptsLeft, 'attempt')}.`} You can't change your
-          answers afterwards.
+          {unconfirmed ? '' : attemptsLeft === 1 ? 'Submitting uses your last attempt. ' : `Submitting uses 1 of your ${countOf(attemptsLeft, 'attempt')}. `}
+          You can't change your answers afterwards.
         </p>
+        {problem}
         <div className={styles.actions}>
           <Button loading={busy} onClick={onSubmit}>
             Submit answers
@@ -156,10 +164,11 @@ export function CheckAnswers({
 export function QuizResult({
   data,
   result,
+  wasOpen,
   headingRef,
   onReview,
   onRetry,
-}: Heading & { data: QuizData; result: AttemptResult | null; onReview: () => void; onRetry: () => void }) {
+}: Heading & { data: QuizData; result: AttemptResult | null; wasOpen: boolean; onReview: () => void; onRetry: () => void }) {
   const { detail, quiz, status } = data
   const courseId = detail.course.id
   const lessons = orderedLessons(detail.outline)
@@ -174,7 +183,12 @@ export function QuizResult({
   const attemptsLeft = result ? Math.min(status.attemptsLeft, quiz.maxAttempts - result.attemptNumber) : status.attemptsLeft
   const canRetake = !archived && attemptsLeft > 0 && (!passedEver || quiz.retakeAfterPass)
   // After the last lesson: what is still unfinished, or else the completion page.
-  const unfinished = next || archived ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId)
+  const open = archived ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId, data.usedUp)
+  // Issue 68: a quiz with no attempts left is passed over; when nothing else is open, the course can't be finished.
+  const blocked = archived || open ? null : unfinishedElsewhere(detail.outline, data.done, quiz.lessonId)
+  const onward = next && (archived || !data.usedUp.has(next.id)) ? next : null
+  const unfinished = onward ? null : open
+  const finishedNow = wasOpen && passedEver && !archived && !open && !blocked
   const module = detail.outline.find((m) => m.lessons.some((l) => l.id === quiz.lessonId))
   const again = passedEver ? [] : (module?.lessons.filter((l) => l.type !== 'quiz') ?? [])
   const scored = result ? `You scored ${score}%.` : status.attemptsUsed > 1 ? `Your best score from ${countOf(status.attemptsUsed, 'attempt')} is ${score}%.` : `You scored ${score}%.`
@@ -191,18 +205,22 @@ export function QuizResult({
         <p className={styles.message}>
           {scored} {passed ? `You needed ${quiz.passMark}%.` : `You need ${quiz.passMark}% to pass.`}{' '}
           {passed
-            ? unfinished
-              ? 'You still have other lessons to finish in this course.'
-              : next || archived
-                ? null
-                : 'That was the last lesson of the course.'
+            ? blocked
+              ? `This course isn't complete yet. You have no attempts left for ${blocked.title}.`
+              : unfinished
+                ? 'You still have other lessons to finish in this course.'
+                : finishedNow && next
+                  ? 'You have now finished every lesson in this course.'
+                  : next || archived
+                    ? null
+                    : 'That was the last lesson of the course.'
             : passedEver
               ? 'You passed this quiz earlier, so it still counts as completed.'
               : canRetake
                 ? `You have ${countOf(attemptsLeft, 'attempt')} left.`
                 : archived
                   ? 'This course is archived, so its quizzes can no longer be taken.'
-                  : 'You have used all your attempts. Contact your instructor if you need help.'}
+                  : <>You have used all your attempts. <AttemptsHelp source={data.enrollment?.source} /></>}
         </p>
       </div>
 
@@ -217,9 +235,11 @@ export function QuizResult({
       </div>
 
       <div className={styles.actions}>
-        {passedEver ? (
-          <ButtonLink to={next || unfinished ? lessonHref(courseId, (next ?? unfinished)!) : `/learn/courses/${courseId}/complete`}>
-            {next ? 'Next lesson' : unfinished ? `Continue with ${unfinished.title}` : 'Finish course'}
+        {passedEver && blocked ? (
+          <ButtonLink to={`/courses/${courseId}`}>Back to course</ButtonLink>
+        ) : passedEver ? (
+          <ButtonLink to={!finishedNow && (onward || unfinished) ? lessonHref(courseId, (onward ?? unfinished)!) : `/learn/courses/${courseId}/complete`}>
+            {finishedNow ? 'Finish course' : onward ? 'Next lesson' : unfinished ? `Continue with ${unfinished.title}` : 'Finish course'}
           </ButtonLink>
         ) : null}
         {canRetake ? (

@@ -1,14 +1,17 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { PageHeader } from '../../../components/layout/PageHeader'
-import { Badge, Banner, Button, Card, CardHeader, EmptyState, Table, TextField, revokeInvitation, useConfirm, type TableColumn } from '../../../components/ui'
+import { Badge, Banner, Button, Card, CardHeader, EmptyState, Select, Table, TextField, revokeInvitation, useConfirm, type TableColumn } from '../../../components/ui'
 import styles from './Users.module.css'
+import { countOf } from '../../../lib/plural'
+import homeTable from '../../components/Dashboard/HomeTable.module.css'
 import { ActionFeedback } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { invitationActions } from '../../data/orgAdmin'
-import { platformActions } from '../../data/platform'
+import { platformActions, platformReport } from '../../data/platform'
 import { formatDate } from '../../learner-model'
 import { platformShell } from '../../navigation'
-import { useAction } from '../../useResource'
+import { useAction, useResource } from '../../useResource'
 import { INVITATION_ROLE, INVITATION_STATUS, shownInvitationStatus } from '../../invitation-labels'
 
 /*
@@ -25,17 +28,36 @@ export default function LivePlatformUsers() {
   const [caseRef, setCaseRef] = useState('')
   const [reason, setReason] = useState('')
   const [email, setEmail] = useState('')
+  const [orgId, setOrgId] = useState('')
   const [invitationId, setInvitationId] = useState('')
   const [found, setFound] = useState<{ rows: Found[]; at: number } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const lookup = useAction(() =>
-    platformActions.findInvitations(caseRef.trim(), reason.trim(), { email: email.trim() || undefined, invitationId: invitationId.trim() || undefined }),
+    platformActions.findInvitations(caseRef.trim(), reason.trim(), { orgId: orgId || undefined, email: email.trim() || undefined, invitationId: invitationId.trim() || undefined }),
   )
   const revoke = useAction((id: string) => invitationActions.revoke(id))
   const { confirm, dialog } = useConfirm()
+  // Only for the names: without it the lookup works as before.
+  const report = useResource(() => platformReport(), 'report-full', { keepAs: 'platform-report' })
+  const organizations = (report.data ?? []).flatMap((r) => (r.orgId ? [{ value: r.orgId, label: r.orgName ?? '' }] : []))
+
+  const organizationOf = (r: Found) => {
+    const name = organizations.find((o) => o.value === r.org_id)?.label
+    if (name) return <Link to={`/admin/organizations/${r.org_id}`}>{name}</Link>
+    return report.state === 'loading' ? null : 'Organization name not available'
+  }
 
   const columns: Array<TableColumn<Found>> = [
-    { key: 'email', header: 'Email', render: (r) => r.email },
+    {
+      key: 'email',
+      header: 'Email',
+      render: (r) => (
+        <div className={styles.invited}>
+          <span className={homeTable.title}>{r.email}</span>
+          <p className={homeTable.meta}>{organizationOf(r)}</p>
+        </div>
+      ),
+    },
     { key: 'role', header: 'Role', render: (r) => INVITATION_ROLE[r.role] ?? r.role },
     { key: 'status', header: 'Status', render: (r) => {
         const shown = INVITATION_STATUS[shownInvitationStatus(r.status, r.expires_at, found?.at ?? 0)]
@@ -87,19 +109,24 @@ export default function LivePlatformUsers() {
           <TextField id="case-ref" label="Case reference" required value={caseRef} onChange={(e) => setCaseRef(e.target.value)} />
           <TextField id="case-reason" label="Reason" required value={reason} onChange={(e) => setReason(e.target.value)} />
           <TextField id="case-email" label="Email address" type="email" optional value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Select id="case-organization" label="Organization" optional value={orgId} onChange={(e) => setOrgId(e.target.value)} options={[{ value: '', label: 'Any organization' }, ...organizations]} />
           <TextField id="case-invitation" label="Invitation ID" optional value={invitationId} onChange={(e) => setInvitationId(e.target.value)} />
           <ActionFeedback error={lookup.error ?? revoke.error} success={message} />
-          <div>
-            <Button type="submit" loading={lookup.busy} disabled={!caseRef.trim() || !reason.trim() || (!email.trim() && !invitationId.trim())}>
+          <div className={styles.lookup}>
+            <Button type="submit" loading={lookup.busy} disabled={!caseRef.trim() || !reason.trim() || (!email.trim() && !orgId && !invitationId.trim())}>
               Look up
             </Button>
+            {/* The results come below a tall form, so the button says that they are there. A revoke speaks for itself. */}
+            <p className={styles.count} role="status">
+              {!found || message ? '' : found.rows.length === 0 ? 'No invitations match.' : `${countOf(found.rows.length, 'invitation')} found. See ${found.rows.length === 1 ? 'it' : 'them'} below.`}
+            </p>
           </div>
         </form>
       </Card>
       {found ? (
         <section className={styles.panel} aria-label="Lookup results">
           <div className={styles.tableWrap}>
-            <Table density="compact" caption="Lookup results" columns={columns} rows={found.rows} getRowKey={(r) => r.id} emptyMessage={<EmptyState title="No invitations match" description="Check the email address and search again with the full address." />} />
+            <Table density="compact" caption="Lookup results" columns={columns} rows={found.rows} getRowKey={(r) => r.id} emptyMessage={<EmptyState title="No invitations match" description="Check what you entered. An email address must be complete." />} />
           </div>
         </section>
       ) : null}

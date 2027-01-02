@@ -67,6 +67,23 @@ export function useResource<T>(
   return { state: 'ready', data: snapshot.data as T, error: undefined, reloadError: snapshot.reloadError, reload }
 }
 
+/**
+ * "Try again" in a notice that goes away once it works: the button goes with it, so the focus moves to the page.
+ * If it fails again, the button stays and keeps the focus.
+ */
+export function useTryAgain(works: boolean, reload: () => void) {
+  const pressed = useRef(false)
+  useEffect(() => {
+    if (!works || !pressed.current) return
+    pressed.current = false
+    if (document.activeElement === document.body || document.activeElement === null) document.getElementById('main-content')?.focus({ preventScroll: true })
+  }, [works])
+  return () => {
+    pressed.current = true
+    reload()
+  }
+}
+
 /** Run an action (a write) with busy and error state for a button or form. */
 export function useAction<A extends unknown[], R>(action: (...args: A) => Promise<R>) {
   const [busy, setBusy] = useState(false)
