@@ -36,6 +36,16 @@ function attention(pending: Pending[], tasks: CourseTask[]): AttentionItem[] {
     detail: "Organization course awaiting approval · usually decided by the organization's own admins",
     action: { label: 'Review course', to: `/admin/courses/${p.id}?tab=review`, about: p.title },
   }))
+  for (const task of tasks.filter((t) => t.toApprove)) {
+    items.push({
+      key: task.courseId,
+      icon: 'bookOpen',
+      tone: 'notice',
+      title: task.title,
+      detail: "AQS course awaiting approval · decided by a Platform Admin who didn't propose it",
+      action: { label: 'Review course', to: `/admin/courses/${task.courseId}?tab=review`, about: task.title },
+    })
+  }
   for (const task of tasks.filter((t) => t.correctionsToDecide > 0)) {
     items.push({
       key: `corrections-${task.courseId}`,

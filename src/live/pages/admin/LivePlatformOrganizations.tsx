@@ -8,6 +8,7 @@ import sectionStyles from './Sections.module.css'
 import { ActionFeedback, Loaded } from '../../components/States'
 import { LiveShell } from '../../components/LiveShell'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
+import { courseTasks, type CourseTask } from '../../data/authoring'
 import { platformActions, platformReport, type ReportRow } from '../../data/platform'
 import { platformShell } from '../../navigation'
 import type { OrgStatus } from '../../session-context'
@@ -56,8 +57,8 @@ const sumOf = (rows: ReportRow[], pick: (r: ReportRow) => number | null) => rows
 const countIf = (n: number | null, noun: string) => (n ? countOf(n, noun) : '')
 const openInvites = (r: ReportRow) => (r.pendingOrgAdminInvites ?? 0) + (r.pendingInstructorInvites ?? 0) + (r.pendingLearnerInvites ?? 0)
 
-/** What a Platform Admin has to decide. The two queues may be refused or late; the overview still works. */
-function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: QueueRow[]): AttentionItem[] {
+/** What a Platform Admin has to decide. The queues and the courses may be refused or late; the overview still works. */
+function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: QueueRow[], courses: CourseTask[]): AttentionItem[] {
   const items: AttentionItem[] = []
   const oldest = requests.map((r) => r.submittedAt).sort()[0]
   if (requests.length > 0) {
@@ -80,6 +81,17 @@ function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: Qu
       action: { label: videos.length === 1 ? 'Review video' : 'Review videos', to: '/admin/video-reviews' },
     })
   }
+  if (courses.length > 0) {
+    const one = courses.length === 1
+    items.push({
+      key: 'courses',
+      icon: 'bookOpen',
+      tone: 'notice',
+      title: `${countOf(courses.length, 'AQS course')} waiting for approval`,
+      detail: one ? `${courses[0].title} · decided by a Platform Admin who didn't propose it` : "Decided by a Platform Admin who didn't propose them",
+      action: one ? { label: 'Review course', to: `/admin/courses/${courses[0].courseId}?tab=review` } : { label: 'Review courses', to: '/admin/courses' },
+    })
+  }
   for (const org of orgs.filter((r) => r.orgStatus !== 'suspended' && r.activeOrgAdmins === 0)) {
     const invited = (org.pendingOrgAdminInvites ?? 0) > 0
     items.push({
@@ -99,12 +111,13 @@ export function LivePlatformOverview() {
   const report = useResource(() => platformReport(), 'report', { keepAs: 'platform-report' })
   const queues = useResource(
     async () => {
-      const [fresh, inReview, videos] = await Promise.all([
+      const [fresh, inReview, videos, { tasks, failed }] = await Promise.all([
         requestQueue('new').catch(() => null),
         requestQueue('in_review').catch(() => null),
         reviewQueue('submitted').catch(() => null),
+        courseTasks(null),
       ])
-      return { requests: [...(fresh ?? []), ...(inReview ?? [])], videos: videos ?? [], incomplete: !fresh || !inReview || !videos }
+      return { requests: [...(fresh ?? []), ...(inReview ?? [])], videos: videos ?? [], courses: tasks.filter((t) => t.toApprove), incomplete: !fresh || !inReview || !videos, coursesFailed: failed }
     },
     'overview-queues',
     { keepAs: 'platform-queues' },
@@ -125,16 +138,20 @@ export function LivePlatformOverview() {
           const orgs = rows.filter((r) => r.orgId)
           const by = (s: OrgStatus) => orgs.filter((r) => r.orgStatus === s).length
           const states = [`${by('active')} active`, by('draft') ? `${by('draft')} draft` : '', by('suspended') ? `${by('suspended')} suspended` : '']
-          const ready = queues.state === 'ready' ? queues.data : { requests: [], videos: [], incomplete: queues.state === 'error' }
+          const ready = queues.state === 'ready' ? queues.data : { requests: [], videos: [], courses: [], incomplete: queues.state === 'error', coursesFailed: false }
           const invites = sumOf(orgs, openInvites)
           return (
             <>
-              {ready.incomplete ? (
+              {ready.incomplete || ready.coursesFailed ? (
                 <div className={sectionStyles.notice}>
-                  <Banner tone="warning">We couldn't check every waiting request and video just now. Open Workspace requests and Video reviews to see them.</Banner>
+                  <Banner tone="warning">
+                    {ready.incomplete
+                      ? "We couldn't check every waiting request and video just now. Open Workspace requests and Video reviews to see them."
+                      : "We couldn't check everything that is waiting just now. Open Workspace requests, Video reviews and Courses to see it."}
+                  </Banner>
                 </div>
               ) : null}
-              <Attention items={platformAttention(orgs, ready.requests, ready.videos)} />
+              <Attention items={platformAttention(orgs, ready.requests, ready.videos, ready.courses)} />
               <Figures
                 label="Platform figures"
                 items={[

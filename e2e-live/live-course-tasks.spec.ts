@@ -3,7 +3,7 @@ import { COURSE, mockSupabase, sessionTables, signIn, USER, type Mock } from './
 
 /*
  * What course_tasks (0053) brings to the lists and home pages: a declined draft is told apart (issue 74), and
- * captions and corrections that wait are listed (issues 61 and 86).
+ * captions, corrections and AQS courses that wait are listed (issues 61, 86 and 44).
  * MOCKED Supabase API, synthetic data only. Who gets which row is decided by the database (pgTAP 441).
  */
 
@@ -217,3 +217,50 @@ for (const { path, platform, failed } of [
     await expect(attention(page)).toHaveCount(0)
   })
 }
+
+// Issue 44: an AQS course waited for another Platform Admin without either page saying so.
+const WAITING_TWO = [task(PROPOSED, { to_approve: true }), task(PLAIN, { to_approve: true })]
+const emptyQueues: Mock['rpc'] = { platform_report: () => ({ json: [] }), organization_requests: () => ({ json: [] }), video_review_queue: () => ({ json: [] }) }
+
+test('the platform courses list AQS courses that wait for approval before corrections', async ({ page }) => {
+  await setup(page, { platform: true, rpc: { course_tasks: () => ({ json: [task(PUBLISHED, { corrections_to_decide: 2 }), task(PROPOSED, { to_approve: true })] }) } })
+  await page.goto('/admin/courses')
+  await expect(attention(page).getByRole('listitem')).toHaveText([
+    /^ZZ Proposed courseAQS course awaiting approval · decided by a Platform Admin who didn't propose it/,
+    /^ZZ Published coursePlatform course · 2 corrections waiting for approval/,
+  ])
+  await expect(attention(page).getByRole('link', { name: 'Review course ZZ Proposed course' })).toHaveAttribute('href', `/admin/courses/${PROPOSED.id}?tab=review`)
+})
+
+test('the proposer is not asked to decide their own AQS course', async ({ page }) => {
+  await setup(page, { platform: true, rpc: { ...emptyQueues, course_tasks: () => ({ json: [] }) } })
+  await page.goto('/admin/courses')
+  await expect(row(page, 'ZZ Proposed course')).toContainText('Awaiting approval')
+  await expect(attention(page)).toHaveCount(0)
+})
+
+test('the platform overview names the one AQS course that waits, and counts several', async ({ page }) => {
+  let waiting = WAITING_TWO.slice(0, 1)
+  await setup(page, { platform: true, rpc: { ...emptyQueues, course_tasks: () => ({ json: waiting }) } })
+  await page.goto('/admin')
+  await expect(attention(page).getByRole('listitem')).toHaveText([/^1 AQS course waiting for approvalZZ Proposed course · decided by a Platform Admin who didn't propose it/])
+  await expect(attention(page).getByRole('link', { name: 'Review course' })).toHaveAttribute('href', `/admin/courses/${PROPOSED.id}?tab=review`)
+  waiting = WAITING_TWO
+  await page.reload()
+  await expect(attention(page).getByRole('listitem')).toHaveText([/^2 AQS courses waiting for approvalDecided by a Platform Admin who didn't propose them/])
+  await expect(attention(page).getByRole('link', { name: 'Review courses' })).toHaveAttribute('href', '/admin/courses')
+})
+
+test('the platform overview says when it could not check the courses, and nothing before migration 0053', async ({ page }) => {
+  let answer: { status?: number; json: unknown } = FAILED
+  await setup(page, { platform: true, rpc: { ...emptyQueues, course_tasks: () => answer } })
+  const notice = page.getByText("We couldn't check everything that is waiting just now. Open Workspace requests, Video reviews and Courses to see it.")
+  await page.goto('/admin')
+  await expect(notice).toBeVisible()
+  answer = MISSING
+  await page.reload()
+  await expect(page.getByRole('table', { name: 'Organizations' })).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await expect(notice).toHaveCount(0)
+  await expect(attention(page)).toHaveCount(0)
+})
