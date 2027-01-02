@@ -226,7 +226,7 @@ test('the platform courses list AQS courses that wait for approval before correc
   await setup(page, { platform: true, rpc: { course_tasks: () => ({ json: [task(PUBLISHED, { corrections_to_decide: 2 }), task(PROPOSED, { to_approve: true })] }) } })
   await page.goto('/admin/courses')
   await expect(attention(page).getByRole('listitem')).toHaveText([
-    /^ZZ Proposed courseAQS course awaiting approval · decided by a Platform Admin who didn't propose it/,
+    /^ZZ Proposed coursePlatform course awaiting approval · decided by a Platform Admin who didn't propose it/,
     /^ZZ Published coursePlatform course · 2 corrections waiting for approval/,
   ])
   await expect(attention(page).getByRole('link', { name: 'Review course ZZ Proposed course' })).toHaveAttribute('href', `/admin/courses/${PROPOSED.id}?tab=review`)
@@ -243,11 +243,11 @@ test('the platform overview names the one AQS course that waits, and counts seve
   let waiting = WAITING_TWO.slice(0, 1)
   await setup(page, { platform: true, rpc: { ...emptyQueues, course_tasks: () => ({ json: waiting }) } })
   await page.goto('/admin')
-  await expect(attention(page).getByRole('listitem')).toHaveText([/^1 AQS course waiting for approvalZZ Proposed course · decided by a Platform Admin who didn't propose it/])
+  await expect(attention(page).getByRole('listitem')).toHaveText([/^1 platform course waiting for approvalZZ Proposed course · decided by a Platform Admin who didn't propose it/])
   await expect(attention(page).getByRole('link', { name: 'Review course' })).toHaveAttribute('href', `/admin/courses/${PROPOSED.id}?tab=review`)
   waiting = WAITING_TWO
   await page.reload()
-  await expect(attention(page).getByRole('listitem')).toHaveText([/^2 AQS courses waiting for approvalDecided by a Platform Admin who didn't propose them/])
+  await expect(attention(page).getByRole('listitem')).toHaveText([/^2 platform courses waiting for approvalDecided by a Platform Admin who didn't propose them/])
   await expect(attention(page).getByRole('link', { name: 'Review courses' })).toHaveAttribute('href', '/admin/courses')
 })
 

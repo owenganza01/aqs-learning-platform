@@ -87,7 +87,7 @@ function platformAttention(orgs: ReportRow[], requests: RequestRow[], videos: Qu
       key: 'courses',
       icon: 'bookOpen',
       tone: 'notice',
-      title: `${countOf(courses.length, 'AQS course')} waiting for approval`,
+      title: `${countOf(courses.length, 'platform course')} waiting for approval`,
       detail: one ? `${courses[0].title} · decided by a Platform Admin who didn't propose it` : "Decided by a Platform Admin who didn't propose them",
       action: one ? { label: 'Review course', to: `/admin/courses/${courses[0].courseId}?tab=review` } : { label: 'Review courses', to: '/admin/courses' },
     })
@@ -144,11 +144,7 @@ export function LivePlatformOverview() {
             <>
               {ready.incomplete || ready.coursesFailed ? (
                 <div className={sectionStyles.notice}>
-                  <Banner tone="warning">
-                    {ready.incomplete
-                      ? "We couldn't check every waiting request and video just now. Open Workspace requests and Video reviews to see them."
-                      : "We couldn't check everything that is waiting just now. Open Workspace requests, Video reviews and Courses to see it."}
-                  </Banner>
+                  <Banner tone="warning">We couldn't check everything that is waiting just now. Open Workspace requests, Video reviews and Courses to see it.</Banner>
                 </div>
               ) : null}
               <Attention items={platformAttention(orgs, ready.requests, ready.videos, ready.courses)} />

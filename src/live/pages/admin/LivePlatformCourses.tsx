@@ -42,7 +42,7 @@ function attention(pending: Pending[], tasks: CourseTask[]): AttentionItem[] {
       icon: 'bookOpen',
       tone: 'notice',
       title: task.title,
-      detail: "AQS course awaiting approval · decided by a Platform Admin who didn't propose it",
+      detail: "Platform course awaiting approval · decided by a Platform Admin who didn't propose it",
       action: { label: 'Review course', to: `/admin/courses/${task.courseId}?tab=review`, about: task.title },
     })
   }
