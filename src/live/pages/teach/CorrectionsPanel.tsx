@@ -95,6 +95,7 @@ export function CorrectionsPanel({
   isStaff,
   canDecide,
   canPropose,
+  onApplied,
 }: {
   course: AuthoringCourse
   /** The lesson that was open in the course: a correction starts there. */
@@ -103,12 +104,14 @@ export function CorrectionsPanel({
   isStaff: boolean
   canDecide: boolean
   canPropose: boolean
+  /** A correction or a revert changed the course, so it is read again. */
+  onApplied: () => void
 }) {
   const [lessonId, setLessonId] = useState(opened?.id ?? '')
   const lesson = course.modules.flatMap((m) => m.lessons).find((l) => l.id === lessonId) ?? null
   const list = useResource(() => rpc<Row[]>('course_corrections', { p_course: course.id }), course.id, { keepOnReloadError: true })
   const hasQuiz = course.modules.some((m) => m.lessons.some((l) => l.quizId))
-  const questions = useResource(() => (hasQuiz ? courseQuestions(course.id) : Promise.resolve([])), `${course.id}:${hasQuiz}`)
+  const questions = useResource(() => (hasQuiz ? courseQuestions(course.id) : Promise.resolve([])), `${course.id}:${hasQuiz}`, { keepOnReloadError: true })
   const questionTexts = questions.data ?? []
   const targets = targetsFor(course, lesson, questionTexts).filter((t) => t.value !== 'question_explanation' || (isStaff && t.text !== ''))
   // Issue 78: a row carries the name its text has in the form.
@@ -116,6 +119,7 @@ export function CorrectionsPanel({
   const [targetIndex, setTargetIndex] = useState(0)
   const target = targets[Math.min(targetIndex, targets.length - 1)]
   const [text, setText] = useState(target.text)
+  const [startedFrom, setStartedFrom] = useState(target.text)
   const [reason, setReason] = useState('typo')
   const [attest, setAttest] = useState(false)
   const [note, setNote] = useState('')
@@ -133,6 +137,12 @@ export function CorrectionsPanel({
       confirmLabel: 'Discard text',
       cancelLabel: 'Keep editing',
     }))
+  // An approval can change the text that is being corrected. Only words typed here outlive that; otherwise the box
+  // follows, or proposing it would undo the approval. Adjusted during render, as React recommends for state that follows a prop.
+  if (target.text !== startedFrom) {
+    setStartedFrom(target.text)
+    if (text === startedFrom || text === proposed) setText(target.text)
+  }
   const textEdited = text !== target.text && text !== proposed
   useUnsavedChanges(canPropose && (textEdited || note.trim() !== ''))
   // Where the last action started: the ID of a correction, or the form.
@@ -144,6 +154,13 @@ export function CorrectionsPanel({
     setMessage(done)
     list.reload()
   })
+  const approve = async (id: string) => {
+    const done = await act.run(id, () => rpc('decide_course_correction', { p_correction: id, p_approve: true }), 'Correction applied.')
+    if (!done.ok) return
+    onApplied()
+    questions.reload()
+  }
+  const reloadError = list.state === 'ready' ? (list.reloadError ?? (questions.state === 'ready' ? questions.reloadError : undefined)) : undefined
   const outcome = (of: string) => (place === of ? { error: act.error, message } : { error: null, message: null })
   const openForm = (now: boolean) => {
     setMessage(null)
@@ -158,7 +175,15 @@ export function CorrectionsPanel({
       {confirmDialog}
       <h2 className={styles.panelTitle}>Corrections</h2>
       <p className={styles.panelText}>Fix a typo, formatting or a broken link. Another person checks it before learners see it.</p>
-      {list.state === 'ready' && list.reloadError ? <ReloadFailed error={list.reloadError} onRetry={list.reload} /> : null}
+      {reloadError ? (
+        <ReloadFailed
+          error={reloadError}
+          onRetry={() => {
+            list.reload()
+            questions.reload()
+          }}
+        />
+      ) : null}
 
       <Loaded resource={list} label="Loading corrections" loading="table">
         {(rows) =>
@@ -195,7 +220,7 @@ export function CorrectionsPanel({
                     <div className={styles.row}>
                       {row.status === 'pending' && canDecide && !row.proposed_by_me ? (
                         <>
-                          <Button size="sm" onClick={() => act.run(row.id, () => rpc('decide_course_correction', { p_correction: row.id, p_approve: true }), 'Correction applied.')}>
+                          <Button size="sm" onClick={() => void approve(row.id)}>
                             Approve
                           </Button>
                           <Button

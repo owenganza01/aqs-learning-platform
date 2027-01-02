@@ -178,7 +178,7 @@ export function ReviewArea({
             <p className={styles.panelText}>It is closed to new learners. Enrolled learners keep read-only access.{canChange ? ' To use it again, make a new version.' : ''}</p>
           </section>
         ) : null}
-        {course.status === 'published' && canChange ? <CorrectionsPanel course={course} lesson={lesson} isStaff={isStaff} canDecide={canDecideCorrections} canPropose={canChange} /> : null}
+        {course.status === 'published' && canChange ? <CorrectionsPanel course={course} lesson={lesson} isStaff={isStaff} canDecide={canDecideCorrections} canPropose={canChange} onApplied={onReload} /> : null}
         {course.status !== 'draft' && canChange ? <NewVersion course={course} coursePath={coursePath} /> : null}
       </div>
 

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { settleAnimations } from '../e2e/settle-animations.js'
-import { COURSE_ID, COURSE_URL, draft, lessonOf, openWorkspace, PEOPLE, type AuthoringDb } from './authoring-db.js'
+import { COURSE_ID, COURSE_URL, draft, lessonOf, openWorkspace, PEOPLE, questionsOf, type AuthoringDb } from './authoring-db.js'
 import type { Handler } from './mock-supabase.js'
 
 /* Corrections to a published course (P4, G4), in Review and publish. The database's own rules are proven by pgTAP 075. */
@@ -287,4 +287,65 @@ test('without the quiz questions the titles can still be corrected', async ({ pa
   await expect(problem).toHaveCount(0)
   await expect(page.getByLabel('What to correct').locator('option')).toHaveCount(4)
   await expect(page.getByLabel('Corrected text')).toHaveValue('Check your knowledge: dangers')
+})
+
+/* Addition to 81: the texts on the page were from before an approval, so the next correction started from them and could undo it. */
+/** What approving does in the database: the text changes, and so does the state of the correction. */
+const applies = (s: AuthoringDb): Handler => ({ body }) => {
+  const row = (s.corrections as Array<ReturnType<typeof correction>>).find((c) => c.id === (body as { p_correction: string }).p_correction)!
+  Object.assign(row, { status: 'applied', decided_by_name: 'Ada Learner' })
+  if (row.target === 'course_title') s.course.title = row.new_text
+  if (row.target === 'lesson_title') lessonOf(s, row.target_id).title = row.new_text
+  if (row.target === 'quiz_question_prompt') questionsOf(s).find((q) => q.id === row.target_id)!.prompt = row.new_text
+  return { json: null }
+}
+
+test('after an approved correction or revert, the next correction starts from the text as it is now', async ({ page }) => {
+  const s = published()
+  s.corrections = [correction('quiz_question_prompt', 'qq1', { new_text: 'What do you do first?', reverts_id: 'c0' }), correction('course_title', COURSE_ID, { new_text: 'Cybersecurity at work' })]
+  await open(page, s, { rpc: { decide_course_correction: applies(s) } })
+  for (const row of [rows(page).first(), rows(page).last()]) {
+    await row.getByRole('button', { name: 'Approve' }).click()
+    await expect(row.getByText('Correction applied.')).toBeVisible()
+  }
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Cybersecurity at work')
+  await panel(page).getByRole('button', { name: 'Suggest a correction' }).click()
+  await expect(page.getByLabel('Corrected text')).toHaveValue('Cybersecurity at work')
+  await expect(page.getByRole('button', { name: 'Propose correction' })).toBeDisabled()
+  // Nothing was typed, so nothing is asked.
+  await page.getByLabel('Where', { exact: true }).selectOption('l4')
+  await page.getByLabel('What to correct').selectOption({ label: `Question 1: ${QUIZ}` })
+  await expect(page.getByLabel('Corrected text')).toHaveValue('What do you do first?')
+})
+
+test('a correction being written is kept when another one is approved, also when the questions can’t be read again', async ({ page }) => {
+  const s = published()
+  s.corrections = [correction('lesson_title', 'l1', { new_text: 'How attackers work' })]
+  let down = false
+  await open(page, s, {
+    rpc: {
+      decide_course_correction: (request) => {
+        down = true
+        return applies(s)(request)
+      },
+    },
+    tables: {
+      // The questions as the stand-in gives them, until the approval.
+      quiz_questions: () =>
+        down ? { status: 500, json: { message: 'down' } } : { json: [{ quiz_id: 'q4', id: 'qq1', prompt: 'What first?', type: 'single', position: 0, quiz_options: [{ id: 'qq1-o1', label: 'Pay', position: 0 }], quiz_question_explanations: [] }] },
+    },
+  })
+  await chooseQuiz(page)
+  const what = page.getByLabel('What to correct')
+  await what.selectOption({ label: `Question 1, answer A: ${QUIZ}` })
+  await page.getByLabel('Corrected text').fill('Pay the invoice')
+  await rows(page).getByRole('button', { name: 'Approve' }).click()
+  await expect(rows(page).locator('strong')).toHaveText('Lesson title: How attackers work')
+  await expect(panel(page).getByText(/We couldn't refresh this page, so it may be out of date/)).toBeVisible()
+  await expect(page.getByLabel('Corrected text')).toHaveValue('Pay the invoice')
+  await expect(what.locator('option:checked')).toHaveText(`Question 1, answer A: ${QUIZ}`)
+  down = false
+  await panel(page).getByRole('button', { name: 'Try again' }).click()
+  await expect(panel(page).getByText(/We couldn't refresh this page/)).toHaveCount(0)
+  await expect(page.getByLabel('Corrected text')).toHaveValue('Pay the invoice')
 })
